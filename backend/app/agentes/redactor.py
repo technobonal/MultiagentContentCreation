@@ -110,11 +110,13 @@ def construir_mensajes(
     campos: list[tuple[str, int]],
     fragmentos: list,
     correcciones: tuple[str, ...] = (),
+    lecciones: str = "",
 ) -> list[dict[str, str]]:
     """Arma los mensajes: prompt fijo (system) y datos variables del slide al final (user).
 
     `correcciones` (opcional) son los cambios que pidió el revisor; se añaden al final del
     mensaje de usuario para no alterar el prefijo reutilizable por el caché.
+    `lecciones` (opcional, plan A6) es el bloque de lecciones aprobadas; va al final, por el mismo motivo.
     """
     # El límite también va en palabras: los modelos cuentan caracteres muy mal y palabras bastante mejor.
     lista_campos = "\n".join(
@@ -137,6 +139,8 @@ def construir_mensajes(
             "\n\nCorrecciones requeridas (aplícalas al reescribir; "
             f"no uses hechos que no estén en los fragmentos):\n{lista}"
         )
+    # Lecciones aprendidas (A6): al final del user, nunca en el system, para no romper el caché por prefijo.
+    usuario += lecciones
     return [
         {"role": "system", "content": cargar_prompt("redactor")},
         {"role": "user", "content": usuario},
@@ -279,6 +283,7 @@ async def redactar_slide(
     brief: Brief,
     numero: int,
     correcciones: tuple[str, ...] = (),
+    lecciones: str = "",
 ) -> TextoSlide:
     """Redacta el slide `numero` con los fragmentos que le asignó el estratega.
 
@@ -298,7 +303,7 @@ async def redactar_slide(
 
     # Fragmentos asignados a este slide, en el orden que dio el estratega.
     fragmentos = [fuente.fragmentos[i] for i in brief.fragmentos_por_slide[numero]]
-    mensajes = construir_mensajes(entrada, brief, slide, campos, fragmentos, tuple(correcciones))
+    mensajes = construir_mensajes(entrada, brief, slide, campos, fragmentos, tuple(correcciones), lecciones)
 
     # Primer intento: exige estructura y longitud, pero no reintenta por citas. Último: tolera también la longitud.
     dato, resp = await _pedir_redaccion(

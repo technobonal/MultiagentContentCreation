@@ -140,6 +140,16 @@ def test_prompt_del_redactor_explica_como_copiar_las_citas():
     assert "Cómo copiar bien una cita" in prompt and "<!--" not in prompt
 
 
+def test_las_lecciones_van_al_final_del_usuario_y_no_tocan_el_system():
+    """A6.2: el bloque de lecciones se pega al final del user; el system (caché) queda intacto."""
+    bloque = "\nLecciones de decisiones anteriores:\n- No inventes cifras"
+    con = construir_mensajes(ENTRADA, _brief(), SLIDE_GANCHO, CAMPOS, [FRAGMENTOS[0]], lecciones=bloque)
+    sin = construir_mensajes(ENTRADA, _brief(), SLIDE_GANCHO, CAMPOS, [FRAGMENTOS[0]])
+    assert con[0]["content"] == sin[0]["content"]  # system idéntico byte a byte
+    assert con[1]["content"].endswith(bloque)  # al final del user
+    assert "No inventes cifras" not in sin[1]["content"]  # sin lecciones, nada cambia
+
+
 # ---------------------------- validar_redaccion ----------------------------
 
 def test_validar_redaccion_correcta():
