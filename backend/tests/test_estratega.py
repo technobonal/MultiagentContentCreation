@@ -90,6 +90,16 @@ def test_mensajes_prompt_fijo_primero_y_variable_al_final():
     assert "linkedin" not in m[0]["content"] and "linkedin" in m[1]["content"]
 
 
+def test_las_lecciones_van_al_final_del_usuario_y_no_tocan_el_system():
+    """A6.2: el bloque de lecciones se pega al final del user; el system (caché) queda intacto."""
+    bloque = "\nLecciones de decisiones anteriores:\n- Mejor el ángulo problema→solución"
+    con = construir_mensajes(ENTRADA, RESOLUCION, _fuente(2), lecciones=bloque)
+    sin = construir_mensajes(ENTRADA, RESOLUCION, _fuente(2))
+    assert con[0]["content"] == sin[0]["content"]  # system idéntico byte a byte
+    assert con[1]["content"].endswith(bloque)
+    assert "problema→solución" not in sin[1]["content"]
+
+
 # ---------------------------- validar_brief ----------------------------
 
 def _validar(dato, n_frag=3):

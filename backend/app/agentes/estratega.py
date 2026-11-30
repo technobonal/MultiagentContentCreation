@@ -96,8 +96,12 @@ def construir_indice(fragmentos: tuple[Fragmento, ...], presupuesto: int = PRESU
     return "\n".join(lineas)
 
 
-def construir_mensajes(entrada: dict, resolucion, fuente: FuenteCargada) -> list[dict[str, str]]:
-    """Arma los mensajes: prompt fijo primero (system) y datos variables al final (user)."""
+def construir_mensajes(entrada: dict, resolucion, fuente: FuenteCargada, lecciones: str = "") -> list[dict[str, str]]:
+    """Arma los mensajes: prompt fijo primero (system) y datos variables al final (user).
+
+    `lecciones` (opcional, plan A6) es el bloque de lecciones aprobadas; va al final del user,
+    nunca en el system, para no romper el caché por prefijo de Groq.
+    """
     ficha = resolucion.ficha
     slides = "\n".join(f"- Slide {s['numero']}: {s['rol']}" for s in ficha["slides"])
     usuario = (
@@ -106,6 +110,7 @@ def construir_mensajes(entrada: dict, resolucion, fuente: FuenteCargada) -> list
         f"Tipo de mensaje: {ficha['tipo_mensaje']}\n"
         f"Slides ({resolucion.num_slides}):\n{slides}\n\n"
         f"Índice de la fuente ({len(fuente.fragmentos)} fragmentos):\n{construir_indice(fuente.fragmentos)}"
+        f"{lecciones}"
     )
     return [
         {"role": "system", "content": cargar_prompt("estratega")},
@@ -166,7 +171,7 @@ def validar_brief(dato: Any, numeros_slide: list[int], num_fragmentos: int) -> l
     return motivos
 
 
-async def generar_brief(cliente: ClienteLLM, entrada: dict, resolucion, fuente: FuenteCargada) -> Brief:
+async def generar_brief(cliente: ClienteLLM, entrada: dict, resolucion, fuente: FuenteCargada, lecciones: str = "") -> Brief:
     """Pide el brief al estratega, lo valida y lo devuelve.
 
     Con fallback permitido: un run caído pesa más que mezclar familias de modelos; la
@@ -175,7 +180,7 @@ async def generar_brief(cliente: ClienteLLM, entrada: dict, resolucion, fuente: 
     """
     numeros = [s["numero"] for s in resolucion.ficha["slides"]]
     n_frag = len(fuente.fragmentos)
-    mensajes = construir_mensajes(entrada, resolucion, fuente)
+    mensajes = construir_mensajes(entrada, resolucion, fuente, lecciones)
 
     dato, resp = await pedir_json(
         cliente,
