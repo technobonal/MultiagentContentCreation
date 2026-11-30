@@ -115,7 +115,7 @@ def fabricar_agentes(malos=(), hallazgo_fijo=None, error_redactor=None, error_br
     """
     registro = {"redactor": [], "fidelidad": []}
 
-    async def generar_brief(cliente, entrada, resolucion_, fuente_):
+    async def generar_brief(cliente, entrada, resolucion_, fuente_, lecciones=""):
         """Brief falso; si `error_brief` está, lo lanza; si `brief_lento`, se queda esperando."""
         if error_brief:
             raise error_brief
@@ -123,7 +123,7 @@ def fabricar_agentes(malos=(), hallazgo_fijo=None, error_redactor=None, error_br
             await asyncio.sleep(3600)  # el tope global lo corta mucho antes
         return BriefFalso(fragmentos_por_slide={})
 
-    async def redactar(cliente, entrada, resolucion_, fuente_, brief, numero, correcciones=()):
+    async def redactar(cliente, entrada, resolucion_, fuente_, brief, numero, correcciones=(), lecciones=""):
         """Redactor falso: llena los campos del slide; "MALO" si toca, "reescrito" si hay correcciones."""
         registro["redactor"].append((numero, tuple(correcciones)))
         if error_redactor:
@@ -139,7 +139,7 @@ def fabricar_agentes(malos=(), hallazgo_fijo=None, error_redactor=None, error_br
             campos["titulo"] = "x" * 401  # supera el máximo del contrato
         return TextoSlide(numero, campos, (), "modelo", False)
 
-    async def revisar_fidelidad(cliente, brief, fuente_, textos, pedir=None):
+    async def revisar_fidelidad(cliente, brief, fuente_, textos, pedir=None, lecciones=""):
         """Revisor falso: una afirmación factual respaldada por slide con texto y una opinión en el slide 1."""
         registro["fidelidad"].append({t.numero for t in textos})
         hallazgos, afirmaciones = [], []

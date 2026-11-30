@@ -48,6 +48,7 @@ from app.agentes.director_arte import componer_carrusel as _componer_carrusel
 from app.agentes.director_arte import componer_slide as _componer_slide
 from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
+from app.agentes.lecciones import bloques_por_agente
 from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
 from app.agentes.redactor import TextoSlide
 from app.agentes.redactor import redactar_slide as _redactar_slide
@@ -341,8 +342,11 @@ async def _correr(
     await ejecucion.emitir(agente="sistema", tipo="run_iniciada", payload=_payload_run_iniciada(ejecucion))
     await ejecucion.emitir(agente="sistema", tipo="fuente_indexada", payload=_payload_fuente_indexada(fuente))
 
+    # Lecciones aprobadas (plan A6): se leen una vez y viajan en la parte variable del prompt de cada agente.
+    lecciones = bloques_por_agente(config.LECCIONES_ARCHIVO, config.LECCIONES_MAX_POR_AGENTE)
+
     with medidor.etapa("estratega"):
-        brief = await agentes.generar_brief(cliente, entrada, resolucion, fuente)
+        brief = await agentes.generar_brief(cliente, entrada, resolucion, fuente, lecciones=lecciones["estratega"])
     await ejecucion.emitir(agente="estratega", tipo="brief_emitido", payload=brief.payload_evento(resolucion))
     # Los mismos fragmentos que usará el revisor, por si la persona pide una segunda opinión al final.
     ejecucion.material_asesor = {
@@ -361,7 +365,7 @@ async def _correr(
         numero = slide["numero"]
         # Cada slide es su propia etapa: así se ve cuál redacción tarda más o reintenta.
         with medidor.etapa(f"redactor_slide_{numero}"):
-            texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero)
+            texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero, lecciones=lecciones["redactor"])
         textos[numero] = texto
         await _emitir_textos_propuestos(ejecucion, texto)
 
@@ -377,8 +381,9 @@ async def _correr(
     revisor = RevisorCarrusel(
         cliente, resolucion, kit, entrada, fuente,
         revisar_codigo=agentes.revisar_codigo, revisar_fidelidad=agentes.revisar_fidelidad, con_ids=agentes.con_ids,
+        lecciones=lecciones["revisor"],
     )
-    corrector = CorrectorCarrusel(cliente, entrada, resolucion, fuente, redactar=agentes.redactar)
+    corrector = CorrectorCarrusel(cliente, entrada, resolucion, fuente, redactar=agentes.redactar, lecciones=lecciones["redactor"])
     # Se cronometra cada pasada del revisor y del corrector dentro del ciclo (el ciclo solo ve llamables).
     revisar_medido = _medir_llamable(medidor, "revisor", revisor)
     corregir_medido = _medir_llamable(medidor, "corrector", _crear_corrector(ejecucion, corrector, kit, agentes))

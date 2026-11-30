@@ -122,6 +122,16 @@ def bloque_prompt(textos: Sequence[str]) -> str:
     )
 
 
+def bloques_por_agente(ruta: Path, tope: int) -> dict[str, str]:
+    """Bloque de prompt por agente, listo para pegar al final del user; "" si el agente no tiene aprobadas.
+
+    Lee una vez el archivo; si no existe o no hay lecciones aprobadas, todos los bloques quedan vacíos
+    y el prompt no cambia (ni el caché). Pensado para llamarse una vez por run en el orquestador.
+    """
+    lecs = cargar(ruta)
+    return {agente: bloque_prompt(aprobadas_de(lecs, agente, tope)) for agente in AGENTES}
+
+
 def cargar(ruta: Path) -> list[Leccion]:
     """Lee `lecciones.json` (una lista JSON); [] si no existe. Ignora entradas malformadas."""
     if not ruta.is_file():

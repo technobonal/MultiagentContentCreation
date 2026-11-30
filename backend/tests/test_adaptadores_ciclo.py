@@ -83,7 +83,7 @@ def fabricar_revisor(codigo=None, fidelidad=None):
         llamadas["codigo"].append({t.numero for t in textos})
         return codigo(textos) if codigo else []
 
-    async def revisar_fidelidad(cliente, brief_, fuente, textos, pedir=None):
+    async def revisar_fidelidad(cliente, brief_, fuente, textos, pedir=None, lecciones=""):
         assert isinstance(textos, list)
         llamadas["fidelidad"].append(({t.numero for t in textos}, pedir))
         hallazgos, afirmaciones = fidelidad(textos) if fidelidad else ([], [])
@@ -112,7 +112,7 @@ class RedactorFalso:
         self.llamadas = []
         self.error = error
 
-    async def __call__(self, cliente, entrada, resolucion, fuente, brief_, numero, correcciones=()):
+    async def __call__(self, cliente, entrada, resolucion, fuente, brief_, numero, correcciones=(), lecciones=""):
         self.llamadas.append((brief_, numero, correcciones))
         if self.error:
             raise self.error

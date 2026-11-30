@@ -68,6 +68,7 @@ class RevisorCarrusel:
         revisar_fidelidad: Callable[..., Any],
         con_ids: Callable[..., list[dict]],
         pedir: Callable[..., Any] | None = None,
+        lecciones: str = "",
     ):
         self.cliente = cliente
         self.resolucion = resolucion
@@ -78,6 +79,7 @@ class RevisorCarrusel:
         self._revisar_fidelidad = revisar_fidelidad
         self._con_ids = con_ids
         self.pedir = pedir  # función de pedido al LLM (las pruebas la simulan)
+        self._lecciones = lecciones  # bloque de lecciones aprobadas para el revisor (plan A6)
         # Últimas verificaciones por slide: el orquestador las usa para el sello final.
         self.verificaciones: dict[int, list[dict]] = {}
 
@@ -101,7 +103,7 @@ class RevisorCarrusel:
         # Sin slides que revisar no se gasta ninguna llamada.
         if subconjunto:
             resultado = await self._revisar_fidelidad(
-                self.cliente, estado.brief, self.fuente, subconjunto, pedir=self.pedir
+                self.cliente, estado.brief, self.fuente, subconjunto, pedir=self.pedir, lecciones=self._lecciones
             )
             hallazgos = hallazgos + self._con_ids(resultado.hallazgos)
             eventos = [a.a_evento() for a in resultado.afirmaciones]
@@ -125,12 +127,14 @@ class CorrectorCarrusel:
         fuente: Any,
         *,
         redactar: Callable[..., Any] = redactar_slide,
+        lecciones: str = "",
     ):
         self.cliente = cliente
         self.entrada = entrada
         self.resolucion = resolucion
         self.fuente = fuente
         self._redactar = redactar  # se inyecta para probar sin LLM
+        self._lecciones = lecciones  # bloque de lecciones aprobadas para el redactor (plan A6)
 
     async def __call__(
         self, responsable: str | None, slide: int | None, hallazgos: list[HallazgoAbierto], estado: EstadoCarrusel
@@ -150,7 +154,7 @@ class CorrectorCarrusel:
         try:
             nuevo = await self._redactar(
                 self.cliente, self.entrada, self.resolucion, self.fuente, estado.brief, slide,
-                correcciones=correcciones,
+                correcciones=correcciones, lecciones=self._lecciones,
             )
         except AgenteError as exc:  # salida inválida o truncada: el hallazgo persistirá y el ciclo decide
             log.warning("El redactor no pudo reescribir el slide %s: %s", slide, exc)
