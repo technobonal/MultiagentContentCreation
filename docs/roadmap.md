@@ -104,9 +104,12 @@ Dónde quedamos (todo pusheado hasta `cf2db64`). Pruebas: backend 1221, frontend
 
 Seguir por aquí (orden recomendado):
 0. **Design thinking sobre los botones (pedido de Frank el 2026-11-27)**: que tocar los botones sea fácil e intuitivo en toda la experiencia (barra de decisión, revisión del slide, asesor). Revisar jerarquía, estados (habilitado/deshabilitado con el porqué visible), rótulos claros, foco/orden y que nunca quede un botón «muerto» sin salida (como pasó con el tope). Aplicar UX/UI + design thinking antes de seguir sumando pantallas.
-1. ¿Pasar la UI (barra/paneles) de índigo a la paleta aurora, por coherencia con Geométrica?
-2. 9d-2 variantes de composición de Geométrica: OPCIONAL (mucho SVG duplicado, valor marginal); solo si Frank lo pide.
+1. ✅ UI (barra/paneles) a la paleta aurora (tokens `:root` + filo de gradiente en la barra; semáforo intacto). Commit `91362df`.
+2. 9d-2 variantes de composición de Geométrica: OPCIONAL (mucho SVG duplicado, valor marginal); solo si Frank lo pide. **Saltado por ahora.**
 3. A6: aprendizaje a partir de rechazos y excepciones (`backend/datos/rechazos.jsonl`).
+   - ✅ A6.1: `agentes/lecciones.py` — destilar rechazo/excepción → lección candidata, tope por agente, cargar/guardar en `datos/lecciones.json` (fuera de Git). Commit `e391199`.
+   - ✅ A6.2: estratega, redactor y revisor aceptan las lecciones APROBADAS en la parte VARIABLE del prompt (nunca en el system → no rompe el caché); cableado en el orquestador vía `bloques_por_agente`. Commits `5cea6af`/`668bccb`/`57f4901`/`a4db375`.
+   - [ ] A6.3 (lo que falta para que sirva): endpoints revisar/aprobar/descartar candidatas (hoy no hay forma de aprobar → `lecciones.json` queda vacío y A6.2 es inerte); «lo comprobable pasa a regla de código»; medir si el error se repite. Luego, UI.
 4. Menores: mejorar cómo CITA el revisor para bajar los rojos por paráfrasis sin relajar el semáforo (confirmado en vivo: slide 4 de Scrum en rojo aunque el contenido es correcto); redacción marketinera; las alertas del asesor caducan por slide y no por campo. El asesor (Cloudflare) tarda ~1 min a propósito (a pedido, modelos grandes + cascada) — se dejó así.
 
 ---
