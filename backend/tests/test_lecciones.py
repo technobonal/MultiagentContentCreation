@@ -1,14 +1,20 @@
 """Tests de A6.1: destilar lecciones de rechazos/excepciones, cargar/guardar y armar el bloque del prompt."""
 
+import pytest
+
 from app.agentes.lecciones import (
     TEXTO_MAX,
+    CupoLleno,
     Leccion,
     aprobadas_de,
     bloque_prompt,
+    bloques_por_agente,
     candidatas,
     cargar,
+    decidir,
     destilar,
     guardar,
+    reconciliar,
 )
 
 
@@ -99,3 +105,61 @@ def test_cargar_sin_archivo_devuelve_vacio_y_descarta_malformados(tmp_path):
     lecs = cargar(ruta)
     assert len(lecs) == 1 and lecs[0].agente == "redactor"
     assert lecs[0].estado == "candidata"  # estado ausente → candidata
+
+
+# ---------------------------- A6.3a: reconciliar y decidir ----------------------------
+
+
+def test_reconciliar_separa_pendientes_aprobadas_y_descartadas():
+    regs = [
+        _reg(responsable="redactor", motivo="A"),
+        _reg(responsable="revisor", motivo="B"),
+        _reg(responsable="estratega", motivo="C"),
+    ]
+    guardadas = [
+        Leccion("redactor", "A", "r1", "f", "aprobada"),  # ya decidida: no es pendiente
+        Leccion("revisor", "B", "r1", "f", "descartada"),  # ya decidida: no es pendiente
+    ]
+    est = reconciliar(regs, guardadas)
+    assert [l.agente for l in est.pendientes] == ["estratega"]  # solo la no decidida (C)
+    assert [l.texto for l in est.aprobadas] == ["A"]
+    assert [l.texto for l in est.descartadas] == ["B"]
+
+
+def test_decidir_aprueba_descarta_y_revoca_idempotente():
+    base = [Leccion("redactor", "No inventes", "r1", "f", "candidata")]
+    lec = base[0]
+    aprob = decidir(base, lec, "aprobada", tope=5)
+    assert len(aprob) == 1 and aprob[0].estado == "aprobada"
+    # Volver a decidir la misma no duplica (idempotente por clave).
+    desc = decidir(aprob, lec, "descartada", tope=5)
+    assert len(desc) == 1 and desc[0].estado == "descartada"
+    # Revocar ("candidata") la quita del store.
+    assert decidir(desc, lec, "candidata", tope=5) == []
+
+
+def test_decidir_respeta_el_tope_por_agente_al_aprobar():
+    guardadas = [Leccion("redactor", f"l{i}", "r", "f", "aprobada") for i in range(5)]
+    nueva = Leccion("redactor", "la sexta", "r", "f", "candidata")
+    with pytest.raises(CupoLleno):
+        decidir(guardadas, nueva, "aprobada", tope=5)
+    # Descartar una de otro agente no libera cupo del redactor; descartar una del redactor sí.
+    liberado = decidir(guardadas, guardadas[0], "descartada", tope=5)
+    assert len(decidir(liberado, nueva, "aprobada", tope=5)) == 6  # 4 aprobadas + 1 descartada + la nueva
+
+
+def test_decidir_estado_invalido():
+    with pytest.raises(ValueError):
+        decidir([], Leccion("redactor", "x", "r", "f"), "quizas", tope=5)
+
+
+def test_bloques_por_agente_desde_disco(tmp_path):
+    ruta = tmp_path / "lecciones.json"
+    guardar(ruta, [
+        Leccion("redactor", "No inventes cifras", "r", "2026-11-30", "aprobada"),
+        Leccion("redactor", "candidata no viaja", "r", "2026-11-30", "candidata"),
+    ])
+    bloques = bloques_por_agente(ruta, tope=5)
+    assert "No inventes cifras" in bloques["redactor"]
+    assert "candidata no viaja" not in bloques["redactor"]
+    assert bloques["estratega"] == "" and bloques["revisor"] == ""  # sin aprobadas → vacío

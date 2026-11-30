@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -120,6 +120,57 @@ def bloque_prompt(textos: Sequence[str]) -> str:
         "\nLecciones de decisiones anteriores de una persona (evitá repetir estos errores, "
         "sin dejar de cumplir todo lo anterior):\n" + puntos
     )
+
+
+def _clave(lec: Leccion) -> tuple[str, str]:
+    """Identidad de una lección a efectos de decidir: agente + texto normalizado."""
+    return (lec.agente, _norm(lec.texto))
+
+
+@dataclass(frozen=True)
+class EstadoLecciones:
+    """Foto para la pantalla de revisión: candidatas sin decidir, aprobadas y descartadas."""
+
+    pendientes: list[Leccion]  # candidatas destiladas que todavía no se decidieron
+    aprobadas: list[Leccion]  # estado "aprobada" (las que viajan al prompt)
+    descartadas: list[Leccion]  # estado "descartada" (no vuelven a aparecer)
+
+
+def reconciliar(registros: Iterable[Mapping[str, Any]], guardadas: Sequence[Leccion]) -> EstadoLecciones:
+    """Cruza las candidatas destiladas de los rechazos con lo ya decidido en `lecciones.json`.
+
+    Una candidata que ya se decidió (aprobó o descartó) no vuelve a «pendientes». Así la pantalla
+    de revisión solo muestra lo nuevo, más lo aprobado (para poder revocarlo).
+    """
+    decididas = {_clave(lec) for lec in guardadas}
+    pendientes = [c for c in candidatas(registros) if _clave(c) not in decididas]
+    aprobadas = [lec for lec in guardadas if lec.estado == "aprobada"]
+    descartadas = [lec for lec in guardadas if lec.estado == "descartada"]
+    return EstadoLecciones(pendientes, aprobadas, descartadas)
+
+
+class CupoLleno(Exception):
+    """Se intentó aprobar una lección cuando el agente ya llegó al tope de aprobadas."""
+
+
+def decidir(guardadas: Sequence[Leccion], leccion: Leccion, nuevo_estado: str, tope: int) -> list[Leccion]:
+    """Devuelve la lista nueva de lecciones guardadas tras decidir una (idempotente por clave).
+
+    - "aprobada"/"descartada": reemplaza cualquier decisión previa de esa misma lección.
+    - "candidata": borra la decisión (vuelve a aparecer como pendiente si el rechazo sigue en el jsonl).
+    - Aprobar con el agente en el tope levanta `CupoLleno`: primero hay que descartar alguna.
+    """
+    if nuevo_estado not in ESTADOS:
+        raise ValueError(f"Estado inválido: {nuevo_estado!r} (uno de {', '.join(ESTADOS)}).")
+    clave = _clave(leccion)
+    otras = [lec for lec in guardadas if _clave(lec) != clave]
+    if nuevo_estado == "candidata":
+        return otras  # revocar: se quita del store
+    if nuevo_estado == "aprobada":
+        ya = sum(1 for lec in otras if lec.agente == leccion.agente and lec.estado == "aprobada")
+        if ya >= max(0, tope):
+            raise CupoLleno(f"El agente «{leccion.agente}» ya tiene {ya} lecciones aprobadas (tope {tope}).")
+    return [*otras, replace(leccion, estado=nuevo_estado)]
 
 
 def bloques_por_agente(ruta: Path, tope: int) -> dict[str, str]:
