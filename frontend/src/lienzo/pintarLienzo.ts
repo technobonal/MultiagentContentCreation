@@ -210,6 +210,7 @@ export function pintarLienzo(
       // Campo sin texto: se limpia; si es opcional se oculta del todo.
       if (texto === undefined) {
         div.textContent = "";
+        div.dataset.texto = "";
         div.style.fontSize = `${fuenteBase}px`;
         div.style.lineHeight = `${lineHeightBase}px`;
         limpiarMarcador(div);
@@ -224,6 +225,7 @@ export function pintarLienzo(
       // Slide inactivo: se escribe el texto sin ajustar (puede estar en display:none y no medir).
       if (!activo) {
         div.textContent = texto;
+        div.dataset.texto = texto;
         limpiarMarcador(div);
         resultados.push({ slide: numero, campo: nombre, resultado: null });
         continue;
@@ -235,6 +237,7 @@ export function pintarLienzo(
       // Datos incompletos en el SVG: se escribe el texto con el tamaño base y no se ajusta.
       if (![fuenteBase, lineHeightBase, fuenteMin, lineasMax].every(Number.isFinite)) {
         div.textContent = texto;
+        div.dataset.texto = texto;
         limpiarMarcador(div);
         resultados.push({ slide: numero, campo: nombre, resultado: null });
         continue;
@@ -248,6 +251,7 @@ export function pintarLienzo(
 
       // Se aplica el resultado de forma explícita (no se depende del último estado del medidor).
       div.textContent = texto;
+      div.dataset.texto = texto;
       div.style.fontSize = `${resultado.fuentePx}px`;
       div.style.lineHeight = `${resultado.lineHeightPx}px`;
       div.dataset.estado = resultado.estado;

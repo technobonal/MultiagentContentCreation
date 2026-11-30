@@ -91,8 +91,11 @@ export function escribirEnVivo(o: OpcionesEscritura): gsap.core.Timeline {
   // Muestra los primeros n caracteres y deja el resto invisible.
   function pintar(n: number): void {
     const k = Math.max(0, Math.min(letras.length, Math.round(n)));
-    visible.data = letras.slice(0, k).join("");
+    const escrito = letras.slice(0, k).join("");
+    visible.data = escrito;
     oculto.textContent = letras.slice(k).join("");
+    // El remate de color (capa ::after, data-texto) crece junto con el texto escrito.
+    div.dataset.texto = escrito;
     seguirCursor();
   }
 
@@ -144,6 +147,7 @@ export function escribirEnVivo(o: OpcionesEscritura): gsap.core.Timeline {
   tl.to(etiqueta, { opacity: 0, duration: DESVANECER_S / factor });
   tl.add(() => {
     div.textContent = texto;
+    div.dataset.texto = texto;
   });
 
   return tl;

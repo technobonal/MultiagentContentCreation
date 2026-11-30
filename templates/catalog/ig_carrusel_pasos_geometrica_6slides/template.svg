@@ -34,10 +34,18 @@
   .slide.activo { display: inline; }
   .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
        font-family:"Inter", "Segoe UI", Arial, sans-serif; }
-  /* Realce (tendencia carruseles IG): peso alto, tracking apretado y una sombra sutil. BLANCO SÓLIDO (color del div,
-     #FFFFFF): el texto rellenado por degradé perdía el suavizado fino y se veía grisáceo, así que el color aurora vive
-     en el kicker, el número y el CTA (que remapean por paleta), no en las letras del título. */
-  .titulo { font-weight:800; text-wrap:balance; letter-spacing:-.5px; text-shadow:0 1px 6px rgba(10,13,24,.35); }
+  /* Realce (tendencia carruseles IG): peso alto, tracking apretado y una sombra sutil. El texto base va en BLANCO SÓLIDO
+     (color del div, #FFFFFF) para que quede NÍTIDO (rellenar las letras con un degradé pierde el suavizado y agrisa).
+     El REMATE de color se pinta en una capa `::after` que duplica el texto (desde data-texto) con el gradiente aurora,
+     enmascarado para aparecer SOLO de la mitad hacia la derecha; así el blanco queda crispy y el final toma color.
+     Los 4 acentos del remate se remapean por paleta (aplicarVariante). */
+  .titulo { font-weight:800; text-wrap:balance; letter-spacing:-.5px; text-shadow:0 1px 6px rgba(10,13,24,.35);
+            position:relative; }
+  .titulo::after { content:attr(data-texto); position:absolute; left:0; top:0; width:100%; pointer-events:none;
+            background:linear-gradient(100deg, #FF4D9D 0%, #8B5CF6 38%, #4C7DFF 70%, #22D3EE 100%);
+            -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+            -webkit-mask-image:linear-gradient(90deg, transparent 48%, #000 64%);
+            mask-image:linear-gradient(90deg, transparent 48%, #000 64%); }
   .cuerpo { font-weight:400; text-wrap:pretty; }
   /* Remate en acento con brillo satinado: color de acento (remapea por paleta) + un highlight blanco translúcido encima.
      El `color` del div (también el acento) es el respaldo y el que miden los tests de contraste (AA en las 3 paletas). */
@@ -85,7 +93,7 @@
     </g>
     <rect x="80" y="800" width="96" height="12" rx="6" fill="url(#aurora)"/>
     <foreignObject x="80" y="840" width="920" height="222" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:74px;height:222px;color:#FFFFFF;">{{titulo}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" data-texto="{{titulo}}" style="font-size:72px;line-height:74px;height:222px;color:#FFFFFF;">{{titulo}}</div>
     </foreignObject>
     <foreignObject x="80" y="1080" width="920" height="150" data-campo="{{subtitulo}}" data-lineas-max="3" data-fuente-min="32" data-opcional="true" data-sigue="titulo" data-separacion="36">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:36px;line-height:50px;height:150px;color:#C4CBDA;">{{subtitulo}}</div>
@@ -103,7 +111,7 @@
       <g clip-path="url(#recorte-foto-2)"><image x="560" y="760" width="440" height="440" preserveAspectRatio="xMidYMid slice" href="{{imagen_destacada}}"/></g>
     </g>
     <foreignObject x="80" y="240" width="920" height="222" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:74px;height:222px;color:#FFFFFF;">{{titulo}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" data-texto="{{titulo}}" style="font-size:72px;line-height:74px;height:222px;color:#FFFFFF;">{{titulo}}</div>
     </foreignObject>
     <foreignObject x="80" y="500" width="920" height="208" data-campo="{{cuerpo}}" data-lineas-max="4" data-fuente-min="32" data-sigue="titulo" data-separacion="36">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:36px;line-height:52px;height:208px;color:#C4CBDA;">{{cuerpo}}</div>
@@ -126,7 +134,7 @@
       <g clip-path="url(#recorte-foto-3)"><image x="540" y="140" width="380" height="370" preserveAspectRatio="xMidYMid slice" href="{{imagen_apoyo_3}}"/></g>
     </g>
     <foreignObject x="80" y="520" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:56px;line-height:62px;height:124px;color:#FFFFFF;">{{titulo}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" data-texto="{{titulo}}" style="font-size:56px;line-height:62px;height:124px;color:#FFFFFF;">{{titulo}}</div>
     </foreignObject>
     <foreignObject x="80" y="680" width="920" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30" data-sigue="titulo" data-separacion="36">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:36px;line-height:52px;height:312px;color:#C4CBDA;">{{cuerpo}}</div>
@@ -149,7 +157,7 @@
       <g clip-path="url(#recorte-foto-4)"><image x="540" y="140" width="380" height="370" preserveAspectRatio="xMidYMid slice" href="{{imagen_apoyo_4}}"/></g>
     </g>
     <foreignObject x="80" y="520" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:56px;line-height:62px;height:124px;color:#FFFFFF;">{{titulo}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" data-texto="{{titulo}}" style="font-size:56px;line-height:62px;height:124px;color:#FFFFFF;">{{titulo}}</div>
     </foreignObject>
     <foreignObject x="80" y="680" width="920" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30" data-sigue="titulo" data-separacion="36">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:36px;line-height:52px;height:312px;color:#C4CBDA;">{{cuerpo}}</div>
@@ -169,7 +177,7 @@
       <g clip-path="url(#recorte-foto-5)"><image x="330" y="120" width="420" height="420" preserveAspectRatio="xMidYMid slice" href="{{imagen_cierre}}"/></g>
     </g>
     <foreignObject x="80" y="840" width="920" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:72px;height:144px;color:#FFFFFF;">{{titulo}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" data-texto="{{titulo}}" style="font-size:64px;line-height:72px;height:144px;color:#FFFFFF;">{{titulo}}</div>
     </foreignObject>
     <foreignObject x="80" y="1030" width="920" height="162" data-campo="{{cta}}" data-lineas-max="3" data-fuente-min="36" data-sigue="titulo" data-separacion="36">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo acento-saten" style="font-size:40px;line-height:54px;height:162px;color:#8B5CF6;font-weight:800;">{{cta}}</div>
