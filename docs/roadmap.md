@@ -109,7 +109,8 @@ Seguir por aquí (orden recomendado):
 3. A6: aprendizaje a partir de rechazos y excepciones (`backend/datos/rechazos.jsonl`).
    - ✅ A6.1: `agentes/lecciones.py` — destilar rechazo/excepción → lección candidata, tope por agente, cargar/guardar en `datos/lecciones.json` (fuera de Git). Commit `e391199`.
    - ✅ A6.2: estratega, redactor y revisor aceptan las lecciones APROBADAS en la parte VARIABLE del prompt (nunca en el system → no rompe el caché); cableado en el orquestador vía `bloques_por_agente`. Commits `5cea6af`/`668bccb`/`57f4901`/`a4db375`.
-   - [ ] A6.3 (lo que falta para que sirva): endpoints revisar/aprobar/descartar candidatas (hoy no hay forma de aprobar → `lecciones.json` queda vacío y A6.2 es inerte); «lo comprobable pasa a regla de código»; medir si el error se repite. Luego, UI.
+   - ✅ A6.3: capa de servicio (`reconciliar`/`decidir` con tope y `CupoLleno`) + endpoints `GET /api/lecciones` y `POST /api/lecciones/decidir` (aprobar/descartar/revocar). Lector `leer_rechazos`. Commits `c0d3097`/`904ce11`. El ciclo de A6 ya cierra por API.
+   - [ ] A6.4 (lo que falta de A6): UI para revisar/aprobar candidatas (hoy se hace por API/curl); «lo comprobable pasa a regla de código» (frase prohibida, límite → regla determinista); medir si el error se repite entre runs.
 4. Menores: mejorar cómo CITA el revisor para bajar los rojos por paráfrasis sin relajar el semáforo (confirmado en vivo: slide 4 de Scrum en rojo aunque el contenido es correcto); redacción marketinera; las alertas del asesor caducan por slide y no por campo. El asesor (Cloudflare) tarda ~1 min a propósito (a pedido, modelos grandes + cascada) — se dejó así.
 
 ---
