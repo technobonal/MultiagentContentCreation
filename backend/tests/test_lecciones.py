@@ -1,0 +1,101 @@
+"""Tests de A6.1: destilar lecciones de rechazos/excepciones, cargar/guardar y armar el bloque del prompt."""
+
+from app.agentes.lecciones import (
+    TEXTO_MAX,
+    Leccion,
+    aprobadas_de,
+    bloque_prompt,
+    candidatas,
+    cargar,
+    destilar,
+    guardar,
+)
+
+
+def _reg(**extra):
+    base = {"tipo": "rechazo", "run_id": "r1", "fecha": "2026-11-30T10:00:00-03:00", "motivo": "Inventó un dato"}
+    return {**base, **extra}
+
+
+def test_destila_un_rechazo_con_responsable_y_esperado():
+    lec = destilar(_reg(responsable="redactor", esperado="Citar la fuente"))
+    assert lec == Leccion(
+        agente="redactor",
+        texto="Inventó un dato → se esperaba: Citar la fuente",
+        origen="r1",
+        fecha="2026-11-30T10:00:00-03:00",
+    )
+    assert lec.estado == "candidata"
+
+
+def test_un_rechazo_sin_responsable_no_se_puede_atribuir():
+    assert destilar(_reg(responsable=None)) is None
+    assert destilar(_reg(responsable="desconocido")) is None
+
+
+def test_una_excepcion_sin_responsable_culpa_al_revisor():
+    # Aprobar con el semáforo en rojo enseña al revisor: marcó algo que una persona dio por bueno.
+    lec = destilar(_reg(tipo="excepcion", responsable=None, motivo="Rojo por paráfrasis correcta"))
+    assert lec is not None and lec.agente == "revisor"
+
+
+def test_sin_motivo_no_hay_leccion():
+    assert destilar(_reg(motivo="")) is None
+
+
+def test_recorta_textos_largos_sin_cortar_palabra():
+    lec = destilar(_reg(responsable="estratega", motivo="palabra " * 60))
+    assert lec is not None
+    assert len(lec.texto) <= TEXTO_MAX + 1  # el "…" final
+    assert lec.texto.endswith("…")
+    assert "palabr…" not in lec.texto  # no corta una palabra por la mitad
+
+
+def test_candidatas_sin_repetir_misma_agente_y_texto():
+    regs = [
+        _reg(responsable="redactor", motivo="Mismo   error"),
+        _reg(responsable="redactor", motivo="mismo error"),  # igual salvo espacios/mayúsculas
+        _reg(responsable="revisor", motivo="Mismo error"),  # otro agente: sí entra
+        _reg(responsable=None),  # no atribuible: fuera
+    ]
+    lecs = candidatas(regs)
+    assert len(lecs) == 2
+    assert {l.agente for l in lecs} == {"redactor", "revisor"}
+
+
+def test_aprobadas_de_filtra_por_agente_estado_y_tope_mas_nuevas_primero():
+    lecs = [
+        Leccion("redactor", "vieja", "r", "2026-11-01", "aprobada"),
+        Leccion("redactor", "nueva", "r", "2026-11-20", "aprobada"),
+        Leccion("redactor", "candidata", "r", "2026-11-25", "candidata"),  # no aprobada: fuera
+        Leccion("revisor", "otra", "r", "2026-11-22", "aprobada"),  # otro agente: fuera
+    ]
+    assert aprobadas_de(lecs, "redactor", tope=5) == ["nueva", "vieja"]
+    assert aprobadas_de(lecs, "redactor", tope=1) == ["nueva"]
+    assert aprobadas_de(lecs, "redactor", tope=0) == []
+
+
+def test_bloque_prompt_vacio_y_con_textos():
+    assert bloque_prompt([]) == ""
+    bloque = bloque_prompt(["No inventes cifras", "Citá siempre"])
+    assert "- No inventes cifras" in bloque and "- Citá siempre" in bloque
+    assert bloque.startswith("\n")  # se pega al final del mensaje de usuario
+
+
+def test_cargar_y_guardar_ida_y_vuelta(tmp_path):
+    ruta = tmp_path / "sub" / "lecciones.json"  # la carpeta no existe aún
+    originales = [
+        Leccion("redactor", "No inventes", "r1", "2026-11-30", "aprobada"),
+        Leccion("revisor", "Cita literal", "r2", "2026-11-29", "candidata"),
+    ]
+    guardar(ruta, originales)
+    assert cargar(ruta) == originales
+
+
+def test_cargar_sin_archivo_devuelve_vacio_y_descarta_malformados(tmp_path):
+    assert cargar(tmp_path / "no_existe.json") == []
+    ruta = tmp_path / "lecciones.json"
+    ruta.write_text('[{"agente":"marciano","texto":"x"},{"agente":"redactor","texto":"ok"}]', encoding="utf-8")
+    lecs = cargar(ruta)
+    assert len(lecs) == 1 and lecs[0].agente == "redactor"
+    assert lecs[0].estado == "candidata"  # estado ausente → candidata

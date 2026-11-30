@@ -353,3 +353,8 @@ COMPOSICION_PLANTILLA = os.environ.get("COMPOSICION_PLANTILLA", "")
 
 # Registro de rechazos (una línea JSON por rechazo). Puede tener texto de fuentes privadas: está fuera de Git.
 RECHAZOS_ARCHIVO = Path(os.environ.get("RECHAZOS_ARCHIVO") or Path(__file__).resolve().parents[1] / "datos" / "rechazos.jsonl")
+
+# Lecciones aprendidas de los rechazos (plan A6): las que una persona aprueba viajan al prompt. Fuera de Git.
+LECCIONES_ARCHIVO = Path(os.environ.get("LECCIONES_ARCHIVO") or Path(__file__).resolve().parents[1] / "datos" / "lecciones.json")
+# Pocas por agente para no inflar el prompt ni ahogar la señal: se empieza en 5.
+LECCIONES_MAX_POR_AGENTE = int(os.environ.get("LECCIONES_MAX_POR_AGENTE") or 5)
