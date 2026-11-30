@@ -17,7 +17,9 @@ from app.fuentes.cargador_fuente import FuenteError, cargar_fuente
 from app.resolution import cargar_fichas, resolver
 from app.agentes.asesor import asesorar, frases_a_revisar
 from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
+from app.agentes import lecciones as lecc
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
+from app.runs.rechazos import leer_rechazos
 from app.runs.reverificacion import validar_reverificacion
 from app.runs.semaforo import informe
 from app.runs.contexto_real import ORIGEN_REAL, ContextoReal
@@ -222,6 +224,60 @@ async def informe_de_run(run_id: str, registro: RegistroRuns = Depends(obtener_r
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     return informe(ejecucion.eventos)
+
+
+def _leccion_dict(lec: lecc.Leccion) -> dict:
+    """Lección como la ve el cliente (mismas claves que el modelo)."""
+    return {"agente": lec.agente, "texto": lec.texto, "origen": lec.origen, "fecha": lec.fecha, "estado": lec.estado}
+
+
+@router.get("/lecciones")
+async def listar_lecciones():
+    """Lecciones para revisar (plan A6): candidatas pendientes (destiladas de los rechazos), aprobadas y descartadas.
+
+    Las aprobadas son las que viajan al prompt de su agente. Solo lectura; decidir va por POST.
+    """
+    registros = leer_rechazos(config.RECHAZOS_ARCHIVO)
+    estado = lecc.reconciliar(registros, lecc.cargar(config.LECCIONES_ARCHIVO))
+    return {
+        "tope_por_agente": config.LECCIONES_MAX_POR_AGENTE,
+        "pendientes": [_leccion_dict(l) for l in estado.pendientes],
+        "aprobadas": [_leccion_dict(l) for l in estado.aprobadas],
+        "descartadas": [_leccion_dict(l) for l in estado.descartadas],
+    }
+
+
+@router.post("/lecciones/decidir")
+async def decidir_leccion(request: Request):
+    """Aprueba, descarta o revoca una lección (plan A6). Cuerpo: {agente, texto, estado, origen?, fecha?}.
+
+    `estado`: "aprobada" (viaja al prompt), "descartada" (no reaparece) o "candidata" (revoca la decisión).
+    422 si el cuerpo no cumple; 409 si el agente ya llegó al tope de aprobadas (hay que descartar alguna primero).
+    """
+    try:
+        cuerpo = await request.json()
+    except ValueError:
+        return _rechazo(422, ["el cuerpo no es un JSON válido"])
+    if not isinstance(cuerpo, dict):
+        return _rechazo(422, ["el cuerpo debe ser un objeto"])
+    agente, texto, estado = cuerpo.get("agente"), cuerpo.get("texto"), cuerpo.get("estado")
+    motivos = []
+    if agente not in lecc.AGENTES:
+        motivos.append(f"«agente» debe ser uno de: {', '.join(lecc.AGENTES)}.")
+    if not isinstance(texto, str) or not texto.strip():
+        motivos.append("«texto» es obligatorio.")
+    if estado not in lecc.ESTADOS:
+        motivos.append(f"«estado» debe ser uno de: {', '.join(lecc.ESTADOS)}.")
+    if motivos:
+        return _rechazo(422, motivos)
+    leccion = lecc.Leccion(agente, texto, str(cuerpo.get("origen") or ""), str(cuerpo.get("fecha") or ""))
+    guardadas = lecc.cargar(config.LECCIONES_ARCHIVO)
+    try:
+        nuevas = lecc.decidir(guardadas, leccion, estado, config.LECCIONES_MAX_POR_AGENTE)
+    except lecc.CupoLleno as exc:
+        return _rechazo(409, [str(exc)])
+    lecc.guardar(config.LECCIONES_ARCHIVO, nuevas)
+    return {"agente": agente, "estado": estado, "aprobadas_del_agente": sum(1 for l in nuevas if l.agente == agente and l.estado == "aprobada")}
 
 
 @router.get("/runs/{run_id}/imagenes/{referencia}")

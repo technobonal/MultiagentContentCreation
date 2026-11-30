@@ -59,3 +59,24 @@ def guardar_rechazo(ruta: Path, registro: Mapping[str, Any]) -> None:
     ruta.parent.mkdir(parents=True, exist_ok=True)
     with ruta.open("a", encoding="utf-8") as f:
         f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+
+
+def leer_rechazos(ruta: Path) -> list[dict]:
+    """Lee los registros del `.jsonl`, uno por línea; [] si no existe. Salta las líneas malformadas.
+
+    Pensado para destilar lecciones (plan A6): no debe tumbarse por una línea rota.
+    """
+    if not ruta.is_file():
+        return []
+    salida: list[dict] = []
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea:
+            continue
+        try:
+            dato = json.loads(linea)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(dato, dict):
+            salida.append(dato)
+    return salida
