@@ -20,6 +20,10 @@
     "margen_superior_px": 120,
     "margen_inferior_px": 150
   },
+  "composiciones": [
+    { "id": "a", "nombre": "Rombos" },
+    { "id": "b", "nombre": "Hexagonos" }
+  ],
   "variantes": [
     { "id": "aurora", "nombre": "Aurora (magenta a cian)", "reemplazos": {} },
     { "id": "solar", "nombre": "Solar (naranja a ámbar)", "reemplazos": { "#FF4D9D": "#FF7A3D", "#8B5CF6": "#FF4D7D", "#4C7DFF": "#B24DFF", "#22D3EE": "#FFC24D" } },
