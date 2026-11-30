@@ -1,16 +1,20 @@
-/* Tokens del tema de la interfaz (paleta 2026, por rol). El kit de marca
-   (templates/brand-kits/mvp.json) pinta el lienzo aparte, no esta UI. */
+/* Tokens del tema de la interfaz (paleta 2026 "aurora", por rol). El kit de marca
+   (templates/brand-kits/mvp.json) pinta el lienzo aparte, no esta UI.
+   Aurora = tinta casi negra + gradiente magenta→violeta→azul→cian; el semáforo
+   conserva su significado (verde = con visto bueno, rojo = alerta). */
 :root {
-  --fondo: #0a0e1a; /* tinta base */
-  --superficie: #141b2e; /* tarjetas y paneles elevados (profundidad por capas) */
-  --texto: #f2f5fb;
-  --texto-tenue: #9aa6bf; /* texto secundario */
-  --acento: #6e8bff; /* primario (índigo) */
-  --texto-sobre-acento: #0a0e1a;
-  --borde: rgb(242 245 251 / 0.12);
-  --error: #f4556a; /* estado alerta / rojo del semáforo */
-  --estado-ok: #34d399; /* verde del semáforo */
-  --asesor: #2dd4bf; /* segunda opinión (teal) */
+  --fondo: #0a0d18; /* tinta base aurora */
+  --superficie: #141726; /* tarjetas y paneles elevados (profundidad por capas) */
+  --texto: #f4f6fb;
+  --texto-tenue: #9aa3b5; /* texto secundario */
+  --acento: #8b5cf6; /* primario: violeta, centro del gradiente aurora */
+  --texto-sobre-acento: #f4f6fb; /* sobre el violeta el texto va claro (contraste AA) */
+  --acento-grad: linear-gradient(90deg, #ff4d9d, #8b5cf6, #4c7dff, #22d3ee); /* filo/realce aurora */
+  --link: #a78bfa; /* violeta de enlaces */
+  --borde: rgb(148 163 184 / 0.15); /* borde sutil aurora */
+  --error: #f4556a; /* estado alerta / rojo del semáforo (no cambia de significado) */
+  --estado-ok: #34d399; /* verde del semáforo (no cambia de significado) */
+  --asesor: #22d3ee; /* segunda opinión: cian aurora */
   color-scheme: dark;
 }
 
@@ -860,7 +864,9 @@ input[type="range"] {
   gap: 12px;
   align-items: center;
   padding: 10px 16px;
-  border-top: 1px solid var(--acento);
+  /* Filo de gradiente aurora: borde superior en degradé (los otros lados sin borde). */
+  border-top: 2px solid transparent;
+  border-image: var(--acento-grad) 1;
   background: var(--fondo);
 }
 
