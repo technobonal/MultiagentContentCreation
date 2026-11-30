@@ -455,6 +455,20 @@ def test_usa_el_rol_revisor_sin_fallback_y_con_el_tope_de_tokens():
     assert r.afirmaciones[0].veredicto == "respaldada"
 
 
+def test_las_lecciones_van_al_final_del_usuario_y_no_tocan_el_system():
+    """A6.2: el bloque de lecciones se pega al final del user del revisor; el system (caché) queda intacto."""
+    bloque = "\nLecciones de decisiones anteriores:\n- No marques en rojo una paráfrasis correcta"
+    c = ClienteFalso([_json(_a())])
+    asyncio.run(revisar_fidelidad(c, _brief(), FUENTE, [_texto()], lecciones=bloque))
+    mensajes = c.llamadas[0]["mensajes"]
+    assert mensajes[0]["content"] == "SISTEMA FIJO"  # system idéntico
+    assert mensajes[1]["content"].endswith(bloque)  # al final del user
+    # Sin lecciones, nada se agrega.
+    c2 = ClienteFalso([_json(_a())])
+    _con_cliente(c2)
+    assert "rojo" not in c2.llamadas[0]["mensajes"][1]["content"]
+
+
 def test_reintenta_tras_json_roto():
     c = ClienteFalso(['{"afirmaciones"', _json(_a())])
     assert len(_con_cliente(c).afirmaciones) == 1 and len(c.llamadas) == 2

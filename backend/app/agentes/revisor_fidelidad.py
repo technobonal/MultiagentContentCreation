@@ -428,11 +428,16 @@ def _fragmentos_del_slide(brief: Brief, fuente: FuenteCargada, slide: int) -> li
     return fragmentos
 
 
-def pedir_al_revisor(cliente: ClienteLLM, max_tokens: int = MAX_TOKENS_REVISOR) -> Pedir:
-    """Función `Pedir` que usa el cliente real. Es el único punto que toca `pedir_json`."""
+def pedir_al_revisor(cliente: ClienteLLM, max_tokens: int = MAX_TOKENS_REVISOR, lecciones: str = "") -> Pedir:
+    """Función `Pedir` que usa el cliente real. Es el único punto que toca `pedir_json`.
+
+    `lecciones` (opcional, plan A6) se pega al FINAL del mensaje de usuario (nunca en el system),
+    para no romper el caché por prefijo de Groq. Es un único punto: cubre tanto el slide suelto
+    como la llamada agrupada.
+    """
     async def pedir(sistema: str, usuario: str) -> Mapping[str, Any]:
         """Envía el prompt al rol «revisor», con la cadena de modelos propia del rol, y devuelve el JSON validado."""
-        mensajes = [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]
+        mensajes = [{"role": "system", "content": sistema}, {"role": "user", "content": usuario + lecciones}]
         dato, _respuesta = await pedir_json(
             cliente, ROL_REVISOR, mensajes, _validar_respuesta,
             max_tokens=max_tokens, permitir_fallback=None, extra=EXTRA_REVISOR)
@@ -545,7 +550,7 @@ def hallazgo_sin_verificar(slide: int, frase: Frase) -> Hallazgo:
 
 async def revisar_fidelidad(cliente: ClienteLLM, brief: Brief, fuente: FuenteCargada,
                             textos: Sequence[TextoSlide], pedir: Pedir | None = None,
-                            slides_por_llamada: int | None = None) -> ResultadoFidelidad:
+                            slides_por_llamada: int | None = None, lecciones: str = "") -> ResultadoFidelidad:
     """Revisa la fidelidad de todos los slides con texto y devuelve afirmaciones, hallazgos y sello.
 
     `pedir` permite inyectar un falso en los tests; por defecto se usa el cliente real (rol «revisor»).
@@ -579,7 +584,7 @@ async def revisar_fidelidad(cliente: ClienteLLM, brief: Brief, fuente: FuenteCar
     for inicio in range(0, len(verificables), slides_por_llamada):
         grupo = verificables[inicio:inicio + slides_por_llamada]
         # Una llamada agrupada devuelve más afirmaciones: el tope de salida crece con el grupo (hasta el doble).
-        pedir = pedir_inyectado or pedir_al_revisor(cliente, MAX_TOKENS_REVISOR * min(len(grupo), 2))
+        pedir = pedir_inyectado or pedir_al_revisor(cliente, MAX_TOKENS_REVISOR * min(len(grupo), 2), lecciones)
         por_slide = await _verificar_grupo(pedir, sistema, grupo, len(afirmaciones) + 1)
         for (slide, campos, fragmentos), (nuevas, sin_juicio) in zip(grupo, por_slide):
             if sin_juicio:
