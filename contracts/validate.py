@@ -36,7 +36,7 @@ CLAVES_HOJA = {
 
 # Tipografía que exigen las plantillas: familia -> pesos que sus @font-face deben cubrir.
 TIPOGRAFIA_REQUERIDA = {
-    "Inter": {400, 600, 700},   # .cuerpo (400), .sobre-acento (600) y .titulo (700)
+    "Inter": {400, 600, 700, 800},   # .cuerpo (400), .sobre-acento (600) y .titulo (700/800, Geométrica usa 800)
     "JetBrains Mono": {400},    # .mono (sello de revisión)
 }
 # Familias genéricas de CSS: el navegador las resuelve solo, no llevan @font-face.
