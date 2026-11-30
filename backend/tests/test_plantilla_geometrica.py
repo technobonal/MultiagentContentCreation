@@ -12,7 +12,7 @@ from app.variantes import elegir_variante
 
 # Acentos (los 4 stops del gradiente aurora) que cambian entre paletas; la base tinta y el texto quedan fijos.
 ACENTOS = {"#FF4D9D", "#8B5CF6", "#4C7DFF", "#22D3EE"}
-FIJOS = {"#0A0D18", "#F4F6FB", "#C4CBDA", "#2A2F40"}
+FIJOS = {"#0A0D18", "#FFFFFF", "#F4F6FB", "#C4CBDA", "#2A2F40"}
 
 CATALOGO = Path(__file__).resolve().parents[2] / "templates" / "catalog"
 GEOM = "ig_carrusel_pasos_geometrica_6slides"
