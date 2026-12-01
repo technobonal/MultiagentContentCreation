@@ -128,8 +128,10 @@ def test_posicion_absoluta_cuando_la_cita_esta_en_el_segundo_fragmento():
 
 @pytest.mark.parametrize("cita", [
     "texto que no está en la fuente",
-    "El Sprint dura un mes ... como máximo.",
-    "El Sprint dura un mes… como máximo.",
+    "como máximo ... El Sprint dura",  # trozos fuera de orden: no es la misma frase
+    "El Sprint dura ... dos semanas",  # un trozo no está en la fuente
+    "El Sprint dura un mes ... y",  # trozo demasiado corto para anclar
+    "El Sprint dura ... ayuda al equipo.",  # trozos en fragmentos distintos (el 1 ni siquiera está asignado)
     "x" * (CITA_MAX_CHARS + 1),
     "",
     "   ",
@@ -141,6 +143,19 @@ def test_respaldo_sin_cita_literal_pasa_a_no_verificada_y_no_abre_hallazgo(cita)
     (a,) = r.afirmaciones
     assert a.veredicto == "no_verificada" and a.cita is None and "no es literal" in a.motivo
     assert r.hallazgos == [] and r.sello["no_verificadas"] == 1
+
+
+@pytest.mark.parametrize("cita", [
+    "El Sprint dura un mes ... como máximo.",
+    "El Sprint dura un mes… como máximo.",
+    "«El Sprint ... como máximo. El equipo»",
+])
+def test_trozos_en_orden_en_un_fragmento_se_citan_como_el_tramo_continuo(cita):
+    """El modelo omitió una parte con «...»: la cita pasa a ser el tramo literal entero, que sí cumple el invariante."""
+    (a,) = _una(_a(cita=cita)).afirmaciones
+    assert a.veredicto == "respaldada"
+    assert TEXTO[a.cita["inicio"]:a.cita["fin"]] == a.cita["fragmento"]
+    assert a.cita["fragmento"].startswith("El Sprint") and "como máximo." in a.cita["fragmento"]
 
 
 def test_cita_literal_pero_de_un_fragmento_no_asignado_no_vale():

@@ -291,6 +291,33 @@ def _por_que_no_es_literal(cita: object) -> str:
     return "no aparece en los fragmentos asignados"
 
 
+# Un trozo más corto que esto («y», «de») aparece en cualquier lado: no sirve de ancla.
+_TROZO_MIN_CHARS = 4
+
+
+def _tramo_de_trozos(cita: str, fragmentos: Sequence[Fragmento]) -> dict | None:
+    """Cita con «...»: el tramo continuo de un fragmento que contiene todos los trozos EN ORDEN, o None.
+
+    Cumple fuente.texto[inicio:fin] == fragmento como cualquier cita. Si el tramo pasa el tope de largo, no vale:
+    ahí el modelo sí estaba uniendo ideas lejanas.
+    """
+    trozos = [t.strip(" ,;:") for t in re.split(r"\.\.\.|…", cita)]
+    trozos = [t for t in trozos if t]
+    if len(trozos) < 2 or any(len(t) < _TROZO_MIN_CHARS for t in trozos):
+        return None
+    for frag in fragmentos:
+        ubicados = [ubicar_hecho(t, [frag]) for t in trozos]
+        if any(u is None for u in ubicados):
+            continue
+        if any(b.inicio < a.fin for a, b in zip(ubicados, ubicados[1:])):  # fuera de orden: no es la misma frase
+            continue
+        inicio, fin = ubicados[0].inicio, ubicados[-1].fin
+        tramo = frag.texto[inicio - frag.inicio:fin - frag.inicio]
+        if len(tramo) <= CITA_MAX_CHARS:
+            return {"fragmento": tramo, "inicio": inicio, "fin": fin}
+    return None
+
+
 def _localizar_cita(cita: object, fragmentos: Sequence[Fragmento]) -> dict | None:
     """Ubica una cita literal en los fragmentos asignados con `ubicar_hecho`.
 
@@ -301,9 +328,12 @@ def _localizar_cita(cita: object, fragmentos: Sequence[Fragmento]) -> dict | Non
         return None
     # Las comillas y los «...» de los extremos no son parte de la cita (el modelo los suele agregar al recortar).
     cita = quitar_bordes(cita)
-    # La cita estricta es un único trozo: nada de puntos suspensivos EN EL MEDIO (unir trozos no es citar).
-    if not cita or "..." in cita or "…" in cita:
+    if not cita:
         return None
+    # Unir trozos con «...» no es citar; pero si todos están en orden en un mismo fragmento, la cita pasa a ser el
+    # tramo CONTINUO de la fuente que los abarca (con lo que el modelo omitió): sigue siendo literal.
+    if "..." in cita or "…" in cita:
+        return _tramo_de_trozos(cita, fragmentos)
     ubicado = ubicar_hecho(cita, fragmentos)
     # El fragmento guardado es el trozo exacto de la fuente (cumple fuente.texto[inicio:fin]).
     if ubicado is None or len(ubicado.texto) > CITA_MAX_CHARS:
