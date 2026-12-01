@@ -42,7 +42,21 @@ export function necesitaExcepcion(informe: Informe, cambios: number): boolean {
 
 /** Motivos del semáforo de un slide que no son un hallazgo (esos ya se muestran con su explicación). */
 export function motivosSinHallazgo(informe: Informe, slide: number): readonly string[] {
-  return informe.slides.find((s) => s.slide === slide)?.motivos.filter((m) => !m.startsWith("Hallazgo ")) ?? [];
+  // Los hallazgos y las alertas del asesor ya se muestran como tarjetas propias: no se repiten como texto suelto.
+  return (
+    informe.slides
+      .find((s) => s.slide === slide)
+      ?.motivos.filter((m) => !m.startsWith("Hallazgo ") && !m.startsWith(PREFIJO_ALERTA)) ?? []
+  );
+}
+
+const PREFIJO_ALERTA = "Alerta del asesor: ";
+
+/** ¿La alerta del asesor sobre `frase` sigue valiendo? La caducidad (por campo) la decide el semáforo del backend. */
+export function alertaVigente(informe: Informe | null, slide: number, frase: string): boolean {
+  if (informe === null) return true; // sin semáforo (grabación) se muestra tal cual
+  const motivos = informe.slides.find((s) => s.slide === slide)?.motivos ?? [];
+  return motivos.some((m) => m.startsWith(`${PREFIJO_ALERTA}«${frase}»`));
 }
 
 /** Pide el semáforo del run; null si no se pudo obtener (entonces no se ofrece aprobar). */

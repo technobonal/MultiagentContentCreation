@@ -34,6 +34,11 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
     editados: list[tuple[int, str]] = [(e.slide, e.campo) for e in ediciones]
     generales: list[str] = []
     consultas: list[Mapping[str, Any]] = []
+    # Por campo: último cambio y texto vigente. Sirven para que una alerta caduque solo si se reescribió SU campo.
+    cambio_campo: dict[tuple[int, str], int] = {}
+    texto_campo: dict[tuple[int, str], str] = {}
+    # Campo donde estaba la frase de cada alerta al momento de la consulta: (seq de la consulta, índice) -> campo.
+    campo_alerta: dict[tuple[int, int], str] = {}
 
     for e in eventos:
         tipo, slide, payload = e.get("tipo"), e.get("slide"), e.get("payload", {})
@@ -45,12 +50,22 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
             del_redactor.add(slide)
         elif tipo in ("escribir_texto", "editada"):  # ambos reescriben el texto del slide
             ultimo_cambio[slide] = e["seq"]
+            campo = payload.get("campo")
+            if isinstance(campo, str):
+                cambio_campo[(slide, campo)] = e["seq"]
+                texto_campo[(slide, campo)] = payload.get("texto" if tipo == "escribir_texto" else "texto_despues", "")
         elif tipo == "verificacion_fidelidad":
             verificaciones.append(e)
         elif tipo == "hallazgo_abierto":
             abiertos_por_id[payload["hallazgo_id"]] = e
         elif tipo == "asesoria":
             consultas.append(e)
+            for i, alerta in enumerate(payload.get("alertas", [])):
+                frase = str(alerta.get("frase", "")).strip()
+                for (s, c), texto in texto_campo.items():
+                    if s == alerta.get("slide") and frase and frase in texto:
+                        campo_alerta[(e["seq"], i)] = c
+                        break
 
     if not del_redactor:
         generales.append("No hay textos del redactor que se hayan podido verificar.")
@@ -85,11 +100,14 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
             generales.append(texto)
 
     for consulta in consultas:
-        for alerta in consulta["payload"]["alertas"]:
+        for i, alerta in enumerate(consulta["payload"]["alertas"]):
             n = alerta["slide"]
             motivo = f"Alerta del asesor: «{alerta['frase']}» — {alerta['explicacion']} (sugiere {alerta['sugerencia']})"
-            # Deja de valer solo si el texto del slide se volvió a escribir o editar después del consejo.
-            if consulta["seq"] > ultimo_cambio.get(n, 0) and motivo not in motivos.setdefault(n, []):
+            # Deja de valer solo si se reescribió o editó DESPUÉS del consejo el campo donde estaba la frase.
+            # Si no se sabe en qué campo estaba, vale el criterio prudente de antes: cualquier cambio del slide.
+            campo = campo_alerta.get((consulta["seq"], i))
+            cambio = cambio_campo.get((n, campo), 0) if campo is not None else ultimo_cambio.get(n, 0)
+            if consulta["seq"] > cambio and motivo not in motivos.setdefault(n, []):
                 motivos[n].append(motivo)
 
     for slide, campo in editados:

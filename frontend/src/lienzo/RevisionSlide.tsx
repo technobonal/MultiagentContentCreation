@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
-import { camposEditables, claveCampo, esperaAprobacion, motivosSinHallazgo, pedirInforme, textoActual } from "./aprobacion.ts";
+import { alertaVigente, camposEditables, claveCampo, esperaAprobacion, motivosSinHallazgo, pedirInforme, textoActual } from "./aprobacion.ts";
 import type { Borradores, Informe } from "./aprobacion.ts";
 import { cambiosDelSlide, cuerpoEdicion, esTopeReverificacion, pedirReverificacion } from "./reverificar.ts";
 import { problemasDelSlide } from "./slideManual.ts";
@@ -47,8 +47,10 @@ export function RevisionSlide({
 
   const fila = informe?.slides.find((s) => s.slide === slide);
   const otros = informe ? motivosSinHallazgo(informe, slide) : [];
-  // Alertas del asesor para este slide (si pidió una segunda opinión).
-  const alertas = (estado.asesor?.alertas ?? []).filter((a) => a.slide === slide);
+  // Alertas del asesor para este slide que siguen valiendo (caducan al reescribir el campo de su frase).
+  const alertas = (estado.asesor?.alertas ?? []).filter(
+    (a) => a.slide === slide && alertaVigente(informe ?? null, slide, a.frase),
+  );
 
   // Re-verificación (A5): solo con servidor y mientras el run espera la decisión.
   const puedeReverificar = runId !== undefined && esperaAprobacion(estado);

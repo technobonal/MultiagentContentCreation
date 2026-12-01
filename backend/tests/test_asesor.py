@@ -181,6 +181,22 @@ def test_al_reescribir_el_texto_la_alerta_vieja_deja_de_valer():
     assert informe(nuevo)["visto_bueno"]
 
 
+def test_la_alerta_caduca_solo_si_se_reescribe_su_campo():
+    """Editar el título no limpia una alerta sobre una frase del cuerpo del mismo slide."""
+    base = [
+        _evento(1, "texto_propuesto", 1, campo="titulo"),
+        _evento(2, "escribir_texto", 1, campo="titulo", texto="Título."),
+        _evento(3, "escribir_texto", 1, campo="cuerpo", texto="Primera. Frase."),
+        _evento(4, "verificacion_fidelidad", 1, veredicto="respaldada", afirmacion="Primera."),
+        _asesoria(5, 1),  # la frase «Frase.» está en el cuerpo
+    ]
+    verif = _evento(7, "verificacion_fidelidad", 1, veredicto="respaldada", afirmacion="x")
+    otro = informe([*base, _evento(6, "editada", 1, campo="titulo", texto_despues="Nuevo."), verif])
+    assert not otro["visto_bueno"] and "Alerta del asesor" in otro["slides"][0]["motivos"][0]
+    suyo = informe([*base, _evento(6, "editada", 1, campo="cuerpo", texto_despues="Primera."), verif])
+    assert suyo["visto_bueno"]
+
+
 # ---------------------------- endpoint ----------------------------
 
 def _consultar(registro, cliente, antes=None):

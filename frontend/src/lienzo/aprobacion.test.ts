@@ -11,6 +11,7 @@ import {
   motivoDemasiadoGeneral,
   RECHAZO_VACIO,
   esperaAprobacion,
+  alertaVigente,
   motivosSinHallazgo,
   necesitaExcepcion,
   pedirConsejo,
@@ -204,8 +205,21 @@ describe("motivosSinHallazgo", () => {
     visto_bueno: false, generales: [],
     slides: [{ slide: 3, color: "rojo" as const, avisos: [], motivos: ["Hallazgo h1 (mayor): x", "Su texto actual no tiene ningún veredicto del revisor.", "Alerta del asesor: «y»"] }],
   };
-  it("deja lo que el revisor no abrió como hallazgo, y nada si el slide no está", () => {
-    expect(motivosSinHallazgo(informe, 3)).toEqual(["Su texto actual no tiene ningún veredicto del revisor.", "Alerta del asesor: «y»"]);
+  it("deja lo que el revisor no abrió como hallazgo ni alerta del asesor, y nada si el slide no está", () => {
+    expect(motivosSinHallazgo(informe, 3)).toEqual(["Su texto actual no tiene ningún veredicto del revisor."]);
     expect(motivosSinHallazgo(informe, 4)).toEqual([]);
+  });
+});
+
+describe("alertaVigente", () => {
+  const informe = {
+    visto_bueno: false, generales: [],
+    slides: [{ slide: 2, color: "rojo" as const, avisos: [], motivos: ["Alerta del asesor: «Frase.» — e (sugiere quitar)"] }],
+  };
+  it("vale mientras el semáforo la cuente; sin semáforo se muestra igual", () => {
+    expect(alertaVigente(informe, 2, "Frase.")).toBe(true);
+    expect(alertaVigente(informe, 2, "Otra.")).toBe(false); // su campo se reescribió: caducó
+    expect(alertaVigente(informe, 3, "Frase.")).toBe(false);
+    expect(alertaVigente(null, 2, "Otra.")).toBe(true);
   });
 });
