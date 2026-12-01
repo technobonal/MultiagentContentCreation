@@ -17,9 +17,13 @@ interface PropsBarra {
   readonly onIrSlide: (slide: number) => void;
   // Botones de decisión, ya con su jerarquía puesta por el panel.
   readonly children: ReactNode;
+  // Opcional: el dato que habilita la acción (p. ej. el motivo de una excepción) va JUSTO encima de los botones,
+  // para que la persona no tenga que buscarlo con scroll en el panel.
+  readonly campo?: ReactNode;
 }
 
-export function BarraDecision({ slides, respaldadas, totales, slideActivo, onIrSlide, children }: PropsBarra) {
+// Dos filas: arriba el estado (semáforo + recuento), abajo la acción (campo opcional + botones a la derecha).
+export function BarraDecision({ slides, respaldadas, totales, slideActivo, onIrSlide, children, campo }: PropsBarra) {
   return (
     <div className="barra-decision">
       {slides.length > 0 && (
@@ -46,6 +50,7 @@ export function BarraDecision({ slides, respaldadas, totales, slideActivo, onIrS
       <span className="barra-recuento">
         {respaldadas}/{totales} respaldadas
       </span>
+      {campo && <div className="barra-campo">{campo}</div>}
       <div className="barra-botones">{children}</div>
     </div>
   );

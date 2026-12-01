@@ -173,19 +173,6 @@ export function PanelAprobacion({
         </div>
       )}
 
-      {rechazo === null && enRojo && (
-        <label className="panel-aprobacion-campo semaforo-excepcion">
-          Para aprobar igual, escribí por qué (quedará como «aprobada sin visto bueno»)
-          <textarea
-            rows={2}
-            maxLength={400}
-            value={excepcion}
-            disabled={enviando}
-            onChange={(e) => setExcepcion(e.currentTarget.value)}
-          />
-        </label>
-      )}
-
       {rechazo === null && (
         <p className="panel-aprobacion-aviso">
           Para cambiar un texto, tocá su slide arriba y usá «Verificar mi edición»: así se vuelve a verificar contra la fuente.
@@ -214,20 +201,29 @@ export function PanelAprobacion({
         </ul>
       )}
 
-      {/* En rojo, «Aprobar» espera el motivo: el campo está arriba y el botón abajo, así que se avisa por qué. */}
-      {rechazo === null && enRojo && excepcion.trim() === "" && (
-        <p className="panel-aprobacion-aviso" role="status">
-          En rojo, «Aprobar» pide un motivo: escribilo arriba en «Para aprobar igual…».
-        </p>
-      )}
-
-      {/* Barra fija al borde inferior: semáforo (salta al slide) + recuento + botones con su jerarquía. */}
+      {/* Barra fija al borde inferior: semáforo (salta al slide) + recuento + botones con su jerarquía. En rojo, el
+          motivo de la excepción va en la barra, justo encima de «Aprobar sin visto bueno»: el dato y la acción juntos. */}
       <BarraDecision
         slides={informe?.slides.map((s) => ({ slide: s.slide, color: s.color })) ?? []}
         respaldadas={sello.afirmaciones_respaldadas}
         totales={sello.afirmaciones_totales}
         slideActivo={slideActivo}
         onIrSlide={(s) => onIrSlide?.(s)}
+        campo={
+          rechazo === null && enRojo ? (
+            <label className="barra-excepcion">
+              Hay slides en rojo. Para aprobar igual, escribí por qué:
+              <input
+                type="text"
+                maxLength={400}
+                placeholder="Ej.: el folleto es de marketing; revisé los rojos a mano"
+                value={excepcion}
+                disabled={enviando}
+                onChange={(e) => setExcepcion(e.currentTarget.value)}
+              />
+            </label>
+          ) : undefined
+        }
       >
         {rechazo === null ? (
           <>

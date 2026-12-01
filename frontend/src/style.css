@@ -147,6 +147,7 @@ input:focus-visible {
 /* ---------- Mesa de agentes ---------- */
 /* Cinco fichas iguales; las celdas de una misma fila se estiran a la misma altura. */
 .mesa {
+  isolation: isolate; /* el resplandor del halo (z-index -1) queda detrás de la ficha pero dentro de la franja */
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
   gap: 6px;
@@ -185,11 +186,55 @@ input:focus-visible {
   opacity: 0.85;
 }
 
-/* Agente que acaba de actuar: resaltado y pulsando. */
+/* Ángulo animable del halo (sin @property el navegador no puede interpolar un ángulo dentro de un degradado). */
+@property --giro {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: true;
+}
+
+/* Agente que acaba de actuar: HALO aurora continuo. El borde es un degradado cónico que gira y detrás hay un
+   resplandor difuso del mismo degradado. Solo el agente activo lo lleva: así el halo dice «este está trabajando».
+   Con «reducir movimiento» la animación se apaga (bloque de abajo) y el halo queda quieto. */
+/* Tres capas DENTRO de la ficha (isolation): resplandor (-2) < fondo con borde aurora (-1) < contenido. Así el
+   resplandor nunca tiñe el interior, aunque la ficha cree su propio contexto al animar la opacidad. */
 .agente-activo {
+  position: relative;
+  isolation: isolate;
   opacity: 1;
-  border-color: var(--acento);
-  animation: pulso 1.6s ease-in-out infinite;
+  border-color: transparent;
+  animation: halo-giro 3s linear infinite;
+}
+
+.agente-activo::before {
+  content: "";
+  position: absolute;
+  inset: -1px; /* cubre el borde de la ficha */
+  z-index: -1;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  background:
+    linear-gradient(var(--superficie), var(--superficie)) padding-box,
+    conic-gradient(from var(--giro), #ff4d9d, #8b5cf6, #4c7dff, #22d3ee, #ff4d9d) border-box;
+  pointer-events: none;
+}
+
+.agente-activo::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -2; /* debajo del fondo: el resplandor asoma solo alrededor */
+  border-radius: 10px;
+  background: conic-gradient(from var(--giro), #ff4d9d, #8b5cf6, #4c7dff, #22d3ee, #ff4d9d);
+  filter: blur(10px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+@keyframes halo-giro {
+  to {
+    --giro: 360deg;
+  }
 }
 
 /* CAMBIO: el nombre puede partirse en dos líneas ("Director de arte") sin salirse. */
@@ -860,7 +905,7 @@ input[type="range"] {
 
 /* Barra fija al borde inferior (mismo ancho que la app): el botón siempre se ve, aunque el panel quede más abajo. */
 .panel-aprobacion {
-  padding-bottom: 84px; /* deja lugar para que la barra fija no tape el último campo */
+  padding-bottom: 190px; /* deja lugar para que la barra fija (dos filas + campo) no tape el último campo */
 }
 
 .panel-aprobacion-errores {
@@ -881,7 +926,8 @@ input[type="range"] {
   max-width: 520px;
   margin: 0 auto;
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap; /* dos filas: estado arriba, acción abajo (en una sola fila los botones no entraban) */
+  gap: 8px 12px;
   align-items: center;
   padding: 10px 16px;
   /* Filo de gradiente aurora: borde superior en degradé (los otros lados sin borde). */
@@ -934,11 +980,35 @@ input[type="range"] {
   opacity: 0.75;
 }
 
+/* Fila de acción: ocupa todo el ancho; el primario (Aprobar) queda en la esquina derecha, donde termina la lectura. */
 .barra-botones {
+  flex-basis: 100%;
   display: flex;
   gap: 10px;
   align-items: center;
-  margin-left: auto; /* empuja los botones a la derecha; el semáforo y el recuento quedan a la izquierda */
+  justify-content: flex-end;
+}
+
+.barra-botones button {
+  white-space: nowrap; /* «Aprobar sin visto bueno» en una línea, nunca partido en cuatro */
+}
+
+/* El dato que habilita la acción, justo encima de los botones. */
+.barra-campo {
+  flex-basis: 100%;
+}
+
+.barra-excepcion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--texto-tenue);
+}
+
+.barra-excepcion input {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Jerarquía: destructivo en rojo (línea), primario relleno; el resto queda con el outline por defecto.
