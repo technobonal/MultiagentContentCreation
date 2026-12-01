@@ -54,10 +54,26 @@ def test_cada_composicion_deja_una_sola_silueta_por_hueco(ident):
     for zona, hueco, recorte in zip(zonas, huecos, recortes):
         [forma] = [e for e in hueco.iter() if e.get("class") == "hueco-forma"]
         assert forma.get("data-radio")
-        # El adorno, el borde y el recorte tienen que dibujar exactamente la misma silueta.
+        # La forma ENMARCA y no recorta: el borde y el recorte son el mismo rectángulo redondeado de la foto (nunca se
+        # cortan sus puntas) y el adorno es la silueta de la composición (rombo/hexágono) que la rodea.
         geometria = ("d", "x", "y", "width", "height", "rx", "cx", "cy", "r")
-        siluetas = [tuple((e.tag, *(e.get(a) for a in geometria))) for e in (zona[0], forma, recorte[0])]
-        assert siluetas[0] == siluetas[1] == siluetas[2]
+        borde, corte = (tuple((e.tag, *(e.get(a) for a in geometria))) for e in (forma, recorte[0]))
+        assert borde == corte and forma.tag == f"{SVG_NS}rect"
+        assert zona[0].tag == f"{SVG_NS}path" and zona[0].get("data-composicion") == ident
+
+
+def test_la_foto_entra_entera_dentro_de_la_caja_del_marco():
+    """El rectángulo de la foto queda dentro de la caja del rombo/hexágono, para que el marco asome alrededor."""
+    import re
+    raiz = svg_de("a")
+    zonas = [e for e in raiz.iter() if e.get("class") == "zona-foto"]
+    huecos = [e for e in raiz.iter() if e.get("class") == "hueco-imagen"]
+    for zona, hueco in zip(zonas, huecos):
+        nums = [float(v) for v in re.findall(r"[\d.]+", zona[0].get("d"))]
+        xs, ys = nums[0::2], nums[1::2]
+        [img] = [e for e in hueco.iter() if e.tag == f"{SVG_NS}image"]
+        x, y, w, h = (float(img.get(a)) for a in ("x", "y", "width", "height"))
+        assert min(xs) < x and x + w < max(xs) and min(ys) < y and y + h < max(ys)
 
 
 def test_textos_y_fotos_no_cambian_entre_composiciones():

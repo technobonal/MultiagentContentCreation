@@ -88,9 +88,8 @@
           "origen_valor": "usuario",
           "texto_alternativo": "Foto de portada",
           "hueco": {
-            "ancho": 420,
-            "alto": 430,
-            "visible": 0.66
+            "ancho": 336,
+            "alto": 344
           }
         }
       ]
@@ -125,9 +124,8 @@
           "origen_valor": "usuario",
           "texto_alternativo": "Foto destacada",
           "hueco": {
-            "ancho": 440,
-            "alto": 440,
-            "visible": 0.66
+            "ancho": 352,
+            "alto": 352
           }
         }
       ]
@@ -162,9 +160,8 @@
           "origen_valor": "usuario",
           "texto_alternativo": "Foto de apoyo",
           "hueco": {
-            "ancho": 380,
-            "alto": 370,
-            "visible": 0.66
+            "ancho": 304,
+            "alto": 296
           }
         }
       ]
@@ -199,9 +196,8 @@
           "origen_valor": "usuario",
           "texto_alternativo": "Foto de apoyo",
           "hueco": {
-            "ancho": 380,
-            "alto": 370,
-            "visible": 0.66
+            "ancho": 304,
+            "alto": 296
           }
         }
       ]
@@ -236,9 +232,8 @@
           "origen_valor": "usuario",
           "texto_alternativo": "Foto de cierre",
           "hueco": {
-            "ancho": 420,
-            "alto": 420,
-            "visible": 0.66
+            "ancho": 336,
+            "alto": 336
           }
         }
       ]
