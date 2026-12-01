@@ -205,7 +205,12 @@
           "additionalProperties": false,
           "properties": {
             "ancho": { "type": "integer", "minimum": 50, "maximum": 1080, "description": "Ancho en píxeles." },
-            "alto": { "type": "integer", "minimum": 50, "maximum": 1350, "description": "Alto en píxeles." }
+            "alto": { "type": "integer", "minimum": 50, "maximum": 1350, "description": "Alto en píxeles." },
+            "visible": {
+              "$comment": "Opcional. Marca un hueco en PUNTA (rombo, hexágono) cuyo clip tapa las esquinas: con un valor menor que 1 el recorte de la foto sube el encuadre para que la parte alta del sujeto (azotea, cabeza) entre en la forma. Sin el campo (o 1) el hueco es rectangular y el recorte no cambia.",
+              "type": "number", "exclusiveMinimum": 0, "maximum": 1,
+              "description": "Fracción lineal del rectángulo que la forma deja ver (1 = rectángulo)."
+            }
           }
         }
       },

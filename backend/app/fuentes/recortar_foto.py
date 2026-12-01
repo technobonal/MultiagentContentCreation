@@ -108,6 +108,21 @@ def mejor_recorte(
     return None
 
 
+def enfocar_en_area(recorte: Recorte, visible: float, tope: float = 0.12) -> Recorte:
+    """Reencuadra para un hueco en PUNTA (rombo, hexágono): el clip tapa las esquinas, así que la parte ALTA del
+    sujeto (la azotea de una torre, la cabeza de una persona) se pierde si el recorte quedó en el medio de una foto
+    vertical. No hace zoom (acercar solo muestra textura de fachada): SUBE el encuadre, dejando su borde superior a
+    `tope` del espacio libre vertical, para que la cima entre en el rombo. Mantiene tamaño y proporción; el centro
+    horizontal no se toca. `visible` >= 1 marca un hueco rectangular y no cambia nada. Nunca se sale de la imagen."""
+    if visible >= 1.0:
+        return recorte
+    libre = 1.0 - recorte.alto
+    if libre <= 0:  # el recorte ya usa todo el alto: no hay hacia dónde subir
+        return recorte
+    y = min(max(0.0, libre * tope), libre)
+    return Recorte(recorte.x, y, recorte.ancho, recorte.alto, recorte.solape)
+
+
 def recortar_imagen(datos: bytes, recorte: Recorte, ancho_salida: int | None = None) -> bytes:
     """Recorta la imagen (cualquier formato que lea Pillow) y la devuelve como JPEG, a `ancho_salida` px si se pide."""
     from PIL import Image

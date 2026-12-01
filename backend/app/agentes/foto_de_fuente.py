@@ -24,7 +24,7 @@ from app.fuentes.cargador_fuente import FuenteCargada
 from app.fuentes.detectar_caras import Caja, caja_de_cabeza, detectar_caras
 from app.fuentes.extraer_imagenes import ImagenExtraida, extraer_imagenes
 from app.fuentes.ocr_pdf import Motor, leer_paginas
-from app.fuentes.recortar_foto import mejor_recorte, recortar_imagen, tiene_contenido
+from app.fuentes.recortar_foto import enfocar_en_area, mejor_recorte, recortar_imagen, tiene_contenido
 
 
 log = logging.getLogger(__name__)
@@ -51,6 +51,7 @@ class Hueco:
     campo: str  # sin llaves
     ancho: int
     alto: int
+    visible: float = 1.0  # fracción lineal que el polígono del hueco deja ver (1.0 = rectángulo, sin recorte de forma)
 
     @property
     def proporcion(self) -> float:
@@ -76,7 +77,7 @@ def huecos_de_ficha(ficha: dict) -> list[Hueco]:
             nombre = campo["nombre"].strip("{}")
             tamano = campo.get("hueco")
             if campo.get("tipo") == "imagen" and tamano:
-                huecos.append(Hueco(slide["numero"], nombre, tamano["ancho"], tamano["alto"]))
+                huecos.append(Hueco(slide["numero"], nombre, tamano["ancho"], tamano["alto"], tamano.get("visible", 1.0)))
     return huecos
 
 
@@ -121,6 +122,10 @@ def fotos_de_pdf(
             propuestas.append((round(recorte.ancho * imagen.ancho), imagen, recorte))
         # De la más grande a la más chica; la primera con contenido (no un fondo liso) gana. `sorted` es estable: a igual tamaño, la primera página.
         for _, imagen, recorte in sorted(propuestas, key=lambda p: -p[0]):
+            # Hueco en punta (rombo/hexágono): se acerca el sujeto al área visible, salvo si hay cara (ya va bien encuadrada
+            # en el tercio superior y un zoom podría cortarla).
+            if hueco.visible < 1.0 and cabezas[imagen.sha256] is None:
+                recorte = enfocar_en_area(recorte, hueco.visible)
             jpeg = recortar_imagen(imagen.datos, recorte, hueco.ancho)
             if not tiene_contenido(jpeg):
                 continue

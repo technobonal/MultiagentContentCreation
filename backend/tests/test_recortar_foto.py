@@ -3,7 +3,22 @@ import io
 
 from PIL import Image
 
-from app.fuentes.recortar_foto import mejor_recorte, recortar_imagen
+from app.fuentes.recortar_foto import Recorte, enfocar_en_area, mejor_recorte, recortar_imagen
+
+
+def test_hueco_en_punta_sube_el_encuadre_sin_zoom():
+    # Cuadrado del medio de una foto vertical: el rombo cortaría la cima. Se sube, mismo tamaño y centro horizontal.
+    medio = Recorte(x=0.0, y=0.25, ancho=1.0, alto=0.5, solape=0.0)
+    r = enfocar_en_area(medio, visible=0.66)
+    assert (r.ancho, r.alto, r.x) == (1.0, 0.5, 0.0)
+    assert r.y < medio.y and r.y >= 0.0
+
+
+def test_hueco_rectangular_o_recorte_de_alto_completo_no_cambian():
+    medio = Recorte(x=0.1, y=0.25, ancho=0.8, alto=0.5, solape=0.0)
+    assert enfocar_en_area(medio, visible=1.0) == medio
+    completo = Recorte(x=0.0, y=0.0, ancho=0.7, alto=1.0, solape=0.0)
+    assert enfocar_en_area(completo, visible=0.66) == completo
 
 PROPORCION = 920 / 422  # el hueco de foto de la plantilla
 

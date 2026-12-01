@@ -21,13 +21,41 @@
     "margen_inferior_px": 150
   },
   "composiciones": [
-    { "id": "a", "nombre": "Rombos" },
-    { "id": "b", "nombre": "Hexagonos" }
+    {
+      "id": "a",
+      "nombre": "Rombos"
+    },
+    {
+      "id": "b",
+      "nombre": "Hexagonos"
+    }
   ],
   "variantes": [
-    { "id": "aurora", "nombre": "Aurora (magenta a cian)", "reemplazos": {} },
-    { "id": "solar", "nombre": "Solar (naranja a ámbar)", "reemplazos": { "#FF4D9D": "#FF7A3D", "#8B5CF6": "#FF4D7D", "#4C7DFF": "#B24DFF", "#22D3EE": "#FFC24D" } },
-    { "id": "bioma", "nombre": "Bioma (teal a menta)", "reemplazos": { "#FF4D9D": "#2DD4BF", "#8B5CF6": "#4C7DFF", "#4C7DFF": "#22D3EE", "#22D3EE": "#7CF2A8" } }
+    {
+      "id": "aurora",
+      "nombre": "Aurora (magenta a cian)",
+      "reemplazos": {}
+    },
+    {
+      "id": "solar",
+      "nombre": "Solar (naranja a ámbar)",
+      "reemplazos": {
+        "#FF4D9D": "#FF7A3D",
+        "#8B5CF6": "#FF4D7D",
+        "#4C7DFF": "#B24DFF",
+        "#22D3EE": "#FFC24D"
+      }
+    },
+    {
+      "id": "bioma",
+      "nombre": "Bioma (teal a menta)",
+      "reemplazos": {
+        "#FF4D9D": "#2DD4BF",
+        "#8B5CF6": "#4C7DFF",
+        "#4C7DFF": "#22D3EE",
+        "#22D3EE": "#7CF2A8"
+      }
+    }
   ],
   "slides": [
     {
@@ -35,9 +63,36 @@
       "rol": "gancho",
       "fondo": "#0A0D18",
       "campos": [
-        { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 3, "tamano_fuente_min": 56 },
-        { "nombre": "{{subtitulo}}", "tipo": "texto", "obligatorio": false, "origen_valor": "llm", "longitud_max": 120, "lineas_max": 3, "tamano_fuente_min": 32 },
-        { "nombre": "{{imagen_portada}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto de portada", "hueco": {"ancho": 420, "alto": 430} }
+        {
+          "nombre": "{{titulo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 60,
+          "lineas_max": 3,
+          "tamano_fuente_min": 56
+        },
+        {
+          "nombre": "{{subtitulo}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 120,
+          "lineas_max": 3,
+          "tamano_fuente_min": 32
+        },
+        {
+          "nombre": "{{imagen_portada}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto de portada",
+          "hueco": {
+            "ancho": 420,
+            "alto": 430,
+            "visible": 0.66
+          }
+        }
       ]
     },
     {
@@ -45,9 +100,36 @@
       "rol": "segundo_gancho",
       "fondo": "#0A0D18",
       "campos": [
-        { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 3, "tamano_fuente_min": 56 },
-        { "nombre": "{{cuerpo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 160, "lineas_max": 4, "tamano_fuente_min": 32 },
-        { "nombre": "{{imagen_destacada}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto destacada", "hueco": {"ancho": 440, "alto": 440} }
+        {
+          "nombre": "{{titulo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 60,
+          "lineas_max": 3,
+          "tamano_fuente_min": 56
+        },
+        {
+          "nombre": "{{cuerpo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 160,
+          "lineas_max": 4,
+          "tamano_fuente_min": 32
+        },
+        {
+          "nombre": "{{imagen_destacada}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto destacada",
+          "hueco": {
+            "ancho": 440,
+            "alto": 440,
+            "visible": 0.66
+          }
+        }
       ]
     },
     {
@@ -55,9 +137,36 @@
       "rol": "desarrollo",
       "fondo": "#0A0D18",
       "campos": [
-        { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 2, "tamano_fuente_min": 48 },
-        { "nombre": "{{cuerpo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 220, "lineas_max": 6, "tamano_fuente_min": 30 },
-        { "nombre": "{{imagen_apoyo_3}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto de apoyo", "hueco": {"ancho": 380, "alto": 370} }
+        {
+          "nombre": "{{titulo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 60,
+          "lineas_max": 2,
+          "tamano_fuente_min": 48
+        },
+        {
+          "nombre": "{{cuerpo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 220,
+          "lineas_max": 6,
+          "tamano_fuente_min": 30
+        },
+        {
+          "nombre": "{{imagen_apoyo_3}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto de apoyo",
+          "hueco": {
+            "ancho": 380,
+            "alto": 370,
+            "visible": 0.66
+          }
+        }
       ]
     },
     {
@@ -65,9 +174,36 @@
       "rol": "desarrollo",
       "fondo": "#0A0D18",
       "campos": [
-        { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 2, "tamano_fuente_min": 48 },
-        { "nombre": "{{cuerpo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 220, "lineas_max": 6, "tamano_fuente_min": 30 },
-        { "nombre": "{{imagen_apoyo_4}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto de apoyo", "hueco": {"ancho": 380, "alto": 370} }
+        {
+          "nombre": "{{titulo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 60,
+          "lineas_max": 2,
+          "tamano_fuente_min": 48
+        },
+        {
+          "nombre": "{{cuerpo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 220,
+          "lineas_max": 6,
+          "tamano_fuente_min": 30
+        },
+        {
+          "nombre": "{{imagen_apoyo_4}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto de apoyo",
+          "hueco": {
+            "ancho": 380,
+            "alto": 370,
+            "visible": 0.66
+          }
+        }
       ]
     },
     {
@@ -75,9 +211,36 @@
       "rol": "cierre",
       "fondo": "#0A0D18",
       "campos": [
-        { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 2, "tamano_fuente_min": 48 },
-        { "nombre": "{{cta}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 100, "lineas_max": 3, "tamano_fuente_min": 36 },
-        { "nombre": "{{imagen_cierre}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto de cierre", "hueco": {"ancho": 420, "alto": 420} }
+        {
+          "nombre": "{{titulo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 60,
+          "lineas_max": 2,
+          "tamano_fuente_min": 48
+        },
+        {
+          "nombre": "{{cta}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 100,
+          "lineas_max": 3,
+          "tamano_fuente_min": 36
+        },
+        {
+          "nombre": "{{imagen_cierre}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto de cierre",
+          "hueco": {
+            "ancho": 420,
+            "alto": 420,
+            "visible": 0.66
+          }
+        }
       ]
     },
     {
@@ -85,9 +248,33 @@
       "rol": "fuentes",
       "fondo": "#0A0D18",
       "campos": [
-        { "nombre": "{{fuente_atribucion}}", "tipo": "texto", "obligatorio": true, "origen_valor": "usuario", "longitud_max": 120, "lineas_max": 3, "tamano_fuente_min": 24 },
-        { "nombre": "{{fuente_licencia}}", "tipo": "texto", "obligatorio": true, "origen_valor": "usuario", "longitud_max": 80, "lineas_max": 2, "tamano_fuente_min": 24 },
-        { "nombre": "{{sello_revision}}", "tipo": "texto", "obligatorio": true, "origen_valor": "calculado", "longitud_max": 60, "lineas_max": 1, "tamano_fuente_min": 24 }
+        {
+          "nombre": "{{fuente_atribucion}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 120,
+          "lineas_max": 3,
+          "tamano_fuente_min": 24
+        },
+        {
+          "nombre": "{{fuente_licencia}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 80,
+          "lineas_max": 2,
+          "tamano_fuente_min": 24
+        },
+        {
+          "nombre": "{{sello_revision}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "calculado",
+          "longitud_max": 60,
+          "lineas_max": 1,
+          "tamano_fuente_min": 24
+        }
       ]
     }
   ],
