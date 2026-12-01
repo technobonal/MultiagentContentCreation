@@ -94,8 +94,15 @@ input:not([type="range"]) {
   padding: 8px 12px;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   border-color: var(--acento);
+}
+
+/* Deshabilitado: tiene que VERSE inactivo (antes solo «Aprobar» y las miniaturas se atenuaban; el resto seguía con la
+   manito y el resaltado y parecía tocable). El porqué lo dice el texto de ayuda junto al botón. */
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Botón de velocidad activo. */
@@ -879,13 +886,14 @@ input[type="range"] {
   list-style: none;
 }
 
+/* 28 px: por encima del mínimo de 24 px de WCAG 2.2 (2.5.8) para que sea fácil de tocar; antes eran 22 px. */
 .barra-punto {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border-radius: 50%;
   border: 1px solid transparent;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1;
   color: var(--texto-sobre-acento);
 }
@@ -920,21 +928,18 @@ input[type="range"] {
   margin-left: auto; /* empuja los botones a la derecha; el semáforo y el recuento quedan a la izquierda */
 }
 
-/* Jerarquía: destructivo en rojo (línea), primario relleno; el resto queda con el outline por defecto. */
-.barra-botones .boton-rechazar {
+/* Jerarquía: destructivo en rojo (línea), primario relleno; el resto queda con el outline por defecto.
+   Global (no solo dentro de la barra): un rechazo se ve destructivo donde sea que se dibuje. */
+.boton-rechazar {
   border-color: var(--error);
   color: var(--error);
 }
 
-/* Primario relleno: lo comparten la barra (Aprobar) y la revisión (Verificar mi edición). */
+/* Primario relleno: lo comparten la barra (Aprobar) y la revisión (Verificar mi edición). El deshabilitado es el global. */
 .boton-aprobar {
   background: var(--acento);
   color: var(--texto-sobre-acento);
   border-color: var(--acento);
-}
-
-.boton-aprobar:disabled {
-  opacity: 0.5;
 }
 
 /* Semáforo de la revisión: el color acompaña al texto, que ya dice «verde» o «rojo». */
@@ -1229,8 +1234,17 @@ input[type="range"] {
 /* Re-verificar un slide (A5): los dos botones de la zona de acciones. */
 .revision-reverificar-botones {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* Por qué el botón primario está deshabilitado: ocupa su propia línea, arriba de los botones. */
+.revision-ayuda {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--texto-tenue);
 }
 
 .revision-asesor-sugerencia {

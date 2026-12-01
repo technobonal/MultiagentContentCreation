@@ -159,9 +159,16 @@ export function RevisionSlide({
               </p>
             ) : (
               <div className="revision-reverificar-botones">
+                {/* Sin cambios el botón primario no hace nada: se dice por qué en vez de dejarlo "muerto". */}
+                {cambios === 0 && !reverificando && (
+                  <p id={`ayuda-verificar-${slide}`} className="revision-ayuda">
+                    Editá un texto arriba para verificarlo, o pedile al agente que lo corrija.
+                  </p>
+                )}
                 <button
                   type="button"
                   className="boton-aprobar"
+                  aria-describedby={cambios === 0 && !reverificando ? `ayuda-verificar-${slide}` : undefined}
                   disabled={reverificando || cambios === 0}
                   onClick={() => void reverificar(cuerpoEdicion(estado, borradores, slide))}
                 >
