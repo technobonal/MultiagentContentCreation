@@ -6,7 +6,7 @@ Tope para la Fase 0: **3 días**. Más papel no baja el riesgo; ejecutar sí.
 | ---- | --------- | ------------------ | ------ |
 | 0. Fundamentos | Contratos mínimos (15 eventos), esquema de entrada, ficha de plantilla, kit de marca, secuencia grabada, validador | `python contracts/validate.py` pasa sin fallas | Cerrada (2026-11-13) |
 | 1. Lienzo | Lienzo SVG que reproduce la secuencia grabada (marcada como desarrollo) y línea de tiempo | Se puede grabar un video del lienzo | Cerrada (2026-11-17) |
-| 2. Agentes reales | Backend con SSE; estratega, redactor, director de arte y revisor con corrección visible | Un carrusel de punta a punta desde una fuente real | En curso (1er run real ~8 min el 2026-11-22; `run_6367a164` en 80.6 s el 2026-11-23; faltan velocidad estable, PDFs y fotos) |
+| 2. Agentes reales | Backend con SSE; estratega, redactor, director de arte y revisor con corrección visible | Un carrusel de punta a punta desde una fuente real | En curso (1er run real ~8 min el 2026-11-22; `run_6367a164` en 80.6 s el 2026-11-23; PDFs y fotos hechos: `run_f9fd0dd0` el 2026-11-30, Geométrica aurora + CTRL_BROCHURE, 5/5 fotos, de punta a punta sin fallas técnicas; falta velocidad estable) |
 | 3. Portfolio | 3 plantillas, caso estrella, README con demo en video y ejemplos antes y después, despliegue en OCI con HTTPS | Demo pública estable | Pendiente |
 | 4. Catálogo y segunda red | 10 a 15 plantillas, RAG con Chroma y Cohere, LinkedIn como configuración, bloques de código, PDF para LinkedIn | Panel de candidatas funcionando | Pendiente |
 | 5. Producto | Kit de marca por usuario, "trae tu plantilla", exportación a Penpot, publicación como borrador vía intermediario | Señales de validación positivas | Pendiente |
