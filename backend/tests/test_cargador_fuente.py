@@ -5,7 +5,22 @@ import os
 
 import pytest
 
-from app.fuentes.cargador_fuente import FuenteError, cargar_fuente, fragmentar
+from app.fuentes.cargador_fuente import FuenteError, cargar_fuente, fragmentar, quitar_marcas_repetidas
+
+
+def test_el_logo_repetido_se_quita_de_los_bordes_y_la_frase_queda_entera():
+    bloques = ["1CTRL+", "A LIFESTYLE WITH NO", "1CTRL+ FIXED RULES—JUST", "KIDS AREA 1CTRL+", "1CTRL+", "1CTRL+"]
+    assert quitar_marcas_repetidas(bloques) == ["A LIFESTYLE WITH NO", "FIXED RULES—JUST", "KIDS AREA"]
+
+
+def test_no_toca_terminos_dentro_de_oraciones_ni_titulos_ni_numeros():
+    bloques = [
+        "El COVID-19 cambió todo.", "Tras el COVID-19 hubo cambios.", "COVID-19 y salud.",  # nunca solo: no es logo
+        "RESIDENCIAS", "RESIDENCIAS", "RESIDENCIAS",  # palabra sola: es un título, no un logo
+        "268", "268", "TOTAL 268",  # número: es contenido
+        "ACME®", "Una frase con ACME® adentro.",  # solo 2 veces: no alcanza
+    ]
+    assert quitar_marcas_repetidas(bloques) == bloques
 
 TEXTO_BASE = "Scrum es un marco de trabajo.\n\nEl Sprint dura de 1 a 4 semanas.\n"
 

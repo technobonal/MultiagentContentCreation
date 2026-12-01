@@ -129,6 +129,45 @@ def quitar_encabezados_y_pies(paginas: list[list[str]]) -> list[list[str]]:
     return limpias
 
 
+_MIN_MARCA = 3  # una marca (logo) se repite al menos esto
+
+
+def quitar_marcas_repetidas(bloques: list[str]) -> list[str]:
+    """Quita los logos que el maquetado (o el OCR) mete entre los párrafos, como «1CTRL+».
+
+    En un folleto el logo aparece varias veces y queda pegado al principio o al final de una línea de texto
+    («1CTRL+ FIXED RULES—JUST»), así que una cita copiada del folleto ya no aparece literal. Cuenta como marca un
+    token con algún dígito o símbolo (no una palabra común, ni un título) que aparece al menos 3 veces y que,
+    en la mayoría de las veces, ocupa SOLO su bloque. Se quita cuando está solo o en un borde del bloque; en medio
+    de una oración nunca se toca (así «COVID-19» dentro de un texto queda intacto).
+    """
+    total: dict[str, int] = {}
+    solo: dict[str, int] = {}
+    for b in bloques:
+        tokens = b.split()
+        for t in tokens:
+            total[t] = total.get(t, 0) + 1
+        if len(tokens) == 1:
+            solo[tokens[0]] = solo.get(tokens[0], 0) + 1
+    marcas = {
+        t for t, n in total.items()
+        # Letra Y (dígito o símbolo): «1CTRL+», «ACME®». Ni un número suelto (es contenido) ni una palabra (un título).
+        if n >= _MIN_MARCA and 2 * solo.get(t, 0) >= n and re.search(r"[^\W\d_]", t) and re.search(r"[\d\W_]", t)
+    }
+    if not marcas:
+        return bloques
+    limpios: list[str] = []
+    for b in bloques:
+        tokens = b.split()
+        while tokens and tokens[0] in marcas:
+            tokens.pop(0)
+        while tokens and tokens[-1] in marcas:
+            tokens.pop()
+        if tokens:
+            limpios.append(" ".join(tokens))
+    return limpios
+
+
 def _texto_de_pdf(datos: bytes, nombre: str, motor_ocr: Motor | None = None) -> str:
     """Extrae el texto de un PDF con texto: un párrafo por bloque, separados por una línea en blanco.
 
@@ -173,7 +212,8 @@ def _texto_de_pdf(datos: bytes, nombre: str, motor_ocr: Motor | None = None) -> 
         paginas = doc.page_count
 
         def armar(bloques_por_pagina: list[list[str]]) -> str:
-            return "\n\n".join(b for pagina in quitar_encabezados_y_pies(bloques_por_pagina) for b in pagina)
+            bloques = [b for pagina in quitar_encabezados_y_pies(bloques_por_pagina) for b in pagina]
+            return "\n\n".join(quitar_marcas_repetidas(bloques))
 
         def basta(texto: str) -> bool:
             return len(texto) >= config.PDF_MIN_CARACTERES_POR_PAGINA * max(1, paginas)
