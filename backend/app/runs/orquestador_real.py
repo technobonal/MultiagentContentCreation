@@ -56,6 +56,7 @@ from app.agentes.revisor_codigo import con_ids as _con_ids
 from app.agentes.revisor_codigo import revisar_codigo as _revisar_codigo
 from app.agentes.revisor_fidelidad import revisar_fidelidad as _revisar_fidelidad
 from app.fuentes.cargador_fuente import FuenteCargada
+from app.runs.metricas import armar_metricas, guardar_metricas
 from app.runs.rechazos import armar_registro, guardar_rechazo
 from app.runs.semaforo import informe
 from app.runs.aprobacion import Rechazo
@@ -529,7 +530,22 @@ async def _finalizar(ejecucion: Ejecucion, cierre: _Cierre, esperar_aprobacion: 
             "sello": cierre.sello,
         },
     )
+    _guardar_metricas(ejecucion, estado_final)
     await ejecucion.cerrar()
+
+
+def _guardar_metricas(ejecucion: Ejecucion, estado_final: str) -> None:
+    """Guarda las métricas del run (plan M1). Si el disco falla, el run cierra igual y queda avisado."""
+    try:
+        fuente = str((ejecucion.entrada.get("fuente") or {}).get("referencia", ""))
+        metricas = armar_metricas(
+            ejecucion.run_id, fuente, ejecucion.resolucion.plantilla_id, ejecucion.eventos, estado_final,
+            ejecucion.rondas_reverif,
+        )
+        guardar_metricas(config.METRICAS_ARCHIVO, metricas)
+    except OSError as exc:
+        log.error("No se pudieron guardar las métricas del run %s (%s): %s",
+                  ejecucion.run_id, type(exc).__name__, exc)
 
 
 async def ejecutar_run_real(

@@ -25,3 +25,4 @@ def _sin_pausa_entre_fotos(monkeypatch):
 def _sin_escribir_en_el_registro_real(tmp_path, monkeypatch):
     """Ningún test toca el registro de rechazos de la persona: de ahí van a aprender los agentes."""
     monkeypatch.setattr(config, "RECHAZOS_ARCHIVO", tmp_path / "rechazos.jsonl")
+    monkeypatch.setattr(config, "METRICAS_ARCHIVO", tmp_path / "metricas_runs.jsonl")

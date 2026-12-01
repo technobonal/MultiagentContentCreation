@@ -105,6 +105,9 @@ GROQ_MODELO_REVISOR_A = os.environ.get("GROQ_MODELO_REVISOR_A", "openai/gpt-oss-
 GROQ_MODELO_REVISOR_B = os.environ.get("GROQ_MODELO_REVISOR_B", "openai/gpt-oss-20b")
 
 # Límites del plan gratuito de Groq por modelo (tokens y peticiones por minuto). Ajustar si cambia el plan.
+# Nivel del log del backend (`app.*`). INFO muestra el resumen de tiempos por etapa de cada run.
+LOG_NIVEL = (os.environ.get("LOG_NIVEL") or "INFO").upper()
+
 GROQ_TPM = int(os.environ.get("GROQ_TPM", "8000"))
 GROQ_RPM = int(os.environ.get("GROQ_RPM", "30"))
 
@@ -353,6 +356,9 @@ COMPOSICION_PLANTILLA = os.environ.get("COMPOSICION_PLANTILLA", "")
 
 # Registro de rechazos (una línea JSON por rechazo). Puede tener texto de fuentes privadas: está fuera de Git.
 RECHAZOS_ARCHIVO = Path(os.environ.get("RECHAZOS_ARCHIVO") or Path(__file__).resolve().parents[1] / "datos" / "rechazos.jsonl")
+
+# Métricas por run para la pestaña «Aprendizaje» (plan M1): una línea JSON por run cerrado. Fuera de Git.
+METRICAS_ARCHIVO = Path(os.environ.get("METRICAS_ARCHIVO") or Path(__file__).resolve().parents[1] / "datos" / "metricas_runs.jsonl")
 
 # Lecciones aprendidas de los rechazos (plan A6): las que una persona aprueba viajan al prompt. Fuera de Git.
 LECCIONES_ARCHIVO = Path(os.environ.get("LECCIONES_ARCHIVO") or Path(__file__).resolve().parents[1] / "datos" / "lecciones.json")
