@@ -164,7 +164,7 @@ export function PanelAprobacion({
                 <button type="button" disabled={trabajando} onClick={() => setConsejo(null)}>
                   Cancelar
                 </button>
-                <button type="button" disabled={trabajando} onClick={() => void consultarAsesor()}>
+                <button type="button" className="boton-asesor" disabled={trabajando} onClick={() => void consultarAsesor()}>
                   Enviar al asesor
                 </button>
               </div>

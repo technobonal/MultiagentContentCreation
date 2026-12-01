@@ -98,6 +98,19 @@ button:hover:not(:disabled) {
   border-color: var(--acento);
 }
 
+/* Velocidad: los botones van juntos con su etiqueta, para que se lean como UNA elección (1x/2x/3x). */
+.grupo-velocidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.grupo-etiqueta {
+  margin-right: 4px;
+  font-size: 0.8125rem;
+  color: var(--texto-tenue);
+}
+
 /* Deshabilitado: tiene que VERSE inactivo (antes solo «Aprobar» y las miniaturas se atenuaban; el resto seguía con la
    manito y el resaltado y parecía tocable). El porqué lo dice el texto de ayuda junto al botón. */
 button:disabled {
@@ -936,7 +949,8 @@ input[type="range"] {
 }
 
 /* Primario relleno: lo comparten la barra (Aprobar) y la revisión (Verificar mi edición). El deshabilitado es el global. */
-.boton-aprobar {
+.boton-aprobar,
+.boton-primario {
   background: var(--acento);
   color: var(--texto-sobre-acento);
   border-color: var(--acento);

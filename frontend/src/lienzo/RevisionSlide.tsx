@@ -176,11 +176,17 @@ export function RevisionSlide({
                 </button>
                 <button
                   type="button"
+                  aria-describedby={`ayuda-agente-${slide}`}
                   disabled={reverificando}
                   onClick={() => void reverificar({ slide, modo: "agente" })}
                 >
                   Corregir con el agente
                 </button>
+                {/* Qué pasa al tocarlo, antes de tocarlo. */}
+                <p id={`ayuda-agente-${slide}`} className="revision-ayuda">
+                  Con el agente, el redactor reescribe este slide y el revisor lo vuelve a verificar. El carrusel no se
+                  cierra: después decidís en la barra de abajo.
+                </p>
               </div>
             )}
           </div>

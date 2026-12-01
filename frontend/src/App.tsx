@@ -149,8 +149,10 @@ function Pantalla({
       <div className="controles">
         <div className="fila">
           {/* Alterna entre reproducir y pausar según el estado actual. */}
+          {/* Acción principal de la fila: relleno; Reiniciar y la velocidad quedan secundarios. */}
           <button
             type="button"
+            className="boton-primario"
             onClick={() => {
               soltarManual();
               // Reproduciendo: pausa; en pausa: reproduce.
@@ -175,19 +177,22 @@ function Pantalla({
 
           {/* Un botón por velocidad (1x, 2x, 3x). En modo Servidor, elegir una repite el run guardado
               animado a ese ritmo (el servidor espacia los eventos; un run en curso sigue a su paso). */}
-          {VELOCIDADES.map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={vista.velocidad === v}
-              onClick={() => {
-                soltarManual();
-                reproductor.velocidad(v);
-              }}
-            >
-              {v}x
-            </button>
-          ))}
+          <div className="grupo-velocidad" role="group" aria-labelledby="etiqueta-velocidad">
+            <span id="etiqueta-velocidad" className="grupo-etiqueta">Velocidad</span>
+            {VELOCIDADES.map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={vista.velocidad === v}
+                onClick={() => {
+                  soltarManual();
+                  reproductor.velocidad(v);
+                }}
+              >
+                {v}x
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Seek por índice de evento: 0 = inicio, total = todo aplicado (en vivo, total crece). */}
