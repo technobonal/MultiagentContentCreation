@@ -87,3 +87,4 @@ Hoy las fuentes son archivos `.md`, `.txt` y `.pdf` de `backend/fuentes/`. Un PD
 - compactar siempre el historial cuando el contexto se vuelve largo para ahorrar token
 - Asumir el role de UX/UI y Desing thinking cuando se requiera y aplicar tambien system design para los layout del proyecto en todas
   partes que se requiera.
+- Design thinking sobre los botones — que tocar cualquier botón sea fácil e intuitivo en toda la experiencia asi como el layout del site.
