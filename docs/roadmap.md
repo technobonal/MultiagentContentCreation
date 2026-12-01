@@ -6,7 +6,7 @@ Tope para la Fase 0: **3 días**. Más papel no baja el riesgo; ejecutar sí.
 | ---- | --------- | ------------------ | ------ |
 | 0. Fundamentos | Contratos mínimos (15 eventos), esquema de entrada, ficha de plantilla, kit de marca, secuencia grabada, validador | `python contracts/validate.py` pasa sin fallas | Cerrada (2026-11-13) |
 | 1. Lienzo | Lienzo SVG que reproduce la secuencia grabada (marcada como desarrollo) y línea de tiempo | Se puede grabar un video del lienzo | Cerrada (2026-11-17) |
-| 2. Agentes reales | Backend con SSE; estratega, redactor, director de arte y revisor con corrección visible | Un carrusel de punta a punta desde una fuente real | En curso (1er run real ~8 min el 2026-11-22; `run_6367a164` en 80.6 s el 2026-11-23; PDFs y fotos hechos: `run_f9fd0dd0` el 2026-11-30, Geométrica aurora + CTRL_BROCHURE, 5/5 fotos, de punta a punta sin fallas técnicas; falta velocidad estable) |
+| 2. Agentes reales | Backend con SSE; estratega, redactor, director de arte y revisor con corrección visible | Un carrusel de punta a punta desde una fuente real | Cerrada (2026-11-30): PDFs y fotos (`run_f9fd0dd0`, 5/5 fotos) y velocidad estable de ~2 min hasta la aprobación (`run_505d9e83`, `run_3cdd91fe`). La espera de ~50 s es cupo de la cuenta gratis de Groq (~30K tokens por run contra ~24K por minuto); se acepta así |
 | 3. Portfolio | 3 plantillas, caso estrella, README con demo en video y ejemplos antes y después, despliegue en OCI con HTTPS | Demo pública estable | Pendiente |
 | 4. Catálogo y segunda red | 10 a 15 plantillas, RAG con Chroma y Cohere, LinkedIn como configuración, bloques de código, PDF para LinkedIn | Panel de candidatas funcionando | Pendiente |
 | 5. Producto | Kit de marca por usuario, "trae tu plantilla", exportación a Penpot, publicación como borrador vía intermediario | Señales de validación positivas | Pendiente |
@@ -92,7 +92,7 @@ LangGraph entra en la **Fase 2, después de que existan el revisor y el ciclo de
 - [x] Caché de Groq verificado (2026-11-25): la documentación dice que los tokens cacheados no cuentan contra el TPM, pero con esta cuenta los tres modelos devuelven `cached_tokens` vacío, así que el limitador cuenta bien. El prompt fijo pesa ~813 de los ~1.100 tokens de entrada de cada llamada, y el supuesto de que el redactor «aprovecha el caché» yendo slide por slide hoy no se cumple
 - [x] Revisor agrupado (2026-11-25): `LLM_REVISOR_SLIDES_POR_LLAMADA=3` revisa varios slides en una llamada con formato `{"slides": [...]}`; cada slide conserva sus fragmentos y su cita se ubica solo en ellos. Un slide omitido o ilegible se revisa solo en otra llamada (nunca tumba el run). Primera pasada: de 5 llamadas y ~8.3K tokens a 2 llamadas y ~5.8K. `run_93613b0a`: **13.2 s** sin espera (~17.4K tokens por run). Un run lanzado segundos después de otro (`run_f65997ee`) sigue esperando ~52 s: con 8K TPM por modelo entra un run por minuto, y eso es un límite de la cuenta, no del código
 - [ ] Prefiltro del revisor en código y recorte de `redactor.md`/`revisor.md`: solo si hace falta más de un run por minuto o el run con 3 rondas de corrección vuelve a pasar los ~21K tokens
-- [ ] Medir el run completo con el log de tiempos y comparar con el objetivo (30-60 s, estimado)
+- [x] Medir el run completo (2026-11-30; los INFO de `app.*` ahora se ven con `LOG_NIVEL`, antes uvicorn los tapaba): `run_505d9e83` y `run_3cdd91fe` (Geométrica + CTRL_BROCHURE con fotos) piden la aprobación a los **~2 min, estables entre runs**. Reparto de `run_3cdd91fe`: carga + OCR ~15 s, estratega + redactor ~6 s, fotos ~23 s (21 s son la pausa a propósito de 3.5 s por foto para la animación), revisor + corrección ~60 s de los que **52 s son espera de cupo**: 17 llamadas y **~30K tokens** (redactor 16.4K con las correcciones, revisor 13K) contra ~24K por minuto entre los tres modelos. Bajar de ~20K tokens por run es lo único que quita esa espera
 
 ### Para retomar (anotado el 2026-11-27, noche) — EMPEZAR POR AQUÍ (seguimos mañana)
 
@@ -188,7 +188,7 @@ Lo que sigue, en este orden:
 - [ ] Interruptor de animaciones en el lienzo («según el sistema / siempre») con un aviso cuando el sistema las tiene apagadas, y una versión suave para quien reduce movimiento (fundidos, cartel por pasos y foco, sin vuelos ni zoom)
 - [ ] Foto más grande en las manos del avatar, si al verla se ve chica (`FRACCION_FOTO_EN_MANOS` y `FOTO_EN_MANOS_MAX_PX` en `colocarImagenEnVivo.ts`)
 - [ ] Centrar mejor la foto en su hueco y asegurar el contraste del texto sobre o junto a la foto (capa oscura suave o color de texto según el brillo de la foto, con chequeo WCAG en `revisor_codigo.py`)
-- [ ] Reusar el OCR que ya hizo el cargador al elegir las fotos (hoy se lee el PDF dos veces y suma ~15 s al run)
+- [x] Reusar el OCR que ya hizo el cargador al elegir las fotos (2026-11-30): caché por huella de la página renderizada en `ocr_pdf.leer_paginas` (solo con el motor por defecto); la etapa de fotos bajó de ~35 s a ~23 s
 - [ ] Texto alternativo descriptivo de cada foto con la cascada de visión (opcional; manda las imágenes a OpenRouter)
 - [ ] Recorte en vivo con la página original (opcional; cambia el contrato)
 - [x] Subidos a GitHub los 47 commits del día (2026-11-25, `cdf7e62..2b879bb`, autor `technobonal <technobonal@gmail.com>`)

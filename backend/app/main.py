@@ -8,6 +8,7 @@ La decisión se toma UNA sola vez, al arrancar: app.state.contexto es None en re
 (cliente Groq + kit de marca) en modo real. Las rutas solo miran si hay contexto.
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -17,6 +18,22 @@ from app import config
 from app.api.rutas import router
 from app.runs.contexto_real import construir_contexto
 from app.runs.registro import obtener_registro_runs
+
+
+def _configurar_log() -> None:
+    """Muestra los mensajes de `app.*` desde LOG_NIVEL (INFO por defecto): ahí van los tiempos por etapa del run.
+
+    Uvicorn solo configura sus propios loggers; sin esto los INFO del backend se perdían y no se podía medir.
+    """
+    raiz = logging.getLogger("app")
+    raiz.setLevel(config.LOG_NIVEL)
+    if not raiz.handlers:
+        manejador = logging.StreamHandler()
+        manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%H:%M:%S"))
+        raiz.addHandler(manejador)
+
+
+_configurar_log()
 
 
 @asynccontextmanager

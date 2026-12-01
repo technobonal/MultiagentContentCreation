@@ -85,11 +85,20 @@ class PaginaLeida:
         return cajas
 
 
+# OCR ya hecho, por huella de la página renderizada (solo con el motor por defecto). El cargador y la elección de
+# fotos leen las MISMAS páginas: sin esto el PDF pasaba dos veces por OCR (~15 s más por run).
+_CACHE_OCR: dict[str, PaginaLeida] = {}
+_CACHE_OCR_MAX = 64
+
+
 def leer_paginas(doc: object, motor: Motor | None = None) -> list[PaginaLeida]:
     """Lee con OCR cada página de un documento PyMuPDF abierto, conservando las cajas del texto."""
+    import hashlib
+
     import numpy as np
     import pymupdf
 
+    cachear = motor is None  # un motor inyectado (pruebas) siempre se llama
     motor = motor or motor_por_defecto()
     paginas: list[PaginaLeida] = []
     for pagina in doc:  # type: ignore[attr-defined]
@@ -97,8 +106,17 @@ def leer_paginas(doc: object, motor: Motor | None = None) -> list[PaginaLeida]:
         # 150 ppp como mucho, y el lado mayor nunca pasa de PDF_OCR_LADO_MAX_PX (las páginas grandes tardan mucho).
         zoom = min(150 / 72, config.PDF_OCR_LADO_MAX_PX / max(ancho, alto, 1))
         pix = pagina.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), colorspace=pymupdf.csRGB)
+        clave = hashlib.sha256(pix.samples).hexdigest() + f":{pix.width}x{pix.height}" if cachear else ""
+        if clave in _CACHE_OCR:
+            paginas.append(_CACHE_OCR[clave])
+            continue
         imagen = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
-        paginas.append(PaginaLeida(pix.width, pix.height, tuple(motor(imagen))))
+        leida = PaginaLeida(pix.width, pix.height, tuple(motor(imagen)))
+        if cachear:
+            if len(_CACHE_OCR) >= _CACHE_OCR_MAX:
+                _CACHE_OCR.pop(next(iter(_CACHE_OCR)))  # sale la más vieja
+            _CACHE_OCR[clave] = leida
+        paginas.append(leida)
     return paginas
 
 

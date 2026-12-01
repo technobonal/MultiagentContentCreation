@@ -29,6 +29,26 @@ def motor_falso(imagen):
     return [(caja(10, 10), FRASE)]
 
 
+def test_el_mismo_pdf_no_pasa_dos_veces_por_el_ocr(monkeypatch):
+    """El cargador y la elección de fotos leen las mismas páginas: la segunda lectura sale de la caché."""
+    from app.fuentes import ocr_pdf
+
+    monkeypatch.setattr(ocr_pdf, "_CACHE_OCR", {})
+    llamadas = []
+    monkeypatch.setattr(ocr_pdf, "motor_por_defecto", lambda: lambda imagen: llamadas.append(1) or motor_falso(imagen))
+    datos = pdf_solo_imagen(2)
+    for _ in range(2):  # dos aperturas distintas del mismo archivo, como en un run
+        with pymupdf.open(stream=datos, filetype="pdf") as doc:
+            leidas = ocr_pdf.leer_paginas(doc)
+        assert [p.lineas[0][1] for p in leidas] == [FRASE, FRASE]
+    # Las dos páginas son idénticas (blancas): la segunda ya sale de la caché en la primera lectura.
+    assert len(llamadas) == 1
+    # Un motor inyectado se llama siempre (no usa la caché).
+    with pymupdf.open(stream=datos, filetype="pdf") as doc:
+        ocr_pdf.leer_paginas(doc, lambda imagen: llamadas.append(1) or [])
+    assert len(llamadas) == 3
+
+
 def test_ordenar_en_filas_une_por_altura_y_ordena_de_izquierda_a_derecha():
     lineas = [(caja(300, 12), "mundo"), (caja(10, 10), "hola"), (caja(10, 100), "segunda fila")]
     assert ordenar_en_filas(lineas) == ["hola mundo", "segunda fila"]
