@@ -76,3 +76,27 @@ def test_opciones_de_filtro_salen_del_historial():
     assert o["fuentes"] == ["a.pdf", "b.md"] and o["plantillas"] == ["capsula", "geo"]
     assert o["agentes"] == ["director_arte", "redactor"]
     assert (o["desde"], o["hasta"]) == ("2026-12-01", "2026-12-03")
+
+
+def test_promedios_operativos_solo_sobre_los_runs_medidos():
+    medido = {**_run("m1", "2026-12-04T10:00:00-03:00"),
+              "operativa": {"tokens": 30000, "hasta_aprobacion_seg": 120.0, "espera_cupo_seg": 50.0,
+                            "etapas": {"revisor": {"seg": 60.0, "tokens": 13000, "llamadas": 6, "espera_cupo_seg": 45.0}}}}
+    medido2 = {**_run("m2", "2026-12-05T10:00:00-03:00"),
+               "operativa": {"tokens": 20000, "hasta_aprobacion_seg": 80.0, "espera_cupo_seg": 10.0, "etapas": {}}}
+    a = agregar(filtrar([*RUNS, medido, medido2]))
+    r = a["resumen"]
+    assert r["runs_medidos"] == 2 and r["tokens_promedio"] == 25000.0
+    assert (r["seg_promedio_hasta_aprobacion"], r["espera_cupo_promedio_seg"]) == (100.0, 30.0)
+    m1 = [t for t in a["tendencia"] if t["run_id"] == "m1"][0]
+    assert m1["tokens"] == 30000 and m1["etapas"]["revisor"]["espera_cupo_seg"] == 45.0
+    viejo = [t for t in a["tendencia"] if t["run_id"] == "r1"][0]
+    assert viejo["tokens"] is None and viejo["etapas"] == {}  # línea anterior a M2.3a
+    assert agregar([])["resumen"]["tokens_promedio"] is None
+
+
+def test_suma_las_citas_por_causa_entre_runs():
+    a = agregar(filtrar([{**_run("c1", "2026-12-04"), "citas_por_causa": {"recuperacion": 2, "llm": 1}},
+                         {**_run("c2", "2026-12-05"), "citas_por_causa": {"llm": 3}}, _run("c0", "2026-12-03")]))
+    assert a["resumen"]["citas_por_causa"] == {"recuperacion": 2, "llm": 4}
+    assert [t["citas_por_causa"] for t in a["tendencia"]] == [{}, {"recuperacion": 2, "llm": 1}, {"llm": 3}]

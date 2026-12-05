@@ -53,6 +53,16 @@ def filtrar(
     return sorted(salida, key=lambda m: str(m.get("fecha") or ""))
 
 
+def _operativa(m: Metrica) -> Mapping[str, Any]:
+    """Métricas operativas del run (M2.3a); {} en las líneas guardadas antes de medirlas."""
+    o = m.get("operativa")
+    return o if isinstance(o, Mapping) else {}
+
+
+def _promedio(valores: list[float]) -> float | None:
+    return round(sum(valores) / len(valores), 1) if valores else None
+
+
 def _decision(m: Metrica) -> str:
     d = m.get("decision")
     return d.get("tipo", "sin_decision") if isinstance(d, Mapping) else "sin_decision"
@@ -84,10 +94,20 @@ def agregar(metricas: Sequence[Metrica]) -> dict:
         # Qué parte de lo que encontró el revisor lo arreglaron los agentes solos (None sin hallazgos: no hay tasa).
         "tasa_correccion": round(corregidos / len(detalle), 3) if detalle else None,
         "citas_descartadas": sum(int(m.get("citas_descartadas", 0)) for m in metricas),
+        # Sección de recuperación (M2.3b): ¿la cita estaba en otro fragmento (búsqueda) o en ninguno (LLM)?
+        "citas_por_causa": dict(sum((Counter(m.get("citas_por_causa") or {}) for m in metricas), Counter())),
         "afirmaciones_respaldadas": respaldadas,
         "afirmaciones_totales": totales,
         "decisiones": dict(Counter(_decision(m) for m in metricas)),
         "estados_finales": dict(Counter(str(m.get("estado_final")) for m in metricas)),
+        # Operativas (sección LLM): promedios solo sobre los runs que las tienen; None si ninguno.
+        "runs_medidos": sum(1 for m in metricas if _operativa(m)),
+        "tokens_promedio": _promedio([float(_operativa(m)["tokens"]) for m in metricas if "tokens" in _operativa(m)]),
+        "seg_promedio_hasta_aprobacion": _promedio([
+            float(_operativa(m)["hasta_aprobacion_seg"]) for m in metricas
+            if _operativa(m).get("hasta_aprobacion_seg") is not None]),
+        "espera_cupo_promedio_seg": _promedio([
+            float(_operativa(m)["espera_cupo_seg"]) for m in metricas if "espera_cupo_seg" in _operativa(m)]),
     }
 
     # Ranking por agente: más hallazgos primero; a igualdad, más abiertos (lo que no supo arreglar).
@@ -131,8 +151,13 @@ def agregar(metricas: Sequence[Metrica]) -> dict:
         "hallazgos": len(_hallazgos(m)),
         "abiertos": sum(1 for h in _hallazgos(m) if h.get("estado") != "corregido"),
         "citas_descartadas": int(m.get("citas_descartadas", 0)),
+        "citas_por_causa": dict(m.get("citas_por_causa") or {}),
         "afirmaciones_respaldadas": int((m.get("sello") or {}).get("afirmaciones_respaldadas", 0)),
         "afirmaciones_totales": int((m.get("sello") or {}).get("afirmaciones_totales", 0)),
+        "tokens": _operativa(m).get("tokens"),
+        "hasta_aprobacion_seg": _operativa(m).get("hasta_aprobacion_seg"),
+        "espera_cupo_seg": _operativa(m).get("espera_cupo_seg"),
+        "etapas": dict(_operativa(m).get("etapas") or {}),
     } for m in metricas]
 
     return {"resumen": resumen, "por_agente": ranking, "repetidos": repetidos,

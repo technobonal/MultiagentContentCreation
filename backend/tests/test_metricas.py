@@ -74,3 +74,47 @@ def test_guarda_y_lee_una_linea_por_run(tmp_path):
     guardar_metricas(ruta, armar_metricas("run_a", "f", "t", EVENTOS, "aprobada"))
     guardar_metricas(ruta, armar_metricas("run_b", "f", "t", [], "aprobada"))
     assert [m["run_id"] for m in leer_metricas(ruta)] == ["run_a", "run_b"]
+
+
+def test_operativa_agrupa_las_etapas_por_tipo():
+    """M2.3a: `redactor_slide_N` y `revisor_N` se suman como «redactor» y «revisor»."""
+    from app.runs.orquestador_real import _Etapa, _Medidor
+
+    medidor = _Medidor("r", cliente=None, reloj=lambda: 0.0)
+    medidor.etapas = [
+        _Etapa("estratega", 1.04, True, 1, 0.0, 900),
+        _Etapa("redactor_slide_1", 2.0, True, 1, 0.5, 1200),
+        _Etapa("redactor_slide_2", 3.0, True, 2, 1.0, 1300),
+        _Etapa("revisor_1", 4.0, True, 1, 30.0, 2800),
+    ]
+    o = medidor.operativa(95.04)
+    assert o["hasta_aprobacion_seg"] == 95.0 and o["tokens"] == 6200 and o["llamadas"] == 5
+    assert o["espera_cupo_seg"] == 31.5
+    assert o["etapas"]["redactor"] == {"seg": 5.0, "tokens": 2500, "llamadas": 3, "espera_cupo_seg": 1.5}
+    assert set(o["etapas"]) == {"estratega", "redactor", "revisor"}
+
+
+def test_la_linea_de_un_run_real_trae_las_metricas_operativas():
+    from app import config
+    from app.runs.aprobacion import Decision, Rechazo
+    from tests.test_orquestador_aprobacion import _correr_con_persona
+
+    _correr_con_persona(lambda e: e.registrar_decision(Decision(rechazo=Rechazo("no"))))
+    (linea,) = leer_metricas(config.METRICAS_ARCHIVO)
+    o = linea["operativa"]
+    assert o["hasta_aprobacion_seg"] >= 0 and {"estratega", "redactor"} <= set(o["etapas"])
+    assert armar_metricas("r", "f", "t", [], "aprobada")["operativa"] is None  # sin medir: None, no {}
+
+
+def test_cuenta_las_citas_descartadas_por_causa():
+    from app.agentes.revisor_fidelidad import MOTIVO_CITA_FUERA, MOTIVO_CITA_NO_LITERAL
+
+    def nv(slide, aid, motivo):
+        return {"tipo": "verificacion_fidelidad", "slide": slide, "payload": {
+            "afirmacion_id": aid, "clasificacion": "factual", "veredicto": "no_verificada", "motivo": motivo}}
+
+    eventos = [nv(1, "a1", f"{MOTIVO_CITA_FUERA} x"), nv(2, "a2", f"{MOTIVO_CITA_NO_LITERAL} y"),
+               nv(3, "a3", f"{MOTIVO_CITA_NO_LITERAL} z"), nv(4, "a4", "El modelo no dio un veredicto válido."),
+               _verif(1, "a1", "respaldada")]  # a1 se re-verificó bien: ya no cuenta
+    m = armar_metricas("r", "f", "t", eventos, "aprobada")
+    assert m["citas_descartadas"] == 3 and m["citas_por_causa"] == {"llm": 2, "otra": 1}

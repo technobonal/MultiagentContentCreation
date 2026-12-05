@@ -33,6 +33,7 @@ Medición de tiempos (tanda 10A, solo observa; no cambia el flujo ni los eventos
 import asyncio
 import contextlib
 import logging
+import re
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
@@ -160,6 +161,34 @@ class _Medidor:
                 f"cupo={e.espera_cupo_seg:.1f} s  tokens={e.tokens}{marca}"
             )
         return "\n".join(lineas)
+
+    def transcurrido(self) -> float:
+        """Segundos desde que empezó el run."""
+        return self.reloj() - self._inicio
+
+    def operativa(self, hasta_aprobacion_seg: float | None) -> dict:
+        """Métricas operativas para guardar (M2.3a): totales y etapas agrupadas por tipo.
+
+        `redactor_slide_3` y `revisor_2` cuentan como «redactor» y «revisor»: el dashboard compara tipos de etapa
+        entre runs, no la llamada número N. `hasta_aprobacion_seg` excluye la espera de la persona.
+        """
+        grupos: dict[str, dict] = {}
+        for e in self.etapas:
+            g = grupos.setdefault(re.sub(r"(_slide)?_\d+$", "", e.nombre),
+                                  {"seg": 0.0, "tokens": 0, "llamadas": 0, "espera_cupo_seg": 0.0})
+            g["seg"] += e.seg
+            g["tokens"] += e.tokens
+            g["llamadas"] += e.llamadas
+            g["espera_cupo_seg"] += e.espera_cupo_seg
+        for g in grupos.values():
+            g["seg"], g["espera_cupo_seg"] = round(g["seg"], 1), round(g["espera_cupo_seg"], 1)
+        return {
+            "hasta_aprobacion_seg": None if hasta_aprobacion_seg is None else round(hasta_aprobacion_seg, 1),
+            "tokens": sum(g["tokens"] for g in grupos.values()),
+            "llamadas": sum(g["llamadas"] for g in grupos.values()),
+            "espera_cupo_seg": round(sum(g["espera_cupo_seg"] for g in grupos.values()), 1),
+            "etapas": grupos,
+        }
 
 
 def _payload_run_iniciada(ejecucion: Ejecucion) -> dict:
@@ -511,7 +540,10 @@ async def _esperar_decision_con_reverificaciones(ejecucion: Ejecucion, cierre: _
         return await _aprobar(ejecucion, dato, cierre)
 
 
-async def _finalizar(ejecucion: Ejecucion, cierre: _Cierre, esperar_aprobacion: bool, timeout_seg: float) -> None:
+async def _finalizar(
+    ejecucion: Ejecucion, cierre: _Cierre, esperar_aprobacion: bool, timeout_seg: float,
+    operativa: Callable[[], dict] | None = None,
+) -> None:
     """Cierra el run: con aprobación humana espera la decisión, emite sus eventos y después `run_finalizada`.
 
     Orden: [editada]* → aprobada → run_finalizada, o bien rechazada → run_finalizada (estado «rechazada»).
@@ -530,17 +562,17 @@ async def _finalizar(ejecucion: Ejecucion, cierre: _Cierre, esperar_aprobacion: 
             "sello": cierre.sello,
         },
     )
-    _guardar_metricas(ejecucion, estado_final)
+    _guardar_metricas(ejecucion, estado_final, operativa() if operativa else None)
     await ejecucion.cerrar()
 
 
-def _guardar_metricas(ejecucion: Ejecucion, estado_final: str) -> None:
+def _guardar_metricas(ejecucion: Ejecucion, estado_final: str, operativa: dict | None = None) -> None:
     """Guarda las métricas del run (plan M1). Si el disco falla, el run cierra igual y queda avisado."""
     try:
         fuente = str((ejecucion.entrada.get("fuente") or {}).get("referencia", ""))
         metricas = armar_metricas(
             ejecucion.run_id, fuente, ejecucion.resolucion.plantilla_id, ejecucion.eventos, estado_final,
-            ejecucion.rondas_reverif,
+            ejecucion.rondas_reverif, operativa,
         )
         guardar_metricas(config.METRICAS_ARCHIVO, metricas)
     except OSError as exc:
@@ -578,8 +610,9 @@ async def ejecutar_run_real(
     try:
         async with limite:
             cierre = await _correr(ejecucion, fuente, cliente, kit, agentes, medidor, esperar)
+        hasta_aprobacion = medidor.transcurrido()  # el trabajo de los agentes, sin la espera de la persona
         # Fuera del tope de los agentes: esperar a una persona no debe agotar el tiempo del run.
-        await _finalizar(ejecucion, cierre, esperar, espera_max)
+        await _finalizar(ejecucion, cierre, esperar, espera_max, lambda: medidor.operativa(hasta_aprobacion))
     except EventoInvalido:
         # La Ejecucion ya quedó FALLIDA con los motivos; no hay nada más que hacer.
         log.error("Evento inválido en %s: la ejecución se cortó", ejecucion.run_id)
