@@ -4,6 +4,7 @@
  * Énfasis: lo abierto (lo que el agente NO supo arreglar) va en el acento; lo corregido, en gris de contexto.
  * Cada barra dice nombre, cantidades y tipo de error principal en su nombre accesible y en el tooltip.
  */
+import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
 import type { FilaAgente } from "./api.ts";
 import { filasAgentes, nombreDimension } from "./graficos.ts";
 
@@ -12,6 +13,7 @@ export function ErroresPorAgente({ filas }: { filas: FilaAgente[] }) {
   return (
     <section className="tarjeta-panel" aria-labelledby="titulo-agentes">
       <header className="panel-cabecera">
+        <EtiquetaGrupo grupo="llm" />
         <h3 id="titulo-agentes">Dónde se equivoca cada agente</h3>
         <ul className="leyenda" aria-label="Leyenda">
           <li>

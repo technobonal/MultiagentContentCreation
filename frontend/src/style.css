@@ -2021,3 +2021,50 @@ input[type="range"] {
     transform: none;
   }
 }
+
+/* ---------- Grupos de métricas (modelo · búsqueda · operación) ----------
+   Chip neutro (tinta de texto, sin colores de serie para no confundirlo con los datos): la forma de la marca
+   (◆ ● ◐ ■) y el nombre distinguen el grupo. La leyenda arriba del tablero explica cada uno. */
+.grupo {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--texto-tenue);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: help;
+}
+
+/* El chip va en su propia fila, arriba del título (el margen del 100 % obliga a saltar de línea). */
+.panel-cabecera .grupo {
+  margin-right: 100%;
+}
+
+.leyenda-grupos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 20px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.leyenda-grupos li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.leyenda-grupos-texto {
+  color: var(--texto-tenue);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}

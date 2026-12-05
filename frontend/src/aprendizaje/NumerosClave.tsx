@@ -10,6 +10,7 @@ import type { Variacion } from "./graficos.ts";
 import { heroe, tarjetas, textoVariacion } from "./numeros.ts";
 import type { Tarjeta } from "./numeros.ts";
 import { Sparkline } from "./Sparkline.tsx";
+import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
 
 function Cambio({ v, unidad }: { v: Variacion | null; unidad: Tarjeta["unidad"] }) {
   if (v === null) return null;
@@ -29,6 +30,7 @@ export function NumerosClave({ resumen, tendencia }: { resumen: Resumen; tendenc
   return (
     <div className="cabecera-tablero">
       <section className="tarjeta-panel heroe" title={h.ayuda} aria-label="Respaldo de la fuente" tabIndex={0}>
+        <EtiquetaGrupo grupo="llm" />
         <span className="kpi-titulo">Afirmaciones respaldadas por la fuente</span>
         <span className="heroe-valor">{h.valor}</span>
         <span className="kpi-detalle">{h.detalle}</span>
@@ -41,6 +43,7 @@ export function NumerosClave({ resumen, tendencia }: { resumen: Resumen; tendenc
           const s = t.serie ? serie(tendencia, SERIES[t.serie]) : null;
           return (
             <li key={t.id} className={t.ancha ? "kpi kpi-ancha" : "kpi"} title={t.ayuda} tabIndex={0}>
+              <EtiquetaGrupo grupo={t.grupo} />
               <span className="kpi-titulo">{t.titulo}</span>
               <span className="kpi-valor">{t.valor}</span>
               <span className="kpi-detalle">{t.detalle}</span>

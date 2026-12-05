@@ -12,6 +12,7 @@ import { CitasPorCausa } from "./CitasPorCausa.tsx";
 import { ErroresPorAgente } from "./ErroresPorAgente.tsx";
 import { FiltrosAprendizaje } from "./FiltrosAprendizaje.tsx";
 import { NumerosClave } from "./NumerosClave.tsx";
+import { LeyendaGrupos } from "./EtiquetaGrupo.tsx";
 import { TendenciaErrores } from "./TendenciaErrores.tsx";
 
 export function PanelAprendizaje() {
@@ -45,6 +46,7 @@ export function PanelAprendizaje() {
           Dónde se equivocó cada agente, qué se repite y cuánto de lo que dicen los carruseles está respaldado por la
           fuente. Todo sale de lo que pasó en los runs, calculado por código.
         </p>
+        <LeyendaGrupos />
       </header>
 
       {ultimo !== null && (

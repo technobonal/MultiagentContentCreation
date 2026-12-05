@@ -5,8 +5,40 @@
  */
 import type { Resumen } from "./api.ts";
 
+/**
+ * Qué parte del sistema mide cada tarjeta, para que la persona sepa dónde mirar si algo empeora:
+ * el modelo (LLM metric), la búsqueda de fragmentos (retrieval metric), las dos, o la operación.
+ */
+export type Grupo = "llm" | "busqueda" | "mixta" | "operacion";
+
+export const GRUPOS: Record<Grupo, { nombre: string; marca: string; ayuda: string }> = {
+  llm: {
+    nombre: "Modelo · LLM",
+    marca: "◆",
+    ayuda:
+      "LLM metric: mide cómo escriben y juzgan los agentes con lo que recibieron. Se mejora con prompts, lecciones o el modelo.",
+  },
+  busqueda: {
+    nombre: "Búsqueda · retrieval",
+    marca: "●",
+    ayuda:
+      "Retrieval metric: mide si cada slide recibió el fragmento correcto de la fuente. Se mejora con el fragmentado y la búsqueda.",
+  },
+  mixta: {
+    nombre: "Búsqueda + modelo",
+    marca: "◐",
+    ayuda: "Mezcla las dos: separa cuánto se debe a la búsqueda (retrieval) y cuánto al modelo (LLM).",
+  },
+  operacion: {
+    nombre: "Operación",
+    marca: "■",
+    ayuda: "Volumen, tiempo y costo de los runs. No mide la calidad del texto.",
+  },
+};
+
 export interface Tarjeta {
   id: string;
+  grupo: Grupo;
   titulo: string;
   valor: string;
   detalle: string;
@@ -83,6 +115,7 @@ export function tarjetas(r: Resumen): Tarjeta[] {
   return [
     {
       id: "runs",
+      grupo: "operacion",
       titulo: "Runs analizados",
       valor: entero(r.runs),
       detalle: conDecision
@@ -95,6 +128,7 @@ export function tarjetas(r: Resumen): Tarjeta[] {
     },
     {
       id: "hallazgos",
+      grupo: "llm",
       titulo: "Errores detectados",
       valor: entero(r.hallazgos),
       detalle: r.hallazgos > 0 ? `${plural(r.abiertos, "quedó abierto", "quedaron abiertos")}` : "El revisor no abrió ninguno",
@@ -105,6 +139,7 @@ export function tarjetas(r: Resumen): Tarjeta[] {
     },
     {
       id: "correccion",
+      grupo: "llm",
       titulo: "Corregidos solos",
       valor: porcentaje(r.tasa_correccion),
       detalle: r.hallazgos > 0 ? `${entero(r.corregidos)} de ${entero(r.hallazgos)} errores` : "Sin errores que corregir",
@@ -115,6 +150,7 @@ export function tarjetas(r: Resumen): Tarjeta[] {
     },
     {
       id: "citas",
+      grupo: "mixta",
       titulo: "Citas descartadas",
       valor: entero(r.citas_descartadas),
       detalle:
@@ -132,6 +168,7 @@ export function tarjetas(r: Resumen): Tarjeta[] {
     },
     {
       id: "tiempo",
+      grupo: "operacion",
       titulo: "Tiempo hasta aprobar",
       valor: medidos && r.seg_promedio_hasta_aprobacion !== null ? `${Math.round(r.seg_promedio_hasta_aprobacion)} s` : SIN_DATO,
       detalle: medidos

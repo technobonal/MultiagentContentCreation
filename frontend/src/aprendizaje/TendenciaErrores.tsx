@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { PuntoTendencia } from "./api.ts";
+import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
 import { fechaCorta, lineaTendencia, serie, SERIES } from "./graficos.ts";
 
 const ALTO = 220;
@@ -37,6 +38,7 @@ export function TendenciaErrores({ tendencia }: { tendencia: PuntoTendencia[] })
     return (
       <section className="tarjeta-panel" aria-labelledby="titulo-tendencia">
         <header className="panel-cabecera">
+          <EtiquetaGrupo grupo="llm" />
           <h3 id="titulo-tendencia">Errores por run</h3>
         </header>
         <p className="panel-vacio">La tendencia aparece desde el segundo run guardado.</p>
@@ -69,6 +71,7 @@ export function TendenciaErrores({ tendencia }: { tendencia: PuntoTendencia[] })
   return (
     <section className="tarjeta-panel" aria-labelledby="titulo-tendencia">
       <header className="panel-cabecera">
+        <EtiquetaGrupo grupo="llm" />
         <h3 id="titulo-tendencia">Errores por run</h3>
         <span className="panel-nota">Cuántos errores abrió el revisor en cada run, del más viejo al más nuevo</span>
       </header>

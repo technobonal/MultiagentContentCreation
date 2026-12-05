@@ -193,6 +193,7 @@ Dashboard interactivo dentro de la plataforma con las métricas del revisor y la
 - [ ] M3.5: tendencia + secciones LLM (tokens, tiempos, cupo) y recuperación (citas por causa)
 - [ ] M3.6: lecciones con Aprobar / Descartar / Revocar (cierra A6.4)
 - [ ] M4: botón «Imprimir reporte» (`window.print()` + `@media print`)
+- [ ] M5 (cuando exista el RAG): sumar sus métricas a Calidad bajo el chip «● Búsqueda · retrieval» (por ejemplo: fragmento correcto entre los recuperados, posición del fragmento citado, tiempo de búsqueda). Decisión 2026-12-05: el RAG de la fuente se adelanta a la Fase 4 solo si, tras ~10 runs reales, las citas por «la búsqueda no le dio el fragmento» pesan mucho
 
 ### Para retomar (anotado el 2026-11-25)
 

@@ -4,6 +4,7 @@
  * La búsqueda (el slide no recibió el fragmento correcto) es un problema de RECUPERACIÓN; «el modelo citó algo que
  * no está» es del LLM. La leyenda nombra las partes con su número; la barra muestra el % solo donde entra.
  */
+import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
 import type { Resumen } from "./api.ts";
 import { partesCitas } from "./graficos.ts";
 
@@ -16,6 +17,7 @@ export function CitasPorCausa({ resumen }: { resumen: Resumen }) {
   return (
     <section className="tarjeta-panel" aria-labelledby="titulo-citas">
       <header className="panel-cabecera">
+        <EtiquetaGrupo grupo="mixta" />
         <h3 id="titulo-citas">Por qué se descartaron las citas</h3>
       </header>
       {partes.length === 0 ? (
