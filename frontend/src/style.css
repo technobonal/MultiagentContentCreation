@@ -1369,3 +1369,655 @@ input[type="range"] {
   border-color: var(--asesor);
   color: var(--asesor);
 }
+
+/* ---------- Pestañas y pestaña «Aprendizaje» (plan M3) ---------- */
+
+/* Con el dashboard abierto la página se ensancha: tabla y tarjetas necesitan más que los 520 px del lienzo. */
+.app.app-ancha {
+  max-width: 1080px;
+}
+
+.pestanas {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--borde);
+}
+
+/* Pestaña: blanco de 44 px de alto para tocar fácil; la activa lleva el filo aurora abajo. */
+.pestana {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--texto-tenue);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pestana:hover:not(.pestana-activa) {
+  color: var(--texto);
+  background: rgb(148 163 184 / 0.08);
+}
+
+.pestana-activa {
+  color: var(--texto);
+  border-image: var(--acento-grad) 1;
+  border-bottom-width: 3px;
+  border-bottom-style: solid;
+}
+
+.pestana:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.aprendizaje-cabecera h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+
+.aprendizaje-bajada {
+  margin: 0 0 16px;
+  color: var(--texto-tenue);
+  max-width: 70ch;
+}
+
+/* Estados (cargando, vacío, error): un bloque centrado con el porqué y la acción que corresponde. */
+.aprendizaje-estado {
+  padding: 24px;
+  border: 1px dashed var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--texto-tenue);
+  text-align: center;
+}
+
+.aprendizaje-estado p {
+  margin: 0 0 12px;
+}
+
+.aprendizaje-estado p:last-child {
+  margin-bottom: 0;
+}
+
+.aprendizaje-error {
+  border-style: solid;
+  border-color: var(--error);
+  color: var(--texto);
+}
+
+/* Filtros: una fila arriba de todo; en pantallas angostas bajan solos. */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+.filtros label {
+  display: flex;
+  flex: 1 1 130px; /* reparten el ancho: todo entra en una fila en escritorio */
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--texto-tenue);
+}
+
+.filtros select,
+.filtros input {
+  min-height: 36px;
+  width: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+}
+
+.filtros-limpiar {
+  flex: 0 0 auto;
+  min-height: 36px;
+  white-space: nowrap;
+}
+
+/* Números clave: tarjetas parejas; el valor manda, el detalle explica. Texto en tintas de texto, sin colores de serie. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+  cursor: help;
+}
+
+.kpi-titulo {
+  font-size: 0.8rem;
+  color: var(--texto-tenue);
+}
+
+.kpi-valor {
+  font-size: 1.75rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.kpi-detalle {
+  font-size: 0.8rem;
+  color: var(--texto-tenue);
+}
+
+/* ---------- Tablero «Métricas de calidad» (dataviz) ----------
+   Paleta de datos validada con el validador de dataviz sobre la superficie oscura #141726 (banda de luminosidad,
+   croma, separación para daltonismo ΔE ≥ 8 entre vecinos y contraste ≥ 3:1), en este ORDEN FIJO:
+   1 violeta #8b5cf6 · 2 cian #0ea5c6 · 3 magenta #f0509a. El cian #22d3ee de la marca falló la banda: se usa un
+   paso más oscuro. Los textos van siempre en tintas de texto, nunca en el color de la serie. */
+.aprendizaje {
+  --viz-1: #8b5cf6;
+  --viz-2: #0ea5c6;
+  --viz-3: #f0509a;
+  --viz-gris: #4b5168; /* contexto / desénfasis */
+  --viz-grilla: rgb(148 163 184 / 0.14);
+  --viz-acento: var(--viz-1);
+  --viz-alerta: var(--viz-3); /* lo abierto: lo que el agente no supo arreglar */
+}
+
+.tablero {
+  transition: opacity 0.2s ease;
+}
+
+/* Al recargar, el tablero anterior queda en su lugar atenuado: sin saltos ni parpadeo. */
+.tablero.recargando {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.tarjeta-panel {
+  position: relative;
+  padding: 16px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+/* Cabecera: la cifra principal a la izquierda y los números clave al lado (bento). */
+.cabecera-tablero {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) 3fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.heroe {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: help;
+}
+
+.heroe-valor {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* 3 columnas × 2 filas: «Tiempo hasta aprobar» ocupa dos (tiene más detalle) y no quedan huecos. */
+.cabecera-tablero .kpis {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.kpi-ancha {
+  grid-column: span 2;
+}
+
+.sparkline {
+  display: block;
+  margin-top: 6px;
+  overflow: visible;
+}
+
+.sparkline-linea {
+  fill: none;
+  stroke: var(--viz-gris);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sparkline-ultimo {
+  fill: var(--viz-acento);
+  stroke: var(--superficie);
+  stroke-width: 2;
+}
+
+/* Variación contra el run anterior: el texto en tinta secundaria; solo la flecha lleva el color de estado,
+   y siempre va con la palabra «mejor» / «peor» (el color nunca es la única señal). */
+.cambio {
+  font-size: 0.75rem;
+  color: var(--texto-tenue);
+}
+
+.cambio-mejor > [aria-hidden] {
+  color: var(--estado-ok);
+}
+
+.cambio-peor > [aria-hidden] {
+  color: var(--error);
+}
+
+.bento {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 12px;
+}
+
+.bento-ancho {
+  grid-column: 1 / -1;
+}
+
+.panel-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+
+.panel-cabecera h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.panel-nota,
+.panel-vacio {
+  color: var(--texto-tenue);
+  font-size: 0.8rem;
+}
+
+.panel-vacio {
+  margin: 0;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--texto-tenue);
+}
+
+.leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leyenda-columna {
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.leyenda-cifra {
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.muestra {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.muestra-abiertos,
+.segmento-abiertos {
+  background: var(--viz-alerta);
+}
+
+.muestra-corregidos,
+.segmento-corregidos {
+  background: var(--viz-gris);
+}
+
+.serie-1 {
+  background: var(--viz-1);
+}
+
+.serie-2 {
+  background: var(--viz-2);
+}
+
+.serie-3 {
+  background: var(--viz-3);
+}
+
+/* Lista de medidores: nombre | barra (escala común) | cifra; en angosto la barra baja bajo el nombre. */
+.medidores {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medidor {
+  display: grid;
+  grid-template-columns: minmax(120px, 34%) 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.medidor-nombre {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.medidor-sub {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--texto-tenue);
+}
+
+.medidor-pista {
+  display: flex;
+  gap: 2px; /* el hueco de superficie separa los segmentos (nunca un borde) */
+  height: 10px;
+}
+
+.segmento {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.medidor-cifra {
+  min-width: 2ch;
+  text-align: right;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barra segmentada alta (citas por causa): 28 px, cada parte su bloque, el % adentro si entra. */
+.segmentada {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.bloque {
+  display: flex;
+  align-items: center;
+  min-width: 4px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+/* Texto dentro del color: blanco o casi negro según la luminosidad del relleno. */
+.bloque.serie-1 {
+  color: #ffffff;
+}
+
+.bloque.serie-2,
+.bloque.serie-3 {
+  color: #0a0d18;
+}
+
+/* Gráfico de línea: una serie, 2 px, lavado al 10 %, grilla y ejes en gris recesivo. */
+.grafico {
+  position: relative;
+}
+
+.grafico-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+.grafico-svg:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.grafico-grilla {
+  stroke: var(--viz-grilla);
+  stroke-width: 1;
+}
+
+.grafico-eje {
+  fill: var(--texto-tenue);
+  font-size: 11px;
+}
+
+.grafico-rotulo {
+  fill: var(--texto);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.grafico-area {
+  fill: var(--viz-acento);
+  opacity: 0.1;
+}
+
+.grafico-linea {
+  fill: none;
+  stroke: var(--viz-acento);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.grafico-mira {
+  stroke: var(--texto-tenue);
+  stroke-width: 1;
+}
+
+.grafico-punto {
+  fill: var(--viz-acento);
+  stroke: var(--superficie);
+  stroke-width: 2;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: #1c2033;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  font-size: 0.8rem;
+  color: var(--texto-tenue);
+  transform: translate(-50%, calc(-100% - 14px));
+  pointer-events: none;
+}
+
+.tooltip strong {
+  color: var(--texto);
+  font-size: 0.95rem;
+}
+
+.tooltip-sub {
+  font-size: 0.72rem;
+}
+
+.ver-datos {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--texto-tenue);
+}
+
+.ver-datos summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ver-datos table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ver-datos th,
+.ver-datos td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+}
+
+@media (max-width: 760px) {
+  .cabecera-tablero,
+  .bento {
+    grid-template-columns: 1fr;
+  }
+
+  .cabecera-tablero .kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .medidor {
+    grid-template-columns: 1fr auto;
+  }
+
+  .medidor-pista {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* ---------- Tarjetas con el lenguaje del lienzo ----------
+   Mismo halo aurora que la ficha del agente activo: en la cifra principal gira lento (es «la que manda»);
+   en las demás aparece al pasar el mouse o con el teclado, con un leve levante. Así la tarjeta avisa que tiene
+   explicación (title) y el tablero se siente parte del mismo producto. Superficie con luz cenital sutil. */
+.aprendizaje .kpi,
+.aprendizaje .tarjeta-panel {
+  position: relative;
+  isolation: isolate; /* el halo (z-index -1) queda debajo del contenido pero dentro de la tarjeta */
+  /* Fondo: magenta difuso muy leve desde la esquina superior derecha y cian difuso en la inferior izquierda,
+     sobre un negro suave; da calidez sin competir con los datos (el texto conserva contraste AA). */
+  background:
+    radial-gradient(130% 100% at 100% 0%, rgb(240 80 154 / 0.14), transparent 65%),
+    radial-gradient(125% 100% at 0% 100%, rgb(34 211 238 / 0.11), transparent 65%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(0 0 0 / 0.16)),
+    var(--superficie);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.aprendizaje .kpi::before,
+.heroe::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  padding: 1.5px; /* grosor del anillo */
+  border-radius: inherit;
+  background: conic-gradient(from var(--giro), #ff4d9d, #8b5cf6, #4c7dff, #22d3ee, #ff4d9d);
+  /* Solo el anillo: el centro queda transparente y se ve el fondo de la tarjeta. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.aprendizaje .kpi:hover,
+.aprendizaje .kpi:focus-visible {
+  transform: translateY(-2px);
+  border-color: transparent;
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 0.35),
+    0 0 22px rgb(139 92 246 / 0.18);
+  outline: none;
+}
+
+.aprendizaje .kpi:hover::before,
+.aprendizaje .kpi:focus-visible::before {
+  opacity: 1;
+}
+
+/* Cifra principal: halo siempre visible, girando lento, con resplandor como el agente activo. */
+.heroe {
+  border-color: transparent;
+  animation: halo-giro 12s linear infinite;
+}
+
+.heroe::before {
+  opacity: 1;
+}
+
+/* Resplandor de la cifra principal (por fuera, para no teñir el fondo). */
+.aprendizaje .heroe {
+  box-shadow:
+    0 0 26px rgb(139 92 246 / 0.22),
+    0 0 48px rgb(240 80 154 / 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero {
+    transition: none;
+  }
+
+  .heroe {
+    animation: none;
+  }
+
+  .aprendizaje .kpi,
+  .aprendizaje .tarjeta-panel {
+    transition: none;
+  }
+
+  .aprendizaje .kpi:hover,
+  .aprendizaje .kpi:focus-visible {
+    transform: none;
+  }
+}

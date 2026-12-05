@@ -186,7 +186,12 @@ Dashboard interactivo dentro de la plataforma con las métricas del revisor y la
 - [x] M2.2 (2026-12-05): `GET /api/aprendizaje` con esos filtros (422 si una fecha o agente no es válido) + las lecciones (`_lecciones_para_revisar`, compartido con `GET /api/lecciones`)
 - [x] M2.3a (2026-12-05): `operativa` en cada línea de métricas (`_Medidor.operativa`): tokens, llamadas, espera de cupo, segundos hasta la aprobación (sin la espera de la persona) y etapas agrupadas por tipo; el agregador suma promedios (solo sobre runs medidos) y los valores por run en la tendencia
 - [x] M2.3b (2026-12-05): causa de cada cita descartada en el comienzo del `motivo` que escribe el código (`MOTIVO_CITA_FUERA` = estaba en otro fragmento de la fuente → falla de recuperación; `MOTIVO_CITA_NO_LITERAL` = en ninguno → falla del LLM). Sin cambio de contrato; el semáforo no cambia (sigue `no_verificada`). Métricas: `citas_por_causa` (recuperacion/llm/otra)
-- [ ] M3: el dashboard (filtros, KPIs, ranking, repetidos, tendencia, drill-down; lecciones con Aprobar/Descartar/Revocar → cierra A6.4)
+- [x] M3.1 (2026-12-05): `frontend/src/aprendizaje/api.ts`, cliente tipado de `/api/aprendizaje` (filtros → query; 422 con los motivos; nunca lanza)
+- [x] M3.2 (2026-12-05): pestañas Lienzo / Aprendizaje en `App.tsx` (el lienzo queda oculto, no se desmonta: conserva el run) y `PanelAprendizaje.tsx` con estados cargando / error con «Reintentar» / sin historial / sin resultados con «Limpiar filtros»; la página se ensancha a 1080 px en Aprendizaje
+- [x] M3.3 (2026-12-05): `FiltrosAprendizaje.tsx` (una fila; opciones del historial; se aplican al cambiar; «Limpiar filtros (N)») y `NumerosClave.tsx` + `numeros.ts` puro (6 tarjetas con valor, detalle y ayuda; «—» y el porqué cuando no hay dato). Verificado con Playwright a 1280 y 400 px
+- [ ] M3.4: ranking por agente + errores repetidos con detalle al hacer clic
+- [ ] M3.5: tendencia + secciones LLM (tokens, tiempos, cupo) y recuperación (citas por causa)
+- [ ] M3.6: lecciones con Aprobar / Descartar / Revocar (cierra A6.4)
 - [ ] M4: botón «Imprimir reporte» (`window.print()` + `@media print`)
 
 ### Para retomar (anotado el 2026-11-25)

@@ -10,6 +10,7 @@
  * para que el avatar vuelva a reposo con la burbuja de fallo.
  */
 import { useEffect, useMemo, useState } from "react";
+import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
 import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
@@ -354,23 +355,58 @@ function ModoServidor() {
   );
 }
 
+type Pestana = "lienzo" | "aprendizaje";
+
 export function App() {
   const [modo, setModo] = useState<ModoFuente>("grabacion");
+  const [pestana, setPestana] = useState<Pestana>("lienzo");
   return (
-    <main className="app">
+    <main className={pestana === "aprendizaje" ? "app app-ancha" : "app"}>
       <h1>Lienzo de carruseles</h1>
 
-      <label className="selector">
-        Fuente
-        <select value={modo} onChange={(e) => setModo(e.currentTarget.value as ModoFuente)}>
-          <option value="grabacion">Grabación local</option>
-          <option value="servidor">Servidor</option>
-        </select>
-      </label>
+      {/* Pestañas (M3.2). El lienzo NO se desmonta al ir a Aprendizaje: queda oculto y conserva el run en curso. */}
+      <div className="pestanas" role="tablist" aria-label="Secciones">
+        {(
+          [
+            ["lienzo", "Lienzo"],
+            ["aprendizaje", "Calidad"],
+          ] as const
+        ).map(([id, nombre]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`pestana-${id}`}
+            aria-selected={pestana === id}
+            aria-controls={`panel-${id}`}
+            className={pestana === id ? "pestana pestana-activa" : "pestana"}
+            onClick={() => setPestana(id)}
+          >
+            {nombre}
+          </button>
+        ))}
+      </div>
 
-      {/* Cada modo vive en su componente; al cambiar de modo el otro se desmonta y libera su fuente. */}
-      {modo === "grabacion" && <ModoGrabacion />}
-      {modo === "servidor" && <ModoServidor />}
+      <div role="tabpanel" id="panel-lienzo" aria-labelledby="pestana-lienzo" hidden={pestana !== "lienzo"}>
+        <label className="selector">
+          Fuente
+          <select value={modo} onChange={(e) => setModo(e.currentTarget.value as ModoFuente)}>
+            <option value="grabacion">Grabación local</option>
+            <option value="servidor">Servidor</option>
+          </select>
+        </label>
+
+        {/* Cada modo vive en su componente; al cambiar de modo el otro se desmonta y libera su fuente. */}
+        {modo === "grabacion" && <ModoGrabacion />}
+        {modo === "servidor" && <ModoServidor />}
+      </div>
+
+      {/* Se monta solo al abrirla: así pide las métricas frescas cada vez que se entra. */}
+      {pestana === "aprendizaje" && (
+        <div role="tabpanel" id="panel-aprendizaje" aria-labelledby="pestana-aprendizaje">
+          <PanelAprendizaje />
+        </div>
+      )}
     </main>
   );
 }
