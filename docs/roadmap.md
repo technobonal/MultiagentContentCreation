@@ -189,7 +189,7 @@ Dashboard interactivo dentro de la plataforma con las métricas del revisor y la
 - [x] M3.1 (2026-12-05): `frontend/src/aprendizaje/api.ts`, cliente tipado de `/api/aprendizaje` (filtros → query; 422 con los motivos; nunca lanza)
 - [x] M3.2 (2026-12-05): pestañas Lienzo / Aprendizaje en `App.tsx` (el lienzo queda oculto, no se desmonta: conserva el run) y `PanelAprendizaje.tsx` con estados cargando / error con «Reintentar» / sin historial / sin resultados con «Limpiar filtros»; la página se ensancha a 1080 px en Aprendizaje
 - [x] M3.3 (2026-12-05): `FiltrosAprendizaje.tsx` (una fila; opciones del historial; se aplican al cambiar; «Limpiar filtros (N)») y `NumerosClave.tsx` + `numeros.ts` puro (6 tarjetas con valor, detalle y ayuda; «—» y el porqué cuando no hay dato). Verificado con Playwright a 1280 y 400 px
-- [ ] M3.4: ranking por agente + errores repetidos con detalle al hacer clic
+- [x] M3.4 (2026-12-05): ranking por agente + «Errores que se repiten» (top 5, ejemplos del revisor, «Ver N errores») + «Detalle de errores» filtrado por la selección (chip para quitarla, abiertos primero, 20 por vez). `filtrarHallazgos` en `graficos.ts` con tests
 - [ ] M3.5: tendencia + secciones LLM (tokens, tiempos, cupo) y recuperación (citas por causa)
 - [ ] M3.6: lecciones con Aprobar / Descartar / Revocar (cierra A6.4)
 - [ ] M4: botón «Imprimir reporte» (`window.print()` + `@media print`)

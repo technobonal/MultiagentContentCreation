@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { FilaAgente, PuntoTendencia, Resumen } from "./api.ts";
+import type { FilaAgente, Hallazgo, PuntoTendencia, Resumen } from "./api.ts";
 import {
-  filasAgentes, lineaTendencia, nombreDimension, partesCitas, puntosSparkline, serie, SERIES, variacion,
+  filasAgentes, filtrarHallazgos, lineaTendencia, nombreDimension, partesCitas, puntosSparkline, serie, SERIES, variacion,
 } from "./graficos.ts";
 
 function punto(extra: Partial<PuntoTendencia>): PuntoTendencia {
@@ -68,5 +68,37 @@ describe("lineaTendencia", () => {
     expect(l.marcas.map((m) => m.valor)).toEqual([0, 10, 20]);
     expect(l.puntos.map((p) => p.indice)).toEqual([0, 2]);
     expect(l.puntos[0]!.y).toBeLessThan(l.base);
+  });
+});
+
+describe("filtrarHallazgos", () => {
+  const h = (run_id: string, fecha: string, responsable: string, dimension: string, estado: string): Hallazgo => ({
+    run_id, fecha, fuente: "f.md", plantilla_id: "p", slide: 1, responsable, dimension,
+    gravedad: "alta", explicacion: "x", estado, intentos: 1,
+  });
+  const todos = [
+    h("r1", "2026-12-01", "redactor", "fidelidad", "corregido"),
+    h("r2", "2026-12-03", "redactor", "fidelidad", "corregido"),
+    h("r1", "2026-12-01", "redactor", "longitud", "abierto"),
+    h("r3", "2026-12-04", "estratega", "gancho", "abierto"),
+  ];
+
+  it("sin selección: todos, los abiertos primero y luego los más nuevos", () => {
+    expect(filtrarHallazgos(todos, null).map((x) => x.run_id + x.dimension)).toEqual([
+      "r3gancho", "r1longitud", "r2fidelidad", "r1fidelidad",
+    ]);
+  });
+
+  it("filtra por agente y, si viene, por tipo de error", () => {
+    expect(filtrarHallazgos(todos, { agente: "redactor" })).toHaveLength(3);
+    expect(filtrarHallazgos(todos, { agente: "redactor", dimension: "fidelidad" }).map((x) => x.run_id)).toEqual([
+      "r2", "r1",
+    ]);
+  });
+
+  it("no cambia el arreglo original", () => {
+    const copia = [...todos];
+    filtrarHallazgos(todos, null);
+    expect(todos).toEqual(copia);
   });
 });

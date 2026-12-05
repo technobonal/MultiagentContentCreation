@@ -2068,3 +2068,167 @@ input[type="range"] {
   font-size: 0.75rem;
   line-height: 1.3;
 }
+
+/* ---------- M3.4: errores que se repiten y detalle (drill-down) ----------
+   Botones de 44 px de alto (fáciles de tocar); el estado del error va con ícono + palabra, nunca solo color. */
+.boton-secundario {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgb(139 92 246 / 0.12);
+  border-color: rgb(139 92 246 / 0.45);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.boton-secundario:hover {
+  background: rgb(139 92 246 / 0.22);
+  border-color: var(--acento);
+}
+
+.boton-secundario:focus-visible,
+.chip-seleccion:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.repetidos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repetido {
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.14);
+}
+
+.repetido-cabeza {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "nombre boton" "cifras boton";
+  align-items: center;
+  gap: 2px 16px;
+}
+
+.repetido-nombre {
+  grid-area: nombre;
+  font-weight: 600;
+}
+
+.repetido-cifras {
+  grid-area: cifras;
+  color: var(--texto-tenue);
+  font-size: 0.8rem;
+}
+
+.repetido-cabeza .boton-secundario {
+  grid-area: boton;
+}
+
+.repetido-ejemplos {
+  margin: 8px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--borde);
+  list-style: none;
+  color: var(--texto-tenue);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.chip-seleccion {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border-color: rgb(139 92 246 / 0.5);
+  background: rgb(139 92 246 / 0.16);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.chip-seleccion:hover {
+  background: rgb(139 92 246 / 0.26);
+}
+
+.tabla-desplazable {
+  overflow-x: auto;
+}
+
+.tabla-detalle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.tabla-detalle th,
+.tabla-detalle td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabla-detalle th {
+  color: var(--texto-tenue);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tabla-detalle tbody tr:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+
+.tabla-explicacion {
+  min-width: 260px;
+  line-height: 1.4;
+}
+
+.tabla-run {
+  white-space: nowrap;
+}
+
+.tabla-run span {
+  display: block;
+  color: var(--texto-tenue);
+  font-size: 0.72rem;
+}
+
+.estado {
+  white-space: nowrap;
+  color: var(--texto-tenue);
+}
+
+.estado-abierto {
+  color: var(--texto);
+}
+
+.estado-abierto [aria-hidden="true"] {
+  color: var(--viz-3);
+}
+
+.boton-mas {
+  margin-top: 12px;
+}
+
+.aprendizaje section[tabindex="-1"]:focus {
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .repetido-cabeza {
+    grid-template-columns: 1fr;
+    grid-template-areas: "nombre" "cifras" "boton";
+  }
+
+  .repetido-cabeza .boton-secundario {
+    justify-self: start;
+    margin-top: 8px;
+  }
+}

@@ -4,7 +4,7 @@
  * Paleta validada con el validador de dataviz sobre la superficie oscura #141726 (banda de luminosidad, croma,
  * separación para daltonismo y contraste): violeta, cian y magenta en ese orden fijo. Ver `style.css`.
  */
-import type { Aprendizaje, FilaAgente, PuntoTendencia, Resumen } from "./api.ts";
+import type { Aprendizaje, FilaAgente, Hallazgo, PuntoTendencia, Resumen } from "./api.ts";
 import { nombreAgente } from "./numeros.ts";
 
 /** Serie de un número por run, en orden de fecha; null = ese run no lo midió (se salta, no se dibuja como 0). */
@@ -160,4 +160,20 @@ export function fechaCorta(iso: string): string {
 
 export function hayTendencia(d: Aprendizaje): boolean {
   return d.tendencia.length >= 2;
+}
+
+/** Qué errores mira la persona en «Detalle de errores»: de un agente, y opcionalmente de un tipo. */
+export interface Seleccion {
+  agente: string;
+  dimension?: string;
+}
+
+/** Hallazgos de la selección (o todos), los abiertos primero y del más nuevo al más viejo. */
+export function filtrarHallazgos(hallazgos: Hallazgo[], sel: Seleccion | null): Hallazgo[] {
+  const elegidos = sel
+    ? hallazgos.filter((h) => h.responsable === sel.agente && (!sel.dimension || h.dimension === sel.dimension))
+    : [...hallazgos];
+  return elegidos.sort(
+    (a, b) => Number(b.estado === "abierto") - Number(a.estado === "abierto") || b.fecha.localeCompare(a.fecha),
+  );
 }
