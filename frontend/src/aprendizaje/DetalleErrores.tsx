@@ -3,8 +3,11 @@
  *
  * Se llega desde «Errores que se repiten» (o desde un agente) con una selección; el chip la muestra y se quita
  * con un toque. Los abiertos van primero. Muestra 20 y deja pedir el resto (la tabla no se vuelve eterna).
+ *
+ * El panel se retrae con «Ocultar» (empieza cerrado para que el tablero no sea eterno) y se abre solo al elegir
+ * un error repetido: el botón dice cuántos errores hay adentro.
  */
-import { forwardRef, useState } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
 import type { Hallazgo } from "./api.ts";
 import { fechaCorta, filtrarHallazgos, nombreDimension } from "./graficos.ts";
@@ -18,6 +21,11 @@ export const DetalleErrores = forwardRef<
   { hallazgos: Hallazgo[]; seleccion: Seleccion | null; onQuitar: () => void }
 >(function DetalleErrores({ hallazgos, seleccion, onQuitar }, ref) {
   const [todos, setTodos] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  // Elegir un error repetido abre el panel (para eso se eligió).
+  useEffect(() => {
+    if (seleccion) setAbierto(true);
+  }, [seleccion]);
   const filas = filtrarHallazgos(hallazgos, seleccion);
   const visibles = todos ? filas : filas.slice(0, PRIMEROS);
   // Lo que fija la selección no se repite en cada fila: ya lo dice el chip.
@@ -38,8 +46,21 @@ export const DetalleErrores = forwardRef<
         ) : (
           <span className="panel-nota">Todos los errores; elegí uno repetido para filtrar</span>
         )}
+        <button
+          type="button"
+          className="boton-secundario boton-retraer"
+          aria-expanded={abierto}
+          aria-controls="contenido-detalle"
+          onClick={() => setAbierto((v) => !v)}
+        >
+          {abierto ? "Ocultar" : `Mostrar ${filas.length === 1 ? "1 error" : `los ${filas.length} errores`}`}
+          <span aria-hidden="true" className={abierto ? "flecha-retraer flecha-abierta" : "flecha-retraer"}>
+            ▾
+          </span>
+        </button>
       </header>
 
+      <div id="contenido-detalle" hidden={!abierto}>
       {filas.length === 0 ? (
         <p className="panel-vacio">No hay errores para mostrar.</p>
       ) : (
@@ -83,6 +104,7 @@ export const DetalleErrores = forwardRef<
           {todos ? "Mostrar menos" : `Mostrar los ${filas.length}`}
         </button>
       )}
+      </div>
     </section>
   );
 });

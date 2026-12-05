@@ -10,6 +10,7 @@
  * para que el avatar vuelva a reposo con la burbuja de fallo.
  */
 import { useEffect, useMemo, useState } from "react";
+import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
 import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
 import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
@@ -319,7 +320,8 @@ function PantallaServidor({ fuente, runId }: { fuente: FuenteEnVivo; runId: stri
 function ModoServidor() {
   // Lo que el usuario escribe y el run al que realmente se conecta (solo cambia al enviar).
   const [runEscrito, setRunEscrito] = useState(RUN_POR_DEFECTO);
-  const [runActivo, setRunActivo] = useState(RUN_POR_DEFECTO);
+  // P3: sin run al entrar; se conecta al apretar ▶ (o al pedir uno existente).
+  const [runActivo, setRunActivo] = useState("");
   const [fuente, setFuente] = useState<FuenteEnVivo | null>(null);
 
   // Abre la conexión al cambiar de run y la cierra al cambiar o desmontar.
@@ -335,6 +337,16 @@ function ModoServidor() {
 
   return (
     <>
+      <NuevoCarrusel onIniciado={setRunActivo} enCurso={runActivo !== ""} />
+
+      {runActivo !== "" && (
+        <p className="run-actual" id="run-en-pantalla">
+          Run en pantalla: <code>{runActivo}</code>
+        </p>
+      )}
+
+      <details className="run-existente">
+        <summary>Ver un run anterior por su ID</summary>
       <form
         className="selector"
         onSubmit={(e) => {
@@ -348,6 +360,7 @@ function ModoServidor() {
         </label>
         <button type="submit">Conectar</button>
       </form>
+      </details>
 
       {/* La clave por run reinicia el lienzo completo al cambiar de ejecución. */}
       {fuente && runActivo !== "" && <PantallaServidor key={runActivo} fuente={fuente} runId={runActivo} />}
@@ -358,7 +371,7 @@ function ModoServidor() {
 type Pestana = "lienzo" | "aprendizaje";
 
 export function App() {
-  const [modo, setModo] = useState<ModoFuente>("grabacion");
+  const [modo, setModo] = useState<ModoFuente>("servidor"); // P3: se entra directo a generar
   const [pestana, setPestana] = useState<Pestana>("lienzo");
   return (
     <main className={pestana === "aprendizaje" ? "app app-ancha" : "app"}>
@@ -389,10 +402,10 @@ export function App() {
 
       <div role="tabpanel" id="panel-lienzo" aria-labelledby="pestana-lienzo" hidden={pestana !== "lienzo"}>
         <label className="selector">
-          Fuente
+          Modo
           <select value={modo} onChange={(e) => setModo(e.currentTarget.value as ModoFuente)}>
-            <option value="grabacion">Grabación local</option>
-            <option value="servidor">Servidor</option>
+            <option value="servidor">Generar (servidor)</option>
+            <option value="grabacion">Grabación local (demo)</option>
           </select>
         </label>
 

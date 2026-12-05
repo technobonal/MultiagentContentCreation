@@ -193,6 +193,9 @@ Dashboard interactivo dentro de la plataforma con las métricas del revisor y la
 - [ ] M3.5: tendencia + secciones LLM (tokens, tiempos, cupo) y recuperación (citas por causa)
 - [ ] M3.6: lecciones con Aprobar / Descartar / Revocar (cierra A6.4)
 - [ ] M4: botón «Imprimir reporte» (`window.print()` + `@media print`)
+- [x] P1 (2026-12-05): `iniciar.bat` en la raíz: doble clic levanta el backend en modo real (8000) y el frontend (5173) en dos ventanas y abre el navegador; si alguno ya corre, no lo duplica
+- [x] P2 (2026-12-05): `GET/POST /api/fuentes` (`fuentes/biblioteca.py`: nombre limpio, nunca pisa — agrega « (2)» —, topes del cargador, PDF verificado por cabecera, escritura atómica; sin multipart) y `GET /api/plantillas`
+- [x] P3 (2026-12-05): panel «Nuevo carrusel» en el lienzo (modo Generar por defecto): fuente (elegir o subir), plantilla con miniatura real (o Automática), idioma, autor y licencia; ▶ Generar carrusel conecta el lienzo solo; recuerda la última elección («▶ Generar otro»). `generar/api.ts` con tests contra el contrato de entrada
 - [ ] M5 (cuando exista el RAG): sumar sus métricas a Calidad bajo el chip «● Búsqueda · retrieval» (por ejemplo: fragmento correcto entre los recuperados, posición del fragmento citado, tiempo de búsqueda). Decisión 2026-12-05: el RAG de la fuente se adelanta a la Fase 4 solo si, tras ~10 runs reales, las citas por «la búsqueda no le dio el fragmento» pesan mucho
 
 ### Para retomar (anotado el 2026-11-25)

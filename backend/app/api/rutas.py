@@ -14,6 +14,7 @@ from app import config
 from app.events.cargador import RunNoEncontrado, cargar_eventos
 from app.events.emisor import filtrar_desde, flujo_sse, flujo_vivo
 from app.events.validador import comprobar_entrada
+from app.fuentes.biblioteca import guardar_fuente, listar_fuentes, tope_bytes
 from app.fuentes.cargador_fuente import FuenteError, cargar_fuente
 from app.resolution import cargar_fichas, resolver
 from app.agentes.asesor import asesorar, frases_a_revisar
@@ -232,6 +233,47 @@ async def informe_de_run(run_id: str, registro: RegistroRuns = Depends(obtener_r
 def _leccion_dict(lec: lecc.Leccion) -> dict:
     """Lección como la ve el cliente (mismas claves que el modelo)."""
     return {"agente": lec.agente, "texto": lec.texto, "origen": lec.origen, "fecha": lec.fecha, "estado": lec.estado}
+
+
+@router.get("/fuentes")
+def fuentes() -> dict:
+    """Las fuentes de la carpeta (P2), la más reciente primero: para elegirlas en «Nuevo carrusel»."""
+    return {"fuentes": listar_fuentes()}
+
+
+@router.post("/fuentes", status_code=201)
+async def subir_fuente(request: Request, nombre: str = Query(..., max_length=255)):
+    """Sube una fuente (P2): el cuerpo son los bytes del archivo, el nombre va en `?nombre=`.
+
+    Sin multipart a propósito (no suma dependencias). Se corta la lectura apenas pasa el tope, así un archivo
+    enorme no se carga entero en memoria. Responde 201 con el nombre final (puede llevar « (2)» si ya existía).
+    """
+    try:
+        tope = tope_bytes(nombre)
+    except Exception:  # nombre raro: lo rechaza guardar_fuente con su mensaje
+        tope = config.FUENTE_MAX_BYTES
+    partes, total = [], 0
+    async for trozo in request.stream():
+        total += len(trozo)
+        if total > tope:
+            return _rechazo(413, [f"El archivo supera el máximo de {tope // 1024} KB."])
+        partes.append(trozo)
+    try:
+        final = await asyncio.to_thread(guardar_fuente, nombre, b"".join(partes))
+    except FuenteError as exc:
+        return _rechazo(422, [exc.mensaje])
+    return {"nombre": final}
+
+
+@router.get("/plantillas")
+def plantillas() -> dict:
+    """Plantillas del catálogo (P3) con lo mínimo para elegirlas: id, descripción y colores de fondo."""
+    salida = []
+    for id_, ficha in cargar_fichas().items():
+        fondos = list(dict.fromkeys(s.get("fondo") for s in ficha.get("slides", []) if s.get("fondo")))
+        salida.append({"id": id_, "descripcion": ficha.get("descripcion", ""), "fondos": fondos[:2],
+                       "num_slides": len(ficha.get("slides", []))})
+    return {"plantillas": salida}
 
 
 @router.get("/lecciones")

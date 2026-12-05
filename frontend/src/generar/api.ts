@@ -1,0 +1,124 @@
+/**
+ * «Nuevo carrusel» (P3): hablar con el backend para elegir o subir la fuente, listar las plantillas y lanzar
+ * un run. Ninguna función tira: devuelven `{ ok: false, error }` con el motivo del servidor para mostrarlo.
+ *
+ * `armarEntrada` es puro: arma el cuerpo de POST /api/runs según contracts/input/input.schema.json
+ * (el servidor lo vuelve a validar igual; esto solo evita mandar algo que ya sabemos que es inválido).
+ */
+
+export interface Fuente {
+  nombre: string;
+  tipo: string; // md | txt | pdf
+  bytes: number;
+  modificada: number;
+}
+
+export interface Plantilla {
+  id: string;
+  descripcion: string;
+  fondos: string[];
+  num_slides: number;
+}
+
+export type Idioma = "es" | "pt-BR";
+
+export interface Pedido {
+  fuente: string;
+  plantilla: string; // "auto" o el id de una plantilla
+  idioma: Idioma;
+  atribucion: string;
+  licencia: string;
+}
+
+export type Respuesta<T> = { ok: true; datos: T } | { ok: false; error: string };
+
+type Llamar = typeof fetch;
+
+/** Motivos que manda el backend ({"motivos": [...]}) o un texto genérico con el código HTTP. */
+async function motivo(r: Response): Promise<string> {
+  try {
+    const cuerpo = (await r.json()) as { motivos?: unknown };
+    if (Array.isArray(cuerpo.motivos) && cuerpo.motivos.length > 0) return cuerpo.motivos.join(" · ");
+  } catch {
+    // sin cuerpo JSON: se usa el genérico
+  }
+  if (r.status === 429) return "Ya hay runs en curso: esperá a que termine uno y volvé a intentar.";
+  return `El servidor respondió ${r.status}.`;
+}
+
+async function pedir<T>(url: string, init: RequestInit | undefined, llamar: Llamar): Promise<Respuesta<T>> {
+  let r: Response;
+  try {
+    r = await llamar(url, init);
+  } catch {
+    return { ok: false, error: "No hay conexión con el backend (¿está corriendo en el puerto 8000?)." };
+  }
+  if (!r.ok) return { ok: false, error: await motivo(r) };
+  try {
+    return { ok: true, datos: (await r.json()) as T };
+  } catch {
+    return { ok: false, error: "La respuesta del servidor no es JSON." };
+  }
+}
+
+export async function pedirFuentes(llamar: Llamar = fetch): Promise<Respuesta<Fuente[]>> {
+  const r = await pedir<{ fuentes: Fuente[] }>("/api/fuentes", undefined, llamar);
+  return r.ok ? { ok: true, datos: r.datos.fuentes } : r;
+}
+
+export async function pedirPlantillas(llamar: Llamar = fetch): Promise<Respuesta<Plantilla[]>> {
+  const r = await pedir<{ plantillas: Plantilla[] }>("/api/plantillas", undefined, llamar);
+  return r.ok ? { ok: true, datos: r.datos.plantillas } : r;
+}
+
+/** Sube el archivo tal cual (sin multipart); devuelve el nombre final con el que quedó guardado. */
+export async function subirFuente(archivo: File, llamar: Llamar = fetch): Promise<Respuesta<string>> {
+  const r = await pedir<{ nombre: string }>(
+    `/api/fuentes?nombre=${encodeURIComponent(archivo.name)}`,
+    { method: "POST", body: archivo, headers: { "Content-Type": "application/octet-stream" } },
+    llamar,
+  );
+  return r.ok ? { ok: true, datos: r.datos.nombre } : r;
+}
+
+/** Cuerpo de POST /api/runs. La plantilla «auto» no se manda: la elige el agente. */
+export function armarEntrada(p: Pedido): Record<string, unknown> {
+  const entrada: Record<string, unknown> = {
+    fuente: {
+      tipo: "documento",
+      referencia: p.fuente,
+      idioma_salida: p.idioma,
+      atribucion: p.atribucion.trim(),
+      licencia: p.licencia.trim(),
+    },
+    destino: { red: "instagram", formato: "carrusel_1080x1350" },
+  };
+  if (p.plantilla !== "auto") entrada.diseno = { plantilla: { modo: "fijo", valor: p.plantilla } };
+  return entrada;
+}
+
+/** Lo que falta para poder lanzar (vacío = listo). Los mínimos son los del contrato de entrada. */
+export function faltantes(p: Pedido): string[] {
+  const f: string[] = [];
+  if (!p.fuente) f.push("Elegí o subí una fuente.");
+  if (p.atribucion.trim().length < 2) f.push("Escribí quién es el autor de la fuente (va en el último slide).");
+  if (p.licencia.trim().length < 2) f.push("Escribí la licencia de la fuente.");
+  return f;
+}
+
+export async function iniciarRun(p: Pedido, llamar: Llamar = fetch): Promise<Respuesta<string>> {
+  const r = await pedir<{ run_id: string }>(
+    "/api/runs",
+    { method: "POST", body: JSON.stringify(armarEntrada(p)), headers: { "Content-Type": "application/json" } },
+    llamar,
+  );
+  return r.ok ? { ok: true, datos: r.datos.run_id } : r;
+}
+
+/** «ig_carrusel_pasos_capsula_6slides» → «Cápsula». */
+const NOMBRES: Record<string, string> = { capsula: "Cápsula", geometrica: "Geométrica", oscuro: "Oscuro" };
+
+export function nombrePlantilla(id: string): string {
+  const estilo = /_pasos_([a-z]+)_/.exec(id)?.[1] ?? id;
+  return NOMBRES[estilo] ?? estilo.charAt(0).toUpperCase() + estilo.slice(1);
+}
