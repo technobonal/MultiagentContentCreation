@@ -341,8 +341,16 @@ def _localizar_cita(cita: object, fragmentos: Sequence[Fragmento]) -> dict | Non
     return {"fragmento": ubicado.texto, "inicio": ubicado.inicio, "fin": ubicado.fin}
 
 
+# Comienzo del motivo de una cita descartada: lo escribe el código y dice la CAUSA (las métricas la cuentan, M2.3b).
+# «Fuera de los asignados» = la frase está en la fuente pero no en lo que se le dio a este slide: falla de
+# RECUPERACIÓN (qué fragmentos se asignan), no del modelo. «No literal» = no está en ninguna parte: falla del LLM.
+MOTIVO_CITA_FUERA = "La cita está en la fuente, pero fuera de los fragmentos asignados a este slide."
+MOTIVO_CITA_NO_LITERAL = "La cita no es literal de la fuente."
+
+
 def _normalizar_afirmacion(crudo: Mapping, slide: int, numero: int,
-                           fragmentos: Sequence[Fragmento], frase: str) -> Afirmacion:
+                           fragmentos: Sequence[Fragmento], frase: str,
+                           todos: Sequence[Fragmento] = ()) -> Afirmacion:
     """Une el juicio del modelo con la frase del slide (la pone el código) e impone las reglas del contrato."""
     texto = recortar_texto(frase)
     motivo = recortar_texto(crudo.get("motivo") or "Sin motivo indicado.")
@@ -365,7 +373,9 @@ def _normalizar_afirmacion(crudo: Mapping, slide: int, numero: int,
             slide, ident, _por_que_no_es_literal(crudo_cita),
             crudo_cita[:400] if isinstance(crudo_cita, str) else crudo_cita,
         )
-        motivo = recortar_texto(f"La cita no es literal de la fuente. {motivo}")
+        # La evidencia sigue acotada a los fragmentos del slide (sigue en no_verificada); solo cambia la causa.
+        fuera = bool(todos) and _localizar_cita(crudo_cita, todos) is not None
+        motivo = recortar_texto(f"{MOTIVO_CITA_FUERA if fuera else MOTIVO_CITA_NO_LITERAL} {motivo}")
     elif veredicto not in VEREDICTOS_FACTUALES:
         veredicto, cita = "no_verificada", None
         motivo = recortar_texto(f"El modelo no dio un veredicto válido. {motivo}")
@@ -480,7 +490,7 @@ _SEVERIDAD = ("contradice", "no_respaldada", "parcialmente_respaldada", "no_veri
 
 
 def _juzgadas(crudas: list, slide: int, frases: Sequence[Frase],
-              fragmentos: Sequence[Fragmento]) -> dict[int, Afirmacion]:
+              fragmentos: Sequence[Fragmento], todos: Sequence[Fragmento] = ()) -> dict[int, Afirmacion]:
     """Número de frase -> su juicio. Lo que no apunte a una frase del slide se ignora."""
     textos = {f.numero: f.texto for f in frases}
     juicios: dict[int, Afirmacion] = {}
@@ -490,7 +500,7 @@ def _juzgadas(crudas: list, slide: int, frases: Sequence[Frase],
             log.warning("Juicio ignorado (slide %d): no señala una de sus frases: %r", slide, str(crudo)[:200])
             continue
         # El id definitivo se asigna al final, cuando se sabe cuántas hay.
-        nuevo = _normalizar_afirmacion(crudo, slide, 1, fragmentos, textos[n])
+        nuevo = _normalizar_afirmacion(crudo, slide, 1, fragmentos, textos[n], todos)
         previo = juicios.get(n)
         if previo is None or _SEVERIDAD.index(nuevo.veredicto) < _SEVERIDAD.index(previo.veredicto):
             juicios[n] = nuevo
@@ -525,7 +535,7 @@ async def _pedir_slide_seguro(pedir: Pedir, sistema: str, slide: int, campos: Ma
 
 
 async def _verificar_grupo(pedir: Pedir, sistema: str, grupo: Sequence[tuple[int, Mapping[str, str], list]],
-                           primer_numero: int) -> list[tuple[list[Afirmacion], list[Frase]]]:
+                           primer_numero: int, todos: Sequence[Fragmento] = ()) -> list[tuple[list[Afirmacion], list[Frase]]]:
     """Verifica varios slides en UNA llamada; por slide, en el orden del grupo: (afirmaciones, frases sin juicio).
 
     Cada slide lleva sus propios fragmentos y su cita se ubica solo en ellos (la evidencia sigue acotada).
@@ -552,12 +562,13 @@ async def _verificar_grupo(pedir: Pedir, sistema: str, grupo: Sequence[tuple[int
             crudas = await _pedir_slide_seguro(pedir, sistema, slide, campos, fragmentos)
         else:
             crudas = por_slide.get(slide, [])
-        juicios = _juzgadas(crudas, slide, frases, fragmentos)
+        juicios = _juzgadas(crudas, slide, frases, fragmentos, todos)
         # Un slide omitido en el grupo todavía no se pidió solo; uno incompleto merece un segundo intento.
         if len(juicios) < len(frases):
             log.warning("Slide %d: %d de %d frases con veredicto; se pide de nuevo por separado",
                         slide, len(juicios), len(frases))
-            otra = _juzgadas(await _pedir_slide_seguro(pedir, sistema, slide, campos, fragmentos), slide, frases, fragmentos)
+            otra = _juzgadas(await _pedir_slide_seguro(pedir, sistema, slide, campos, fragmentos), slide, frases,
+                             fragmentos, todos)
             juicios = {**otra, **juicios}
         log.info("Revisor, slide %d: %d de %d frases con veredicto", slide, len(juicios), len(frases))
         if numero + len(juicios) - 1 > MAX_AFIRMACIONES_RUN:
@@ -615,7 +626,7 @@ async def revisar_fidelidad(cliente: ClienteLLM, brief: Brief, fuente: FuenteCar
         grupo = verificables[inicio:inicio + slides_por_llamada]
         # Una llamada agrupada devuelve más afirmaciones: el tope de salida crece con el grupo (hasta el doble).
         pedir = pedir_inyectado or pedir_al_revisor(cliente, MAX_TOKENS_REVISOR * min(len(grupo), 2), lecciones)
-        por_slide = await _verificar_grupo(pedir, sistema, grupo, len(afirmaciones) + 1)
+        por_slide = await _verificar_grupo(pedir, sistema, grupo, len(afirmaciones) + 1, fuente.fragmentos)
         for (slide, campos, fragmentos), (nuevas, sin_juicio) in zip(grupo, por_slide):
             if sin_juicio:
                 incompletos += 1

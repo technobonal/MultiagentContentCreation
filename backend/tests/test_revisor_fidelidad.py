@@ -158,6 +158,16 @@ def test_trozos_en_orden_en_un_fragmento_se_citan_como_el_tramo_continuo(cita):
     assert a.cita["fragmento"].startswith("El Sprint") and "como máximo." in a.cita["fragmento"]
 
 
+def test_la_causa_de_la_cita_descartada_queda_en_el_motivo():
+    """M2.3b: en otro fragmento de la fuente = falla de recuperación; en ninguno = falla del LLM."""
+    from app.agentes.revisor_fidelidad import MOTIVO_CITA_FUERA, MOTIVO_CITA_NO_LITERAL
+
+    (fuera,) = _una(_a(cita=CITA_P1)).afirmaciones  # está en el fragmento 1, no asignado al slide 1
+    assert fuera.veredicto == "no_verificada" and fuera.motivo.startswith(MOTIVO_CITA_FUERA)
+    (inventada,) = _una(_a(cita="texto que no está en la fuente")).afirmaciones
+    assert inventada.motivo.startswith(MOTIVO_CITA_NO_LITERAL)
+
+
 def test_cita_literal_pero_de_un_fragmento_no_asignado_no_vale():
     # El Product Owner está en el fragmento 1, pero el slide 1 solo tiene asignado el 0.
     (a,) = _una(_a(cita="El Product Owner ordena el Product Backlog.")).afirmaciones

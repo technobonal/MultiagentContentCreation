@@ -184,8 +184,8 @@ Dashboard interactivo dentro de la plataforma con las métricas del revisor y la
 - [x] M1 (`850c0df`): métricas de cada run al cerrarlo, por código, en `backend/datos/metricas_runs.jsonl` (fuera de Git)
 - [x] M2.1 (2026-12-05): `runs/aprendizaje.py` puro: `filtrar` (fuente, plantilla, agente, rango de días), `agregar` (resumen, ranking por agente con rechazos, errores repetidos = mismo agente y dimensión en 2+ runs, tendencia por run, detalle de cada hallazgo) y `opciones_de_filtro`
 - [x] M2.2 (2026-12-05): `GET /api/aprendizaje` con esos filtros (422 si una fecha o agente no es válido) + las lecciones (`_lecciones_para_revisar`, compartido con `GET /api/lecciones`)
-- [ ] M2.3a: tokens y tiempos por etapa en las métricas (sección LLM / operativas)
-- [ ] M2.3b: causa de cada cita rechazada (en otro fragmento = falla de recuperación; en ninguno = falla del LLM)
+- [x] M2.3a (2026-12-05): `operativa` en cada línea de métricas (`_Medidor.operativa`): tokens, llamadas, espera de cupo, segundos hasta la aprobación (sin la espera de la persona) y etapas agrupadas por tipo; el agregador suma promedios (solo sobre runs medidos) y los valores por run en la tendencia
+- [x] M2.3b (2026-12-05): causa de cada cita descartada en el comienzo del `motivo` que escribe el código (`MOTIVO_CITA_FUERA` = estaba en otro fragmento de la fuente → falla de recuperación; `MOTIVO_CITA_NO_LITERAL` = en ninguno → falla del LLM). Sin cambio de contrato; el semáforo no cambia (sigue `no_verificada`). Métricas: `citas_por_causa` (recuperacion/llm/otra)
 - [ ] M3: el dashboard (filtros, KPIs, ranking, repetidos, tendencia, drill-down; lecciones con Aprobar/Descartar/Revocar → cierra A6.4)
 - [ ] M4: botón «Imprimir reporte» (`window.print()` + `@media print`)
 
