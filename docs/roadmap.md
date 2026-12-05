@@ -177,6 +177,18 @@ Principio: la luz verde la decide el CÓDIGO (todos los textos verificados, sin 
   - Nota: la UI no muestra todavía cuántas re-verificaciones quedan; el tope lo avisa el servidor con un 409 (se ve como error). Pulir en A5.1b/validación real.
 - [ ] A6. Aprendizaje: lecciones que Frank aprueba, pocas por agente (empezar con 5), en la parte variable del prompt (no romper el caché); lo comprobable pasa a regla de código; medir si el error se repite
 
+### Pestaña «Aprendizaje» (plan M, acordado el 2026-11-30)
+
+Dashboard interactivo dentro de la plataforma con las métricas del revisor y las lecciones; reporte imprimible. Simulación «qué pasaría si»: EN PAUSA (Frank, 2026-12-05).
+
+- [x] M1 (`850c0df`): métricas de cada run al cerrarlo, por código, en `backend/datos/metricas_runs.jsonl` (fuera de Git)
+- [x] M2.1 (2026-12-05): `runs/aprendizaje.py` puro: `filtrar` (fuente, plantilla, agente, rango de días), `agregar` (resumen, ranking por agente con rechazos, errores repetidos = mismo agente y dimensión en 2+ runs, tendencia por run, detalle de cada hallazgo) y `opciones_de_filtro`
+- [x] M2.2 (2026-12-05): `GET /api/aprendizaje` con esos filtros (422 si una fecha o agente no es válido) + las lecciones (`_lecciones_para_revisar`, compartido con `GET /api/lecciones`)
+- [ ] M2.3a: tokens y tiempos por etapa en las métricas (sección LLM / operativas)
+- [ ] M2.3b: causa de cada cita rechazada (en otro fragmento = falla de recuperación; en ninguno = falla del LLM)
+- [ ] M3: el dashboard (filtros, KPIs, ranking, repetidos, tendencia, drill-down; lecciones con Aprobar/Descartar/Revocar → cierra A6.4)
+- [ ] M4: botón «Imprimir reporte» (`window.print()` + `@media print`)
+
 ### Para retomar (anotado el 2026-11-25)
 
 Dónde quedamos: las fotos del PDF ya salen en el lienzo (5 huecos, una foto distinta por slide) y la escena «el avatar del director de arte lleva la foto» funciona en vivo, verificada con un navegador real (Playwright) y por Frank. El detalle de cada paso está en las líneas «Fotos 1» a «Fotos 13» de la lista de Pendiente.

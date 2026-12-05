@@ -5,6 +5,7 @@ POST /api/runs lanza el orquestador real; si es None, el de relleno (simulado).
 """
 
 import asyncio
+import re
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -19,6 +20,8 @@ from app.agentes.asesor import asesorar, frases_a_revisar
 from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
 from app.agentes import lecciones as lecc
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
+from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
+from app.runs.metricas import leer_metricas
 from app.runs.rechazos import leer_rechazos
 from app.runs.reverificacion import validar_reverificacion
 from app.runs.semaforo import informe
@@ -237,13 +240,54 @@ async def listar_lecciones():
 
     Las aprobadas son las que viajan al prompt de su agente. Solo lectura; decidir va por POST.
     """
+    return _lecciones_para_revisar()
+
+
+def _lecciones_para_revisar(agente: str | None = None) -> dict:
+    """Pendientes, aprobadas y descartadas (con `agente`, solo las suyas); las usan /lecciones y /aprendizaje."""
     registros = leer_rechazos(config.RECHAZOS_ARCHIVO)
     estado = lecc.reconciliar(registros, lecc.cargar(config.LECCIONES_ARCHIVO))
+
+    def lista(lecciones):
+        return [_leccion_dict(l) for l in lecciones if agente is None or l.agente == agente]
+
     return {
         "tope_por_agente": config.LECCIONES_MAX_POR_AGENTE,
-        "pendientes": [_leccion_dict(l) for l in estado.pendientes],
-        "aprobadas": [_leccion_dict(l) for l in estado.aprobadas],
-        "descartadas": [_leccion_dict(l) for l in estado.descartadas],
+        "pendientes": lista(estado.pendientes),
+        "aprobadas": lista(estado.aprobadas),
+        "descartadas": lista(estado.descartadas),
+    }
+
+
+_DIA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+@router.get("/aprendizaje")
+async def ver_aprendizaje(
+    fuente: str | None = None, plantilla: str | None = None, agente: str | None = None,
+    desde: str | None = None, hasta: str | None = None,
+):
+    """Datos de la pestaña Aprendizaje (plan M2): dónde erró cada agente, qué se repite y qué lecciones hay.
+
+    Filtros opcionales: fuente, plantilla, agente, desde/hasta (días AAAA-MM-DD, inclusive). Todo sale de las
+    métricas guardadas al cerrar cada run (`metricas_runs.jsonl`), por código. Solo lectura. 422 si un filtro no
+    tiene formato válido.
+    """
+    motivos = [f"«{nombre}» debe ser una fecha AAAA-MM-DD." for nombre, valor in (("desde", desde), ("hasta", hasta))
+               if valor is not None and not _DIA.match(valor)]
+    if agente is not None and agente not in lecc.AGENTES:
+        motivos.append(f"«agente» debe ser uno de: {', '.join(lecc.AGENTES)}.")
+    if motivos:
+        return _rechazo(422, motivos)
+    metricas = leer_metricas(config.METRICAS_ARCHIVO)
+    filtradas = filtrar(metricas, fuente, plantilla, agente, desde, hasta)
+    return {
+        "filtros": {
+            "aplicados": {"fuente": fuente, "plantilla": plantilla, "agente": agente, "desde": desde, "hasta": hasta},
+            "disponibles": opciones_de_filtro(metricas),
+        },
+        **agregar(filtradas),
+        "lecciones": _lecciones_para_revisar(agente),
     }
 
 
