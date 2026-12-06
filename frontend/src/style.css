@@ -3197,3 +3197,20 @@ input[type="range"] {
   padding: 0 10px;
   font-size: 0.8rem;
 }
+
+/* T3: la tarjeta nunca es más ancha que su columna (si no, se mete debajo del lienzo).
+   La cabecera baja «Volver al directo» y el plegar a una segunda línea cuando no entran. */
+.columna-revision > * {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.pantalla-estudio .revision-slide-cabecera {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.pantalla-estudio .revision-volver {
+  margin-left: auto;
+}
