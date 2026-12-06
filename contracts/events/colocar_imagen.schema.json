@@ -28,6 +28,61 @@
           "minLength": 1,
           "maxLength": 200,
           "description": "Descripción de la imagen para lectores de pantalla."
+        },
+        "disposicion": {
+          "$comment": "F3 · Opcional. Si la foto pide otra disposición del slide (una de las disposiciones de la ficha), el lienzo mueve estos elementos a su nueva posición vertical antes de dibujar. Sin este campo, el slide queda como en la plantilla.",
+          "type": "object",
+          "required": [
+            "id",
+            "elementos"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$comment": "Nombre de la disposición elegida (de la ficha).",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,20}$"
+            },
+            "elementos": {
+              "$comment": "Elementos que se mueven, con su nueva geometría vertical.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "$comment": "Un elemento: x y ancho quedan los de la plantilla.",
+                "type": "object",
+                "required": [
+                  "campo",
+                  "y",
+                  "alto"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "campo": {
+                    "$ref": "../common.schema.json#/$defs/nombre_campo"
+                  },
+                  "y": {
+                    "$comment": "Borde superior en píxeles.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1350
+                  },
+                  "alto": {
+                    "$comment": "Alto en píxeles.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1350
+                  },
+                  "lineas_max": {
+                    "$comment": "Máximo de líneas del texto en esta disposición.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }

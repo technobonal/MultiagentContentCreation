@@ -172,6 +172,105 @@
         }
       }
     },
+    "disposicion": {
+      "$comment": "F3 · Una disposición alternativa del slide: el tamaño del hueco y la nueva geometría vertical (y, alto) de cada elemento que se mueve, con los límites de texto que le corresponden.",
+      "type": "object",
+      "required": [
+        "id",
+        "hueco",
+        "elementos"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$comment": "Nombre de la disposición (por ejemplo 'media' o 'alta'); 'base' queda reservado para la de la plantilla.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,20}$",
+          "not": {
+            "$comment": "'base' es la disposición de la plantilla.",
+            "const": "base"
+          }
+        },
+        "castigo": {
+          "$comment": "Cuánto cuesta elegirla frente a la base: se resta a la cobertura del tema. Por defecto 0,1.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hueco": {
+          "$comment": "Tamaño del hueco de la foto en esta disposición.",
+          "type": "object",
+          "required": [
+            "ancho",
+            "alto"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "ancho": {
+              "$comment": "Ancho en píxeles.",
+              "type": "integer",
+              "minimum": 50,
+              "maximum": 1080
+            },
+            "alto": {
+              "$comment": "Alto en píxeles.",
+              "type": "integer",
+              "minimum": 50,
+              "maximum": 1350
+            }
+          }
+        },
+        "elementos": {
+          "$comment": "Los elementos del slide que cambian de lugar (incluida la propia foto).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/elemento_disposicion"
+          }
+        }
+      }
+    },
+    "elemento_disposicion": {
+      "$comment": "F3 · Un elemento que cambia de lugar en la disposición. Solo se mueve en vertical: x y ancho quedan los de la plantilla.",
+      "type": "object",
+      "required": [
+        "campo",
+        "y",
+        "alto"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "campo": {
+          "$comment": "Nombre de la capa con llaves dobles.",
+          "type": "string",
+          "pattern": "^\\{\\{[a-z][a-z0-9_]{0,30}\\}\\}$"
+        },
+        "y": {
+          "$comment": "Borde superior en píxeles.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1350
+        },
+        "alto": {
+          "$comment": "Alto en píxeles.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1350
+        },
+        "lineas_max": {
+          "$comment": "Nuevo máximo de líneas del texto en esta disposición.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "longitud_max": {
+          "$comment": "Nuevo máximo de caracteres del texto en esta disposición.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      }
+    },
     "campo": {
       "$comment": "Un campo editable de un slide, con su tipo, límites y quién produce el valor (llm, usuario o calculado por código, como el sello de revisión).",
       "type": "object",
@@ -211,6 +310,14 @@
               "type": "number", "exclusiveMinimum": 0, "maximum": 1,
               "description": "Fracción lineal del rectángulo que la forma deja ver (1 = rectángulo)."
             }
+          }
+        },
+        "disposiciones": {
+          "$comment": "F3 · Solo en campos de imagen con hueco: otras disposiciones del slide ya diseñadas. El código elige la que mejor muestra el tema de la foto; la de la plantilla es la «base».",
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/disposicion"
           }
         }
       },

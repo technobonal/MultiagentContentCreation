@@ -103,7 +103,11 @@ export function PanelAprobacion({
     const r = await enviarAprobacion(runId, cuerpo);
     setEnviando(false);
     // Si salió bien no hay nada más que hacer: el SSE trae `aprobada` y el panel se reemplaza solo.
-    if (!r.ok) setMotivos(r.motivos);
+    if (r.ok) return;
+    setMotivos(r.motivos);
+    // El semáforo pudo cambiar desde que se cargó (una re-verificación): se vuelve a pedir para decidir con lo actual.
+    const actual = await pedirInforme(runId);
+    if (actual) setInforme(actual);
   }
 
   async function consultarAsesor() {

@@ -18,9 +18,11 @@ H_CIERRE = Hueco(5, "imagen_cierre", 920, 300)
 H_PORTADA = Hueco(1, "imagen_portada", 920, 280)
 
 
-def jpeg(ancho=800, alto=500, ruido=True, sal=0) -> bytes:
+def jpeg(ancho=1600, alto=1000, ruido=True, sal=0) -> bytes:
     """Imagen con detalle (ruido) o lisa; `sal` cambia el contenido para que dos imágenes no sean idénticas."""
-    im = Image.effect_noise((ancho, alto), 70 + sal).convert("RGB") if ruido else Image.new("RGB", (ancho, alto), (10, 20, 30))
+    # Ruido en bloques de 16 px: tiene detalle que sobrevive a la miniatura (el ruido fino se promedia y parece liso).
+    bloques = Image.effect_noise((ancho // 16, alto // 16), 70 + sal).resize((ancho, alto), Image.NEAREST)
+    im = bloques.convert("RGB") if ruido else Image.new("RGB", (ancho, alto), (10, 20, 30))
     b = io.BytesIO()
     im.save(b, "JPEG")
     return b.getvalue()
@@ -58,7 +60,7 @@ def test_cada_hueco_recibe_una_foto_distinta_y_los_huecos_sobrantes_quedan_vacio
 
 
 def test_los_huecos_mas_grandes_eligen_primero_y_se_llevan_la_foto_mas_grande():
-    chica, grande = jpeg(500, 300), jpeg(1600, 900, sal=9)
+    chica, grande = jpeg(1000, 600), jpeg(1600, 900, sal=9)  # F2: ninguna se agranda (920 px de hueco)
     datos = pdf([(chica, RECT), (grande, pymupdf.Rect(20, 20, 560, 330))])
     fotos = fotos_de_pdf(datos, [H_CIERRE, H_PRODUCTO], sin_texto)
     assert fotos["imagen_producto"].pagina == 2  # el hueco de 920×422 se queda con la imagen grande
@@ -81,7 +83,8 @@ def test_en_una_pagina_escaneada_el_recorte_evita_el_texto_que_lee_el_ocr():
         h, w = imagen.shape[:2]
         return [([(0, 0), (w * 0.5, 0), (w * 0.5, h), (0, h)], "texto")]  # la mitad izquierda es texto
 
-    fotos = fotos_de_pdf(pdf([(jpeg(1600, 1000), None)]), [H_PRODUCTO], motor)
+    # 2400 px: la mitad sin texto (1200 px) alcanza para el hueco de 920 sin agrandarla.
+    fotos = fotos_de_pdf(pdf([(jpeg(2400, 1500), None)]), [H_PRODUCTO], motor)
     assert pedidos and "imagen_producto" in fotos
 
 
@@ -163,3 +166,71 @@ def test_si_el_detector_falla_las_fotos_siguen_saliendo():
         raise RuntimeError("sin modelo")
 
     assert "imagen_producto" in fotos_de_pdf(pdf([(jpeg(), RECT)]), [H_PRODUCTO], sin_texto, detector=roto)
+
+
+# --- F2 / F3: tema, adornos, no agrandar y variantes del hueco ---
+
+def foto_con_tema(ancho=1800, alto=1200, sal=0) -> bytes:
+    """Un «edificio»: una franja vertical con detalle en el centro, sobre un cielo liso (el tema es alto y angosto)."""
+    cielo = Image.new("RGB", (ancho, alto), (90, 140, 200))
+    torre = Image.effect_noise((ancho // 4 // 16, alto // 16), 80 + sal).resize((ancho // 4, alto), Image.NEAREST)
+    cielo.paste(torre.convert("RGB"), (ancho * 3 // 8, 0))
+    b = io.BytesIO()
+    cielo.save(b, "JPEG")
+    return b.getvalue()
+
+
+def desenfocado(ancho=1800, alto=1200) -> bytes:
+    """Un adorno: degradado suave con un par de líneas finas (poco detalle)."""
+    im = Image.linear_gradient("L").resize((ancho, alto)).convert("RGB")
+    from PIL import ImageDraw
+
+    d = ImageDraw.Draw(im)
+    d.line([(0, alto // 2), (ancho, alto // 2)], fill=(200, 200, 200), width=2)
+    b = io.BytesIO()
+    im.save(b, "JPEG")
+    return b.getvalue()
+
+
+from app.agentes.foto_de_fuente import Disposicion  # noqa: E402
+
+TIRA = Hueco(3, "imagen_apoyo_3", 920, 250)
+TIRA_CON_DISPOSICIONES = Hueco(3, "imagen_apoyo_3", 920, 250, 1.0, (Disposicion("media", 920, 520, 0.08), Disposicion("alta", 920, 620, 0.15)))
+
+
+def test_un_adorno_desenfocado_no_cuenta_como_foto():
+    assert fotos_de_pdf(pdf([(desenfocado(), RECT)]), [H_PRODUCTO], sin_texto) == {}
+
+
+def test_una_imagen_mas_chica_que_el_hueco_no_se_agranda():
+    assert fotos_de_pdf(pdf([(jpeg(600, 400), RECT)]), [H_PRODUCTO], sin_texto) == {}
+
+
+def test_un_tema_alto_no_se_corta_en_una_tira_sin_variantes():
+    """Un edificio alto en una tira de 920×250 perdería la mayor parte: el hueco queda vacío antes que mal cortado."""
+    assert fotos_de_pdf(pdf([(foto_con_tema(alto=1500), RECT)]), [TIRA], sin_texto) == {}
+
+
+def test_con_variantes_se_elige_la_que_muestra_el_tema_entero():
+    fotos = fotos_de_pdf(pdf([(foto_con_tema(), RECT)]), [TIRA_CON_DISPOSICIONES], sin_texto)
+    foto = fotos["imagen_apoyo_3"]
+    assert foto.disposicion in {"media", "alta"} and foto.cobertura >= 0.55
+    im = Image.open(io.BytesIO(foto.datos))
+    alto_variante = {"media": 520, "alta": 620}[foto.disposicion]
+    assert abs(im.width / im.height - 920 / alto_variante) < 0.1
+
+
+def test_en_una_textura_pareja_gana_la_disposicion_de_la_plantilla():
+    """Sin tema concentrado no hay nada que salvar: se queda la tira (más texto) en vez de una variante."""
+    fotos = fotos_de_pdf(pdf([(jpeg(1800, 1200), RECT)]), [TIRA_CON_DISPOSICIONES], sin_texto)
+    assert fotos["imagen_apoyo_3"].disposicion == "base"
+
+
+def test_huecos_de_ficha_lee_las_disposiciones():
+    ficha = {"slides": [{"numero": 3, "campos": [{
+        "nombre": "{{imagen_apoyo_3}}", "tipo": "imagen", "hueco": {"ancho": 920, "alto": 250},
+        "disposiciones": [{"id": "media", "castigo": 0.08, "hueco": {"ancho": 920, "alto": 520}, "elementos": []}],
+    }]}]}
+    (hueco,) = huecos_de_ficha(ficha)
+    assert [d.id for d in hueco.disposiciones()] == ["base", "media"]
+    assert hueco.disposiciones()[1].proporcion == 920 / 520

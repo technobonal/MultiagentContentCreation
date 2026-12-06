@@ -20,6 +20,8 @@ const PEDIDO: Pedido = {
   idioma: "es",
   atribucion: "  Equipo Scrum  ",
   licencia: "Uso interno",
+  fotos: "pendiente",
+  licenciaFotos: "Fotos propias del autor",
 };
 
 const json = (status: number, cuerpo: unknown) =>
@@ -39,6 +41,30 @@ describe("armarEntrada", () => {
     const e = armarEntrada({ ...PEDIDO, plantilla: "ig_carrusel_pasos_oscuro_6slides", idioma: "pt-BR" });
     expect(e.diseno).toEqual({ plantilla: { modo: "fijo", valor: "ig_carrusel_pasos_oscuro_6slides" } });
     expect(comprobarEntrada(e)).toEqual([]);
+  });
+});
+
+describe("permiso de fotos", () => {
+  const PDF = { ...PEDIDO, fuente: "folleto.pdf" };
+
+  it("un PDF sin decidir no deja lanzar; un MD no pregunta", () => {
+    expect(faltantes(PDF).join()).toMatch(/fotos/);
+    expect(faltantes(PEDIDO)).toEqual([]);
+  });
+
+  it("con permiso manda la licencia de las fotos y cumple el contrato", () => {
+    const e = armarEntrada({ ...PDF, fotos: "si", licenciaFotos: " Fotos propias del autor " });
+    expect((e.fuente as Record<string, unknown>).licencia_fotos).toBe("Fotos propias del autor");
+    expect(comprobarEntrada(e)).toEqual([]);
+  });
+
+  it("sin permiso, o si la fuente no es PDF, no manda nada", () => {
+    expect((armarEntrada({ ...PDF, fotos: "no" }).fuente as Record<string, unknown>).licencia_fotos).toBeUndefined();
+    expect((armarEntrada({ ...PEDIDO, fotos: "si" }).fuente as Record<string, unknown>).licencia_fotos).toBeUndefined();
+  });
+
+  it("con permiso pero sin licencia escrita, lo pide", () => {
+    expect(faltantes({ ...PDF, fotos: "si", licenciaFotos: "" }).join()).toMatch(/licencia de las fotos/);
   });
 });
 

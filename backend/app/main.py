@@ -9,10 +9,13 @@ La decisión se toma UNA sola vez, al arrancar: app.state.contexto es None en re
 """
 
 import logging
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.api.rutas import router
@@ -61,6 +64,32 @@ async def ciclo_de_vida(app: FastAPI):
             app.state.contexto = None
 
 
+def montar_frontend(aplicacion: FastAPI, carpeta: Path) -> bool:
+    """Sirve la página compilada (S1: un solo proceso en localhost:8000). Devuelve si la montó.
+
+    No se monta un StaticFiles en «/»: taparía las rutas de la API (un GET a una ruta que solo acepta POST
+    daría 404 en vez de 405). Se monta cada carpeta de la página en su prefijo y cada archivo suelto como
+    una ruta GET; «/» devuelve index.html. Sin la carpeta (desarrollo con Vite), no hace nada.
+    """
+    if not (carpeta / "index.html").is_file():
+        return False
+    for hijo in sorted(carpeta.iterdir()):
+        if hijo.is_dir():
+            aplicacion.mount(f"/{hijo.name}", StaticFiles(directory=hijo), name=f"frontend-{hijo.name}")
+        elif hijo.is_file():
+            ruta = "/" if hijo.name == "index.html" else f"/{hijo.name}"
+            aplicacion.add_api_route(ruta, _servir(hijo), methods=["GET"], include_in_schema=False)
+    return True
+
+
+def _servir(archivo: Path):
+    """Ruta GET que devuelve un archivo fijo de la página."""
+
+    async def servir() -> FileResponse:
+        return FileResponse(archivo)
+
+    return servir
+
 app = FastAPI(title="MultiagentContentCreation API", lifespan=ciclo_de_vida)
 
 # CORS solo si se configuró CORS_ORIGENES; en desarrollo basta el proxy de Vite.
@@ -73,3 +102,4 @@ if config.CORS_ORIGENES:
     )
 
 app.include_router(router)
+montar_frontend(app, config.FRONTEND_DIST)

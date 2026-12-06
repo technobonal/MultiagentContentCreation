@@ -106,6 +106,67 @@ export function acercarTextos(slide: ParentNode, resultados: readonly CampoPinta
   }
 }
 
+/** Guarda una vez el valor original de un atributo (para volver a la disposición base) y lo devuelve. */
+function original(el: Element, atributo: string): number {
+  const clave = `data-base-${atributo}`;
+  if (!el.hasAttribute(clave)) el.setAttribute(clave, el.getAttribute(atributo) ?? "");
+  return Number(el.getAttribute(clave));
+}
+
+/** Pone y/alto en un elemento SVG (foreignObject, rect o image), partiendo siempre de su valor original. */
+function moverA(el: Element, y: number, alto: number): void {
+  original(el, "y");
+  original(el, "height");
+  el.setAttribute("y", String(y));
+  el.setAttribute("height", String(alto));
+}
+
+/**
+ * F3 · Aplica la disposición del slide (la que eligió el backend según la foto) o vuelve a la base de la plantilla.
+ * Mueve los textos (y su alto y su tope de líneas), el hueco de la foto con su recorte, y las formas ancladas a un
+ * campo (`data-ancla`, como la barra del cuerpo o la caja del CTA), que conservan su distancia al campo.
+ * Idempotente: siempre parte de los valores originales guardados en `data-base-*`.
+ */
+export function aplicarDisposicion(raiz: ParentNode, slide: ParentNode, numero: number, estado: Estado): void {
+  const imagenes = Object.values(estado.lienzo.imagenes[numero] ?? {});
+  const disposicion = imagenes.find((i) => i.disposicion)?.disposicion;
+  const destino = new Map((disposicion?.elementos ?? []).map((e) => [e.campo, e]));
+  const desplazamiento = new Map<string, { dy: number; dh: number }>();
+
+  for (const campoEl of Array.from(slide.querySelectorAll<SVGElement>("[data-campo]"))) {
+    const nombre = nombreDeCampo(campoEl.getAttribute("data-campo") ?? "");
+    const div = campoEl.querySelector<HTMLElement>("div");
+    // El elemento que tiene la geometría: el foreignObject del texto, o el rect y la imagen del hueco de foto.
+    const formas = div ? [campoEl] : Array.from(campoEl.querySelectorAll<SVGElement>("rect, image"));
+    const principal = formas[0];
+    if (!principal?.hasAttribute("y")) continue;
+    const y0 = original(principal, "y");
+    const h0 = original(principal, "height");
+    const e = destino.get(nombre);
+    const y = e?.y ?? y0;
+    const alto = e?.alto ?? h0;
+    desplazamiento.set(nombre, { dy: y - y0, dh: alto - h0 });
+    for (const forma of formas) moverA(forma, y, alto);
+    if (div) {
+      const lineas0 = original(campoEl, "data-lineas-max");
+      campoEl.setAttribute("data-lineas-max", String(e?.lineas_max ?? lineas0));
+      div.style.height = `${alto}px`;
+    } else {
+      // El recorte redondeado de la foto vive en <defs>: se mueve con el hueco.
+      const id = /url\(#([^)]+)\)/.exec(campoEl.querySelector("[clip-path]")?.getAttribute("clip-path") ?? "")?.[1];
+      const recorte = id ? raiz.querySelector(`[id="${id}"] rect`) : null;
+      if (recorte) moverA(recorte, y, alto);
+    }
+  }
+
+  for (const ancla of Array.from(slide.querySelectorAll<SVGElement>("[data-ancla]"))) {
+    const d = desplazamiento.get(nombreDeCampo(ancla.getAttribute("data-ancla") ?? ""));
+    if (!d) continue;
+    ancla.setAttribute("y", String(original(ancla, "y") + d.dy));
+    ancla.setAttribute("height", String(original(ancla, "height") + d.dh));
+  }
+}
+
 /**
  * Pinta (o limpia) la imagen de un campo de imagen de la plantilla. La URL la sirve el backend por run y referencia.
  * Es idempotente: solo toca el <image> cuando cambia la referencia. Mientras carga queda transparente y, al cargar,
@@ -176,6 +237,7 @@ export function pintarLienzo(
     // Solo el slide activo lleva la clase "activo".
     const activo = numero === estado.slideActivo;
     slide.classList.toggle("activo", activo);
+    aplicarDisposicion(raiz, slide, numero, estado);
 
     // Un ciclo por campo del slide (textos con div e imagen opcional sin div).
     for (const campoEl of Array.from(slide.querySelectorAll<SVGElement>("[data-campo]"))) {

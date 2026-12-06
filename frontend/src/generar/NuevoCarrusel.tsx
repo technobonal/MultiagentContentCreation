@@ -6,12 +6,41 @@
  * para repetir con un toque («▶ Generar otro»).
  */
 import { useEffect, useRef, useState } from "react";
-import { faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, subirFuente } from "./api.ts";
-import type { Fuente, Idioma, Pedido, Plantilla } from "./api.ts";
+import { esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, subirFuente } from "./api.ts";
+import type { Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
 
-const INICIAL: Pedido = { fuente: "", plantilla: "auto", idioma: "es", atribucion: "", licencia: "Uso interno" };
+const INICIAL: Pedido = {
+  fuente: "",
+  plantilla: "auto",
+  idioma: "es",
+  atribucion: "",
+  licencia: "Uso interno",
+  fotos: "pendiente",
+  licenciaFotos: "Fotos propias del autor",
+};
+
+// El permiso de fotos se recuerda POR ARCHIVO: cada PDF tiene sus derechos; uno nuevo vuelve a preguntar.
+const PERMISOS = "permisos-fotos";
+
+function permisoDe(nombre: string): PermisoFotos {
+  try {
+    const mapa = JSON.parse(localStorage.getItem(PERMISOS) ?? "{}") as Record<string, PermisoFotos>;
+    return mapa[nombre] ?? "pendiente";
+  } catch {
+    return "pendiente";
+  }
+}
+
+function recordarPermiso(nombre: string, permiso: PermisoFotos) {
+  try {
+    const mapa = JSON.parse(localStorage.getItem(PERMISOS) ?? "{}") as Record<string, PermisoFotos>;
+    localStorage.setItem(PERMISOS, JSON.stringify({ ...mapa, [nombre]: permiso }));
+  } catch {
+    // sin localStorage: se vuelve a preguntar la próxima vez
+  }
+}
 
 function leerGuardado(): Pedido {
   try {
@@ -44,7 +73,12 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     // Si la fuente guardada ya no existe, se elige la más reciente.
     setPedido((p) => {
       const nombre = elegir ?? (r.datos.some((f) => f.nombre === p.fuente) ? p.fuente : (r.datos[0]?.nombre ?? ""));
-      return { ...p, fuente: nombre, atribucion: elegir ? sugerirAutor(nombre) : p.atribucion || sugerirAutor(nombre) };
+      return {
+        ...p,
+        fuente: nombre,
+        fotos: permisoDe(nombre),
+        atribucion: elegir ? sugerirAutor(nombre) : p.atribucion || sugerirAutor(nombre),
+      };
     });
   }
 
@@ -95,7 +129,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
               id="nuevo-fuente"
               value={pedido.fuente}
               disabled={fuentes === null || fuentes.length === 0}
-              onChange={(e) => cambiar({ fuente: e.currentTarget.value, atribucion: sugerirAutor(e.currentTarget.value) })}
+              onChange={(e) => {
+                const nombre = e.currentTarget.value;
+                cambiar({ fuente: nombre, atribucion: sugerirAutor(nombre), fotos: permisoDe(nombre) });
+              }}
             >
               {fuentes === null && <option>Cargando…</option>}
               {fuentes?.length === 0 && <option value="">Todavía no hay fuentes: subí una</option>}
@@ -135,6 +172,17 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
               <input value={pedido.licencia} onChange={(e) => cambiar({ licencia: e.currentTarget.value })} />
             </label>
           </div>
+          {esPdf(pedido.fuente) && (
+            <PermisoDeFotos
+              permiso={pedido.fotos}
+              licencia={pedido.licenciaFotos}
+              onDecidir={(permiso) => {
+                recordarPermiso(pedido.fuente, permiso);
+                cambiar({ fotos: permiso });
+              }}
+              onLicencia={(licenciaFotos) => cambiar({ licenciaFotos })}
+            />
+          )}
         </div>
       </div>
 
@@ -209,5 +257,59 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         </p>
       </div>
     </section>
+  );
+}
+
+/**
+ * Permiso para usar las fotos del PDF. Mientras no se decide, la tarjeta TITILA (aurora) y el ▶ explica que falta
+ * decidir: nadie publica fotos ajenas sin querer. Decidido, queda una línea tranquila con «Cambiar».
+ */
+function PermisoDeFotos({
+  permiso,
+  licencia,
+  onDecidir,
+  onLicencia,
+}: {
+  permiso: PermisoFotos;
+  licencia: string;
+  onDecidir: (p: PermisoFotos) => void;
+  onLicencia: (texto: string) => void;
+}) {
+  if (permiso === "pendiente") {
+    return (
+      <div className="permiso-fotos permiso-pendiente" role="group" aria-labelledby="permiso-fotos-texto">
+        <p id="permiso-fotos-texto">
+          <span aria-hidden="true">📷</span> <strong>Este PDF puede traer fotos.</strong> ¿Tenés permiso para usarlas
+          en el carrusel?
+        </p>
+        <div className="permiso-botones">
+          <button type="button" className="permiso-si" onClick={() => onDecidir("si")}>
+            Sí, usar las fotos
+          </button>
+          <button type="button" className="permiso-no" onClick={() => onDecidir("no")}>
+            No, solo texto
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="permiso-fotos permiso-decidido">
+      {permiso === "si" ? (
+        <label className="permiso-licencia">
+          <span>
+            <span aria-hidden="true">📷</span> Fotos permitidas · licencia
+          </span>
+          <input value={licencia} onChange={(e) => onLicencia(e.currentTarget.value)} />
+        </label>
+      ) : (
+        <span>
+          <span aria-hidden="true">📷</span> Sin fotos: el carrusel sale solo con texto
+        </span>
+      )}
+      <button type="button" className="permiso-cambiar" onClick={() => onDecidir("pendiente")}>
+        Cambiar
+      </button>
+    </div>
   );
 }

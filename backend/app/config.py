@@ -10,6 +10,10 @@ from pathlib import Path
 # Raíz del proyecto: este archivo vive en backend/app/, así que se suben dos niveles.
 RAIZ_PROYECTO = Path(__file__).resolve().parents[2]
 
+# S1: la página compilada (`npm run build`) que sirve el mismo backend en modo «siempre encendido».
+# Si la carpeta no existe (desarrollo con Vite en :5173), no se sirve nada y todo sigue igual.
+FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", str(RAIZ_PROYECTO / "frontend" / "dist")))
+
 # Si existe un archivo .env en la raíz (y python-dotenv está instalado), se cargan sus variables.
 # Nunca pisa variables ya definidas en el entorno. El .env NO debe subirse a git.
 try:

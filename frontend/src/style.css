@@ -2553,3 +2553,92 @@ input[type="range"] {
     transition: none;
   }
 }
+
+/* ---------- Permiso de fotos del PDF ----------
+   Pendiente: la tarjeta titila con el halo aurora (pide una decisión). Decidido: una línea tranquila. */
+.permiso-fotos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+}
+
+.permiso-pendiente {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--superficie), var(--superficie)) padding-box,
+    var(--acento-grad) border-box;
+  animation: permiso-titila 1.6s ease-in-out infinite;
+}
+
+.permiso-pendiente p {
+  margin: 0;
+  flex: 1 1 220px;
+  line-height: 1.4;
+}
+
+@keyframes permiso-titila {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(240 80 154 / 0);
+  }
+  50% {
+    box-shadow:
+      0 0 18px 3px rgb(240 80 154 / 0.45),
+      0 0 30px 6px rgb(139 92 246 / 0.25);
+  }
+}
+
+.permiso-botones {
+  display: flex;
+  gap: 8px;
+}
+
+.permiso-botones button {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.permiso-si {
+  border: 0;
+  background: linear-gradient(90deg, #ff4d9d, #8b5cf6);
+  color: #fff;
+}
+
+.permiso-no:hover,
+.permiso-cambiar:hover {
+  border-color: var(--acento);
+}
+
+.permiso-decidido {
+  border: 1px solid var(--borde);
+  background: rgb(0 0 0 / 0.16);
+  color: var(--texto-tenue);
+}
+
+.permiso-licencia {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.permiso-licencia input {
+  min-height: 40px;
+}
+
+.permiso-cambiar {
+  min-height: 40px;
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sin animación, el pedido sigue a la vista: borde aurora fijo y un resplandor quieto. */
+  .permiso-pendiente {
+    animation: none;
+    box-shadow: 0 0 18px 3px rgb(240 80 154 / 0.35);
+  }
+}

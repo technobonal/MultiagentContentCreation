@@ -196,17 +196,20 @@ def validar_decision(cuerpo: Any, eventos: Sequence[Mapping[str, Any]], ficha: M
 
     if motivos:
         raise DecisionInvalida(motivos)
-    _exigir_visto_bueno(informe(eventos, ediciones), excepcion)
+    excepcion = _exigir_visto_bueno(informe(eventos, ediciones), excepcion)
     return Decision(tuple(ediciones), comentario, excepcion=excepcion)
 
 
-def _exigir_visto_bueno(semaforo: Mapping[str, Any], excepcion: str | None) -> None:
-    """En rojo hace falta la excepción; en verde sobra (marcaría como dudoso algo que pasó los controles)."""
-    if semaforo["visto_bueno"] and excepcion is not None:
-        raise DecisionInvalida(["El carrusel tiene visto bueno: no hace falta una excepción."])
+def _exigir_visto_bueno(semaforo: Mapping[str, Any], excepcion: str | None) -> str | None:
+    """En rojo hace falta la excepción. En verde sobra: se ignora (no se marca como dudoso algo que pasó los
+    controles) y se aprueba normal. Pasa cuando la pantalla tenía un semáforo viejo, por ejemplo tras re-verificar.
+    Devuelve la excepción que vale."""
+    if semaforo["visto_bueno"]:
+        return None
     if not semaforo["visto_bueno"] and excepcion is None:
         rojos = [str(f["slide"]) for f in semaforo["slides"] if f["color"] == "rojo"]
         detalle = f" Slides en rojo: {', '.join(rojos)}." if rojos else f" {' '.join(semaforo['generales'])}"
         raise DecisionInvalida([
             f"No hay visto bueno.{detalle} Para aprobar igual, escribe en «excepcion» por qué; para no aprobar, rechaza."
         ])
+    return excepcion

@@ -39,6 +39,13 @@
         },
         "licencia": {
           "$ref": "../common.schema.json#/$defs/licencia_fuente"
+        },
+        "licencia_fotos": {
+          "$comment": "Permiso por run para usar las fotos de la fuente (PDF) en los huecos de imagen de la plantilla. Sin este campo no se coloca ninguna foto (salvo FOTOS_LICENCIA global del servidor). El texto va tal cual en cada colocar_imagen.",
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Licencia de las fotos de la fuente que la persona confirmó que puede usar, por ejemplo «Fotos propias del autor»."
         }
       },
       "allOf": [

@@ -41,9 +41,9 @@ def test_en_rojo_la_excepcion_con_motivo_se_acepta():
     assert validar_decision({"excepcion": " Lo comprobé. "}, SIN_VEREDICTOS, FICHA).excepcion == "Lo comprobé."
 
 
-def test_en_verde_una_excepcion_sobra():
-    with pytest.raises(DecisionInvalida, match="no hace falta"):
-        validar_decision({"excepcion": "porque sí"}, EVENTOS, FICHA)
+def test_en_verde_una_excepcion_sobra_y_se_ignora():
+    """Una pantalla con el semáforo viejo (en rojo) no debe trabar la aprobación de un carrusel que ya está en verde."""
+    assert validar_decision({"excepcion": "porque sí"}, EVENTOS, FICHA).excepcion is None
 
 
 # ---------------------------- cómo termina el run ----------------------------

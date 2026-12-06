@@ -31,6 +31,7 @@ Medición de tiempos (tanda 10A, solo observa; no cambia el flujo ni los eventos
 """
 
 import asyncio
+import copy
 import contextlib
 import logging
 import re
@@ -250,29 +251,93 @@ async def _emitir_arte(ejecucion: Ejecucion, eventos: list, solo_texto: bool = F
         await ejecucion.emitir(agente=evento.agente, tipo=evento.tipo, payload=evento.payload, slide=evento.slide)
 
 
-async def _colocar_fotos(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: Agentes) -> None:
-    """Coloca en los huecos de imagen de la plantilla fotos recortadas de la fuente (PDF), una distinta por hueco.
+def _licencia_de_fotos(ejecucion: Ejecucion) -> str:
+    """El permiso de fotos: el del run (`fuente.licencia_fotos`) o, si no viene, el global `FOTOS_LICENCIA`. "" = sin fotos."""
+    licencia = (ejecucion.entrada.get("fuente", {}).get("licencia_fotos") or config.FOTOS_LICENCIA or "").strip()
+    if licencia and not 2 <= len(licencia) <= 120:  # el contrato exige de 2 a 120 caracteres: no se arriesga un evento inválido
+        log.warning("La licencia de las fotos debe tener entre 2 y 120 caracteres; no se colocan fotos")
+        return ""
+    return licencia
 
-    Es opcional y nunca tumba el run: sin licencia liberada (`FOTOS_LICENCIA`), sin huecos en la plantilla, sin fotos
-    que sirvan o ante cualquier falla local, el carrusel sale igual, solo con texto. La licencia bloqueada por defecto
-    evita incluso el trabajo de recortar. Un hueco sin foto simplemente queda oculto.
+
+async def _preparar_fotos(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: Agentes) -> dict:
+    """F3 · Elige las fotos (y la disposición de cada slide) ANTES de redactar: así el redactor ya escribe con los
+    límites de texto de la disposición elegida. Opcional y nunca tumba el run: sin permiso, sin huecos, sin fotos que
+    sirvan o ante cualquier falla local, devuelve {} y el carrusel sale solo con texto. Sin permiso ni siquiera recorta.
     """
-    licencia = config.FOTOS_LICENCIA
-    if not licencia:
-        return
-    if not 2 <= len(licencia) <= 120:  # el contrato exige de 2 a 120 caracteres: no se arriesga un evento inválido
-        log.warning("FOTOS_LICENCIA debe tener entre 2 y 120 caracteres; no se colocan fotos")
-        return
+    if not _licencia_de_fotos(ejecucion):
+        return {}
     huecos = huecos_de_ficha(ejecucion.resolucion.ficha)
     if not huecos:
-        return
+        return {}
     try:
-        fotos = await agentes.preparar_fotos(fuente, huecos)
+        return await agentes.preparar_fotos(fuente, huecos)
     except Exception as exc:  # las fotos son opcionales: se registra y se sigue sin ellas
         log.warning("No se pudieron preparar las fotos de la fuente (%s): %s", type(exc).__name__, exc)
+        return {}
+
+
+def _disposicion_de(ficha: dict, slide: int, campo: str, id_: str) -> dict | None:
+    """La disposición `id_` declarada en el campo de imagen de la ficha, o None (la base no se declara)."""
+    for s in ficha["slides"]:
+        if s["numero"] != slide:
+            continue
+        for c in s.get("campos", []):
+            if c["nombre"].strip("{}") == campo:
+                return next((d for d in c.get("disposiciones", []) if d["id"] == id_), None)
+    return None
+
+
+def ficha_con_disposiciones(ficha: dict, huecos: list, fotos: dict) -> dict:
+    """F3 · Copia de la ficha con los límites de texto (y el tamaño del hueco) de la disposición elegida en cada slide.
+
+    El redactor, el revisor y el corrector leen esta ficha: el texto se escribe y se juzga contra el espacio que de
+    verdad le queda. Los slides sin foto, o con la disposición base, quedan como en la plantilla.
+    """
+    nueva = copy.deepcopy(ficha)
+    for hueco in huecos:
+        foto = fotos.get(hueco.campo)
+        if foto is None or foto.disposicion == "base":
+            continue
+        disposicion = _disposicion_de(ficha, hueco.slide, hueco.campo, foto.disposicion)
+        if disposicion is None:
+            continue
+        slide = next(s for s in nueva["slides"] if s["numero"] == hueco.slide)
+        por_nombre = {c["nombre"]: c for c in slide.get("campos", [])}
+        for elemento in disposicion["elementos"]:
+            c = por_nombre.get(elemento["campo"])
+            if c is None:
+                continue
+            for clave in ("lineas_max", "longitud_max"):
+                if clave in elemento:
+                    c[clave] = elemento[clave]
+        imagen = por_nombre.get("{{" + hueco.campo + "}}")
+        if imagen is not None and "hueco" in imagen:
+            imagen["hueco"] = {**imagen["hueco"], **disposicion["hueco"]}
+    return nueva
+
+
+def _payload_disposicion(ficha: dict, slide: int, campo: str, id_: str) -> dict | None:
+    """Lo que el lienzo necesita para mover los elementos del slide (campo sin llaves, y, alto, líneas)."""
+    disposicion = _disposicion_de(ficha, slide, campo, id_)
+    if disposicion is None:
+        return None
+    elementos = []
+    for e in disposicion["elementos"]:
+        item = {"campo": e["campo"].strip("{}"), "y": e["y"], "alto": e["alto"]}
+        if "lineas_max" in e:
+            item["lineas_max"] = e["lineas_max"]
+        elementos.append(item)
+    return {"id": id_, "elementos": elementos}
+
+
+async def _colocar_fotos(ejecucion: Ejecucion, fotos: dict, agentes: Agentes, ficha_plantilla: dict) -> None:
+    """Coloca las fotos ya elegidas, una por hueco y en orden de slide, con la disposición de cada slide (F3)."""
+    licencia = _licencia_de_fotos(ejecucion)
+    if not fotos or not licencia:
         return
     colocadas = 0
-    for hueco in huecos:  # en orden de slide, así el lienzo las ve colocarse de la primera a la última
+    for hueco in huecos_de_ficha(ficha_plantilla):  # en orden de slide, así el lienzo las ve colocarse de la primera a la última
         foto = fotos.get(hueco.campo)
         if foto is None:
             continue
@@ -284,10 +349,13 @@ async def _colocar_fotos(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: A
         except ValueError as exc:  # una imagen que el run no acepta no impide las demás
             log.warning("No se guardó la foto del slide %s: %s", hueco.slide, exc)
             continue
-        await ejecucion.emitir(
-            agente="director_arte", tipo="colocar_imagen", slide=hueco.slide,
-            payload={"campo": hueco.campo, "referencia": referencia, "licencia": licencia, "texto_alternativo": foto.texto_alternativo},
-        )
+        payload = {"campo": hueco.campo, "referencia": referencia, "licencia": licencia, "texto_alternativo": foto.texto_alternativo}
+        disposicion = None
+        if getattr(foto, "disposicion", "base") != "base":
+            disposicion = _payload_disposicion(ficha_plantilla, hueco.slide, hueco.campo, foto.disposicion)
+        if disposicion:
+            payload["disposicion"] = disposicion
+        await ejecucion.emitir(agente="director_arte", tipo="colocar_imagen", slide=hueco.slide, payload=payload)
         colocadas += 1
     # También después de la última: el revisor puede responder en menos de lo que dura la escena y la cortaría.
     if colocadas and config.FOTOS_PAUSA_SEG > 0:
@@ -389,6 +457,14 @@ async def _correr(
         agente="director_arte", tipo="plantilla_elegida", payload=_payload_plantilla(resolucion, variante, composicion)
     )
 
+    # F3: las fotos (y la disposición de cada slide) se eligen ANTES de redactar; se colocan después, con el arte.
+    ficha_plantilla = resolucion.ficha
+    with medidor.etapa("fotos"):
+        fotos = await _preparar_fotos(ejecucion, fuente, agentes)
+    if any(getattr(f, "disposicion", "base") != "base" for f in fotos.values()):
+        resolucion = replace(resolucion, ficha=ficha_con_disposiciones(ficha_plantilla, huecos_de_ficha(ficha_plantilla), fotos))
+        ejecucion.resolucion = resolucion  # revisor, corrector, semáforo y reverificación miden contra el mismo espacio
+
     # El redactor trabaja los slides EN SECUENCIA para reutilizar el prefijo fijo del prompt (caché de Groq).
     textos: dict[int, TextoSlide] = {}
     for slide in resolucion.ficha["slides"]:
@@ -404,8 +480,7 @@ async def _correr(
         # Los fondos de la variante solo importan aquí: las reescrituras posteriores no vuelven a colocar el fondo.
         pintada = replace(resolucion, ficha=ficha_con_variante(resolucion.ficha, variante)) if variante else resolucion
         await _emitir_arte(ejecucion, agentes.componer_carrusel(pintada, kit, textos))
-    with medidor.etapa("fotos"):
-        await _colocar_fotos(ejecucion, fuente, agentes)
+    await _colocar_fotos(ejecucion, fotos, agentes, ficha_plantilla)
 
     # Ciclo de corrección con el revisor real (código + fidelidad) y el corrector envuelto.
     revisor = RevisorCarrusel(

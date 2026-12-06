@@ -31,7 +31,7 @@ def resolucion_con_huecos(slides_con_hueco=((1, "imagen_portada"), (2, "imagen_p
     return r
 
 
-def correr_con_fotos(preparar_fotos, huecos=None):
+def correr_con_fotos(preparar_fotos, huecos=None, entrada=None):
     llamadas = []
 
     async def preparar(fuente_, huecos_):
@@ -42,7 +42,7 @@ def correr_con_fotos(preparar_fotos, huecos=None):
     res = resolucion_con_huecos() if huecos is None else resolucion_con_huecos(huecos)
 
     async def principal():
-        ejecucion = Ejecucion(RUN_ID, ENTRADA, res, "real")
+        ejecucion = Ejecucion(RUN_ID, entrada or ENTRADA, res, "real")
         await ejecutar_run_real(ejecucion, fuente(), "cliente", KIT, agentes, esperar_aprobacion=False)
         return ejecucion
 
@@ -150,3 +150,21 @@ def test_hay_una_pausa_antes_de_cada_foto_y_otra_al_final_para_que_el_lienzo_las
 def test_con_pausa_cero_no_se_duerme_nada(licencia):
     ej, _ = correr_con_fotos(da_fotos)  # el conftest deja la pausa en 0 y el dormir real fallaría con un tope bajo si se usara
     assert len(de_tipo(ej, "colocar_imagen")) == 3
+
+
+def test_el_permiso_del_run_habilita_las_fotos_sin_licencia_global(monkeypatch):
+    """La persona da el permiso en «Nuevo carrusel» (`fuente.licencia_fotos`): alcanza sin FOTOS_LICENCIA."""
+    monkeypatch.setattr(config, "FOTOS_LICENCIA", "")
+    entrada = copy.deepcopy(ENTRADA)
+    entrada["fuente"]["licencia_fotos"] = "Fotos propias del autor"
+    ej, llamadas = correr_con_fotos(da_fotos, entrada=entrada)
+    eventos = de_tipo(ej, "colocar_imagen")
+    assert len(eventos) == 3 and len(llamadas) == 1
+    assert {e["payload"]["licencia"] for e in eventos} == {"Fotos propias del autor"}
+
+
+def test_el_permiso_del_run_gana_sobre_la_licencia_global(licencia):
+    entrada = copy.deepcopy(ENTRADA)
+    entrada["fuente"]["licencia_fotos"] = "CC BY 4.0"
+    ej, _ = correr_con_fotos(da_fotos, entrada=entrada)
+    assert {e["payload"]["licencia"] for e in de_tipo(ej, "colocar_imagen")} == {"CC BY 4.0"}

@@ -22,13 +22,20 @@ export interface Plantilla {
 
 export type Idioma = "es" | "pt-BR";
 
+/** Permiso para usar las fotos de un PDF: se pregunta por fuente (cada una tiene sus derechos). */
+export type PermisoFotos = "pendiente" | "si" | "no";
+
 export interface Pedido {
   fuente: string;
   plantilla: string; // "auto" o el id de una plantilla
   idioma: Idioma;
   atribucion: string;
   licencia: string;
+  fotos: PermisoFotos;
+  licenciaFotos: string; // con qué licencia se usan las fotos (va en cada foto y en el slide de fuentes)
 }
+
+export const esPdf = (nombre: string) => nombre.toLowerCase().endsWith(".pdf");
 
 export type Respuesta<T> = { ok: true; datos: T } | { ok: false; error: string };
 
@@ -93,6 +100,10 @@ export function armarEntrada(p: Pedido): Record<string, unknown> {
     },
     destino: { red: "instagram", formato: "carrusel_1080x1350" },
   };
+  // Solo un PDF trae fotos, y solo con el permiso explícito de la persona.
+  if (esPdf(p.fuente) && p.fotos === "si") {
+    (entrada.fuente as Record<string, unknown>).licencia_fotos = p.licenciaFotos.trim();
+  }
   if (p.plantilla !== "auto") entrada.diseno = { plantilla: { modo: "fijo", valor: p.plantilla } };
   return entrada;
 }
@@ -103,6 +114,9 @@ export function faltantes(p: Pedido): string[] {
   if (!p.fuente) f.push("Elegí o subí una fuente.");
   if (p.atribucion.trim().length < 2) f.push("Escribí quién es el autor de la fuente (va en el último slide).");
   if (p.licencia.trim().length < 2) f.push("Escribí la licencia de la fuente.");
+  if (esPdf(p.fuente) && p.fotos === "pendiente") f.push("Decidí si se pueden usar las fotos del PDF (botón 📷).");
+  if (esPdf(p.fuente) && p.fotos === "si" && p.licenciaFotos.trim().length < 2)
+    f.push("Escribí la licencia de las fotos (por ejemplo «Fotos propias del autor»).");
   return f;
 }
 

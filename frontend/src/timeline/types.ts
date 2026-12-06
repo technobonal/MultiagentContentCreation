@@ -147,6 +147,12 @@ export interface PayloadColocarImagen {
   readonly referencia: string;
   readonly licencia: string;
   readonly texto_alternativo: string;
+  // F3: otra disposición del slide (foto más alta, texto más corto); sin ella, la base de la plantilla.
+  readonly disposicion?: DisposicionSlide;
+}
+export interface DisposicionSlide {
+  readonly id: string;
+  readonly elementos: readonly { readonly campo: string; readonly y: number; readonly alto: number; readonly lineas_max?: number }[];
 }
 export type ImagenColocada = Omit<PayloadColocarImagen, "campo">;
 export interface PayloadVerificacionFidelidad {
