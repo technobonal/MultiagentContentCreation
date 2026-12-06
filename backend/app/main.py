@@ -75,18 +75,30 @@ def montar_frontend(aplicacion: FastAPI, carpeta: Path) -> bool:
         return False
     for hijo in sorted(carpeta.iterdir()):
         if hijo.is_dir():
-            aplicacion.mount(f"/{hijo.name}", StaticFiles(directory=hijo), name=f"frontend-{hijo.name}")
+            # `assets/` lleva huella en el nombre (puede quedar en caché); el resto (plantillas, tipografías) se revalida.
+            clase = StaticFiles if hijo.name == "assets" else _EstaticosRevalidados
+            aplicacion.mount(f"/{hijo.name}", clase(directory=hijo), name=f"frontend-{hijo.name}")
         elif hijo.is_file():
             ruta = "/" if hijo.name == "index.html" else f"/{hijo.name}"
             aplicacion.add_api_route(ruta, _servir(hijo), methods=["GET"], include_in_schema=False)
     return True
 
 
+class _EstaticosRevalidados(StaticFiles):
+    """StaticFiles con `Cache-Control: no-cache`: al cambiar una plantilla, el navegador la toma sin Ctrl+F5
+    (revalida con ETag y, si no cambió, recibe un 304). Antes una plantilla vieja quedaba días en caché."""
+
+    def file_response(self, *args, **kwargs):
+        respuesta = super().file_response(*args, **kwargs)
+        respuesta.headers["Cache-Control"] = "no-cache"
+        return respuesta
+
+
 def _servir(archivo: Path):
     """Ruta GET que devuelve un archivo fijo de la página."""
 
-    # index.html se revalida siempre: tras un build, el navegador toma los bundles nuevos sin Ctrl+F5.
-    cabeceras = {"Cache-Control": "no-cache"} if archivo.name == "index.html" else None
+    # Los archivos sueltos de la raíz (index.html y similares) no llevan huella: se revalidan siempre.
+    cabeceras = {"Cache-Control": "no-cache"}
 
     async def servir() -> FileResponse:
         return FileResponse(archivo, headers=cabeceras)

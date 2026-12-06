@@ -7,7 +7,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
-  esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, subirFuente, tieneSubmenu,
+  esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, rotuloSubmenu, subirFuente,
+  tieneSubmenu,
 } from "./api.ts";
 import type { Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
 
@@ -214,7 +215,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
                   <span className="plantilla-desc">{p.descripcion}</span>
                   {tieneSubmenu(p as Plantilla) && (
                     <span className="plantilla-opciones" aria-hidden="true">
-                      {pedido.plantilla === p.id ? "▴" : "▾"} colores y forma
+                      {pedido.plantilla === p.id ? "▴" : "▾"} {rotuloSubmenu(p as Plantilla)}
                     </span>
                   )}
                 </label>

@@ -373,5 +373,8 @@ def test_real_una_ejecucion_completa_emite_32_eventos_validos():
     assert ejecucion.estado == EstadoRun.TERMINADA
     assert [e["seq"] for e in ejecucion.eventos] == list(range(1, 33))
     assert ejecucion.eventos[-1]["payload"]["estado_final"] == "requiere_humano"
-    # El fondo de todos los slides es el del kit real.
-    assert {e["payload"]["fondo"]["valor"] for e in ejecucion.eventos if e["tipo"] == "colocar_fondo"} == {color_de_fondo(entrada)}
+    # El fondo de todos los slides es el del kit real, teñido por la variante que tocó (si cambia ese color).
+    elegida = next(e for e in ejecucion.eventos if e["tipo"] == "plantilla_elegida")["payload"]
+    cambios = {k.upper(): v for k, v in ((elegida.get("variante") or {}).get("reemplazos") or {}).items()}
+    esperado = cambios.get(color_de_fondo(entrada).upper(), color_de_fondo(entrada))
+    assert {e["payload"]["fondo"]["valor"] for e in ejecucion.eventos if e["tipo"] == "colocar_fondo"} == {esperado}

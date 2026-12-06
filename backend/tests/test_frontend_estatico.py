@@ -15,6 +15,8 @@ def test_sirve_index_y_archivos_pero_api_gana(tmp_path):
     (tmp_path / "app.js").write_text("// js", encoding="utf-8")
     (tmp_path / "assets").mkdir()
     (tmp_path / "assets" / "x.css").write_text("a{}", encoding="utf-8")
+    (tmp_path / "plantillas").mkdir()
+    (tmp_path / "plantillas" / "t.svg").write_text("<svg/>", encoding="utf-8")
     app = FastAPI()
 
     @app.get("/api/ping")
@@ -33,3 +35,8 @@ def test_sirve_index_y_archivos_pero_api_gana(tmp_path):
     assert c.get("/api/ping").json() == {"ok": True}
     assert c.get("/api/runs").status_code == 405  # la página no tapa la API
     assert c.get("/no-existe").status_code == 404
+    # Sin huella en el nombre se revalida (index, plantillas); los bundles de assets/ pueden quedar en caché.
+    assert c.get("/").headers.get("cache-control") == "no-cache"
+    assert c.get("/app.js").headers.get("cache-control") == "no-cache"
+    assert c.get("/plantillas/t.svg").headers.get("cache-control") == "no-cache"
+    assert "cache-control" not in c.get("/assets/x.css").headers

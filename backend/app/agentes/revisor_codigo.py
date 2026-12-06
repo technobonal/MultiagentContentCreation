@@ -358,6 +358,49 @@ def comprobar_atribucion_licencia(resolucion: object, entrada: object) -> list[H
     return hallazgos
 
 
+# ---------------------------------------------------------------- idioma
+# Palabras frecuentes y propias de cada idioma (sin las que comparten, como «a», «que», «para», «con» o «as»).
+# Alcanza para notar un campo escrito en otro idioma: no es un detector general.
+_PALABRAS_IDIOMA = {
+    "en": frozenset("the and of to your you on with for is are in this that our we it be from at by should will can "
+                    "more have has not every own my their an".split()),
+    "pt": frozenset("você seu sua seus suas não um uma do da dos das no na em é ao mais e os pelo pela".split()),
+    "es": frozenset("el la los las del tu tus y una es en más lo al su sus usted".split()),
+}
+_PALABRA = re.compile(r"[^\W\d_]+")
+# Pistas del otro idioma necesarias para marcar el campo (con una sola, un nombre propio daría falsas alarmas).
+IDIOMA_PISTAS_MIN = 2
+
+
+def detectar_idioma(texto: str) -> str | None:
+    """Idioma con más palabras propias en el texto ("en", "pt" o "es"), o None si no hay pistas claras."""
+    palabras = [p.casefold() for p in _PALABRA.findall(texto)]
+    puntos = {idioma: sum(p in lista for p in palabras) for idioma, lista in _PALABRAS_IDIOMA.items()}
+    mejor = max(puntos, key=lambda i: puntos[i])
+    segundo = sorted(puntos.values(), reverse=True)[1]
+    return mejor if puntos[mejor] >= IDIOMA_PISTAS_MIN and puntos[mejor] > segundo else None
+
+
+def comprobar_idioma(resolucion: object, textos: Iterable[TextoSlide], entrada: object) -> list[Hallazgo]:
+    """Campos escritos en otro idioma que el de salida (p. ej. la fuente copiada en inglés en un carrusel en pt-BR)."""
+    salida = str(_dato_fuente(entrada, "idioma_salida") or "").split("-")[0].casefold()
+    if salida not in _PALABRAS_IDIOMA:
+        return []
+    por_slide = _textos_por_slide(textos)
+    hallazgos = []
+    for s in _slides_ficha(resolucion):
+        n = _numero(s)
+        for nombre, _regla in _campos_llm(s):
+            valor = (por_slide.get(n) or {}).get(nombre)
+            idioma = detectar_idioma(valor) if isinstance(valor, str) else None
+            if idioma is not None and idioma != salida:
+                hallazgos.append(crear_hallazgo(
+                    "idioma", "bloqueante", n, valor,
+                    f"El campo «{nombre}» está en otro idioma ({idioma}) y el carrusel va en {salida}.",
+                    f"Reescribe «{nombre}» en el idioma de salida, traduciendo lo que dice la fuente.", "redactor"))
+    return hallazgos
+
+
 def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide],
                    entrada: object) -> list[Hallazgo]:
     """Ejecuta todas las comprobaciones deterministas y devuelve los hallazgos ordenados."""
@@ -366,5 +409,6 @@ def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide]
         *comprobar_estructura(resolucion, textos),
         *comprobar_longitud(resolucion, textos),
         *comprobar_atribucion_licencia(resolucion, entrada),
+        *comprobar_idioma(resolucion, textos, entrada),
     ]
     return ordenar_hallazgos(hallazgos)

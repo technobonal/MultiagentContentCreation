@@ -38,3 +38,20 @@ def test_el_director_de_arte_usa_el_fondo_del_slide_o_el_del_kit(fondo, esperado
     slide = {"numero": 1, "campos": []} | ({"fondo": fondo} if fondo else {})
     [evento] = componer_slide(slide, KIT, None)
     assert evento.payload == {"fondo": {"tipo": "color", "valor": esperado}}
+
+
+def test_cada_variante_tine_los_fondos_de_todos_los_slides():
+    """Una variante que cambia colores tiene que llegar al fondo de cada slide: si la ficha no declara `fondo`
+    por slide, el director de arte usa el del kit y la variante no lo toca (pasó con la Oscura, 2026-12-06)."""
+    from app.variantes import Variante, ficha_con_variante
+
+    for pid, ficha in cargar_fichas().items():
+        for v in ficha.get("variantes") or []:
+            if not v["reemplazos"]:
+                continue
+            nueva = ficha_con_variante(ficha, Variante(v["id"], v["nombre"], v["reemplazos"]))
+            assert all(s.get("fondo") for s in ficha["slides"]), f"{pid}: hay slides sin «fondo» declarado"
+            # Si la variante cambia el color de fondo (la Geométrica solo cambia acentos), cada slide lo recibe.
+            cambios = {k.upper(): c for k, c in v["reemplazos"].items()}
+            for antes, despues in zip(ficha["slides"], nueva["slides"]):
+                assert despues["fondo"] == cambios.get(antes["fondo"].upper(), antes["fondo"]), f"{pid}/{v['id']}"

@@ -325,3 +325,29 @@ def test_los_hallazgos_del_codigo_caben_en_el_contrato():
     hs = revisar_codigo(_res(), KIT_MALO, [_texto(1, titulo="x" * 21)], {})
     eventos = con_ids(hs)
     assert [e["payload"]["hallazgo_id"] for e in eventos] == [f"h{i}" for i in range(1, len(hs) + 1)]
+
+# ---------------------------- idioma (2026-12-06, run_49473dd2) ----------------------------
+
+def test_detectar_idioma_con_pistas_claras_y_sin_adivinar():
+    from app.agentes.revisor_codigo import detectar_idioma
+    assert detectar_idioma("A DAY ON YOUR TERMS") == "en"
+    assert detectar_idioma("A HOME SHOULD GIVE YOU MORE ROOM") == "en"
+    assert detectar_idioma("Controle como você vive no seu ritmo") == "pt"
+    assert detectar_idioma("Diseña tu hogar para vivir a tu ritmo y en paz") == "es"
+    assert detectar_idioma("Dubai Land") is None  # sin pistas no se adivina
+    assert detectar_idioma("Guárdalo") is None
+
+
+def test_campo_en_otro_idioma_es_hallazgo_de_idioma_para_el_redactor():
+    from app.agentes.revisor_codigo import comprobar_idioma
+    entrada = {"fuente": {**ENTRADA["fuente"], "idioma_salida": "pt-BR"}}
+    textos = [_texto(1, titulo="A DAY ON YOUR TERMS", subtitulo="Um dia nos seus termos"),
+              _texto(2, cuerpo="O ruído se apaga, você molda cada momento.")]
+    (h,) = comprobar_idioma(_res(), textos, entrada)
+    assert (h.dimension, h.gravedad, h.slide, h.responsable) == ("idioma", "bloqueante", 1, "redactor")
+    assert "titulo" in h.explicacion and "en" in h.explicacion
+
+
+def test_sin_idioma_de_salida_conocido_no_se_revisa():
+    from app.agentes.revisor_codigo import comprobar_idioma
+    assert comprobar_idioma(_res(), [_texto(1, titulo="A DAY ON YOUR TERMS")], ENTRADA) == []

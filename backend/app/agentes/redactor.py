@@ -136,7 +136,11 @@ def construir_mensajes(
     if correcciones:
         lista = "\n".join(f"- {c}" for c in correcciones)
         usuario += (
-            "\n\nCorrecciones requeridas (aplícalas al reescribir; "
+            # Sin el recordatorio de idioma, ante «no aparece en la fuente» el redactor copiaba la fuente en su
+            # idioma (run_49473dd2). Va antes de la lista: las correcciones quedan al final.
+            f"\n\nEscribe SIEMPRE en el idioma de salida ({entrada['fuente']['idioma_salida']}): traduce lo que dicen "
+            "los fragmentos; nunca copies la fuente en otro idioma. Solo las citas de «hechos» van en el idioma original."
+            "\nCorrecciones requeridas (aplícalas al reescribir; "
             f"no uses hechos que no estén en los fragmentos):\n{lista}"
         )
     # Lecciones aprendidas (A6): al final del user, nunca en el system, para no romper el caché por prefijo.

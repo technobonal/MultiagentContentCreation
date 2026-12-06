@@ -27,6 +27,13 @@ export interface Plantilla {
 export const tieneSubmenu = (p: Plantilla | undefined) =>
   (p?.variantes?.length ?? 0) > 1 || (p?.composiciones?.length ?? 0) > 1;
 
+/** Rótulo del desplegable según lo que la plantilla ofrece de verdad («colores», «forma» o los dos). */
+export function rotuloSubmenu(p: Plantilla): string {
+  const colores = (p.variantes?.length ?? 0) > 1;
+  const forma = (p.composiciones?.length ?? 0) > 1;
+  return colores && forma ? "colores y forma" : colores ? "colores" : "forma";
+}
+
 export type Idioma = "es" | "pt-BR";
 
 /** Permiso para usar las fotos de un PDF: se pregunta por fuente (cada una tiene sus derechos). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarEntrada, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, subirFuente, tieneSubmenu } from "./api.ts";
+import { armarEntrada, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
 import type { Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -64,6 +64,8 @@ describe("submenú de la plantilla", () => {
     const base = { id: GEO, descripcion: "", fondos: [], num_slides: 6 };
     expect(tieneSubmenu({ ...base, variantes: [{ id: "a", nombre: "A", colores: [] }] })).toBe(false);
     expect(tieneSubmenu({ ...base, composiciones: [{ id: "a", nombre: "A" }, { id: "b", nombre: "B" }] })).toBe(true);
+    expect(rotuloSubmenu({ ...base, variantes: [{ id: "a", nombre: "A", colores: [] }, { id: "b", nombre: "B", colores: [] }] })).toBe("colores");
+    expect(rotuloSubmenu({ ...base, composiciones: [{ id: "a", nombre: "A" }, { id: "b", nombre: "B" }] })).toBe("forma");
     expect(tieneSubmenu(undefined)).toBe(false);
   });
 });

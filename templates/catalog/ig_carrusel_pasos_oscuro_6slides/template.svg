@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  template.svg · ig_carrusel_pasos_oscuro_6slides · v0.2.1
+  template.svg · ig_carrusel_pasos_oscuro_6slides · v0.2.2
   Un solo archivo con los 6 slides, cada uno en <g id="slide-N" class="slide">.
   Solo el slide con la clase "activo" se ve: el renderizador (Playwright) activa uno por vez y
   reemplaza los {{placeholders}} dentro de ese grupo (los nombres se repiten entre slides a propósito).
@@ -61,6 +61,21 @@
     <clipPath id="recorte-foto-5"><rect x="80" y="830" width="920" height="300" rx="16"/></clipPath>
   </defs>
   <rect id="fondo" width="1080" height="1350" fill="#0F172A"/>
+  <!-- Brillo (v0.2.2): luz suave arriba con el color del acento y oscurecido abajo, sobre el fondo y debajo
+       del contenido. Usa los mismos hex que el fondo y el acento, así cada variante de card.json lo tiñe. -->
+  <defs>
+    <radialGradient id="brillo" cx="50%" cy="0%" r="85%" fx="50%" fy="0%">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.50"/>
+      <stop offset="0.45" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sombra-pie" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.55" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <rect id="fondo-brillo" width="1080" height="1350" fill="url(#brillo)" pointer-events="none"/>
+  <rect id="fondo-sombra" width="1080" height="1350" fill="url(#sombra-pie)" pointer-events="none"/>
 
   <!-- ============ Slide 1 · gancho ============ -->
   <g id="slide-1" class="slide activo" data-rol="gancho">

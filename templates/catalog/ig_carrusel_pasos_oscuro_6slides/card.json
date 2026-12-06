@@ -1,7 +1,7 @@
 {
   "$comment": "Ficha de la plantilla de lista de pasos (fondo oscuro, 6 slides). El sexto slide es siempre el de fuentes y atribución; su sello de revisión lo calcula código.",
   "id": "ig_carrusel_pasos_oscuro_6slides",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "plataforma": "instagram",
   "formato": "carrusel_1080x1350",
   "idiomas": ["es", "pt-BR"],
@@ -12,9 +12,49 @@
     "margen_superior_px": 120,
     "margen_inferior_px": 150
   },
+  "variantes": [
+    {
+      "id": "medianoche",
+      "nombre": "Medianoche (pizarra y celeste)",
+      "reemplazos": {}
+    },
+    {
+      "id": "esmeralda",
+      "nombre": "Esmeralda (verde y turquesa)",
+      "reemplazos": {
+        "#0F172A": "#03140F",
+        "#38BDF8": "#2EE6B5"
+      }
+    },
+    {
+      "id": "magenta_real",
+      "nombre": "Magenta real (violeta y rosa)",
+      "reemplazos": {
+        "#0F172A": "#14061F",
+        "#38BDF8": "#F052D1"
+      }
+    },
+    {
+      "id": "zafiro",
+      "nombre": "Zafiro (marino y azul eléctrico)",
+      "reemplazos": {
+        "#0F172A": "#030C1C",
+        "#38BDF8": "#3D9BFF"
+      }
+    },
+    {
+      "id": "oro_noir",
+      "nombre": "Oro noir (negro y dorado)",
+      "reemplazos": {
+        "#0F172A": "#0D0A05",
+        "#38BDF8": "#E3B567"
+      }
+    }
+  ],
   "slides": [
     {
       "numero": 1,
+      "fondo": "#0F172A",
       "rol": "gancho",
       "campos": [
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 3, "tamano_fuente_min": 56 },
@@ -28,6 +68,7 @@
     },
     {
       "numero": 2,
+      "fondo": "#0F172A",
       "rol": "segundo_gancho",
       "campos": [
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 3, "tamano_fuente_min": 56 },
@@ -40,6 +81,7 @@
     },
     {
       "numero": 3,
+      "fondo": "#0F172A",
       "rol": "desarrollo",
       "campos": [
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 2, "tamano_fuente_min": 48 },
@@ -53,6 +95,7 @@
     },
     {
       "numero": 4,
+      "fondo": "#0F172A",
       "rol": "desarrollo",
       "campos": [
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 2, "tamano_fuente_min": 48 },
@@ -66,6 +109,7 @@
     },
     {
       "numero": 5,
+      "fondo": "#0F172A",
       "rol": "cierre",
       "campos": [
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 2, "tamano_fuente_min": 48 },
@@ -78,6 +122,7 @@
     },
     {
       "numero": 6,
+      "fondo": "#0F172A",
       "rol": "fuentes",
       "campos": [
         { "nombre": "{{fuente_atribucion}}", "tipo": "texto", "obligatorio": true, "origen_valor": "usuario", "longitud_max": 120, "lineas_max": 3, "tamano_fuente_min": 24 },
