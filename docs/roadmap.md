@@ -12,6 +12,32 @@ Tope para la Fase 0: **3 días**. Más papel no baja el riesgo; ejecutar sí.
 | 5. Producto | Kit de marca por usuario, "trae tu plantilla", exportación a Penpot, publicación como borrador vía intermediario | Señales de validación positivas | Pendiente |
 | 6. Ciclo cerrado | Analítica de vuelta al estratega, programación, más redes, aprendizaje desde las ediciones del humano | Uso y pago medidos | Pendiente |
 
+## Revisión de producto (2026-12-06, pedido de Frank: «sombrero de ingeniero de producto»)
+
+Qué falta para pasar de un buen prototipo a un producto sólido y vendible. Lo fuerte ya está: fidelidad verificada con
+cita literal y sello calculado por código, lienzo en vivo que muestra el trabajo, aprobación humana, métricas de calidad
+y aprendizaje con lecciones. Eso es el diferencial («carruseles con fuentes verificadas»). Lo que falta, por prioridad:
+
+| # | Hueco | Por qué importa | Cuándo |
+|---|-------|-----------------|--------|
+| P1 | **Exportar el resultado** (PNG 1080×1350 por slide, ZIP y PDF; `backend/app/render` está vacío) | Sin descarga no hay entrega: hoy el carrusel solo se ve en el lienzo | Antes de la Fase 3 |
+| P2 | **Persistencia** (runs, eventos, fotos y métricas en base de datos u Object Storage; hoy viven en memoria y en `.jsonl`) | Reiniciar el servidor borra los runs en curso; en OCI cada despliegue perdería el historial | Antes de la Fase 3 |
+| P3 | **Tiempo y costo por carrusel** (hoy 90–250 s, ~25K tokens, cupo gratis de Groq con esperas de ~54 s y cortes diarios) | El usuario no espera 4 minutos; hay que saber el costo por carrusel para poner precio | Fase 3 (medirlo) y Fase 4 (bajarlo) |
+| P4 | **Edición después de aprobar** (cambiar un texto o una foto a mano y volver a exportar sin rehacer el run) | Ningún cliente publica sin retocar algo | Fase 3 |
+| P5 | **Confiabilidad**: CI con los tests en cada push (hoy no hay `.github/workflows`), un test de punta a punta del navegador, cola de runs y límite de runs a la vez, registro de errores | Que no se rompa en una demo ni con dos usuarios a la vez | Fase 3 |
+| P6 | **Cuentas y datos por cliente**: login, kit de marca y fuentes por usuario, separación de datos | Sin esto no se puede cobrar ni tener más de un cliente | Fase 5 |
+| P7 | **Legal y confianza**: términos, derechos de las fotos (ya hay permiso por PDF), aviso de contenido generado con IA, borrado de fuentes subidas | Requisito para vender a empresas | Antes de cobrar |
+| P8 | **Propuesta y precio**: a quién se le vende primero (inmobiliarias, salud, educación: textos que no pueden inventar), plan gratis con tope y planes por cantidad de carruseles | Sin un cliente claro, el producto no tiene foco | Fase 5, validándolo antes con 3–5 usuarios reales |
+| P9 | **Orden del repositorio**: sacar de la raíz los logs, zips y notas sueltas (`backend_run.log`, `contexto_tests.zip`, `lista_inter.txt`, `resumen_sesion_revisor.md`…) | Primera impresión del portfolio y del código | En cualquier tanda chica |
+
+**Enfoque acordado (propuesta):** no esperar al final. Un carril de consolidación en paralelo a las fases: P1, P2 y P9
+antes de la Fase 3, porque la demo pública los necesita; P3, P4 y P5 dentro de la Fase 3; P6, P7 y P8 en la Fase 5.
+Cada hueco es una o dos tandas chicas, igual que el resto del roadmap.
+
+**Decisión de Frank (2026-12-06):** aprobado. P1 (exportar) va justo después de F5. Después vienen LinkedIn y luego video.
+Criterio: proyecto escalable pero vendible desde temprano. Hito «se puede vender» = F5 + P1 + P2 + P4 mínimo, con un
+piloto de 3–5 clientes de un rubro (Instagram solo). LinkedIn y video entran como planes superiores, sin frenar la venta.
+
 ## Principio: el LLM solo donde hace falta juicio de lenguaje (2026-11-23)
 
 Todo lo que no requiera un LLM se resuelve con código; así bajan las llamadas y la espera del limitador, que en el run medido era cerca del 93 % del tiempo total (y en `run_6367a164` representó 52.2 s de 80.6 s).
