@@ -74,3 +74,23 @@ def test_el_relleno_emite_la_variante_valida_y_pinta_sus_fondos(ident, monkeypat
     assert comprobar_evento(evento) == []
     esperados = [s["fondo"] for s in ficha_con_variante(FICHA, elegir_variante(FICHA, "x", ident))["slides"]]
     assert [p["payload"]["fondo"]["valor"] for p in guion if p["tipo"] == "colocar_fondo"] == esperados
+
+
+# ---------------------------- submenú de la plantilla: paleta y forma pedidas ----------------------------
+
+GEOMETRICA = json.loads((CAPSULA.parent / "ig_carrusel_pasos_geometrica_6slides" / "card.json").read_text(encoding="utf-8"))
+
+
+def test_la_paleta_y_la_forma_pedidas_ganan_al_sorteo():
+    entrada = {**ENTRADA, "diseno": {"variante": "solar", "composicion": "b"}}
+    resolucion = Resolucion(ficha=GEOMETRICA, plantilla_id=GEOMETRICA["id"], modo_plantilla="fijo", num_slides=6)
+    for run_id in ("run_prueba_0001", "run_prueba_0002", "run_prueba_0003"):
+        [p] = [e for e in construir_guion(run_id, entrada, resolucion, "#112233") if e["tipo"] == "plantilla_elegida"]
+        assert (p["payload"]["variante"]["id"], p["payload"]["composicion"]) == ("solar", "b")
+
+
+def test_un_pedido_que_la_plantilla_no_tiene_se_sortea_sin_romper():
+    from app.variantes import pedida
+    assert pedida(GEOMETRICA, "variantes", "solar") == "solar"
+    assert pedida(GEOMETRICA, "variantes", "lavanda") == ""  # es de Cápsula: con plantilla automática puede pasar
+    assert pedida({"slides": []}, "composiciones", "b", "a") == "a"  # sin pedido válido queda la global de config

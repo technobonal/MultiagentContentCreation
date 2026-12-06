@@ -464,6 +464,8 @@ class ClienteGroq:
         self._m_llamadas_red = 0  # peticiones reales enviadas a Groq (reintentos incluidos)
         self._m_espera_cupo = 0.0  # segundos dormidos esperando cupo del limitador
         self._m_tokens = 0  # tokens consumidos (reales si Groq los reporta, estimados si no)
+        self._m_respaldo = 0  # respuestas que dio un modelo distinto del pedido (el de respaldo)
+        self._m_cortes_diarios = 0  # 429 por el límite DIARIO de Groq (tokens o pedidos por día)
 
     @property
     def modelos_sin_json(self) -> frozenset[str]:
@@ -480,6 +482,8 @@ class ClienteGroq:
             "llamadas_red": self._m_llamadas_red,
             "espera_cupo_seg": round(self._m_espera_cupo, 2),
             "tokens": self._m_tokens,
+            "respaldo": self._m_respaldo,
+            "cortes_diarios": self._m_cortes_diarios,
         }
 
     def _registrar(self, **datos: Any) -> None:
@@ -707,6 +711,9 @@ class ClienteGroq:
                 # ni esta ni otras llamadas lo usen mientras tanto.
                 if es_429:
                     self.limitador.bloquear(modelo, self._bloqueo_429(reintento))
+                    # «... on tokens per day (TPD)»: el cupo del día se acabó; el tablero lo muestra como señal de parar.
+                    if "per day" in str(e).lower():
+                        self._m_cortes_diarios += 1
                 # 413 sin fallback: no hay otro modelo al que pasar.
                 if estado == 413 and not permitir_fallback:
                     raise LLMError("pedido_demasiado_grande", f"El pedido excede el límite de {modelo}.") from e
@@ -757,6 +764,8 @@ class ClienteGroq:
                 seg_total=round(self.reloj() - t_inicio, 2), motivo_salto=motivo_salto,
                 reserva_tokens=estimado,
             )
+            if respuesta.fallback:
+                self._m_respaldo += 1
             # La calibración aprende de esta respuesta (una salida cortada o vacía no cuenta como gasto normal).
             # Solo si contestó el modelo pedido: el respaldo (otro tokenizador, salidas más largas) falsearía las muestras.
             if not respuesta.fallback:

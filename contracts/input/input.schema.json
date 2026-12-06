@@ -122,6 +122,16 @@
         },
         "estilo": {
           "$ref": "#/$defs/estilo_param"
+        },
+        "variante": {
+          "$comment": "Paleta de color declarada en la ficha de la plantilla (variantes[].id, por ejemplo 'solar'). Sin valor, o si la plantilla no la tiene, se sortea.",
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,40}$"
+        },
+        "composicion": {
+          "$comment": "Forma declarada en la ficha de la plantilla (composiciones[].id, por ejemplo 'b'). Sin valor, o si la plantilla no la tiene, se sortea.",
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,40}$"
         }
       }
     },

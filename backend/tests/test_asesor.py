@@ -142,6 +142,19 @@ def test_si_juzga_dos_veces_una_frase_gana_la_alerta():
     assert len(payload["alertas"]) == 1
 
 
+def test_numeros_y_veredictos_como_texto_tambien_valen():
+    """Llama a veces manda «"slide": "1"» o «"problema": "true"»: antes se descartaba la respuesta entera."""
+    payload, _ = _asesorar(_ok([_juicio("1", "true", slide="1", explicacion="mal"), _juicio(2, "false"),
+                                _juicio(3, "quizás")]))
+    assert payload["frases_revisadas"] == 2 and len(payload["alertas"]) == 1
+
+
+def test_el_objeto_ya_armado_en_el_contenido_tambien_vale():
+    respuesta = {"choices": [{"finish_reason": "stop", "message": {"content": {"juicios": [_juicio(1)]}}}]}
+    payload, _ = _asesorar((200, respuesta))
+    assert payload["frases_revisadas"] == 1
+
+
 # ---------------------------- semáforo ----------------------------
 
 def _evento(seq, tipo, slide=None, **payload):

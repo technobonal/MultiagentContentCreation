@@ -85,12 +85,15 @@ def test_operativa_agrupa_las_etapas_por_tipo():
         _Etapa("estratega", 1.04, True, 1, 0.0, 900),
         _Etapa("redactor_slide_1", 2.0, True, 1, 0.5, 1200),
         _Etapa("redactor_slide_2", 3.0, True, 2, 1.0, 1300),
-        _Etapa("revisor_1", 4.0, True, 1, 30.0, 2800),
+        _Etapa("revisor_1", 4.0, True, 1, 30.0, 2800, respaldo=1),
+        _Etapa("revisor_2", 1.0, True, 2, 0.0, 700, respaldo=2, cortes_diarios=1),
     ]
     o = medidor.operativa(95.04)
-    assert o["hasta_aprobacion_seg"] == 95.0 and o["tokens"] == 6200 and o["llamadas"] == 5
+    assert o["hasta_aprobacion_seg"] == 95.0 and o["tokens"] == 6900 and o["llamadas"] == 7
     assert o["espera_cupo_seg"] == 31.5
-    assert o["etapas"]["redactor"] == {"seg": 5.0, "tokens": 2500, "llamadas": 3, "espera_cupo_seg": 1.5}
+    assert o["etapas"]["redactor"] == {"seg": 5.0, "tokens": 2500, "llamadas": 3, "espera_cupo_seg": 1.5, "respaldo": 0}
+    # Modelo de respaldo y cortes por el límite diario: la señal de parar del tablero.
+    assert (o["respaldo"], o["cortes_diarios"], o["etapas"]["revisor"]["respaldo"]) == (3, 1, 3)
     assert set(o["etapas"]) == {"estratega", "redactor", "revisor"}
 
 

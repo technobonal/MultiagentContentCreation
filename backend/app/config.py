@@ -330,7 +330,8 @@ ASESOR_MODELOS = tuple(
 )
 # Gemma razona antes de responder (1.321 tokens de salida para 3 frases en la prueba): con poco tope llega cortada.
 ASESOR_MAX_TOKENS = int(os.environ.get("ASESOR_MAX_TOKENS", "8000"))
-ASESOR_TIMEOUT_SEG = float(os.environ.get("ASESOR_TIMEOUT_SEG", "180"))
+# Tope por modelo: si el primero no contesta en 1 minuto se pasa al siguiente (antes 180 s: la persona esperaba 3 min).
+ASESOR_TIMEOUT_SEG = float(os.environ.get("ASESOR_TIMEOUT_SEG", "60"))
 ASESOR_MAX_CONSULTAS = int(os.environ.get("ASESOR_MAX_CONSULTAS", "3"))  # por run
 OPENROUTER_BASE_URL = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 OPENROUTER_MODELOS_VISION = tuple(

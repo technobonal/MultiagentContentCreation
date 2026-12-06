@@ -81,3 +81,7 @@ def test_ruta_plantillas_lista_el_catalogo():
     ids = {p["id"] for p in plantillas}
     assert "ig_carrusel_pasos_oscuro_6slides" in ids
     assert all(p["num_slides"] == 6 and isinstance(p["fondos"], list) for p in plantillas)
+    geo = next(p for p in plantillas if "geometrica" in p["id"])
+    assert [v["id"] for v in geo["variantes"]] == ["aurora", "solar", "bioma"]
+    assert geo["variantes"][0]["colores"][0] == "#FF4D9D" and geo["variantes"][1]["colores"][0] == "#FF7A3D"
+    assert [c["id"] for c in geo["composiciones"]] == ["a", "b"]

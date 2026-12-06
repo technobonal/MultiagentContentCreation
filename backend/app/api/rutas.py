@@ -267,12 +267,22 @@ async def subir_fuente(request: Request, nombre: str = Query(..., max_length=255
 
 @router.get("/plantillas")
 def plantillas() -> dict:
-    """Plantillas del catálogo (P3) con lo mínimo para elegirlas: id, descripción y colores de fondo."""
+    """Plantillas del catálogo (P3) con lo mínimo para elegirlas: id, descripción, colores de fondo, y sus paletas
+    (variantes, con los colores que quedan para pintar la muestra) y formas (composiciones) para el submenú."""
     salida = []
     for id_, ficha in cargar_fichas().items():
         fondos = list(dict.fromkeys(s.get("fondo") for s in ficha.get("slides", []) if s.get("fondo")))
-        salida.append({"id": id_, "descripcion": ficha.get("descripcion", ""), "fondos": fondos[:2],
-                       "num_slides": len(ficha.get("slides", []))})
+        variantes = ficha.get("variantes") or []
+        # Los colores base son los que reemplazan las variantes: la de la plantilla («aurora») los deja igual.
+        base = list(dict.fromkeys(c.upper() for v in variantes for c in v.get("reemplazos", {})))
+        salida.append({
+            "id": id_, "descripcion": ficha.get("descripcion", ""), "fondos": fondos[:2],
+            "num_slides": len(ficha.get("slides", [])),
+            "variantes": [{"id": v["id"], "nombre": v["nombre"],
+                           "colores": [{k.upper(): c for k, c in v.get("reemplazos", {}).items()}.get(b, b) for b in base]}
+                          for v in variantes],
+            "composiciones": [{"id": c["id"], "nombre": c["nombre"]} for c in ficha.get("composiciones") or []],
+        })
     return {"plantillas": salida}
 
 

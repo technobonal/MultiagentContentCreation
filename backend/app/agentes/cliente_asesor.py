@@ -46,13 +46,25 @@ async def _enviar_httpx(url: str, cabeceras: dict[str, str], cuerpo: dict[str, A
         return respuesta.status_code, None
 
 
+def _muestra(respuesta: Any) -> str:
+    """finish_reason y los primeros 300 caracteres de la respuesta (solo para el log)."""
+    try:
+        eleccion = respuesta["choices"][0]
+        return f"finish={eleccion.get('finish_reason')} contenido={str(eleccion['message']['content'])[:300]!r}"
+    except (KeyError, IndexError, TypeError):
+        return repr(respuesta)[:300]
+
+
 def _objeto_json(respuesta: Any) -> dict | None:
     """El objeto JSON de la primera opción (tolera las vallas ```), o None si la respuesta no sirve."""
     try:
         eleccion = respuesta["choices"][0]
         if eleccion.get("finish_reason") == "length":
             return None  # cortada: faltarían frases
-        texto = eleccion["message"]["content"].strip()
+        contenido = eleccion["message"]["content"]
+        if isinstance(contenido, dict):  # algunos modelos devuelven el objeto ya armado
+            return contenido
+        texto = contenido.strip()
         dato = json.loads(texto[texto.index("{"):texto.rindex("}") + 1])
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
         return None
@@ -99,6 +111,8 @@ class ClienteAsesor:
                     if dato is not None and validar(dato):
                         return dato, modelo
                     fallas.append(f"{modelo}: respuesta que no se puede usar")
+                    # Para diagnosticar la próxima vez: cómo terminó y el comienzo de lo que mandó.
+                    log.warning("Asesor: %s respondió algo que no se usa: %s", modelo, _muestra(respuesta))
                 elif codigo in CODIGOS_DE_SALTO:
                     fallas.append(f"{modelo}: HTTP {codigo}")
                 else:  # 401, 402, 400...: otro modelo no lo arregla

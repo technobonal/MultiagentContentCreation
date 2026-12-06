@@ -245,6 +245,17 @@ def test_timeout_se_trata_como_falla_tecnica():
     assert r.modelo == REV_A and r.fallback is True
 
 
+def test_metricas_cuentan_el_respaldo_y_los_cortes_del_limite_diario():
+    """Lo que el tablero muestra como señal de parar: respuestas del respaldo y 429 por el cupo del día."""
+    diario = groq.RateLimitError(
+        "Rate limit reached for model on tokens per day (TPD): Limit 200000", response=_http(429), body=None)
+    c = _cliente(SDKFalso(_resp("a"), _err(429), _resp("b"), diario, _resp("c")))
+    for _ in range(3):
+        correr(c.completar("redactor", MSGS))
+    m = c.metricas()
+    assert (m["respaldo"], m["cortes_diarios"]) == (2, 1)  # el 429 por minuto no cuenta como corte del día
+
+
 def test_429_bloquea_el_modelo_un_rato():
     """Tras un 429 el modelo no se vuelve a usar hasta pasado el bloqueo."""
     reloj = RelojFalso()

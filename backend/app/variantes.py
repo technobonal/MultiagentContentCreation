@@ -38,6 +38,15 @@ def _elegir(disponibles: list[dict], semilla: str, forzada: str, que: str) -> di
     return disponibles[numero % len(disponibles)]
 
 
+def pedida(ficha: dict, clave: str, del_run: str | None, global_: str = "") -> str:
+    """La paleta o forma que pidió la persona (`diseno.variante` / `diseno.composicion`), si la plantilla la tiene;
+    si no, la global de config (para pruebas) o "" (se sortea). Un pedido que esta plantilla no tiene (por ejemplo
+    con plantilla automática) no tumba el run: se sortea."""
+    if del_run and any(d.get("id") == del_run for d in ficha.get(clave) or []):
+        return del_run
+    return global_
+
+
 def elegir_composicion(ficha: dict, run_id: str, forzada: str = "") -> Composicion | None:
     """None si la plantilla no declara composiciones."""
     disponibles = ficha.get("composiciones") or []

@@ -37,17 +37,36 @@ def mensaje_usuario(frases: Mapping[int, Sequence[Frase]], material: Mapping[int
     return "\n\n---\n\n".join(bloques)
 
 
+def _entero(valor: Any) -> int | None:
+    """1 o "1" -> 1 (Llama a veces manda los números como texto); cualquier otra cosa -> None."""
+    if type(valor) is int:
+        return valor
+    if isinstance(valor, str) and valor.strip().isdigit():
+        return int(valor.strip())
+    return None
+
+
+def _booleano(valor: Any) -> bool | None:
+    """true o "true"/"false" -> bool; cualquier otra cosa -> None (sin veredicto claro no se usa)."""
+    if isinstance(valor, bool):
+        return valor
+    if isinstance(valor, str) and valor.strip().lower() in ("true", "false"):
+        return valor.strip().lower() == "true"
+    return None
+
+
 def _juicios(dato: Mapping[str, Any], frases: Mapping[int, Sequence[Frase]]) -> dict[tuple[int, int], Mapping[str, Any]]:
     """(slide, número) -> juicio, solo para frases que existen. Entre dos de la misma, manda la que alerta."""
     validas = {(slide, f.numero) for slide, del_slide in frases.items() for f in del_slide}
     juicios: dict[tuple[int, int], Mapping[str, Any]] = {}
     lista = dato.get("juicios")
     for j in lista if isinstance(lista, list) else []:
-        if not isinstance(j, Mapping) or not isinstance(j.get("problema"), bool):
+        if not isinstance(j, Mapping) or _booleano(j.get("problema")) is None:
             continue
-        slide, frase = j.get("slide"), j.get("frase")
-        if type(slide) is not int or type(frase) is not int or (slide, frase) not in validas:
+        slide, frase = _entero(j.get("slide")), _entero(j.get("frase"))
+        if slide is None or frase is None or (slide, frase) not in validas:
             continue
+        j = {**j, "slide": slide, "frase": frase, "problema": _booleano(j["problema"])}  # ya normalizado
         if (slide, frase) not in juicios or j["problema"]:
             juicios[(slide, frase)] = j
     return juicios

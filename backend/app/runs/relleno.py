@@ -12,7 +12,7 @@ aquí no se lee ninguna), declara la fuente como `sin_fuente_verificada` y no pi
 import json
 
 from app import config
-from app.variantes import elegir_composicion, elegir_variante, ficha_con_variante, payload_con_variante
+from app.variantes import elegir_composicion, elegir_variante, ficha_con_variante, payload_con_variante, pedida
 
 # Origen de los eventos de relleno. "grabado" hace que el lienzo muestre su marca visible, porque
 # no los emite un agente en ejecución. En el paso 2, los agentes reales emiten con "real".
@@ -40,9 +40,11 @@ def _texto_de_relleno(slide: int, campo: str, longitud_max: int) -> str:
 
 def construir_guion(run_id: str, entrada: dict, resolucion, color_fondo: str) -> list[dict]:
     """Construye la lista ordenada de eventos de relleno de una ejecución."""
-    variante = elegir_variante(resolucion.ficha, run_id, config.VARIANTE_PLANTILLA)
+    variante = elegir_variante(resolucion.ficha, run_id, pedida(
+        resolucion.ficha, "variantes", (entrada.get("diseno") or {}).get("variante"), config.VARIANTE_PLANTILLA))
     ficha = ficha_con_variante(resolucion.ficha, variante)
-    composicion = elegir_composicion(resolucion.ficha, run_id, config.COMPOSICION_PLANTILLA)
+    composicion = elegir_composicion(resolucion.ficha, run_id, pedida(
+        resolucion.ficha, "composiciones", (entrada.get("diseno") or {}).get("composicion"), config.COMPOSICION_PLANTILLA))
     fuente = entrada["fuente"]
     # Valores que ya trae el usuario y que el director de arte escribe tal cual (sin redactor).
     valores_usuario = {"fuente_atribucion": fuente["atribucion"], "fuente_licencia": fuente["licencia"]}

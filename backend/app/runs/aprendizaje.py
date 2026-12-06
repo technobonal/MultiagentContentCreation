@@ -157,6 +157,10 @@ def agregar(metricas: Sequence[Metrica]) -> dict:
         "tokens": _operativa(m).get("tokens"),
         "hasta_aprobacion_seg": _operativa(m).get("hasta_aprobacion_seg"),
         "espera_cupo_seg": _operativa(m).get("espera_cupo_seg"),
+        # None en los runs guardados antes de medirlo: el tablero no inventa un cero.
+        "llamadas": _operativa(m).get("llamadas"),
+        "respaldo": _operativa(m).get("respaldo"),
+        "cortes_diarios": _operativa(m).get("cortes_diarios"),
         "etapas": dict(_operativa(m).get("etapas") or {}),
     } for m in metricas]
 

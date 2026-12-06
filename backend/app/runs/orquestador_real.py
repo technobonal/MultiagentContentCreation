@@ -65,7 +65,7 @@ from app.runs.aprobacion import Rechazo
 from app.runs.registro import Ejecucion, EventoInvalido
 from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos, referencia_fact_ledger
 from app.variantes import (
-    Composicion, Variante, elegir_composicion, elegir_variante, ficha_con_variante, payload_con_variante,
+    Composicion, Variante, elegir_composicion, elegir_variante, ficha_con_variante, payload_con_variante, pedida,
 )
 
 log = logging.getLogger(__name__)
@@ -101,6 +101,8 @@ class _Etapa:
     llamadas: int  # peticiones a Groq hechas durante la etapa (0 si el cliente no mide)
     espera_cupo_seg: float  # segundos dormidos esperando cupo del limitador durante la etapa
     tokens: int  # tokens consumidos durante la etapa
+    respaldo: int = 0  # respuestas del modelo de respaldo durante la etapa
+    cortes_diarios: int = 0  # 429 por el límite diario de Groq durante la etapa
 
 
 class _Medidor:
@@ -148,6 +150,8 @@ class _Medidor:
                     llamadas=int(despues.get("llamadas_red", 0) - antes.get("llamadas_red", 0)),
                     espera_cupo_seg=float(despues.get("espera_cupo_seg", 0.0) - antes.get("espera_cupo_seg", 0.0)),
                     tokens=int(despues.get("tokens", 0) - antes.get("tokens", 0)),
+                    respaldo=int(despues.get("respaldo", 0) - antes.get("respaldo", 0)),
+                    cortes_diarios=int(despues.get("cortes_diarios", 0) - antes.get("cortes_diarios", 0)),
                 )
             )
 
@@ -176,11 +180,12 @@ class _Medidor:
         grupos: dict[str, dict] = {}
         for e in self.etapas:
             g = grupos.setdefault(re.sub(r"(_slide)?_\d+$", "", e.nombre),
-                                  {"seg": 0.0, "tokens": 0, "llamadas": 0, "espera_cupo_seg": 0.0})
+                                  {"seg": 0.0, "tokens": 0, "llamadas": 0, "espera_cupo_seg": 0.0, "respaldo": 0})
             g["seg"] += e.seg
             g["tokens"] += e.tokens
             g["llamadas"] += e.llamadas
             g["espera_cupo_seg"] += e.espera_cupo_seg
+            g["respaldo"] += e.respaldo
         for g in grupos.values():
             g["seg"], g["espera_cupo_seg"] = round(g["seg"], 1), round(g["espera_cupo_seg"], 1)
         return {
@@ -188,6 +193,9 @@ class _Medidor:
             "tokens": sum(g["tokens"] for g in grupos.values()),
             "llamadas": sum(g["llamadas"] for g in grupos.values()),
             "espera_cupo_seg": round(sum(g["espera_cupo_seg"] for g in grupos.values()), 1),
+            # Cuántas respuestas dio el modelo de respaldo y si Groq cortó por el límite del día (señal de parar).
+            "respaldo": sum(g["respaldo"] for g in grupos.values()),
+            "cortes_diarios": sum(e.cortes_diarios for e in self.etapas),
             "etapas": grupos,
         }
 
@@ -451,8 +459,12 @@ async def _correr(
         n: tuple(fuente.fragmentos[i].texto for i in indices if 0 <= i < len(fuente.fragmentos))
         for n, indices in brief.fragmentos_por_slide.items()
     }
-    variante = elegir_variante(resolucion.ficha, ejecucion.run_id, config.VARIANTE_PLANTILLA)
-    composicion = elegir_composicion(resolucion.ficha, ejecucion.run_id, config.COMPOSICION_PLANTILLA)
+    diseno = entrada.get("diseno") or {}
+    variante = elegir_variante(
+        resolucion.ficha, ejecucion.run_id, pedida(resolucion.ficha, "variantes", diseno.get("variante"), config.VARIANTE_PLANTILLA))
+    composicion = elegir_composicion(
+        resolucion.ficha, ejecucion.run_id,
+        pedida(resolucion.ficha, "composiciones", diseno.get("composicion"), config.COMPOSICION_PLANTILLA))
     await ejecucion.emitir(
         agente="director_arte", tipo="plantilla_elegida", payload=_payload_plantilla(resolucion, variante, composicion)
     )
