@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarEntrada, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, subirFuente } from "./api.ts";
+import { armarEntrada, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, subirFuente, tieneSubmenu } from "./api.ts";
 import type { Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -17,6 +17,8 @@ const comprobarEntrada = (dato: unknown) => (validarEntrada(dato) ? [] : (valida
 const PEDIDO: Pedido = {
   fuente: "guia.md",
   plantilla: "auto",
+  variante: "auto",
+  composicion: "auto",
   idioma: "es",
   atribucion: "  Equipo Scrum  ",
   licencia: "Uso interno",
@@ -41,6 +43,28 @@ describe("armarEntrada", () => {
     const e = armarEntrada({ ...PEDIDO, plantilla: "ig_carrusel_pasos_oscuro_6slides", idioma: "pt-BR" });
     expect(e.diseno).toEqual({ plantilla: { modo: "fijo", valor: "ig_carrusel_pasos_oscuro_6slides" } });
     expect(comprobarEntrada(e)).toEqual([]);
+  });
+});
+
+describe("submenú de la plantilla", () => {
+  const GEO = "ig_carrusel_pasos_geometrica_6slides";
+
+  it("manda la paleta y la forma elegidas y cumple el contrato", () => {
+    const e = armarEntrada({ ...PEDIDO, plantilla: GEO, variante: "solar", composicion: "b" });
+    expect(e.diseno).toEqual({ plantilla: { modo: "fijo", valor: GEO }, variante: "solar", composicion: "b" });
+    expect(comprobarEntrada(e)).toEqual([]);
+  });
+
+  it("«automático» no manda nada, y sin plantilla fija tampoco", () => {
+    expect(armarEntrada({ ...PEDIDO, plantilla: GEO }).diseno).toEqual({ plantilla: { modo: "fijo", valor: GEO } });
+    expect(armarEntrada({ ...PEDIDO, variante: "solar" }).diseno).toBeUndefined();
+  });
+
+  it("solo hay submenú si hay más de una opción", () => {
+    const base = { id: GEO, descripcion: "", fondos: [], num_slides: 6 };
+    expect(tieneSubmenu({ ...base, variantes: [{ id: "a", nombre: "A", colores: [] }] })).toBe(false);
+    expect(tieneSubmenu({ ...base, composiciones: [{ id: "a", nombre: "A" }, { id: "b", nombre: "B" }] })).toBe(true);
+    expect(tieneSubmenu(undefined)).toBe(false);
   });
 });
 

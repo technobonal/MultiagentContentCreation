@@ -3,7 +3,7 @@
  *
  * Cada tarjeta dice el valor, qué es y de dónde sale (`ayuda`): un número sin explicación no enseña nada.
  */
-import type { Resumen } from "./api.ts";
+import type { PuntoTendencia, Resumen } from "./api.ts";
 
 /**
  * Qué parte del sistema mide cada tarjeta, para que la persona sepa dónde mirar si algo empeora:
@@ -50,6 +50,32 @@ export interface Tarjeta {
   unidad?: "pp" | "s" | "";
   /** Tarjeta ancha (ocupa dos columnas): la que tiene más detalle. */
   ancha?: boolean;
+}
+
+/** Más de esta parte de las llamadas con el modelo de respaldo es un aviso: revisa un modelo más chico. */
+export const RESPALDO_AVISO = 0.2;
+
+export interface EstadoCupo {
+  tono: "ok" | "aviso" | "peligro";
+  icono: string;
+  texto: string;
+}
+
+/**
+ * ¿El último run medido usó el modelo principal o el de respaldo? ¿Groq cortó por el límite del día?
+ * Es la señal de cuándo parar: con un corte diario, seguir haciendo runs solo empeora la revisión.
+ */
+export function estadoCupo(tendencia: readonly PuntoTendencia[]): EstadoCupo | null {
+  const ultimo = [...tendencia].reverse().find((p) => typeof p.respaldo === "number" && (p.llamadas ?? 0) > 0);
+  if (!ultimo) return null;
+  const respaldo = ultimo.respaldo ?? 0;
+  const llamadas = ultimo.llamadas ?? 0;
+  const de = `${entero(respaldo)} de ${entero(llamadas)} llamadas`;
+  if ((ultimo.cortes_diarios ?? 0) > 0)
+    return { tono: "peligro", icono: "⛔", texto: `Groq cortó por el límite del día (${de} con respaldo): pará hasta mañana` };
+  if (respaldo / llamadas > RESPALDO_AVISO)
+    return { tono: "aviso", icono: "⚠", texto: `Modelo de respaldo en el último run: ${de}` };
+  return { tono: "ok", icono: "✓", texto: `Modelo principal en el último run (respaldo: ${de})` };
 }
 
 /** La cifra que encabeza el tablero (una sola por vista): qué parte de lo afirmado está respaldado por la fuente. */

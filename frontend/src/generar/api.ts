@@ -18,7 +18,14 @@ export interface Plantilla {
   descripcion: string;
   fondos: string[];
   num_slides: number;
+  // Submenú de la plantilla: paletas de color (con sus colores para la muestra) y formas. Vacío = sin submenú.
+  variantes?: { id: string; nombre: string; colores: string[] }[];
+  composiciones?: { id: string; nombre: string }[];
 }
+
+/** ¿La plantilla tiene algo para elegir en su submenú? */
+export const tieneSubmenu = (p: Plantilla | undefined) =>
+  (p?.variantes?.length ?? 0) > 1 || (p?.composiciones?.length ?? 0) > 1;
 
 export type Idioma = "es" | "pt-BR";
 
@@ -28,6 +35,8 @@ export type PermisoFotos = "pendiente" | "si" | "no";
 export interface Pedido {
   fuente: string;
   plantilla: string; // "auto" o el id de una plantilla
+  variante: string; // "auto" (se sortea) o el id de una paleta de la plantilla
+  composicion: string; // "auto" (se sortea) o el id de una forma de la plantilla
   idioma: Idioma;
   atribucion: string;
   licencia: string;
@@ -104,7 +113,13 @@ export function armarEntrada(p: Pedido): Record<string, unknown> {
   if (esPdf(p.fuente) && p.fotos === "si") {
     (entrada.fuente as Record<string, unknown>).licencia_fotos = p.licenciaFotos.trim();
   }
-  if (p.plantilla !== "auto") entrada.diseno = { plantilla: { modo: "fijo", valor: p.plantilla } };
+  if (p.plantilla !== "auto") {
+    const diseno: Record<string, unknown> = { plantilla: { modo: "fijo", valor: p.plantilla } };
+    // Paleta y forma solo tienen sentido con una plantilla fija; «auto» = se sortea en cada run.
+    if (p.variante && p.variante !== "auto") diseno.variante = p.variante;
+    if (p.composicion && p.composicion !== "auto") diseno.composicion = p.composicion;
+    entrada.diseno = diseno;
+  }
   return entrada;
 }
 

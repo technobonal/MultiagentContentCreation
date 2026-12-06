@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Resumen } from "./api.ts";
-import { heroe, nombreAgente, tarjetas, textoVariacion } from "./numeros.ts";
+import type { PuntoTendencia, Resumen } from "./api.ts";
+import { estadoCupo, heroe, nombreAgente, tarjetas, textoVariacion } from "./numeros.ts";
 
 const BASE: Resumen = {
   runs: 4, hallazgos: 10, corregidos: 7, abiertos: 3, tasa_correccion: 0.7, citas_descartadas: 5,
@@ -56,5 +56,22 @@ describe("textoVariacion", () => {
     expect(textoVariacion(0.05, "pp")).toBe("+5 pp");
     expect(textoVariacion(-18.4, "s")).toBe("−18 s");
     expect(textoVariacion(0, "")).toBe("±0");
+  });
+});
+
+describe("estadoCupo", () => {
+  const punto = (p: Partial<PuntoTendencia>) => ({ espera_cupo_seg: 0, ...p }) as PuntoTendencia;
+
+  it("sin runs medidos no dice nada", () => {
+    expect(estadoCupo([punto({ respaldo: null, llamadas: null })])).toBeNull();
+  });
+
+  it("mira el último run medido: principal, aviso por respaldo o corte del día", () => {
+    expect(estadoCupo([punto({ respaldo: 1, llamadas: 20 })])?.tono).toBe("ok");
+    const aviso = estadoCupo([punto({ respaldo: 0, llamadas: 20 }), punto({ respaldo: 12, llamadas: 27 })]);
+    expect(aviso).toMatchObject({ tono: "aviso", texto: expect.stringContaining("12 de 27") });
+    expect(estadoCupo([punto({ respaldo: 2, llamadas: 20, cortes_diarios: 1 })])?.texto).toMatch(/pará hasta mañana/);
+    // Un run viejo sin medir al final no tapa al último medido.
+    expect(estadoCupo([punto({ respaldo: 12, llamadas: 27 }), punto({ respaldo: null })])?.tono).toBe("aviso");
   });
 });

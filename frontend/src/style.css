@@ -5,6 +5,11 @@
 :root {
   --fondo: #0a0d18; /* tinta base aurora */
   --superficie: #141726; /* tarjetas y paneles elevados (profundidad por capas) */
+  /* Superficie aurora de las tarjetas (la de «Calidad»): magenta difuso arriba a la derecha y cian difuso abajo a la
+     izquierda, con luz cenital sutil. Una sola definición para que todas las tarjetas se sientan del mismo producto. */
+  --aurora-magenta: radial-gradient(130% 100% at 100% 0%, rgb(240 80 154 / 0.08), transparent 60%);
+  --aurora-cian: radial-gradient(125% 100% at 0% 100%, rgb(34 211 238 / 0.11), transparent 65%);
+  --aurora-luz: linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(0 0 0 / 0.16));
   --texto: #f4f6fb;
   --texto-tenue: #9aa3b5; /* texto secundario */
   --acento: #8b5cf6; /* primario: violeta, centro del gradiente aurora */
@@ -214,6 +219,9 @@ input:focus-visible {
   border: 1.5px solid transparent;
   border-radius: 8px;
   background:
+    var(--aurora-magenta) padding-box,
+    var(--aurora-cian) padding-box,
+    var(--aurora-luz) padding-box,
     linear-gradient(var(--superficie), var(--superficie)) padding-box,
     conic-gradient(from var(--giro), #ff4d9d, #8b5cf6, #4c7dff, #22d3ee, #ff4d9d) border-box;
   pointer-events: none;
@@ -1258,6 +1266,14 @@ input[type="range"] {
   opacity: 0.8;
 }
 
+/* Plegar la tarjeta de revisión: botón cuadrado chico al lado de «Volver al directo». */
+.revision-plegar {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
 /* UX Paso 3: la revisión como tarjeta en zonas (problemas → campos → acciones). */
 .revision-zona {
   margin-top: 10px;
@@ -1272,6 +1288,62 @@ input[type="range"] {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   opacity: 0.6;
+}
+
+/* Problemas plegables: un botón chico con las cuentas; tocarlo abre la lista. */
+.revision-desplegable > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+}
+
+.revision-desplegable > summary::-webkit-details-marker {
+  display: none;
+}
+
+.revision-desplegable > summary:hover {
+  border-color: rgb(139 92 246 / 0.6);
+}
+
+.revision-desplegable > summary:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.revision-desplegable > summary .revision-zona-titulo {
+  margin: 0;
+}
+
+.revision-desplegable[open] > summary {
+  margin-bottom: 8px;
+}
+
+.revision-cuenta {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.revision-cuenta-abiertos {
+  color: rgb(248 113 113);
+  font-weight: 650;
+  opacity: 1;
+}
+
+.revision-flecha {
+  font-size: 0.75rem;
+  opacity: 0.6;
+  transition: transform 0.15s ease;
+}
+
+.revision-desplegable[open] .revision-flecha {
+  transform: rotate(180deg);
 }
 
 .revision-zona-vacia {
@@ -1525,6 +1597,30 @@ input[type="range"] {
 .kpi-detalle {
   font-size: 0.8rem;
   color: var(--texto-tenue);
+}
+
+/* Uso del cupo de Groq (tarjeta «Tiempo hasta aprobar»): estado con ícono y texto, nunca solo color. */
+.kpi-cupo {
+  --tono: 34 197 94;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border: 1px solid rgb(var(--tono) / 0.55);
+  border-radius: 999px;
+  background: rgb(var(--tono) / 0.1);
+  font-size: 0.78rem;
+}
+
+.kpi-cupo > span {
+  color: rgb(var(--tono));
+}
+
+.kpi-cupo-aviso {
+  --tono: 245 158 11;
+}
+
+.kpi-cupo-peligro {
+  --tono: 239 68 68;
 }
 
 /* ---------- Tablero «Métricas de calidad» (dataviz) ----------
@@ -2455,6 +2551,98 @@ input[type="range"] {
   color: var(--texto);
 }
 
+/* Pista en la tarjeta: esta plantilla abre un submenú (colores y forma). */
+.plantilla-opciones {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border: 1px solid rgb(139 92 246 / 0.45);
+  border-radius: 999px;
+  color: var(--texto-tenue);
+  font-size: 0.72rem;
+}
+
+/* Submenú de la plantilla elegida: compacto, debajo de las tarjetas. Cada fila: rótulo chico arriba y chips que
+   bajan de línea si no entran (nunca se salen del panel). */
+.submenu-plantilla {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgb(139 92 246 / 0.3);
+  border-radius: 12px;
+  background: rgb(139 92 246 / 0.05);
+  animation: submenu-abre 0.22s ease-out;
+}
+
+.submenu-fila {
+  display: grid;
+  gap: 4px;
+}
+
+.submenu-titulo {
+  color: var(--texto-tenue);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.submenu-plantilla .segmentos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.submenu-plantilla .segmento {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.submenu-plantilla .segmento:hover {
+  border-color: rgb(139 92 246 / 0.6);
+  color: var(--texto);
+}
+
+.submenu-plantilla .segmento-activo {
+  border-color: rgb(139 92 246 / 0.8);
+}
+
+.submenu-opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.submenu-muestra {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.3);
+}
+
+@keyframes submenu-abre {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submenu-plantilla {
+    animation: none;
+  }
+}
+
 .accion-principal {
   display: flex;
   flex-direction: column;
@@ -2640,5 +2828,131 @@ input[type="range"] {
   .permiso-pendiente {
     animation: none;
     box-shadow: 0 0 18px 3px rgb(240 80 154 / 0.35);
+  }
+}
+
+/* ---------- Pantalla «Construcción» (T1): barra con la vuelta a «Crear» y el run en pantalla ---------- */
+.barra-construccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 12px;
+}
+
+.boton-volver {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.barra-construccion .run-actual {
+  margin: 0;
+  margin-left: auto;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+/* ---------- T2: pantalla «Construcción» en dos columnas ----------
+   Izquierda «Carrusel»: lienzo, miniaturas y controles siempre juntos (mirar y mover la reproducción sin perder el
+   slide de vista). Derecha «Equipo y decisión»: quién trabaja, qué falla y qué decidir; queda fija al bajar y tiene
+   su propio scroll, con la barra de decisión pegada abajo. En pantallas angostas todo se apila en ese mismo orden. */
+.app:has(.pantalla-dos-columnas) {
+  max-width: 1240px;
+}
+
+/* Apiladas (pantallas angostas): aire entre «Carrusel» y «Equipo y decisión». */
+.pantalla-dos-columnas {
+  display: grid;
+  gap: 24px;
+}
+
+.columna-carrusel,
+.columna-equipo {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* Rótulos de cada columna: chicos y tenues, solo para orientarse. */
+.columna-carrusel::before,
+.columna-equipo::before {
+  color: var(--texto-tenue);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.columna-carrusel::before {
+  content: "Carrusel";
+}
+
+.columna-equipo::before {
+  content: "Equipo y decisión";
+}
+
+/* Tarjetas con la superficie aurora de «Calidad»: agentes, controles, revisión y aprobación. */
+.agente,
+.pantalla-dos-columnas .controles,
+.revision-slide,
+.panel-aprobacion {
+  background: var(--aurora-magenta), var(--aurora-cian), var(--aurora-luz), var(--superficie);
+}
+
+.pantalla-dos-columnas .controles {
+  margin-top: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.pantalla-dos-columnas .revision-slide,
+.pantalla-dos-columnas .panel-aprobacion,
+.pantalla-dos-columnas .mesa {
+  margin: 0;
+}
+
+.pantalla-dos-columnas .revision-slide,
+.pantalla-dos-columnas .panel-aprobacion {
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.pantalla-dos-columnas .idioma-fila {
+  margin: 0;
+}
+
+@media (min-width: 960px) {
+  .pantalla-dos-columnas {
+    display: grid;
+    grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .columna-equipo {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 6px;
+    scrollbar-width: thin;
+  }
+
+  /* La barra de decisión vive al pie de la columna derecha (no tapa el lienzo): pegada abajo mientras se baja. */
+  .columna-equipo .barra-decision {
+    position: sticky;
+    bottom: 0;
+    max-width: none;
+    margin: 12px -14px -12px;
+    border-radius: 0 0 12px 12px;
+  }
+
+  .columna-equipo .panel-aprobacion {
+    padding-bottom: 12px;
   }
 }

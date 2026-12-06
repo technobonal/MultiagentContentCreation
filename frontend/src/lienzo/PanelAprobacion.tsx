@@ -63,6 +63,20 @@ export function PanelAprobacion({
     };
   }, [esperando, runId, intento]);
 
+  // Llegaron eventos nuevos (una re-verificación, el asesor): el semáforo se vuelve a pedir sin parpadear, así el
+  // panel nunca muestra el texto viejo de un slide.
+  const ultimoSeq = estado.ultimoSeq;
+  useEffect(() => {
+    if (!esperando) return;
+    let cancelado = false;
+    void pedirInforme(runId).then((i) => {
+      if (!cancelado && i) setInforme(i);
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [esperando, runId, ultimoSeq]);
+
   // Tras decidir, el panel se reemplaza por un aviso con lo que quedó editado a mano.
   if (estado.decision !== null || estado.final !== null) {
     const rechazado = estado.decision?.rechazo;
@@ -237,7 +251,7 @@ export function PanelAprobacion({
               disabled={trabajando || consejo === "confirmando"}
               onClick={() => setConsejo("confirmando")}
             >
-              {consejo === "consultando" ? "El asesor está revisando…" : asesor ? "Pedir consejo otra vez" : "Pedir consejo"}
+              {consejo === "consultando" ? "El asesor está revisando… (hasta 2 min)" : asesor ? "Pedir consejo otra vez" : "Pedir consejo"}
             </button>
             <button
               type="button"

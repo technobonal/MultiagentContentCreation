@@ -29,6 +29,8 @@ export function RevisionSlide({
   const [motivos, setMotivos] = useState<readonly string[]>([]);
   // Se agotaron las re-verificaciones del run: ya no tiene sentido ofrecer los botones; se guía a decidir.
   const [tope, setTope] = useState(false);
+  // Plegada: queda solo la cabecera (qué slide y su color) para mirar el lienzo sin la tarjeta en medio.
+  const [plegada, setPlegada] = useState(false);
   // Antes de pedir la aprobación el semáforo está a medias: marcaría en rojo lo que aún no se revisó.
   const pedir = estado.revision !== null ? estado.runId : null;
 
@@ -83,14 +85,46 @@ export function RevisionSlide({
         <button type="button" className="revision-volver" onClick={onVolver}>
           Volver al directo
         </button>
+        <button
+          type="button"
+          className="revision-plegar"
+          aria-expanded={!plegada}
+          aria-label={plegada ? "Abrir la revisión" : "Plegar la revisión"}
+          title={plegada ? "Abrir" : "Plegar"}
+          onClick={() => setPlegada((p) => !p)}
+        >
+          <span aria-hidden="true">{plegada ? "▾" : "▴"}</span>
+        </button>
       </header>
+      {!plegada && (
+        <>
 
-      {/* ① Problemas: por qué está en rojo (alertas del asesor + hallazgos del revisor). */}
-      <div className="revision-zona">
-        <h3 className="revision-zona-titulo">Problemas</h3>
-        {sinProblemas ? (
+      {/* ① Problemas: por qué está en rojo (alertas del asesor + hallazgos del revisor). Plegados: el botón ya dice
+          cuántos hay abiertos (en rojo) y corregidos; la lista se abre solo si la persona quiere el detalle. */}
+      {sinProblemas ? (
+        <div className="revision-zona">
+          <h3 className="revision-zona-titulo">Problemas</h3>
           <p className="revision-zona-vacia">Sin problemas abiertos en este slide. Eso no es una aprobación.</p>
-        ) : (
+        </div>
+      ) : (
+        <details className="revision-zona revision-desplegable">
+          <summary>
+            <span className="revision-zona-titulo">Problemas</span>
+            {abiertos.length + otros.length + alertas.length > 0 && (
+              <span className="revision-cuenta revision-cuenta-abiertos">
+                {abiertos.length + otros.length + alertas.length} abierto
+                {abiertos.length + otros.length + alertas.length === 1 ? "" : "s"}
+              </span>
+            )}
+            {corregidos.length > 0 && (
+              <span className="revision-cuenta">
+                {corregidos.length} corregido{corregidos.length === 1 ? "" : "s"}
+              </span>
+            )}
+            <span className="revision-flecha" aria-hidden="true">
+              ▾
+            </span>
+          </summary>
           <ul className="revision-problemas">
             {alertas.map((a, i) => (
               <li key={`asesor-${i}`} className="revision-problema revision-asesor">
@@ -119,8 +153,8 @@ export function RevisionSlide({
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </details>
+      )}
 
       {puedeReverificar && (
         <>
@@ -192,6 +226,8 @@ export function RevisionSlide({
               </div>
             )}
           </div>
+        </>
+      )}
         </>
       )}
     </section>

@@ -6,7 +6,9 @@
  * para repetir con un toque («▶ Generar otro»).
  */
 import { useEffect, useRef, useState } from "react";
-import { esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, subirFuente } from "./api.ts";
+import {
+  esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, subirFuente, tieneSubmenu,
+} from "./api.ts";
 import type { Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
@@ -14,6 +16,8 @@ const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
 const INICIAL: Pedido = {
   fuente: "",
   plantilla: "auto",
+  variante: "auto",
+  composicion: "auto",
   idioma: "es",
   atribucion: "",
   licencia: "Uso interno",
@@ -103,11 +107,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     setOcupado(null);
     if (!r.ok) return setError(r.error);
     localStorage.setItem(GUARDADO, JSON.stringify(pedido));
-    onIniciado(r.datos);
-    // El foco pasa al lienzo: es lo que la persona quiere mirar ahora.
-    requestAnimationFrame(() =>
-      document.getElementById("run-en-pantalla")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    );
+    onIniciado(r.datos); // pasa a la pantalla «Construcción» del run
   }
 
   const falta = faltantes(pedido);
@@ -200,7 +200,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
                     name="plantilla"
                     value={p.id}
                     checked={pedido.plantilla === p.id}
-                    onChange={() => cambiar({ plantilla: p.id })}
+                    // Otra plantilla: su paleta y su forma vuelven a «automático» (las de la anterior no existen acá).
+                    onChange={() => cambiar({ plantilla: p.id, variante: "auto", composicion: "auto" })}
                   />
                   <span
                     className={p.id === "auto" ? "plantilla-muestra plantilla-auto" : "plantilla-muestra"}
@@ -211,10 +212,21 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
                   </span>
                   <span className="plantilla-nombre">{p.id === "auto" ? "Automática" : nombrePlantilla(p.id)}</span>
                   <span className="plantilla-desc">{p.descripcion}</span>
+                  {tieneSubmenu(p as Plantilla) && (
+                    <span className="plantilla-opciones" aria-hidden="true">
+                      {pedido.plantilla === p.id ? "▴" : "▾"} colores y forma
+                    </span>
+                  )}
                 </label>
               ),
             )}
           </div>
+          <SubmenuPlantilla
+            plantilla={plantillas.find((p) => p.id === pedido.plantilla)}
+            variante={pedido.variante}
+            composicion={pedido.composicion}
+            onCambiar={cambiar}
+          />
         </div>
       </fieldset>
 
@@ -310,6 +322,79 @@ function PermisoDeFotos({
       <button type="button" className="permiso-cambiar" onClick={() => onDecidir("pendiente")}>
         Cambiar
       </button>
+    </div>
+  );
+}
+
+/** «Celeste y azul» → «Celeste», «Aurora (magenta a cian)» → «Aurora»: el nombre completo queda en el tooltip. */
+const nombreCorto = (nombre: string) => nombre.split(/\s|\(/)[0] || nombre;
+
+/**
+ * Submenú de la plantilla elegida: paleta de color y forma. Se abre debajo de las tarjetas al tocar una plantilla
+ * que las tiene (hoy Geométrica y Cápsula). «Automático» = se sortea en cada run, como antes. Radios nativos:
+ * teclado y lector de pantalla gratis; cada color se ve como muestra, no solo como nombre.
+ */
+function SubmenuPlantilla({
+  plantilla,
+  variante,
+  composicion,
+  onCambiar,
+}: {
+  plantilla: Plantilla | undefined;
+  variante: string;
+  composicion: string;
+  onCambiar: (p: Partial<Pedido>) => void;
+}) {
+  if (!plantilla || !tieneSubmenu(plantilla)) return null;
+  const variantes = plantilla.variantes ?? [];
+  const formas = plantilla.composiciones ?? [];
+  return (
+    <div className="submenu-plantilla" role="group" aria-label={`Opciones de ${nombrePlantilla(plantilla.id)}`}>
+      {variantes.length > 1 && (
+        <div className="submenu-fila">
+          <span className="submenu-titulo">Colores</span>
+          <div className="segmentos">
+            {[{ id: "auto", nombre: "Automático", colores: [] as string[] }, ...variantes].map((v) => (
+              <label key={v.id} className={variante === v.id ? "segmento segmento-activo" : "segmento"} title={v.nombre}>
+                <input
+                  type="radio"
+                  name="variante"
+                  checked={variante === v.id}
+                  onChange={() => onCambiar({ variante: v.id })}
+                />
+                <span className="submenu-opcion">
+                  {v.colores.length > 0 && (
+                    <span
+                      className="submenu-muestra"
+                      aria-hidden="true"
+                      style={{ background: `linear-gradient(90deg, ${v.colores.join(", ")})` }}
+                    />
+                  )}
+                  {v.id === "auto" ? "Automático" : nombreCorto(v.nombre)}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      {formas.length > 1 && (
+        <div className="submenu-fila">
+          <span className="submenu-titulo">Forma</span>
+          <div className="segmentos">
+            {[{ id: "auto", nombre: "Automática" }, ...formas].map((c) => (
+              <label key={c.id} className={composicion === c.id ? "segmento segmento-activo" : "segmento"}>
+                <input
+                  type="radio"
+                  name="composicion"
+                  checked={composicion === c.id}
+                  onChange={() => onCambiar({ composicion: c.id })}
+                />
+                {c.id === "auto" ? "Automática" : c.nombre.replace("Hexagonos", "Hexágonos")}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -10,7 +10,9 @@
  * para que el avatar vuelva a reposo con la burbuja de fallo.
  */
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
+import { hashDeRun, runDeHash } from "./generar/navegacion.ts";
 import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
 import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
@@ -62,6 +64,8 @@ function Pantalla({
   runId,
   slideManual: slideControlado,
   onVerSlide: onVerControlado,
+  arriba,
+  lateral,
 }: {
   reproductor: Reproductor;
   idiomaGuia: IdiomaFase;
@@ -73,6 +77,9 @@ function Pantalla({
   // barra de decisión pueda saltar a un slide). Sin estas props, la tira maneja su propio estado.
   slideManual?: number | null;
   onVerSlide?: (slide: number | null) => void;
+  // T2: lo que va arriba (estado de la conexión, aviso de espera) y al final (aprobación) de la columna derecha.
+  arriba?: ReactNode;
+  lateral?: ReactNode;
 }) {
   const vista = useReproductor(reproductor);
   // La plantilla la decide el run (evento plantilla_elegida); mientras no llega, la de por defecto.
@@ -111,23 +118,10 @@ function Pantalla({
   const fallidoVisible = runFallido && vista.aplicados >= vista.total;
 
   return (
-    <div className="pantalla">
-      {/* Selector del idioma de las etiquetas (letrero, agentes y tarjeta del revisor). */}
-      <div className="idioma-fila">
-        <select
-          className="idioma-select"
-          aria-label="Idioma de las etiquetas"
-          value={eleccion}
-          onChange={(e) => setEleccion(leerEleccion(e.currentTarget.value))}
-        >
-          <option value="auto">Guía (auto)</option>
-          <option value="es">Español</option>
-          <option value="pt-BR">Português</option>
-        </select>
-      </div>
-
-      <MesaAgentes estado={vista.estado} idioma={idioma} />
-
+    // T2: dos columnas. Izquierda «Carrusel» (lienzo, miniaturas y controles siempre juntos); derecha «Equipo y
+    // decisión» (agentes, revisión y aprobación), fija al bajar. En pantallas angostas se apilan en ese orden.
+    <div className="pantalla pantalla-dos-columnas">
+      <div className="columna-carrusel">
       {errorSvg && <p role="alert">No se pudo cargar la plantilla: {errorSvg}</p>}
       {!svg && !errorSvg && <p>Cargando plantilla…</p>}
       {svg && !errorSvg && (
@@ -143,11 +137,6 @@ function Pantalla({
           onVerSlide={setManual}
         />
       )}
-
-      {slideManual !== null && (
-        <RevisionSlide estado={vista.estado} slide={slideManual} onVolver={soltarManual} runId={runId} />
-      )}
-
       <div className="controles">
         <div className="fila">
           {/* Alterna entre reproducir y pausar según el estado actual. */}
@@ -214,6 +203,33 @@ function Pantalla({
           Evento {vista.aplicados} de {vista.total} · slide {estadoVista.slideActivo}
           {vista.terminado ? " · terminado" : ""}
         </p>
+      </div>
+
+      </div>
+
+      <div className="columna-equipo">
+      {arriba}
+      {/* Selector del idioma de las etiquetas (letrero, agentes y tarjeta del revisor). */}
+      <div className="idioma-fila">
+        <select
+          className="idioma-select"
+          aria-label="Idioma de las etiquetas"
+          value={eleccion}
+          onChange={(e) => setEleccion(leerEleccion(e.currentTarget.value))}
+        >
+          <option value="auto">Guía (auto)</option>
+          <option value="es">Español</option>
+          <option value="pt-BR">Português</option>
+        </select>
+      </div>
+
+      <MesaAgentes estado={vista.estado} idioma={idioma} />
+
+      {/* La revisión de un slide va DEBAJO de los controles: la reproducción siempre queda junto a las miniaturas. */}
+      {slideManual !== null && (
+        <RevisionSlide estado={vista.estado} slide={slideManual} onVolver={soltarManual} runId={runId} />
+      )}
+      {lateral}
       </div>
     </div>
   );
@@ -293,77 +309,108 @@ function PantallaServidor({ fuente, runId }: { fuente: FuenteEnVivo; runId: stri
   // UX Paso 2: el slide en revisión vive acá para que la barra de decisión pueda saltar a un slide rojo.
   const [slideManual, setManual] = useState<number | null>(null);
 
+  // Aprobación humana (lateral): solo aparece mientras el run espera la decisión (y deja un aviso si se editó algo).
+  return (
+    <Pantalla
+      reproductor={fuente}
+      idiomaGuia={idiomaGuia}
+      runFallido={vivo.conexion === "error"}
+      runId={runId}
+      slideManual={slideManual}
+      onVerSlide={setManual}
+      arriba={
+        <>
+          <p className="estado" role="status">
+            Conexión: {ETIQUETA_CONEXION[vivo.conexion]}
+          </p>
+          {/* Errores y avisos del canal: visibles, nunca ocultos. */}
+          {vivo.mensaje && <pre role="alert">{vivo.mensaje}</pre>}
+          {/* Silencio largo con el run abierto (p. ej. espera de cupo de Groq): que no parezca congelado. */}
+          <AvisoEspera estado={estado} />
+        </>
+      }
+      lateral={<PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />}
+    />
+  );
+}
+
+/** El run de la dirección (`#/run/<id>`), siempre al día con el botón «atrás» y con los enlaces guardados. */
+function useRunDeLaDireccion(): [string, (id: string) => void] {
+  const [run, setRun] = useState(() => runDeHash(window.location.hash));
+  useEffect(() => {
+    const alCambiar = () => setRun(runDeHash(window.location.hash));
+    window.addEventListener("hashchange", alCambiar);
+    return () => window.removeEventListener("hashchange", alCambiar);
+  }, []);
+  // Asignar el hash agrega una entrada al historial: «atrás» vuelve a la pantalla anterior.
+  const ir = (id: string) => {
+    window.location.hash = hashDeRun(id);
+    window.scrollTo({ top: 0 });
+  };
+  return [run, ir];
+}
+
+// Modo "Servidor" (T1): dos pantallas. «Crear» = el formulario; «Construcción» = el run en vivo, con su dirección.
+function ModoServidor() {
+  const [runActivo, irARun] = useRunDeLaDireccion();
+  return runActivo === "" ? (
+    <PantallaCrear onIniciado={irARun} />
+  ) : (
+    <PantallaConstruccion key={runActivo} runId={runActivo} onNuevo={() => irARun("")} />
+  );
+}
+
+// Pantalla «Crear»: elegir fuente, plantilla e idioma y apretar ▶ (o abrir un run anterior por su ID).
+function PantallaCrear({ onIniciado }: { onIniciado: (runId: string) => void }) {
+  const [runEscrito, setRunEscrito] = useState(RUN_POR_DEFECTO);
   return (
     <>
-      <p className="estado" role="status">
-        Conexión: {ETIQUETA_CONEXION[vivo.conexion]}
-      </p>
-      {/* Errores y avisos del canal: visibles, nunca ocultos. */}
-      {vivo.mensaje && <pre role="alert">{vivo.mensaje}</pre>}
-      {/* Silencio largo con el run abierto (p. ej. espera de cupo de Groq): que no parezca congelado. */}
-      <AvisoEspera estado={estado} />
-      <Pantalla
-        reproductor={fuente}
-        idiomaGuia={idiomaGuia}
-        runFallido={vivo.conexion === "error"}
-        runId={runId}
-        slideManual={slideManual}
-        onVerSlide={setManual}
-      />
-      {/* Aprobación humana: solo aparece mientras el run espera la decisión (y deja un aviso si se editó algo). */}
-      <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
+      <NuevoCarrusel onIniciado={onIniciado} enCurso={false} />
+      <details className="run-existente">
+        <summary>Ver un run anterior por su ID</summary>
+        <form
+          className="selector"
+          onSubmit={(e) => {
+            e.preventDefault(); // evita recargar la página
+            onIniciado(runEscrito.trim());
+          }}
+        >
+          <label>
+            Run ID
+            <input value={runEscrito} onChange={(e) => setRunEscrito(e.currentTarget.value)} />
+          </label>
+          <button type="submit">Conectar</button>
+        </form>
+      </details>
     </>
   );
 }
 
-// Modo "Servidor": se conecta por SSE a /api/runs/{run_id}/eventos.
-function ModoServidor() {
-  // Lo que el usuario escribe y el run al que realmente se conecta (solo cambia al enviar).
-  const [runEscrito, setRunEscrito] = useState(RUN_POR_DEFECTO);
-  // P3: sin run al entrar; se conecta al apretar ▶ (o al pedir uno existente).
-  const [runActivo, setRunActivo] = useState("");
+// Pantalla «Construcción»: el carrusel armándose en vivo. «← Nuevo carrusel» vuelve a «Crear» (el run sigue en
+// el servidor: volver con «adelante» o con el enlace lo muestra de nuevo).
+function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () => void }) {
   const [fuente, setFuente] = useState<FuenteEnVivo | null>(null);
 
-  // Abre la conexión al cambiar de run y la cierra al cambiar o desmontar.
+  // Abre la conexión al entrar y la cierra al salir (la clave por run desmonta la pantalla al cambiar de run).
   useEffect(() => {
-    // Sin run no hay nada a lo que conectarse.
-    if (runActivo === "") return;
-    const creada = crearFuenteEnVivo(`/api/runs/${encodeURIComponent(runActivo)}/eventos`);
+    const creada = crearFuenteEnVivo(`/api/runs/${encodeURIComponent(runId)}/eventos`);
     setFuente(creada);
     return () => {
       creada.destruir();
     };
-  }, [runActivo]);
+  }, [runId]);
 
   return (
     <>
-      <NuevoCarrusel onIniciado={setRunActivo} enCurso={runActivo !== ""} />
-
-      {runActivo !== "" && (
-        <p className="run-actual" id="run-en-pantalla">
-          Run en pantalla: <code>{runActivo}</code>
-        </p>
-      )}
-
-      <details className="run-existente">
-        <summary>Ver un run anterior por su ID</summary>
-      <form
-        className="selector"
-        onSubmit={(e) => {
-          e.preventDefault(); // evita recargar la página
-          setRunActivo(runEscrito.trim());
-        }}
-      >
-        <label>
-          Run ID
-          <input value={runEscrito} onChange={(e) => setRunEscrito(e.currentTarget.value)} />
-        </label>
-        <button type="submit">Conectar</button>
-      </form>
-      </details>
-
-      {/* La clave por run reinicia el lienzo completo al cambiar de ejecución. */}
-      {fuente && runActivo !== "" && <PantallaServidor key={runActivo} fuente={fuente} runId={runActivo} />}
+      <div className="barra-construccion">
+        <button type="button" className="boton-volver" onClick={onNuevo}>
+          <span aria-hidden="true">←</span> Nuevo carrusel
+        </button>
+        <span className="run-actual" id="run-en-pantalla">
+          Run <code>{runId}</code>
+        </span>
+      </div>
+      {fuente && <PantallaServidor fuente={fuente} runId={runId} />}
     </>
   );
 }

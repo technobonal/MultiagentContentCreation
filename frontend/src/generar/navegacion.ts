@@ -1,0 +1,26 @@
+/**
+ * Navegación entre las dos pantallas de «Generar» (T1): «Crear» (el formulario) y «Construcción» (el run en vivo).
+ * El run va en la dirección (`#/run/<id>`): recargar o guardar el enlace vuelve al mismo carrusel, y el botón
+ * «atrás» del navegador vuelve a «Crear». Funciones puras: se prueban sin navegador.
+ */
+
+const PREFIJO = "#/run/";
+// Un id de run del backend («run_3d43eee0»): letras, dígitos, _ y -. Cualquier otra cosa no se usa como run.
+const ID_VALIDO = /^[A-Za-z0-9_-]{1,80}$/;
+
+/** El run de la dirección, o "" si la dirección es la de «Crear» (o trae algo que no es un id). */
+export function runDeHash(hash: string): string {
+  if (!hash.startsWith(PREFIJO)) return "";
+  let id: string;
+  try {
+    id = decodeURIComponent(hash.slice(PREFIJO.length));
+  } catch {
+    return "";
+  }
+  return ID_VALIDO.test(id) ? id : "";
+}
+
+/** La dirección de la pantalla de un run, o la de «Crear» si no hay run. */
+export function hashDeRun(id: string): string {
+  return id ? `${PREFIJO}${encodeURIComponent(id)}` : "#/";
+}

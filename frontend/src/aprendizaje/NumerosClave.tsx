@@ -7,7 +7,7 @@
 import type { PuntoTendencia, Resumen } from "./api.ts";
 import { serie, SERIES, variacion } from "./graficos.ts";
 import type { Variacion } from "./graficos.ts";
-import { heroe, tarjetas, textoVariacion } from "./numeros.ts";
+import { estadoCupo, heroe, tarjetas, textoVariacion } from "./numeros.ts";
 import type { Tarjeta } from "./numeros.ts";
 import { Sparkline } from "./Sparkline.tsx";
 import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
@@ -27,6 +27,7 @@ function Cambio({ v, unidad }: { v: Variacion | null; unidad: Tarjeta["unidad"] 
 export function NumerosClave({ resumen, tendencia }: { resumen: Resumen; tendencia: PuntoTendencia[] }) {
   const h = heroe(resumen);
   const respaldo = serie(tendencia, SERIES.respaldo);
+  const cupo = estadoCupo(tendencia);
   return (
     <div className="cabecera-tablero">
       <section className="tarjeta-panel heroe" title={h.ayuda} aria-label="Respaldo de la fuente" tabIndex={0}>
@@ -49,6 +50,11 @@ export function NumerosClave({ resumen, tendencia }: { resumen: Resumen; tendenc
               <span className="kpi-detalle">{t.detalle}</span>
               {s && <Sparkline serie={s} />}
               {s && <Cambio v={variacion(s, t.subirEsBueno ?? true)} unidad={t.unidad} />}
+              {t.id === "tiempo" && cupo && (
+                <span className={`kpi-cupo kpi-cupo-${cupo.tono}`} role={cupo.tono === "ok" ? undefined : "status"}>
+                  <span aria-hidden="true">{cupo.icono}</span> {cupo.texto}
+                </span>
+              )}
             </li>
           );
         })}

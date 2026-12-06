@@ -75,6 +75,10 @@ export interface PuntoTendencia {
   tokens: number | null;
   hasta_aprobacion_seg: number | null;
   espera_cupo_seg: number | null;
+  // Uso del cupo de Groq (null en runs guardados antes de medirlo).
+  llamadas?: number | null;
+  respaldo?: number | null;
+  cortes_diarios?: number | null;
   etapas: Record<string, Etapa>;
 }
 
