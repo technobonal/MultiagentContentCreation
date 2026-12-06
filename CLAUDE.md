@@ -88,3 +88,4 @@ Hoy las fuentes son archivos `.md`, `.txt` y `.pdf` de `backend/fuentes/`. Un PD
 - Asumir el role de UX/UI y Desing thinking cuando se requiera y aplicar tambien system design para los layout del proyecto en todas
   partes que se requiera.
 - Design thinking sobre los botones — que tocar cualquier botón sea fácil e intuitivo en toda la experiencia asi como el layout del site.
+- tus procesos internos  los podes mostrar en ingles para ahorrar token  y conmigo solo los resumenes cortos de cada tanda en español   todo lo demas lo haces en ingles internamente para ahorrar tokens.
