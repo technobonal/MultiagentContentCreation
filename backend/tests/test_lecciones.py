@@ -30,6 +30,7 @@ def test_destila_un_rechazo_con_responsable_y_esperado():
         texto="Inventó un dato → se esperaba: Citar la fuente",
         origen="r1",
         fecha="2026-11-30T10:00:00-03:00",
+        evidencia="Rechazo del run r1",
     )
     assert lec.estado == "candidata"
 
@@ -112,18 +113,18 @@ def test_cargar_sin_archivo_devuelve_vacio_y_descarta_malformados(tmp_path):
 
 def test_reconciliar_separa_pendientes_aprobadas_y_descartadas():
     regs = [
-        _reg(responsable="redactor", motivo="A"),
-        _reg(responsable="revisor", motivo="B"),
-        _reg(responsable="estratega", motivo="C"),
+        _reg(responsable="redactor", motivo="Falta la fuente"),
+        _reg(responsable="revisor", motivo="Cita mal copiada"),
+        _reg(responsable="estratega", motivo="Brief sin gancho"),
     ]
     guardadas = [
-        Leccion("redactor", "A", "r1", "f", "aprobada"),  # ya decidida: no es pendiente
-        Leccion("revisor", "B", "r1", "f", "descartada"),  # ya decidida: no es pendiente
+        Leccion("redactor", "Falta la fuente", "r1", "f", "aprobada"),  # ya decidida: no es pendiente
+        Leccion("revisor", "Cita mal copiada", "r1", "f", "descartada"),  # ya decidida: no es pendiente
     ]
     est = reconciliar(regs, guardadas)
     assert [l.agente for l in est.pendientes] == ["estratega"]  # solo la no decidida (C)
-    assert [l.texto for l in est.aprobadas] == ["A"]
-    assert [l.texto for l in est.descartadas] == ["B"]
+    assert [l.texto for l in est.aprobadas] == ["Falta la fuente"]
+    assert [l.texto for l in est.descartadas] == ["Cita mal copiada"]
 
 
 def test_decidir_aprueba_descarta_y_revoca_idempotente():
@@ -211,3 +212,15 @@ def test_reconciliar_suma_los_problemas_y_no_repite_lo_ya_decidido():
     assert [p.texto for p in reconciliar([], [], metricas).pendientes] == [REGLAS_POR_DIMENSION["fidelidad"]]
     descartada = Leccion("redactor", REGLAS_POR_DIMENSION["fidelidad"], "r0", "f", "descartada")
     assert reconciliar([], [descartada], metricas).pendientes == []
+
+
+def test_m36b_motivos_cortos_no_ensenan_y_el_informe_pegado_se_agrupa():
+    from app.agentes.lecciones import REGLA_CITA_LITERAL, candidatas
+    assert destilar(_reg(responsable="redactor", motivo="por qué")) is None
+    pegados = [
+        _reg(tipo="excepcion", motivo="No verificada (sin cita literal de la fuente): «Tu espacio, tus reglas»"),
+        _reg(tipo="excepcion", motivo="Slide 4: rojo No verificada (sin cita literal de la fuente): «Otra»"),
+    ]
+    (lec,) = candidatas(pegados)
+    assert (lec.agente, lec.texto) == ("revisor", REGLA_CITA_LITERAL)
+    assert lec.evidencia.startswith("Excepción del run r1: No verificada")

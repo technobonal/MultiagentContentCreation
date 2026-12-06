@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtrosAQuery, pedirAprendizaje } from "./api.ts";
+import { decidirLeccion, filtrosAQuery, pedirAprendizaje } from "./api.ts";
 import type { Aprendizaje } from "./api.ts";
 
 const VACIO: Aprendizaje = {
@@ -51,5 +51,29 @@ describe("pedirAprendizaje", () => {
     expect(await pedirAprendizaje({}, respuesta(500, {}))).toEqual({ ok: false, error: "El servidor respondió 500." });
     const raro = await pedirAprendizaje({}, respuesta(200, { resumen: {} }));
     expect(raro).toEqual({ ok: false, error: "La respuesta del servidor no tiene el formato esperado." });
+  });
+});
+
+describe("decidirLeccion (M3.6b)", () => {
+  const leccion = { agente: "redactor", texto: "No inventes", origen: "r1", fecha: "f", estado: "candidata", evidencia: "2 runs" };
+  it("manda la lección con el estado elegido", async () => {
+    let cuerpo = "";
+    const llamar = (async (_u: string, init?: RequestInit) => {
+      cuerpo = String(init?.body);
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+    expect(await decidirLeccion(leccion, "aprobada", llamar)).toEqual({ ok: true });
+    expect(JSON.parse(cuerpo)).toMatchObject({ agente: "redactor", texto: "No inventes", estado: "aprobada" });
+  });
+  it("un 409 trae el motivo del backend (tope de aprobadas)", async () => {
+    const llamar = (async () =>
+      new Response(JSON.stringify({ motivos: ["Ya tiene 5 aprobadas."] }), { status: 409 })) as typeof fetch;
+    expect(await decidirLeccion(leccion, "aprobada", llamar)).toEqual({ ok: false, error: "Ya tiene 5 aprobadas." });
+  });
+  it("sin conexión, un texto claro", async () => {
+    const llamar = (async () => {
+      throw new Error("x");
+    }) as typeof fetch;
+    expect(await decidirLeccion(leccion, "descartada", llamar)).toEqual({ ok: false, error: "No se pudo conectar con el servidor." });
   });
 });

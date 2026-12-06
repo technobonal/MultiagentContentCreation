@@ -102,6 +102,7 @@ export interface Leccion {
   origen: string;
   fecha: string;
   estado: string; // candidata | aprobada | descartada
+  evidencia?: string; // M3.6: de dónde sale (veces, runs, un ejemplo); no viaja al prompt
 }
 
 export interface Aprendizaje {
@@ -165,4 +166,34 @@ export async function pedirAprendizaje(filtros: Filtros = {}, llamar: typeof fet
   if (!respuesta.ok) return { ok: false, error: `El servidor respondió ${respuesta.status}.` };
   if (!esAprendizaje(json)) return { ok: false, error: "La respuesta del servidor no tiene el formato esperado." };
   return { ok: true, datos: json };
+}
+
+/** Decisión sobre una lección (M3.6b): aprobar (viaja al prompt), descartar o revocar (vuelve a «candidata»). */
+export type DecisionLeccion = "aprobada" | "descartada" | "candidata";
+
+/** POST /api/lecciones/decidir. Un 409 (tope de aprobadas) o 422 traen el motivo del backend. */
+export async function decidirLeccion(
+  leccion: Leccion,
+  estado: DecisionLeccion,
+  llamar: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  let respuesta: Response;
+  try {
+    respuesta = await llamar("/api/lecciones/decidir", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...leccion, estado }),
+    });
+  } catch {
+    return { ok: false, error: "No se pudo conectar con el servidor." };
+  }
+  if (respuesta.ok) return { ok: true };
+  let motivos: unknown = null;
+  try {
+    motivos = ((await respuesta.json()) as { motivos?: unknown } | null)?.motivos;
+  } catch {
+    motivos = null;
+  }
+  const texto = Array.isArray(motivos) ? motivos.filter((m) => typeof m === "string").join(" ") : "";
+  return { ok: false, error: texto || `El servidor respondió ${respuesta.status}.` };
 }

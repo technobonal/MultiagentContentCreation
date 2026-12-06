@@ -1,0 +1,153 @@
+/**
+ * «Lecciones para los agentes» (plan M3.6b): lo que el sistema aprendió de cada problema, para que una persona decida.
+ *
+ * Por decidir: Aprobar (entra al prompt del agente en el próximo run) o Descartar (no vuelve a aparecer).
+ * Aprobadas: Revocar (deja de viajar al prompt). Cada lección muestra su evidencia: de dónde salió.
+ */
+import { useEffect, useState } from "react";
+import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
+import { decidirLeccion } from "./api.ts";
+import type { Aprendizaje, DecisionLeccion, Leccion } from "./api.ts";
+import { nombreAgente } from "./numeros.ts";
+
+type Lecciones = Aprendizaje["lecciones"];
+
+const clave = (l: Leccion) => `${l.agente}|${l.texto}`;
+
+// Segundos que queda visible «Deshacer» tras decidir.
+const DESHACER_SEG = 10;
+const HECHO: Record<DecisionLeccion, string> = { aprobada: "Aprobada", descartada: "Descartada", candidata: "Vuelve a «Por decidir»" };
+
+function Fila({
+  leccion, ocupada, acciones,
+}: {
+  leccion: Leccion;
+  ocupada: boolean;
+  acciones: { etiqueta: string; estado: DecisionLeccion; principal?: boolean }[];
+}) {
+  return (
+    <li className="leccion">
+      <div className="leccion-cuerpo">
+        <span className="leccion-agente">{nombreAgente(leccion.agente)}</span>
+        <p className="leccion-texto">{leccion.texto}</p>
+        {leccion.evidencia && <p className="leccion-evidencia">{leccion.evidencia}</p>}
+      </div>
+      <div className="leccion-acciones">
+        {acciones.map((a) => (
+          <button
+            key={a.estado}
+            type="button"
+            className={a.principal ? "boton-secundario leccion-aprobar" : "boton-secundario"}
+            disabled={ocupada}
+            data-estado={a.estado}
+            data-clave={clave(leccion)}
+          >
+            {a.etiqueta}
+          </button>
+        ))}
+      </div>
+    </li>
+  );
+}
+
+export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones; onCambio: () => void }) {
+  const [ocupada, setOcupada] = useState<string | null>(null); // clave de la lección que se está guardando
+  const [error, setError] = useState<string | null>(null);
+  // Última decisión, para poder deshacerla unos segundos (una lección aprobada por error cambia el prompt).
+  const [ultima, setUltima] = useState<{ leccion: Leccion; estado: DecisionLeccion; previo: DecisionLeccion } | null>(null);
+  useEffect(() => {
+    if (!ultima) return;
+    const id = setTimeout(() => setUltima(null), DESHACER_SEG * 1000);
+    return () => clearTimeout(id);
+  }, [ultima]);
+  const todas = [...lecciones.pendientes, ...lecciones.aprobadas, ...lecciones.descartadas];
+
+  // Un solo manejador para todos los botones (cada uno dice qué lección y qué decisión).
+  async function alTocar(e: React.MouseEvent<HTMLElement>) {
+    const boton = (e.target as HTMLElement).closest("button[data-estado]") as HTMLButtonElement | null;
+    const leccion = boton && todas.find((l) => clave(l) === boton.dataset.clave);
+    if (!boton || !leccion) return;
+    setOcupada(clave(leccion));
+    setError(null);
+    const estado = boton.dataset.estado as DecisionLeccion;
+    const previo: DecisionLeccion = leccion.estado === "aprobada" || leccion.estado === "descartada" ? leccion.estado : "candidata";
+    const r = await decidirLeccion(leccion, estado);
+    setOcupada(null);
+    if (r.ok) {
+      setUltima({ leccion, estado, previo });
+      onCambio();
+    } else setError(r.error);
+  }
+
+  async function deshacer() {
+    if (!ultima) return;
+    const r = await decidirLeccion(ultima.leccion, ultima.previo);
+    setUltima(null);
+    if (r.ok) onCambio();
+    else setError(r.error);
+  }
+
+  const fila = (l: Leccion, acciones: Parameters<typeof Fila>[0]["acciones"]) => (
+    <Fila key={clave(l)} leccion={l} ocupada={ocupada === clave(l)} acciones={acciones} />
+  );
+
+  return (
+    <section className="tarjeta-panel" aria-labelledby="titulo-lecciones" onClick={alTocar}>
+      <header className="panel-cabecera">
+        <EtiquetaGrupo grupo="llm" />
+        <h3 id="titulo-lecciones">Lecciones para los agentes</h3>
+        <span className="panel-nota">
+          Salen de cada problema. Las que apruebes entran al prompt del agente desde el próximo run (hasta{" "}
+          {lecciones.tope_por_agente} por agente)
+        </span>
+      </header>
+
+      {ultima && (
+        <p className="leccion-hecho" role="status">
+          <span>
+            {HECHO[ultima.estado]}: «{ultima.leccion.texto.length > 60 ? `${ultima.leccion.texto.slice(0, 60)}…` : ultima.leccion.texto}»
+          </span>
+          <button type="button" className="boton-secundario" onClick={(e) => (e.stopPropagation(), void deshacer())}>
+            ↶ Deshacer
+          </button>
+        </p>
+      )}
+
+      {error && (
+        <p className="leccion-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <h4 className="lecciones-subtitulo">Por decidir ({lecciones.pendientes.length})</h4>
+      {lecciones.pendientes.length === 0 ? (
+        <p className="panel-vacio">Nada nuevo por decidir. Aparecen acá cuando un error se repite o rechazás un carrusel.</p>
+      ) : (
+        <ul className="lecciones">
+          {lecciones.pendientes.map((l) =>
+            fila(l, [
+              { etiqueta: "✓ Aprobar", estado: "aprobada", principal: true },
+              { etiqueta: "Descartar", estado: "descartada" },
+            ]),
+          )}
+        </ul>
+      )}
+
+      <h4 className="lecciones-subtitulo">Aprobadas, en uso ({lecciones.aprobadas.length})</h4>
+      {lecciones.aprobadas.length === 0 ? (
+        <p className="panel-vacio">Todavía ninguna: los agentes trabajan solo con su prompt.</p>
+      ) : (
+        <ul className="lecciones">{lecciones.aprobadas.map((l) => fila(l, [{ etiqueta: "Revocar", estado: "candidata" }]))}</ul>
+      )}
+
+      {lecciones.descartadas.length > 0 && (
+        <details className="lecciones-descartadas">
+          <summary>Descartadas ({lecciones.descartadas.length})</summary>
+          <ul className="lecciones">
+            {lecciones.descartadas.map((l) => fila(l, [{ etiqueta: "Volver a decidir", estado: "candidata" }]))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}

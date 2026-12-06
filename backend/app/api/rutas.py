@@ -368,7 +368,8 @@ async def decidir_leccion(request: Request):
         motivos.append(f"«estado» debe ser uno de: {', '.join(lecc.ESTADOS)}.")
     if motivos:
         return _rechazo(422, motivos)
-    leccion = lecc.Leccion(agente, texto, str(cuerpo.get("origen") or ""), str(cuerpo.get("fecha") or ""))
+    leccion = lecc.Leccion(agente, texto, str(cuerpo.get("origen") or ""), str(cuerpo.get("fecha") or ""),
+                           evidencia=str(cuerpo.get("evidencia") or "")[:400])
     guardadas = lecc.cargar(config.LECCIONES_ARCHIVO)
     try:
         nuevas = lecc.decidir(guardadas, leccion, estado, config.LECCIONES_MAX_POR_AGENTE)

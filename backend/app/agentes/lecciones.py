@@ -65,6 +65,14 @@ def _recortar(texto: str) -> str:
     return (cortado or limpio[:TEXTO_MAX]).rstrip(" ,.;:") + "…"
 
 
+# M3.6b: un motivo más corto que esto no enseña nada («por qué», «ok»).
+MOTIVO_MIN = 8
+# Motivos que son el informe del semáforo pegado (no una opinión de la persona): todos enseñan lo mismo.
+_INFORME_CITA = re.compile(r"No verificada \(sin cita literal", re.IGNORECASE)
+REGLA_CITA_LITERAL = ("Al respaldar una frase, copiá la cita EXACTA de la fuente, letra por letra y sin parafrasear: "
+                      "una cita no literal deja la frase sin verificar.")
+
+
 def destilar(registro: Mapping[str, Any]) -> Leccion | None:
     """Convierte una línea de `rechazos.jsonl` en una lección candidata, o None si no se puede atribuir.
 
@@ -74,8 +82,14 @@ def destilar(registro: Mapping[str, Any]) -> Leccion | None:
       persona dio por bueno. Si además señaló otro responsable, se respeta.
     """
     motivo = str(registro.get("motivo") or "").strip()
-    if not motivo:
-        return None
+    if len(motivo) < MOTIVO_MIN:
+        return None  # vacío o demasiado corto para enseñar algo (la decisión igual quedó en el jsonl)
+    origen, fecha = str(registro.get("run_id") or ""), str(registro.get("fecha") or "")
+    clase = "Excepción" if registro.get("tipo") == "excepcion" else "Rechazo"
+    evidencia = f"{clase} del run {origen}"  # el motivo ya es el texto de la lección: no se repite
+    # El informe del semáforo pegado como motivo: la lección es siempre la misma, para el revisor (con el informe).
+    if _INFORME_CITA.search(motivo):
+        return Leccion("revisor", REGLA_CITA_LITERAL, origen, fecha, evidencia=f"{evidencia}: {_recortar(motivo)}")
     tipo = registro.get("tipo", "rechazo")
     responsable = registro.get("responsable")
     if responsable not in AGENTES:
@@ -84,12 +98,7 @@ def destilar(registro: Mapping[str, Any]) -> Leccion | None:
         return None
     esperado = str(registro.get("esperado") or "").strip()
     texto = f"{motivo} → se esperaba: {esperado}" if esperado else motivo
-    return Leccion(
-        agente=responsable,
-        texto=_recortar(texto),
-        origen=str(registro.get("run_id") or ""),
-        fecha=str(registro.get("fecha") or ""),
-    )
+    return Leccion(agente=responsable, texto=_recortar(texto), origen=origen, fecha=fecha, evidencia=evidencia)
 
 
 def candidatas(registros: Iterable[Mapping[str, Any]]) -> list[Leccion]:
@@ -216,7 +225,8 @@ def reconciliar(
     """
     decididas = {_clave(lec) for lec in guardadas}
     pendientes: list[Leccion] = []
-    for c in [*candidatas(registros), *candidatas_de_problemas(metricas)]:
+    # Primero las de problemas repetidos (más evidencia), después las de rechazos sueltos (M3.6b).
+    for c in [*candidatas_de_problemas(metricas), *candidatas(registros)]:
         if _clave(c) not in decididas:
             decididas.add(_clave(c))  # sin repetir si un rechazo y un problema proponen lo mismo
             pendientes.append(c)
@@ -275,6 +285,7 @@ def cargar(ruta: Path) -> list[Leccion]:
                 origen=str(d.get("origen") or ""),
                 fecha=str(d.get("fecha") or ""),
                 estado=d["estado"] if d.get("estado") in ESTADOS else "candidata",
+                evidencia=str(d.get("evidencia") or ""),
             )
         )
     return salida

@@ -16,6 +16,7 @@ import { ErroresPorAgente } from "./ErroresPorAgente.tsx";
 import { FiltrosAprendizaje } from "./FiltrosAprendizaje.tsx";
 import { NumerosClave } from "./NumerosClave.tsx";
 import { LeyendaGrupos } from "./EtiquetaGrupo.tsx";
+import { LeccionesAgentes } from "./LeccionesAgentes.tsx";
 import { TendenciaErrores } from "./TendenciaErrores.tsx";
 
 export function PanelAprendizaje() {
@@ -108,6 +109,9 @@ export function PanelAprendizaje() {
               <CitasPorCausa resumen={datos.resumen} />
               <div className="bento-ancho">
                 <ErroresRepetidos repetidos={datos.repetidos} onElegir={verDetalle} />
+              </div>
+              <div className="bento-ancho">
+                <LeccionesAgentes lecciones={datos.lecciones} onCambio={() => setIntento((n) => n + 1)} />
               </div>
               <div className="bento-ancho">
                 <DetalleErrores

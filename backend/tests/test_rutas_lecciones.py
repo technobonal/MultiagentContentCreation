@@ -40,7 +40,7 @@ def test_listar_sin_archivos_devuelve_listas_vacias(archivos):
 def test_listar_destila_candidatas_de_los_rechazos(archivos):
     rechazos, _ = archivos
     rechazos.write_text(
-        json.dumps(_rechazo(motivo="A")) + "\n" + json.dumps(_rechazo(responsable="revisor", motivo="B")) + "\n",
+        json.dumps(_rechazo(motivo="Falta la fuente")) + "\n" + json.dumps(_rechazo(responsable="revisor", motivo="Cita mal copiada")) + "\n",
         encoding="utf-8",
     )
     cuerpo = cliente.get("/api/lecciones").json()
