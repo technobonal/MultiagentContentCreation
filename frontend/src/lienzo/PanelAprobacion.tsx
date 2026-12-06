@@ -141,9 +141,14 @@ export function PanelAprobacion({
   return (
     <aside className="panel-aprobacion" aria-label="Aprobación">
       <h2>{rechazo === null ? "Aprobación" : "Rechazar el carrusel"}</h2>
-      <p className="panel-aprobacion-sello">
-        Sello: {sello.afirmaciones_respaldadas} de {sello.afirmaciones_totales} afirmaciones respaldadas
-        {estado.revision.hallazgos_abiertos > 0 && ` · ${estado.revision.hallazgos_abiertos} hallazgo(s) abierto(s)`}
+      <p
+        className="panel-aprobacion-sello"
+        title={`${sello.afirmaciones_respaldadas} de ${sello.afirmaciones_totales} afirmaciones respaldadas por la fuente`}
+      >
+        Sello {sello.afirmaciones_respaldadas}/{sello.afirmaciones_totales}
+        {estado.revision.hallazgos_abiertos > 0 && (
+          <span className="panel-aprobacion-abiertos"> · {estado.revision.hallazgos_abiertos} abierto(s)</span>
+        )}
       </p>
       {rechazo !== null && (
         <FormularioRechazo
@@ -191,23 +196,19 @@ export function PanelAprobacion({
         </div>
       )}
 
+      {/* Comentario opcional plegado: no ocupa lugar hasta que la persona lo quiere escribir. */}
       {rechazo === null && (
-        <p className="panel-aprobacion-aviso">
-          Para cambiar un texto, tocá su slide arriba y usá «Verificar mi edición»: así se vuelve a verificar contra la fuente.
-        </p>
-      )}
-
-      {rechazo === null && (
-        <label className="panel-aprobacion-campo">
-          Comentario (opcional)
+        <details className="panel-comentario" open={comentario !== "" ? true : undefined}>
+          <summary>＋ Comentario (opcional)</summary>
           <textarea
-            rows={1}
+            rows={2}
             maxLength={400}
+            aria-label="Comentario (opcional)"
             value={comentario}
             disabled={enviando}
             onChange={(e) => setComentario(e.currentTarget.value)}
           />
-        </label>
+        </details>
       )}
 
       {/* Los errores del servidor se ven justo encima de la barra, sin tener que bajar hasta los campos. */}
@@ -248,10 +249,12 @@ export function PanelAprobacion({
             <button
               type="button"
               className="boton-asesor"
+              title="Pedir una segunda opinión al asesor (Cloudflare)"
               disabled={trabajando || consejo === "confirmando"}
               onClick={() => setConsejo("confirmando")}
             >
-              {consejo === "consultando" ? "El asesor está revisando… (hasta 2 min)" : asesor ? "Pedir consejo otra vez" : "Pedir consejo"}
+              <span aria-hidden="true">💬</span>{" "}
+              {consejo === "consultando" ? "Revisando… (hasta 2 min)" : asesor ? "Consejo otra vez" : "Consejo"}
             </button>
             <button
               type="button"

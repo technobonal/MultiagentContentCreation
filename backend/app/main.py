@@ -85,8 +85,11 @@ def montar_frontend(aplicacion: FastAPI, carpeta: Path) -> bool:
 def _servir(archivo: Path):
     """Ruta GET que devuelve un archivo fijo de la página."""
 
+    # index.html se revalida siempre: tras un build, el navegador toma los bundles nuevos sin Ctrl+F5.
+    cabeceras = {"Cache-Control": "no-cache"} if archivo.name == "index.html" else None
+
     async def servir() -> FileResponse:
-        return FileResponse(archivo)
+        return FileResponse(archivo, headers=cabeceras)
 
     return servir
 

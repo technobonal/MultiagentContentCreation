@@ -4,13 +4,21 @@
  */
 import type { Informe } from "./aprobacion.ts";
 
+const AYUDA =
+  "Verde significa que pasó los controles, no que sea verdad: el revisor puede equivocarse. " +
+  "Para cambiar un texto, tocá su miniatura y usá «Verificar mi edición»: se vuelve a verificar contra la fuente.";
+
 export function InformeSemaforo({ informe }: { informe: Informe }) {
   const rojos = informe.slides.filter((s) => s.color === "rojo").map((s) => s.slide);
   const avisos = informe.slides.filter((s) => s.avisos.length > 0).map((s) => s.slide);
   return (
     <section className="semaforo" aria-label="Informe de revisión">
       <p className={`semaforo-resumen semaforo-${informe.visto_bueno ? "verde" : "rojo"}`}>
-        {informe.visto_bueno ? "Con visto bueno: pasó los controles" : "Sin visto bueno"}
+        <span>{informe.visto_bueno ? "✓ Con visto bueno" : "✕ Sin visto bueno"}</span>
+        {/* Lo que antes eran dos párrafos fijos ahora vive en un ⓘ: a mano, sin ocupar la tarjeta. */}
+        <span className="semaforo-info" tabIndex={0} role="note" aria-label={AYUDA} title={AYUDA}>
+          i
+        </span>
       </p>
       {informe.generales.map((m) => (
         <p key={m} className="semaforo-motivo">
@@ -30,7 +38,6 @@ export function InformeSemaforo({ informe }: { informe: Informe }) {
           Avisos (no bloquean) en {avisos.length === 1 ? "el slide" : "los slides"} {avisos.join(", ")}.
         </p>
       )}
-      <p className="panel-aprobacion-aviso">Verde significa que pasó los controles, no que sea verdad: el revisor puede equivocarse.</p>
     </section>
   );
 }

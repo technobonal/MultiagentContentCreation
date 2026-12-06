@@ -21,7 +21,7 @@ export function AvisoEspera({ estado }: { estado: Estado }) {
   const texto = activo ? textoEspera(segundos) : null;
   if (texto === null) return null;
   return (
-    <p className="aviso-espera" role="status">
+    <p className="aviso-espera" role="status" title={texto}>
       {texto}
     </p>
   );

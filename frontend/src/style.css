@@ -2854,29 +2854,32 @@ input[type="range"] {
   opacity: 0.75;
 }
 
-/* ---------- T2: pantalla «Construcción» en dos columnas ----------
-   Izquierda «Carrusel»: lienzo, miniaturas y controles siempre juntos (mirar y mover la reproducción sin perder el
-   slide de vista). Derecha «Equipo y decisión»: quién trabaja, qué falla y qué decidir; queda fija al bajar y tiene
-   su propio scroll, con la barra de decisión pegada abajo. En pantallas angostas todo se apila en ese mismo orden. */
-.app:has(.pantalla-dos-columnas) {
-  max-width: 1240px;
+/* ---------- T3: pantalla «Construcción» tipo estudio ----------
+   Izquierda «Revisión» (el slide tocado y la aprobación), centro «Carrusel» (lienzo, miniaturas y controles con el
+   alto justo de la ventana: sin scroll), derecha «Equipo» (agentes en vertical, en el orden del proceso). Las tres
+   columnas arrancan a la altura del borde superior del lienzo. En pantallas angostas se apilan: carrusel, equipo,
+   revisión. */
+.app:has(.pantalla-estudio) {
+  max-width: none;
+  padding-inline: 20px;
 }
 
-/* Apiladas (pantallas angostas): aire entre «Carrusel» y «Equipo y decisión». */
-.pantalla-dos-columnas {
+.pantalla-estudio {
   display: grid;
-  gap: 24px;
+  gap: 20px;
 }
 
+.columna-revision,
 .columna-carrusel,
 .columna-equipo {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   align-content: start;
   min-width: 0;
 }
 
-/* Rótulos de cada columna: chicos y tenues, solo para orientarse. */
+/* Rótulos chicos y tenues de cada columna, solo para orientarse. */
+.columna-revision::before,
 .columna-carrusel::before,
 .columna-equipo::before {
   color: var(--texto-tenue);
@@ -2886,73 +2889,311 @@ input[type="range"] {
   text-transform: uppercase;
 }
 
+.columna-revision::before {
+  content: "Revisión";
+}
+
 .columna-carrusel::before {
   content: "Carrusel";
 }
 
 .columna-equipo::before {
-  content: "Equipo y decisión";
+  content: "Equipo";
+}
+
+/* Franja de arriba con alto FIJO: el aviso de espera entra y sale sin empujar las columnas (sin titileo). */
+.estudio-arriba {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 30px;
+}
+
+.estudio-arriba .aviso-espera {
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  min-width: 0;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Un error sí puede ocupar más: es raro y tiene que leerse entero. */
+.estudio-arriba:has(pre) {
+  flex-wrap: wrap;
+}
+
+.estudio-arriba .estado {
+  margin: 0;
+}
+
+.revision-pista {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--borde);
+  border-radius: 12px;
+  color: var(--texto-tenue);
+  font-size: 0.85rem;
 }
 
 /* Tarjetas con la superficie aurora de «Calidad»: agentes, controles, revisión y aprobación. */
 .agente,
-.pantalla-dos-columnas .controles,
+.pantalla-estudio .controles,
 .revision-slide,
 .panel-aprobacion {
   background: var(--aurora-magenta), var(--aurora-cian), var(--aurora-luz), var(--superficie);
 }
 
-.pantalla-dos-columnas .controles {
+.pantalla-estudio .controles {
   margin-top: 0;
-  padding: 12px 14px;
+  gap: 6px;
+  padding: 10px 12px;
   border: 1px solid var(--borde);
   border-radius: 12px;
 }
 
-.pantalla-dos-columnas .revision-slide,
-.pantalla-dos-columnas .panel-aprobacion,
-.pantalla-dos-columnas .mesa {
+.pantalla-estudio .revision-slide,
+.pantalla-estudio .panel-aprobacion,
+.pantalla-estudio .mesa,
+.pantalla-estudio .idioma-fila {
   margin: 0;
 }
 
-.pantalla-dos-columnas .revision-slide,
-.pantalla-dos-columnas .panel-aprobacion {
+.pantalla-estudio .revision-slide,
+.pantalla-estudio .panel-aprobacion {
   padding: 12px 14px;
   border-radius: 12px;
 }
 
-.pantalla-dos-columnas .idioma-fila {
+/* Controles compactos: íconos para reproducir y reiniciar (su nombre en el tooltip y para el lector). */
+.boton-icono {
+  min-width: 40px;
+  padding-inline: 0;
+  font-size: 1rem;
+}
+
+.pantalla-estudio .controles .fila {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pantalla-estudio .controles button {
+  min-height: 34px;
+}
+
+.pantalla-estudio .controles .estado {
+  margin: 0;
+  font-size: 0.72rem;
+  opacity: 0.7;
+}
+
+/* ---- Aprobación compacta (columna izquierda) ---- */
+.pantalla-estudio .panel-aprobacion {
+  display: grid;
+  gap: 10px;
+  border-color: rgb(139 92 246 / 0.55);
+}
+
+.pantalla-estudio .panel-aprobacion h2 {
   margin: 0;
 }
 
-@media (min-width: 960px) {
-  .pantalla-dos-columnas {
-    display: grid;
-    grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
-    gap: 24px;
+.panel-aprobacion-sello {
+  margin: 0;
+  font-weight: 700;
+}
+
+.panel-aprobacion-abiertos {
+  color: rgb(248 113 113);
+  font-weight: 600;
+}
+
+.semaforo-resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.semaforo-info {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: help;
+  opacity: 0.8;
+}
+
+.semaforo-info:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.pantalla-estudio .semaforo {
+  display: grid;
+  gap: 6px;
+}
+
+.pantalla-estudio .semaforo p {
+  margin: 0;
+}
+
+.panel-comentario > summary {
+  cursor: pointer;
+  color: var(--texto-tenue);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.panel-comentario > summary::-webkit-details-marker {
+  display: none;
+}
+
+.panel-comentario textarea {
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* La barra de decisión deja de ser fija: es el pie de la tarjeta. Aprobar arriba, grande y a todo el ancho
+   (la acción principal); Consejo y Rechazar debajo, en dos mitades. */
+.pantalla-estudio .barra-decision {
+  position: static;
+  display: grid;
+  gap: 10px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pantalla-estudio .barra-recuento {
+  display: none; /* el sello ya lo dice arriba */
+}
+
+.pantalla-estudio .barra-botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pantalla-estudio .barra-botones .boton-aprobar {
+  grid-column: 1 / -1;
+  order: -1;
+  min-height: 46px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.pantalla-estudio .barra-botones button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+/* Agentes en vertical: avatar a la izquierda, nombre y estado a la derecha. */
+.columna-equipo .mesa {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.columna-equipo .agente {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.columna-equipo .agente-texto {
+  align-items: flex-start;
+  text-align: left;
+}
+
+@media (min-width: 1100px) {
+  .pantalla-estudio {
+    grid-template-columns: minmax(340px, 1fr) auto minmax(220px, 1fr);
+    grid-template-areas:
+      "arriba arriba arriba"
+      "revision carrusel equipo";
+    gap: 12px 28px;
     align-items: start;
   }
 
+  .estudio-arriba {
+    grid-area: arriba;
+  }
+
+  .columna-revision {
+    grid-area: revision;
+    justify-self: center;
+    width: min(320px, 100%);
+  }
+
+  .columna-carrusel {
+    grid-area: carrusel;
+    justify-items: center;
+  }
+
   .columna-equipo {
-    position: sticky;
-    top: 12px;
-    max-height: calc(100vh - 24px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-right: 6px;
-    scrollbar-width: thin;
+    grid-area: equipo;
+    justify-self: start;
+    width: 220px;
   }
 
-  /* La barra de decisión vive al pie de la columna derecha (no tapa el lienzo): pegada abajo mientras se baja. */
-  .columna-equipo .barra-decision {
-    position: sticky;
-    bottom: 0;
-    max-width: none;
-    margin: 12px -14px -12px;
-    border-radius: 0 0 12px 12px;
+  /* El lienzo, sus miniaturas y sus controles comparten el ancho que da el alto disponible (forma 4:5). */
+  .pantalla-estudio .lienzo-marco,
+  .pantalla-estudio .tira-miniaturas,
+  .pantalla-estudio .columna-carrusel .controles {
+    /* Tope doble: el alto calculado y el ancho libre entre las columnas laterales (340 + 220 + 2 × 28 + márgenes). */
+    width: min(calc(var(--alto-lienzo, 560px) * 0.8), calc(100vw - 660px));
+    max-width: 100%;
+    margin: 0;
   }
 
-  .columna-equipo .panel-aprobacion {
-    padding-bottom: 12px;
+  .pantalla-estudio .grupo-etiqueta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
+}
+
+/* Apiladas: el carrusel primero, después el equipo y al final la revisión y la aprobación. */
+@media (max-width: 1099px) {
+  .columna-carrusel {
+    order: 1;
+  }
+
+  .columna-equipo {
+    order: 3;
+  }
+
+  .columna-revision {
+    order: 2;
+  }
+
+  .estudio-arriba {
+    order: 0;
+  }
+}
+
+/* T3: la cabecera de Revisión entra en una línea (título, volver y plegar). */
+.pantalla-estudio .revision-slide-cabecera strong {
+  white-space: nowrap;
+}
+
+.pantalla-estudio .revision-volver {
+  white-space: nowrap;
+  padding: 0 10px;
+  font-size: 0.8rem;
 }

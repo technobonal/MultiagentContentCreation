@@ -9,7 +9,7 @@
  * 9B-3: en modo Servidor, si la conexión termina en error se avisa al lienzo (`runFallido`)
  * para que el avatar vuelva a reposo con la burbuja de fallo.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
 import { hashDeRun, runDeHash } from "./generar/navegacion.ts";
@@ -41,6 +41,11 @@ type ModoFuente = "grabacion" | "servidor";
 
 // Run que se propone por defecto en modo Servidor (la grabación b5 servida por el backend).
 const RUN_POR_DEFECTO = "run_b5_cifra_inventada";
+// T3: desde este ancho la pantalla es «estudio» (tres columnas, lienzo con el alto justo); debajo, se apila.
+const ANCHO_ESTUDIO = 1100;
+const ALTO_LIENZO_MIN = 300;
+// Lo que ocupan las columnas laterales (revisión 340 + equipo 220), los dos huecos (2 × 28) y los márgenes; igual que en style.css.
+const RESERVA_LATERALES = 660;
 
 // Texto que se muestra para cada estado de la conexión.
 const ETIQUETA_CONEXION: Record<EstadoConexion, string> = {
@@ -117,10 +122,53 @@ function Pantalla({
   // evento recibido (si no, el avatar diría "interrumpida" sobre un evento viejo).
   const fallidoVisible = runFallido && vista.aplicados >= vista.total;
 
+  // T3: el lienzo usa exactamente el alto que queda en la ventana (sin scroll), descontando miniaturas y controles.
+  const raiz = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = raiz.current;
+    if (!el) return;
+    const calcular = () => {
+      // En pantallas angostas las columnas se apilan y el lienzo usa todo el ancho: no se fija alto.
+      if (window.innerWidth < ANCHO_ESTUDIO) return el.style.removeProperty("--alto-lienzo");
+      const centro = el.querySelector<HTMLElement>(".columna-carrusel");
+      const controles = el.querySelector<HTMLElement>(".columna-carrusel .controles");
+      if (!centro) return;
+      const arriba = centro.getBoundingClientRect().top + window.scrollY;
+      const libre = window.innerHeight - arriba - (controles?.offsetHeight ?? 90) - 36;
+      // Las miniaturas miden ~1/6 del ancho del lienzo con forma 4:5, o sea ~0,17 × su alto.
+      const porAlto = Math.max(ALTO_LIENZO_MIN, Math.floor(libre / 1.17));
+      // Y el ancho: el lienzo (4:5) nunca invade la tarjeta de la izquierda ni los agentes.
+      // Se mide con innerWidth (igual que el 100vw del CSS): no cambia cuando aparece la barra de scroll,
+      // así el lienzo no entra en un vaivén crecer → barra → achicar → sin barra (titileo).
+      const porAncho = Math.floor((window.innerWidth - RESERVA_LATERALES) / 0.8);
+      const alto = `${Math.min(porAlto, porAncho)}px`;
+      if (el.style.getPropertyValue("--alto-lienzo") !== alto) el.style.setProperty("--alto-lienzo", alto);
+    };
+    calcular();
+    window.addEventListener("resize", calcular);
+    // Un aviso que aparece arriba (conexión, espera de cupo) baja las columnas: se vuelve a medir.
+    const observador = new ResizeObserver(calcular);
+    observador.observe(el);
+    return () => {
+      window.removeEventListener("resize", calcular);
+      observador.disconnect();
+    };
+  }, []);
+
   return (
-    // T2: dos columnas. Izquierda «Carrusel» (lienzo, miniaturas y controles siempre juntos); derecha «Equipo y
-    // decisión» (agentes, revisión y aprobación), fija al bajar. En pantallas angostas se apilan en ese orden.
-    <div className="pantalla pantalla-dos-columnas">
+    // T3 «estudio»: izquierda «Revisión» (el slide tocado y la aprobación), centro «Carrusel» (lienzo, miniaturas y
+    // controles, siempre juntos y sin scroll), derecha «Equipo» (los agentes en vertical, en el orden del proceso).
+    // En pantallas angostas se apilan: carrusel, equipo, revisión.
+    <div ref={raiz} className="pantalla pantalla-estudio">
+      {arriba && <div className="estudio-arriba">{arriba}</div>}
+      <div className="columna-revision">
+        {slideManual !== null ? (
+          <RevisionSlide estado={vista.estado} slide={slideManual} onVolver={soltarManual} runId={runId} />
+        ) : (
+          <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
+        )}
+        {lateral}
+      </div>
       <div className="columna-carrusel">
       {errorSvg && <p role="alert">No se pudo cargar la plantilla: {errorSvg}</p>}
       {!svg && !errorSvg && <p>Cargando plantilla…</p>}
@@ -143,7 +191,10 @@ function Pantalla({
           {/* Acción principal de la fila: relleno; Reiniciar y la velocidad quedan secundarios. */}
           <button
             type="button"
-            className="boton-primario"
+            className="boton-primario boton-icono"
+            // Ícono para que la fila entre al lado del lienzo; el nombre lo dicen el lector y el tooltip.
+            aria-label={vista.reproduciendo ? "Pausar" : "Reproducir"}
+            title={vista.reproduciendo ? "Pausar" : "Reproducir"}
             onClick={() => {
               soltarManual();
               // Reproduciendo: pausa; en pausa: reproduce.
@@ -154,16 +205,19 @@ function Pantalla({
               }
             }}
           >
-            {vista.reproduciendo ? "Pausar" : "Reproducir"}
+            <span aria-hidden="true">{vista.reproduciendo ? "⏸" : "▶"}</span>
           </button>
           <button
             type="button"
+            className="boton-icono"
+            aria-label="Reiniciar"
+            title="Reiniciar"
             onClick={() => {
               soltarManual();
               reproductor.reiniciar();
             }}
           >
-            Reiniciar
+            <span aria-hidden="true">↺</span>
           </button>
 
           {/* Un botón por velocidad (1x, 2x, 3x). En modo Servidor, elegir una repite el run guardado
@@ -208,7 +262,6 @@ function Pantalla({
       </div>
 
       <div className="columna-equipo">
-      {arriba}
       {/* Selector del idioma de las etiquetas (letrero, agentes y tarjeta del revisor). */}
       <div className="idioma-fila">
         <select
@@ -225,11 +278,6 @@ function Pantalla({
 
       <MesaAgentes estado={vista.estado} idioma={idioma} />
 
-      {/* La revisión de un slide va DEBAJO de los controles: la reproducción siempre queda junto a las miniaturas. */}
-      {slideManual !== null && (
-        <RevisionSlide estado={vista.estado} slide={slideManual} onVolver={soltarManual} runId={runId} />
-      )}
-      {lateral}
       </div>
     </div>
   );
