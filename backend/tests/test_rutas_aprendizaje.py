@@ -53,7 +53,10 @@ def test_agrega_filtra_y_suma_lecciones(archivos):
     assert todo["resumen"]["runs"] == 3
     assert todo["por_agente"][0]["agente"] == "redactor"
     assert todo["repetidos"][0]["runs"] == 2
-    assert [l["agente"] for l in todo["lecciones"]["pendientes"]] == ["redactor"]
+    # Una del rechazo y otra (M3.6) del error repetido en 2 runs, con su evidencia.
+    pendientes = todo["lecciones"]["pendientes"]
+    assert [l["agente"] for l in pendientes] == ["redactor", "redactor"]
+    assert "2 run(s)" in pendientes[1]["evidencia"] and pendientes[0]["evidencia"] == ""
     assert todo["filtros"]["disponibles"]["fuentes"] == ["a.pdf", "b.md"]
 
     solo = cliente.get("/api/aprendizaje", params={"agente": "director_arte", "desde": "2026-12-02"}).json()

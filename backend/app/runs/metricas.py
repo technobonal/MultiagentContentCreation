@@ -93,6 +93,13 @@ def armar_metricas(
     veredictos = Counter(p.get("veredicto") for p in ultimo.values() if p.get("veredicto"))
     causas = Counter(_causa(p.get("motivo")) for p in ultimo.values() if p.get("veredicto") == "no_verificada")
 
+    # Alertas de la segunda opinión (asesor): frases que el revisor dejó pasar. Alimentan lecciones (M3.6).
+    alertas_asesor = [
+        {"slide": a.get("slide"), "explicacion": a.get("explicacion"), "sugerencia": a.get("sugerencia")}
+        for e in eventos if e.get("tipo") == "asesoria"
+        for a in (_payload(e).get("alertas") or []) if isinstance(a, Mapping)
+    ]
+
     def contar(clave: str) -> dict[str, int]:
         return dict(Counter(h[clave] for h in hallazgos if h[clave]))
 
@@ -117,6 +124,7 @@ def armar_metricas(
         "reverificaciones": reverificaciones,
         "operativa": dict(operativa) if operativa is not None else None,
         "hallazgos": hallazgos,
+        "alertas_asesor": alertas_asesor,
     }
 
 

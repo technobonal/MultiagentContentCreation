@@ -5,13 +5,22 @@
  * ("Terminado" / "Sin intervención") en vez de quedarse con su última acción.
  */
 import { Avatar } from "./avatares.tsx";
-import { AGENTES_MESA, especialidadDeAgente, nombreAgente, nombreEspecialidad, textoEstadoAgente, ultimoEvento } from "./fase.ts";
+import {
+  AGENTES_MESA, especialidadDeAgente, nombreAgente, nombreEspecialidad, textoEstadoAgente, textoFaseDeTipo, ultimoEvento,
+} from "./fase.ts";
 import type { IdiomaFase } from "./fase.ts";
 import type { Estado } from "../timeline/types.ts";
 
-export function MesaAgentes({ estado, idioma }: { estado: Estado; idioma: IdiomaFase }) {
-  // Agente que hizo el último evento aplicado (null si aún no hay ninguno).
-  const activo = ultimoEvento(estado)?.agente ?? null;
+export function MesaAgentes({
+  estado, idioma, relevo = null,
+}: {
+  estado: Estado;
+  idioma: IdiomaFase;
+  // Agente que trabaja durante un silencio largo sin haber emitido aún (p. ej. el revisor esperando cupo).
+  relevo?: string | null;
+}) {
+  // Agente que hizo el último evento aplicado (null si aún no hay ninguno), salvo que otro tome el relevo.
+  const activo = relevo ?? ultimoEvento(estado)?.agente ?? null;
 
   return (
     <div className="mesa" aria-label="Agentes">
@@ -33,7 +42,9 @@ export function MesaAgentes({ estado, idioma }: { estado: Estado; idioma: Idioma
                 </span>
               )}
               {/* Su última acción mientras el run avanza; su estado final cuando terminó. */}
-              <span className="agente-estado">{textoEstadoAgente(estado, agente, idioma)}</span>
+              <span className="agente-estado">
+                {agente === relevo ? textoFaseDeTipo("verificacion_fidelidad", idioma) : textoEstadoAgente(estado, agente, idioma)}
+              </span>
             </div>
           </div>
         );

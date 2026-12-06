@@ -157,6 +157,16 @@ def _caracteres(mensajes: list[dict[str, str]]) -> int:
     return sum(len(str(m.get("content") or "")) for m in mensajes)
 
 
+def _tokens_cacheados(usage: Any) -> int:
+    """Tokens de entrada que Groq sirvió desde su caché (`usage.prompt_tokens_details.cached_tokens`); 0 si no hay.
+
+    Acepta objeto o dict: el SDK cambia de forma entre versiones y los clientes falsos usan dicts.
+    """
+    detalle = usage.get("prompt_tokens_details") if isinstance(usage, dict) else getattr(usage, "prompt_tokens_details", None)
+    valor = detalle.get("cached_tokens") if isinstance(detalle, dict) else getattr(detalle, "cached_tokens", None)
+    return valor if isinstance(valor, int) and valor > 0 else 0
+
+
 def estimar_tokens(mensajes: list[dict[str, str]]) -> int:
     """Estimación prudente de tokens de entrada: 1 token por cada 3 caracteres (sobreestima a propósito)."""
     return _caracteres(mensajes) // 3 + 1
@@ -466,6 +476,7 @@ class ClienteGroq:
         self._m_tokens = 0  # tokens consumidos (reales si Groq los reporta, estimados si no)
         self._m_respaldo = 0  # respuestas que dio un modelo distinto del pedido (el de respaldo)
         self._m_cortes_diarios = 0  # 429 por el límite DIARIO de Groq (tokens o pedidos por día)
+        self._m_tokens_cache = 0  # tokens de entrada que Groq sirvió desde su caché de prefijo (no cuentan para el TPM)
 
     @property
     def modelos_sin_json(self) -> frozenset[str]:
@@ -484,6 +495,7 @@ class ClienteGroq:
             "tokens": self._m_tokens,
             "respaldo": self._m_respaldo,
             "cortes_diarios": self._m_cortes_diarios,
+            "tokens_cache": self._m_tokens_cache,
         }
 
     def _registrar(self, **datos: Any) -> None:
@@ -751,9 +763,12 @@ class ClienteGroq:
             # Desglose real de Groq: entrada y salida por separado (alimenta la calibración y el log).
             entrada_real = getattr(usage, "prompt_tokens", None)
             salida_real = getattr(usage, "completion_tokens", None)
-            # Si Groq reporta tokens, se usan; si no, queda la estimación.
+            cache = _tokens_cacheados(usage)
+            self._m_tokens_cache += cache
+            # Si Groq reporta tokens, se usan; si no, queda la estimación. Los tokens servidos desde el caché de
+            # Groq NO cuentan para su límite por minuto: descontarlos evita esperar cupo que Groq no exige.
             if isinstance(total, int):
-                self.limitador.ajustar(reserva, total)
+                self.limitador.ajustar(reserva, total - cache)
             # Contador global de tokens: el real si existe, y si no la estimación reservada.
             self._m_tokens += total if isinstance(total, int) else estimado
             seg = round(self.reloj() - t0, 2)
@@ -778,18 +793,19 @@ class ClienteGroq:
                 motivo_salto=motivo_salto, reserva=estimado,
                 tokens_entrada=entrada_real if isinstance(entrada_real, int) else None,
                 tokens_salida=salida_real if isinstance(salida_real, int) else None,
+                tokens_cache=cache,
             )
             # Una línea por llamada: de aquí sale la foto de dónde se va el tiempo de un run. Los campos nuevos
             # (in, out, reserva) van al final para no mover los que ya se leían.
             log.info(
                 "LLM rol=%s modelo=%s fallback=%s seg=%.1f total=%.1f cupo=%.1f intentos=%d tokens=%s json=%s finish=%s salto=%s"
-                " in=%s out=%s reserva=%d",
+                " in=%s out=%s reserva=%d cache=%d",
                 rol, modelo, respuesta.fallback, seg, respuesta.seg_total, respuesta.espera_cupo_seg,
                 intentos_red, total if isinstance(total, int) else "?", json_activo, respuesta.finish_reason,
                 motivo_salto or "-",
                 entrada_real if isinstance(entrada_real, int) else "?",
                 salida_real if isinstance(salida_real, int) else "?",
-                estimado,
+                estimado, cache,
             )
             # El modelo rechazó el JSON y la misma petición salió bien sin él: se recuerda para no repetir el fallo.
             if modelo in sin_json_llamada and modelo not in rechazo_transitorio and modelo not in self._sin_json:

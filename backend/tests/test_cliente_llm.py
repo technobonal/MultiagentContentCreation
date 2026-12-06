@@ -365,6 +365,30 @@ def test_tokens_reales_ajustan_la_reserva():
     assert lim.tokens_usados(REDACTOR) == 42
 
 
+def test_tokens_cacheados_no_cuentan_para_el_cupo():
+    """Tanda K: Groq no cuenta su caché en el TPM; el limitador tampoco, y la métrica los suma aparte."""
+    reloj = RelojFalso()
+    lim = LimitadorTokens(tpm_defecto=100000, rpm_defecto=1000, reloj=reloj)
+    r = _resp(tokens=1000)
+    r.usage.prompt_tokens_details = SimpleNamespace(cached_tokens=700)
+    c = _cliente(SDKFalso(r, _resp(tokens=10)), reloj, limitador=lim)
+    correr(c.completar("redactor", MSGS))
+    assert lim.tokens_usados(REDACTOR) == 300
+    assert c.llamadas[-1]["tokens_cache"] == 700
+    # Sin desglose (u otra forma del SDK) no se descuenta nada.
+    correr(c.completar("redactor", MSGS))
+    assert lim.tokens_usados(REDACTOR) == 310
+    assert c.metricas()["tokens"] == 1010 and c.metricas()["tokens_cache"] == 700
+
+
+def test_tokens_cacheados_acepta_dict_y_valores_raros():
+    from app.agentes.cliente_llm import _tokens_cacheados
+    assert _tokens_cacheados({"prompt_tokens_details": {"cached_tokens": 5}}) == 5
+    assert _tokens_cacheados(None) == 0
+    assert _tokens_cacheados(SimpleNamespace(prompt_tokens_details=None)) == 0
+    assert _tokens_cacheados({"prompt_tokens_details": {"cached_tokens": None}}) == 0
+
+
 def test_registro_de_llamadas():
     """Cada llamada deja una entrada con el modelo pedido y el que respondió."""
     c = _cliente(SDKFalso(_err(500), _resp("ok")))

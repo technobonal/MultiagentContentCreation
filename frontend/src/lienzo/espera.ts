@@ -5,6 +5,7 @@
  */
 import type { Estado } from "../timeline/types.ts";
 import { esperaAprobacion } from "./aprobacion.ts";
+import { ultimoEvento } from "./fase.ts";
 
 /** Segundos sin eventos a partir de los cuales se muestra el aviso. */
 export const SILENCIO_MIN_SEG = 4;
@@ -14,8 +15,20 @@ export function puedeEstarEsperando(estado: Estado): boolean {
   return estado.ultimoSeq > 0 && estado.final === null && !esperaAprobacion(estado);
 }
 
-/** Texto del aviso, o null mientras el silencio es normal. */
-export function textoEspera(segundosSinEventos: number): string | null {
+/**
+ * Agente que de verdad trabaja durante un silencio largo, si se puede saber; null si no.
+ * El director de arte es código y termina en ~0 s: si lo último que se vio es suyo y hay silencio, el que trabaja
+ * es el revisor (que suele estar esperando cupo de Groq). Sin esto el lienzo dejaba al director «Diseñando…».
+ */
+export function agenteEnSilencio(estado: Estado): string | null {
+  if (!puedeEstarEsperando(estado)) return null;
+  return ultimoEvento(estado)?.agente === "director_arte" ? "revisor" : null;
+}
+
+/** Texto del aviso, o null mientras el silencio es normal. Con `agente` nombra quién espera. */
+export function textoEspera(segundosSinEventos: number, agente: string | null = null): string | null {
   if (segundosSinEventos < SILENCIO_MIN_SEG) return null;
-  return `Esperando al servidor… ${Math.floor(segundosSinEventos)} s sin eventos (puede ser espera de cupo del modelo).`;
+  const seg = Math.floor(segundosSinEventos);
+  if (agente === "revisor") return `Revisor verificando… ${seg} s (esperando cupo del modelo).`;
+  return `Esperando al servidor… ${seg} s sin eventos (puede ser espera de cupo del modelo).`;
 }

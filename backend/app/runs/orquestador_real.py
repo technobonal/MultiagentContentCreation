@@ -103,6 +103,7 @@ class _Etapa:
     tokens: int  # tokens consumidos durante la etapa
     respaldo: int = 0  # respuestas del modelo de respaldo durante la etapa
     cortes_diarios: int = 0  # 429 por el límite diario de Groq durante la etapa
+    tokens_cache: int = 0  # tokens de entrada servidos desde el caché de Groq (no cuentan para su TPM)
 
 
 class _Medidor:
@@ -152,6 +153,7 @@ class _Medidor:
                     tokens=int(despues.get("tokens", 0) - antes.get("tokens", 0)),
                     respaldo=int(despues.get("respaldo", 0) - antes.get("respaldo", 0)),
                     cortes_diarios=int(despues.get("cortes_diarios", 0) - antes.get("cortes_diarios", 0)),
+                    tokens_cache=int(despues.get("tokens_cache", 0) - antes.get("tokens_cache", 0)),
                 )
             )
 
@@ -180,9 +182,11 @@ class _Medidor:
         grupos: dict[str, dict] = {}
         for e in self.etapas:
             g = grupos.setdefault(re.sub(r"(_slide)?_\d+$", "", e.nombre),
-                                  {"seg": 0.0, "tokens": 0, "llamadas": 0, "espera_cupo_seg": 0.0, "respaldo": 0})
+                                  {"seg": 0.0, "tokens": 0, "tokens_cache": 0, "llamadas": 0,
+                                   "espera_cupo_seg": 0.0, "respaldo": 0})
             g["seg"] += e.seg
             g["tokens"] += e.tokens
+            g["tokens_cache"] += e.tokens_cache
             g["llamadas"] += e.llamadas
             g["espera_cupo_seg"] += e.espera_cupo_seg
             g["respaldo"] += e.respaldo
@@ -191,6 +195,8 @@ class _Medidor:
         return {
             "hasta_aprobacion_seg": None if hasta_aprobacion_seg is None else round(hasta_aprobacion_seg, 1),
             "tokens": sum(g["tokens"] for g in grupos.values()),
+            # Parte de `tokens` que Groq sirvió desde su caché (mide si el orden fijo→variable de los prompts rinde).
+            "tokens_cache": sum(g["tokens_cache"] for g in grupos.values()),
             "llamadas": sum(g["llamadas"] for g in grupos.values()),
             "espera_cupo_seg": round(sum(g["espera_cupo_seg"] for g in grupos.values()), 1),
             # Cuántas respuestas dio el modelo de respaldo y si Groq cortó por el límite del día (señal de parar).

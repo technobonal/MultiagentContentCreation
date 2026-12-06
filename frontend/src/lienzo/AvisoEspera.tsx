@@ -4,7 +4,23 @@
  */
 import { useEffect, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
-import { puedeEstarEsperando, textoEspera } from "./espera.ts";
+import { agenteEnSilencio, puedeEstarEsperando, SILENCIO_MIN_SEG, textoEspera } from "./espera.ts";
+
+/**
+ * True cuando el run en vivo lleva al menos SILENCIO_MIN_SEG sin eventos. Cambia una sola vez por silencio
+ * (no cada segundo), así quien lo use no se vuelve a dibujar a cada tic. `habilitado` false = siempre false.
+ */
+export function useSilencioLargo(estado: Estado, habilitado = true): boolean {
+  const activo = habilitado && puedeEstarEsperando(estado);
+  const [largo, setLargo] = useState(false);
+  useEffect(() => {
+    setLargo(false);
+    if (!activo) return;
+    const id = setTimeout(() => setLargo(true), SILENCIO_MIN_SEG * 1000);
+    return () => clearTimeout(id);
+  }, [activo, estado.ultimoSeq]);
+  return largo;
+}
 
 export function AvisoEspera({ estado }: { estado: Estado }) {
   const activo = puedeEstarEsperando(estado);
@@ -18,7 +34,7 @@ export function AvisoEspera({ estado }: { estado: Estado }) {
     return () => clearInterval(id);
   }, [activo, estado.ultimoSeq]);
 
-  const texto = activo ? textoEspera(segundos) : null;
+  const texto = activo ? textoEspera(segundos, agenteEnSilencio(estado)) : null;
   if (texto === null) return null;
   return (
     <p className="aviso-espera" role="status" title={texto}>

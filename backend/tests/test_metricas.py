@@ -85,13 +85,16 @@ def test_operativa_agrupa_las_etapas_por_tipo():
         _Etapa("estratega", 1.04, True, 1, 0.0, 900),
         _Etapa("redactor_slide_1", 2.0, True, 1, 0.5, 1200),
         _Etapa("redactor_slide_2", 3.0, True, 2, 1.0, 1300),
-        _Etapa("revisor_1", 4.0, True, 1, 30.0, 2800, respaldo=1),
+        _Etapa("revisor_1", 4.0, True, 1, 30.0, 2800, respaldo=1, tokens_cache=1500),
         _Etapa("revisor_2", 1.0, True, 2, 0.0, 700, respaldo=2, cortes_diarios=1),
     ]
     o = medidor.operativa(95.04)
     assert o["hasta_aprobacion_seg"] == 95.0 and o["tokens"] == 6900 and o["llamadas"] == 7
     assert o["espera_cupo_seg"] == 31.5
-    assert o["etapas"]["redactor"] == {"seg": 5.0, "tokens": 2500, "llamadas": 3, "espera_cupo_seg": 1.5, "respaldo": 0}
+    assert o["etapas"]["redactor"] == {"seg": 5.0, "tokens": 2500, "tokens_cache": 0, "llamadas": 3,
+                                        "espera_cupo_seg": 1.5, "respaldo": 0}
+    # Caché de Groq (tanda K): parte de los tokens que no cuenta para el TPM.
+    assert (o["tokens_cache"], o["etapas"]["revisor"]["tokens_cache"]) == (1500, 1500)
     # Modelo de respaldo y cortes por el límite diario: la señal de parar del tablero.
     assert (o["respaldo"], o["cortes_diarios"], o["etapas"]["revisor"]["respaldo"]) == (3, 1, 3)
     assert set(o["etapas"]) == {"estratega", "redactor", "revisor"}
@@ -121,3 +124,12 @@ def test_cuenta_las_citas_descartadas_por_causa():
                _verif(1, "a1", "respaldada")]  # a1 se re-verificó bien: ya no cuenta
     m = armar_metricas("r", "f", "t", eventos, "aprobada")
     assert m["citas_descartadas"] == 3 and m["citas_por_causa"] == {"llm": 2, "otra": 1}
+
+
+def test_guarda_las_alertas_del_asesor():
+    """M3.6: las alertas de la segunda opinión quedan en la línea del run para proponer lecciones."""
+    asesoria = {"tipo": "asesoria", "payload": {"modelo": "m", "frases_revisadas": 3, "frases_totales": 3, "alertas": [
+        {"slide": 2, "frase": "x", "explicacion": "No figura en la fuente.", "sugerencia": "quitar"}]}}
+    m = armar_metricas("r", "f", "t", [*EVENTOS, asesoria], "aprobada")
+    assert m["alertas_asesor"] == [{"slide": 2, "explicacion": "No figura en la fuente.", "sugerencia": "quitar"}]
+    assert armar_metricas("r", "f", "t", EVENTOS, "aprobada")["alertas_asesor"] == []

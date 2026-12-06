@@ -163,3 +163,51 @@ def test_bloques_por_agente_desde_disco(tmp_path):
     assert "No inventes cifras" in bloques["redactor"]
     assert "candidata no viaja" not in bloques["redactor"]
     assert bloques["estratega"] == "" and bloques["revisor"] == ""  # sin aprobadas → vacío
+
+
+# ---------------------------------------------------------------- M3.6: lecciones desde los problemas
+
+def _metrica(run_id, fecha, hallazgos=(), alertas=()):
+    return {"run_id": run_id, "fecha": fecha, "hallazgos": list(hallazgos), "alertas_asesor": list(alertas)}
+
+
+def _h(dimension="fidelidad", explicacion="La fuente no dice eso.", responsable="redactor"):
+    return {"responsable": responsable, "dimension": dimension, "explicacion": explicacion}
+
+
+def test_un_error_repetido_en_dos_runs_propone_la_regla_de_su_dimension():
+    from app.agentes.lecciones import REGLAS_POR_DIMENSION, candidatas_de_problemas
+    metricas = [
+        _metrica("run_b", "2026-12-06T02:00", [_h(explicacion="No menciona Dubái.")]),
+        _metrica("run_a", "2026-12-06T01:00", [_h(), _h()]),
+    ]
+    (lec,) = candidatas_de_problemas(metricas)
+    assert (lec.agente, lec.texto, lec.origen) == ("redactor", REGLAS_POR_DIMENSION["fidelidad"], "run_b")
+    assert lec.evidencia.startswith("3 hallazgos de «fidelidad» en 2 run(s)") and "No menciona Dubái." in lec.evidencia
+
+
+def test_un_error_de_un_solo_run_todavia_no_es_leccion():
+    from app.agentes.lecciones import candidatas_de_problemas
+    assert candidatas_de_problemas([_metrica("run_a", "f", [_h(), _h()])]) == []
+
+
+def test_las_alertas_del_asesor_ensenan_al_revisor():
+    from app.agentes.lecciones import REGLA_ASESOR, candidatas_de_problemas
+    alerta = {"slide": 2, "explicacion": "La fuente no da esa cifra.", "sugerencia": "reescribir"}
+    (lec,) = candidatas_de_problemas([_metrica("run_a", "f", alertas=[alerta])])
+    assert (lec.agente, lec.texto) == ("revisor", REGLA_ASESOR)
+
+
+def test_dimension_sin_regla_propia_y_agente_desconocido():
+    from app.agentes.lecciones import candidatas_de_problemas
+    metricas = [_metrica(r, r, [_h("zona_segura"), _h(responsable="sistema")]) for r in ("r1", "r2")]
+    (lec,) = candidatas_de_problemas(metricas)
+    assert "zona_segura" in lec.texto and lec.agente == "redactor"
+
+
+def test_reconciliar_suma_los_problemas_y_no_repite_lo_ya_decidido():
+    from app.agentes.lecciones import REGLAS_POR_DIMENSION, Leccion, reconciliar
+    metricas = [_metrica(r, r, [_h()]) for r in ("r1", "r2")]
+    assert [p.texto for p in reconciliar([], [], metricas).pendientes] == [REGLAS_POR_DIMENSION["fidelidad"]]
+    descartada = Leccion("redactor", REGLAS_POR_DIMENSION["fidelidad"], "r0", "f", "descartada")
+    assert reconciliar([], [descartada], metricas).pendientes == []

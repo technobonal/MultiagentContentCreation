@@ -7,6 +7,12 @@ responsable. El flujo:
     rechazos.jsonl → destilar() → lecciones candidatas → una persona APRUEBA pocas
                    → lecciones.json → bloque_prompt() al final del mensaje de usuario
 
+M3.6 (pedido de Frank, 2026-12-06): el sistema aprende de CADA problema, no solo de los rechazos.
+`candidatas_de_problemas()` lee `metricas_runs.jsonl` y propone una lección por error REPETIDO (mismo
+agente y dimensión en `REPETIDO_MIN_RUNS` runs o más) y otra para el revisor si el asesor marcó frases.
+El texto es una regla FIJA por dimensión (no el ejemplo del run): así la clave agente+texto no cambia
+de un run a otro y una lección ya decidida no vuelve a aparecer. La prueba va aparte, en `evidencia`.
+
 Principios (plan A6):
 - Solo viajan al modelo las lecciones que una persona aprobó (`estado == "aprobada"`).
 - Pocas por agente (tope `LECCIONES_MAX_POR_AGENTE`, se empieza en 5): no ahogar la señal.
@@ -42,6 +48,7 @@ class Leccion:
     origen: str  # run_id de donde salió
     fecha: str  # ISO del registro de origen
     estado: str = "candidata"  # candidata | aprobada | descartada
+    evidencia: str = ""  # de dónde sale (veces, runs, un ejemplo); se muestra a la persona, no viaja al prompt
 
 
 def _norm(texto: str) -> str:
@@ -101,6 +108,68 @@ def candidatas(registros: Iterable[Mapping[str, Any]]) -> list[Leccion]:
     return salida
 
 
+# M3.6: cuántos runs distintos tienen que repetir un error para proponer una lección.
+REPETIDO_MIN_RUNS = 2
+
+# Regla fija por dimensión de la rúbrica: lo que el agente debería hacer distinto. Sin regla, una genérica.
+REGLAS_POR_DIMENSION = {
+    "fidelidad": "No agregues datos, lugares ni detalles que la fuente no dice: si un dato no está en los "
+                 "fragmentos, no lo escribas.",
+    "atribucion_licencia": "Atribuí cada dato a la fuente tal como figura y no inventes autores ni licencias.",
+    "claridad": "Una idea por frase, con palabras simples y sin rodeos.",
+    "gancho": "Que la portada prometa un beneficio concreto en pocas palabras.",
+    "gancho_slide2": "Que el slide 2 confirme la promesa de la portada con un dato de la fuente.",
+    "valor_guardable": "Que cada slide deje algo útil para guardar: un dato, un paso o una regla.",
+    "estructura": "Respetá la estructura pedida: portada, desarrollo y cierre con llamado a la acción.",
+    "longitud": "Respetá el largo máximo de cada campo; recortá antes de entregar.",
+    "idioma": "Escribí todo en el idioma pedido, sin mezclar idiomas.",
+    "marca": "Usá el tono y las palabras de la marca; evitá las que la marca prohíbe.",
+    "variedad": "No repitas la misma estructura de frase ni las mismas palabras entre slides.",
+}
+# El asesor (segunda opinión) marcó frases que el revisor dio por buenas.
+REGLA_ASESOR = ("Antes de respaldar una frase, buscá en la cita cada dato concreto (cifra, lugar, nombre); "
+                "si alguno no aparece, no la respaldes.")
+
+
+def _regla(dimension: str) -> str:
+    """Texto fijo de la lección para una dimensión (genérico si no hay uno propio)."""
+    return REGLAS_POR_DIMENSION.get(dimension, f"Cuidá «{dimension}»: el revisor lo marcó en varios runs.")
+
+
+def candidatas_de_problemas(metricas: Iterable[Mapping[str, Any]], min_runs: int = REPETIDO_MIN_RUNS) -> list[Leccion]:
+    """Lecciones candidatas que salen de los problemas guardados en las métricas (M3.6), sin LLM.
+
+    - Error repetido: mismo agente y dimensión en `min_runs` runs o más → la regla de esa dimensión.
+    - Alertas del asesor en algún run → la regla del revisor (dejó pasar algo que otra mirada vio).
+    `origen` y `fecha` son los del último run donde apareció; `evidencia` cuenta veces y runs con un ejemplo.
+    """
+    grupos: dict[tuple[str, str], list[tuple[Mapping[str, Any], Mapping[str, Any]]]] = {}
+    alertas: list[tuple[Mapping[str, Any], Mapping[str, Any]]] = []
+    for m in sorted(metricas, key=lambda m: str(m.get("fecha") or "")):
+        for h in m.get("hallazgos") or []:
+            if isinstance(h, Mapping) and h.get("responsable") in AGENTES and h.get("dimension"):
+                grupos.setdefault((h["responsable"], str(h["dimension"])), []).append((m, h))
+        alertas += [(m, a) for a in m.get("alertas_asesor") or [] if isinstance(a, Mapping)]
+
+    def leccion(agente: str, texto: str, casos: list, que: str) -> Leccion:
+        runs = list(dict.fromkeys(str(m.get("run_id") or "") for m, _ in casos))
+        ultimo_run, ultimo = casos[-1]
+        ejemplo = str(ultimo.get("explicacion") or "").strip()
+        evidencia = f"{len(casos)} {que} en {len(runs)} run(s)" + (f". Último: {_recortar(ejemplo)}" if ejemplo else "")
+        return Leccion(agente=agente, texto=_recortar(texto), origen=runs[-1],
+                       fecha=str(ultimo_run.get("fecha") or ""), evidencia=evidencia)
+
+    salida = []
+    for (agente, dimension), casos in grupos.items():
+        if len({str(m.get("run_id") or "") for m, _ in casos}) >= max(1, min_runs):
+            salida.append(leccion(agente, _regla(dimension), casos, f"hallazgos de «{dimension}»"))
+    if alertas:
+        salida.append(leccion("revisor", REGLA_ASESOR, alertas, "alertas del asesor"))
+    # Lo más reciente primero: es lo que la persona tiene fresco.
+    salida.sort(key=lambda lec: lec.fecha, reverse=True)
+    return salida
+
+
 def aprobadas_de(lecciones: Sequence[Leccion], agente: str, tope: int) -> list[str]:
     """Textos de las lecciones aprobadas de un agente, de la más nueva a la más vieja, hasta `tope`."""
     aprobadas = [lec for lec in lecciones if lec.agente == agente and lec.estado == "aprobada"]
@@ -136,14 +205,21 @@ class EstadoLecciones:
     descartadas: list[Leccion]  # estado "descartada" (no vuelven a aparecer)
 
 
-def reconciliar(registros: Iterable[Mapping[str, Any]], guardadas: Sequence[Leccion]) -> EstadoLecciones:
-    """Cruza las candidatas destiladas de los rechazos con lo ya decidido en `lecciones.json`.
+def reconciliar(
+    registros: Iterable[Mapping[str, Any]], guardadas: Sequence[Leccion],
+    metricas: Iterable[Mapping[str, Any]] = (),
+) -> EstadoLecciones:
+    """Cruza las candidatas (de los rechazos y, M3.6, de los problemas en `metricas`) con lo ya decidido.
 
     Una candidata que ya se decidió (aprobó o descartó) no vuelve a «pendientes». Así la pantalla
     de revisión solo muestra lo nuevo, más lo aprobado (para poder revocarlo).
     """
     decididas = {_clave(lec) for lec in guardadas}
-    pendientes = [c for c in candidatas(registros) if _clave(c) not in decididas]
+    pendientes: list[Leccion] = []
+    for c in [*candidatas(registros), *candidatas_de_problemas(metricas)]:
+        if _clave(c) not in decididas:
+            decididas.add(_clave(c))  # sin repetir si un rechazo y un problema proponen lo mismo
+            pendientes.append(c)
     aprobadas = [lec for lec in guardadas if lec.estado == "aprobada"]
     descartadas = [lec for lec in guardadas if lec.estado == "descartada"]
     return EstadoLecciones(pendientes, aprobadas, descartadas)

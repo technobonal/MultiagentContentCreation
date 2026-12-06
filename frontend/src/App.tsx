@@ -19,7 +19,8 @@ import { idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
 import { Lienzo } from "./lienzo/Lienzo.tsx";
 import { MesaAgentes } from "./lienzo/MesaAgentes.tsx";
-import { AvisoEspera } from "./lienzo/AvisoEspera.tsx";
+import { AvisoEspera, useSilencioLargo } from "./lienzo/AvisoEspera.tsx";
+import { agenteEnSilencio } from "./lienzo/espera.ts";
 import { PanelAprobacion } from "./lienzo/PanelAprobacion.tsx";
 // NUEVO: reglas del slide elegido a mano.
 import { aplicarSlideManual } from "./lienzo/slideManual.ts";
@@ -87,6 +88,9 @@ function Pantalla({
   lateral?: ReactNode;
 }) {
   const vista = useReproductor(reproductor);
+  // Silencio largo en vivo tras el director de arte: el que trabaja es el revisor (suele esperar cupo de Groq).
+  const silencioLargo = useSilencioLargo(vista.estado, runId !== undefined);
+  const relevo = silencioLargo ? agenteEnSilencio(vista.estado) : null;
   // La plantilla la decide el run (evento plantilla_elegida); mientras no llega, la de por defecto.
   const { svg, error: errorSvg } = usePlantilla(
     vista.estado.plantilla?.plantilla_id,
@@ -276,7 +280,7 @@ function Pantalla({
         </select>
       </div>
 
-      <MesaAgentes estado={vista.estado} idioma={idioma} />
+      <MesaAgentes estado={vista.estado} idioma={idioma} relevo={relevo} />
 
       </div>
     </div>

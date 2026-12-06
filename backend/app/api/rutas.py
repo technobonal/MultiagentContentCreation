@@ -232,7 +232,8 @@ async def informe_de_run(run_id: str, registro: RegistroRuns = Depends(obtener_r
 
 def _leccion_dict(lec: lecc.Leccion) -> dict:
     """Lección como la ve el cliente (mismas claves que el modelo)."""
-    return {"agente": lec.agente, "texto": lec.texto, "origen": lec.origen, "fecha": lec.fecha, "estado": lec.estado}
+    return {"agente": lec.agente, "texto": lec.texto, "origen": lec.origen, "fecha": lec.fecha, "estado": lec.estado,
+            "evidencia": lec.evidencia}
 
 
 @router.get("/fuentes")
@@ -298,7 +299,8 @@ async def listar_lecciones():
 def _lecciones_para_revisar(agente: str | None = None) -> dict:
     """Pendientes, aprobadas y descartadas (con `agente`, solo las suyas); las usan /lecciones y /aprendizaje."""
     registros = leer_rechazos(config.RECHAZOS_ARCHIVO)
-    estado = lecc.reconciliar(registros, lecc.cargar(config.LECCIONES_ARCHIVO))
+    # M3.6: además de los rechazos, los problemas repetidos guardados en las métricas proponen lecciones.
+    estado = lecc.reconciliar(registros, lecc.cargar(config.LECCIONES_ARCHIVO), leer_metricas(config.METRICAS_ARCHIVO))
 
     def lista(lecciones):
         return [_leccion_dict(l) for l in lecciones if agente is None or l.agente == agente]
