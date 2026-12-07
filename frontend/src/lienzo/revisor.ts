@@ -32,7 +32,7 @@ export interface TarjetaRevisor {
 type Textos = Readonly<Record<IdiomaFase, string>>;
 
 // Etiqueta del veredicto en cada idioma.
-const VEREDICTOS: Readonly<Record<Veredicto, Textos>> = {
+export const VEREDICTOS: Readonly<Record<Veredicto, Textos>> = {
   respaldada: { es: "Respaldada", "pt-BR": "Respaldada" },
   parcialmente_respaldada: { es: "Parcialmente respaldada", "pt-BR": "Parcialmente respaldada" },
   no_respaldada: { es: "No respaldada", "pt-BR": "Não respaldada" },

@@ -48,7 +48,9 @@ Hito «se puede vender»: F5 ✅ · P1 ✅ · **P2 persistencia** ❌ · **P4 ed
    - [ ] P2c: métricas, rechazos, lecciones y fuentes subidas al almacén (un objeto por run o por registro, sin .jsonl).
    - [ ] Más adelante: retomar un run que esperaba la aprobación (hoy vuelve interrumpido).
 2. **P4 edición después de aprobar**: cambiar un texto o una foto y volver a descargar sin rehacer el run.
-3. Chicos: sistema de botones tanda 3; M4 «Imprimir reporte».
+3. Chicos: sistema de botones tanda 3.
+   - [x] M4 «Imprimir reporte» (2026-12-07), ver abajo.
+   - [x] Títulos contenidos (2026-12-07): `comprobar_titulos_repetidos` también marca un título que contiene entero a otro (≥ 3 palabras seguidas, como en run_16f794a6: «El ruido se desvanece» y «El ruido se desvanece, queda tu espacio»).
    - [x] Logs visibles: ya estaban (`main._configurar_log`).
    - [x] Texto para publicar (2026-12-07): debajo de las descargas, «Texto para publicar» por red (Instagram / LinkedIn) con «Copiar». Lo arma el CÓDIGO (`lienzo/textoPublicar.ts`) con los textos finales verificados del carrusel: gancho, un punto por slide de desarrollo, CTA, invitación a deslizar (frase fija por idioma) y fuente con licencia; LinkedIn suma el título del documento. Respeta los topes (2.200 / 3.000; título 100). Sin LLM: no puede inventar.
    - [x] Recarga por versión también ante un build nuevo del front (2026-12-07): una pestaña vieja no mostraba «Texto para publicar» porque solo se comparaban los contratos. `GET /api/version` publica además `pagina` (el `index-<huella>.js` que sirve el servidor) y la pestaña la compara con la suya (`import.meta.url`); en desarrollo con Vite no compara. El teléfono de LinkedIn cuenta los slides del run (decía 1/5).
@@ -235,7 +237,7 @@ Dashboard interactivo dentro de la plataforma con las métricas del revisor y la
 - [x] M3.5: tendencia + secciones LLM (tokens, tiempos, cupo) y recuperación (citas por causa) — Hecho: `TendenciaErrores`, `CitasPorCausa` y los números de tiempo y cupo en `NumerosClave`.
 - [x] M3.6: lecciones con Aprobar / Descartar / Revocar (cierra A6.4) — Hecho: `LeccionesAgentes.tsx` (Aprobar / Descartar / Revocar, con evidencia). Cierra la parte de UI de A6.4.
   - Pedido de Frank (2026-12-06): que el sistema APRENDA DE CADA PROBLEMA para retroalimentar la mejora. Cada hallazgo, rechazo, excepción y alerta del asesor alimenta lecciones candidatas; la persona las aprueba en Calidad y las aprobadas entran en el prompt del agente responsable en el run siguiente. Lo comprobable pasa a regla de código. Incluye los problemas de fotos de F5 (encuadre, disposición) como lecciones del director de arte. Medir en Calidad si el error deja de repetirse.
-- [ ] M4: botón «Imprimir reporte» (`window.print()` + `@media print`)
+- [x] M4 (2026-12-07): botón «Imprimir reporte» con el run terminado (`lienzo/ReporteImpresion.tsx` + `lienzo/reporte.ts`): estado, sello, fuente, decisión, textos por slide con cada afirmación vigente, su veredicto y su cita literal, y los hallazgos. Sale del historial del ledger (las rondas reusan los ids) y solo lista lo que sigue en el texto publicado. Hoja en un portal de `<body>`; `@media print` oculta la app.
 - [x] P1 (2026-12-05): `iniciar.bat` en la raíz: doble clic levanta el backend en modo real (8000) y el frontend (5173) en dos ventanas y abre el navegador; si alguno ya corre, no lo duplica
 - [x] P2 (2026-12-05): `GET/POST /api/fuentes` (`fuentes/biblioteca.py`: nombre limpio, nunca pisa — agrega « (2)» —, topes del cargador, PDF verificado por cabecera, escritura atómica; sin multipart) y `GET /api/plantillas`
 - [x] P3 (2026-12-05): panel «Nuevo carrusel» en el lienzo (modo Generar por defecto): fuente (elegir o subir), plantilla con miniatura real (o Automática), idioma, autor y licencia; ▶ Generar carrusel conecta el lienzo solo; recuerda la última elección («▶ Generar otro»). `generar/api.ts` con tests contra el contrato de entrada

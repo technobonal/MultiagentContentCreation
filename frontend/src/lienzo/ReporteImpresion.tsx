@@ -1,0 +1,83 @@
+/**
+ * ReporteImpresion.tsx — M4: «Imprimir reporte». Un botón y una hoja que solo existe al imprimir: qué se publicó,
+ * contra qué fuente se verificó cada afirmación (con su cita literal) y qué decidió la persona. Se imprime con el
+ * diálogo del navegador (también sirve «Guardar como PDF»). La hoja va directo en <body> para que @media print
+ * pueda ocultar la app entera sin tocar su layout.
+ */
+import { createPortal } from "react-dom";
+import type { Estado } from "../timeline/types.ts";
+import { armarReporte } from "./reporte.ts";
+
+export function ReporteImpresion({ estado }: { estado: Estado }) {
+  const reporte = armarReporte(estado);
+  if (!reporte) return null;
+  return (
+    <>
+      <button type="button" className="boton boton--secundaria boton--chico boton-imprimir" onClick={() => window.print()}>
+        🖨 Imprimir reporte
+      </button>
+      {createPortal(
+        <article className="reporte-impresion" aria-hidden="true">
+          <header>
+            <h1>Reporte de verificación</h1>
+            <dl>
+              <dt>Run</dt>
+              <dd>{reporte.runId}</dd>
+              <dt>Estado</dt>
+              <dd>{reporte.estado}</dd>
+              <dt>Sello</dt>
+              <dd>{reporte.sello}</dd>
+              <dt>Fuente</dt>
+              <dd>{reporte.fuente}</dd>
+              <dt>Idioma</dt>
+              <dd>{reporte.idioma}</dd>
+              {reporte.decision && (
+                <>
+                  <dt>Decisión</dt>
+                  <dd>{reporte.decision}</dd>
+                </>
+              )}
+              <dt>Impreso</dt>
+              <dd>{new Date().toLocaleString()}</dd>
+            </dl>
+          </header>
+          {reporte.slides.map((s) => (
+            <section key={s.slide} className="reporte-slide">
+              <h2>Slide {s.slide}</h2>
+              {s.textos.map((t) => (
+                <p key={t}>{t}</p>
+              ))}
+              {s.afirmaciones.length > 0 && (
+                <ul>
+                  {s.afirmaciones.map((a) => (
+                    <li key={a.afirmacion} className={a.ok ? "" : "reporte-falla"}>
+                      <strong>{a.ok ? "✓" : "✕"} {a.veredicto}:</strong> {a.afirmacion}
+                      {a.cita && <blockquote>«{a.cita}»</blockquote>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+          {reporte.hallazgos.length > 0 && (
+            <section className="reporte-slide">
+              <h2>Hallazgos del revisor</h2>
+              <ul>
+                {reporte.hallazgos.map((h, i) => (
+                  <li key={i} className={h.abierto ? "reporte-falla" : ""}>
+                    <strong>
+                      {h.abierto ? "Abierto" : "Corregido"} · {h.gravedad}
+                      {h.slide !== null && ` · slide ${h.slide}`}:
+                    </strong>{" "}
+                    {h.explicacion}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </article>,
+        document.body,
+      )}
+    </>
+  );
+}

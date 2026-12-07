@@ -409,27 +409,46 @@ def _normalizar_titulo(texto: str) -> str:
     return " ".join(_PALABRA.findall("".join(c for c in sin_tildes if not unicodedata.combining(c))))
 
 
+MIN_PALABRAS_CONTENIDO = 3  # un título de 1-2 palabras dentro de otro suele ser casualidad («La casa»)
+
+
+def _contiene(largo: list[str], corto: list[str]) -> bool:
+    """`corto` aparece como palabras seguidas dentro de `largo` (no como pedazo de palabra)."""
+    n = len(corto)
+    return any(largo[i:i + n] == corto for i in range(len(largo) - n + 1))
+
+
+def _repite(clave: list[str], previa: list[str]) -> bool:
+    """Igual, o uno metido entero en el otro con al menos MIN_PALABRAS_CONTENIDO palabras
+    («El ruido se desvanece» ⊂ «El ruido se desvanece, queda tu espacio»)."""
+    if clave == previa:
+        return True
+    corto, largo = sorted((clave, previa), key=len)
+    return len(corto) >= MIN_PALABRAS_CONTENIDO and _contiene(largo, corto)
+
+
 def comprobar_titulos_repetidos(textos: Iterable[TextoSlide]) -> list[Hallazgo]:
-    """Dos slides con el mismo título (2026-12-07: pasó en run_515f388f y run_79f99369). Se marca el que repite, no el
-    primero: el redactor reescribe ese slide con otra idea de sus fragmentos y el resto del carrusel no se toca."""
+    """Dos slides con el mismo título (2026-12-07: pasó en run_515f388f y run_79f99369) o uno que contiene entero
+    al otro (run_16f794a6). Se marca el que repite, no el primero: el redactor reescribe ese slide con otra idea
+    de sus fragmentos y el resto del carrusel no se toca."""
     hallazgos = []
-    vistos: dict[str, int] = {}
+    vistos: list[tuple[int, list[str]]] = []
     for n, campos in sorted(_textos_por_slide(textos).items()):
         titulo = campos.get("titulo")
         if not isinstance(titulo, str) or not titulo.strip():
             continue
-        clave = _normalizar_titulo(titulo)
+        clave = _normalizar_titulo(titulo).split()
         if not clave:
             continue
-        if clave in vistos:
-            primero = vistos[clave]
+        primero = next((m for m, previa in vistos if _repite(clave, previa)), None)
+        if primero is not None:
             hallazgos.append(crear_hallazgo(
                 "variedad", "mayor", n, f"Slide {n} y slide {primero}: «{titulo.strip()}»",
                 f"El título repite el del slide {primero}: el carrusel parece no avanzar.",
                 f"Cambia el título del slide {n} por otra idea de sus fragmentos; no repitas el del slide {primero}.",
                 "redactor"))
         else:
-            vistos[clave] = n
+            vistos.append((n, clave))
     return hallazgos
 
 

@@ -3850,3 +3850,47 @@ input[type="range"] {
 .texto-publicar .panel-descarga-ayuda {
   font-size: 0.72rem;
 }
+
+/* ---------- M4: reporte imprimible ----------
+   La hoja vive en <body> (portal) y solo se ve al imprimir; en pantalla queda el botón. */
+.boton-imprimir {
+  justify-self: start;
+}
+
+.reporte-impresion {
+  display: none;
+}
+
+@media print {
+  body:has(> .reporte-impresion) > :not(.reporte-impresion) {
+    display: none !important;
+  }
+
+  body:has(> .reporte-impresion) {
+    background: #fff !important;
+  }
+
+  .reporte-impresion {
+    display: block;
+    color: #111;
+    font: 10.5pt/1.4 system-ui, sans-serif;
+  }
+
+  .reporte-impresion h1 { font-size: 16pt; margin: 0 0 8pt; }
+  .reporte-impresion h2 { font-size: 12pt; margin: 0 0 4pt; }
+  .reporte-impresion dl { display: grid; grid-template-columns: max-content 1fr; gap: 2pt 10pt; margin: 0 0 12pt; }
+  .reporte-impresion dt { font-weight: 700; }
+  .reporte-impresion dd { margin: 0; }
+  .reporte-impresion p { margin: 0 0 2pt; }
+  .reporte-impresion ul { margin: 4pt 0 0; padding-left: 14pt; }
+  .reporte-impresion li { margin-bottom: 3pt; }
+  .reporte-impresion blockquote { margin: 2pt 0 0; padding-left: 6pt; border-left: 2pt solid #999; color: #444; font-style: italic; }
+  .reporte-falla strong { color: #b00020; }
+
+  .reporte-slide {
+    padding-top: 8pt;
+    margin-top: 8pt;
+    border-top: 1px solid #ccc;
+    break-inside: avoid;
+  }
+}

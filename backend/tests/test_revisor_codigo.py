@@ -371,3 +371,26 @@ def test_titulos_distintos_o_vacios_no_abren_hallazgo():
 
     textos = [_texto(1, titulo="Uno"), _texto(2, titulo="Dos"), _texto(3, titulo=""), _texto(4, titulo="")]
     assert comprobar_titulos_repetidos(textos) == []
+
+
+def test_titulo_contenido_en_otro_cuenta_como_repetido():
+    from app.agentes.revisor_codigo import comprobar_titulos_repetidos
+
+    # Caso de run_16f794a6: el slide 4 alarga el título del slide 2.
+    textos = [
+        _texto(2, titulo="El ruido se desvanece", cuerpo="x"),
+        _texto(4, titulo="El ruido se desvanece, queda tu espacio", cuerpo="y"),
+    ]
+    assert [h.slide for h in comprobar_titulos_repetidos(textos)] == [4]
+
+
+def test_titulo_corto_o_pedazo_de_palabra_no_cuenta_como_contenido():
+    from app.agentes.revisor_codigo import comprobar_titulos_repetidos
+
+    textos = [
+        _texto(1, titulo="Tu casa"),  # 2 palabras: casualidad, no repetición
+        _texto(2, titulo="Tu casa en calma"),
+        _texto(3, titulo="Ruido de la ciudad"),
+        _texto(4, titulo="Ruidos de la ciudad nocturna"),  # «Ruido» no es «Ruidos»
+    ]
+    assert comprobar_titulos_repetidos(textos) == []

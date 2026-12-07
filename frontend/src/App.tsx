@@ -33,6 +33,7 @@ import { useReproductor } from "./lienzo/useReproductor.ts";
 // NUEVO: fuente de eventos por SSE (misma interfaz que Reproductor).
 import { crearFuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 import { AvisoVersion } from "./lienzo/AvisoVersion.tsx";
+import { ReporteImpresion } from "./lienzo/ReporteImpresion.tsx";
 import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
 import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
@@ -417,6 +418,8 @@ function PantallaServidor({ fuente, runId }: { fuente: FuenteEnVivo; runId: stri
         <>
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
           <PanelDescarga estado={estado} runId={runId} />
+          {/* M4: el respaldo de lo publicado (fuente, citas y decisión), en papel o PDF. */}
+          <ReporteImpresion estado={estado} />
           <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
         </>
       }
