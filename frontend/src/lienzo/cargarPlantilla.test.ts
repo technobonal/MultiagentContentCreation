@@ -25,3 +25,10 @@ describe("reescribirRutasDeFuentes", () => {
     expect(reescribirRutasDeFuentes("<svg/>", "/")).toBe("<svg/>");
   });
 });
+describe("quitarHrefsDeMarcador (F5c: sin 404 de {{imagen_*}})", () => {
+  it("quita solo los href que son marcadores", async () => {
+    const { quitarHrefsDeMarcador } = await import("./cargarPlantilla.ts");
+    const svg = '<image x="1" href="{{imagen_portada}}"/><image xlink:href="{{imagen_cierre}}"/><a href="https://x.org">x</a>';
+    expect(quitarHrefsDeMarcador(svg)).toBe('<image x="1"/><image/><a href="https://x.org">x</a>');
+  });
+});

@@ -64,6 +64,14 @@ export function reescribirRutasDeFuentes(texto: string, base: string): string {
     .join(`${conBarraFinal(base)}plantillas/typography/`);
 }
 
+/**
+ * Quita los `href="{{imagen_*}}"` de los <image>: son marcadores de la plantilla, no direcciones, y el navegador los
+ * pedía al servidor al dibujar el SVG (cientos de 404 en el log, F5c). La foto real la pone `pintarImagen`.
+ */
+export function quitarHrefsDeMarcador(texto: string): string {
+  return texto.replace(/\s(?:xlink:)?href="\{\{[^"]*\}\}"/g, "");
+}
+
 /** Descarga el template.svg y devuelve su texto con las rutas de fuentes ya corregidas. */
 export async function cargarPlantillaSvg(
   id: string = ID_PLANTILLA_POR_DEFECTO,
@@ -86,7 +94,7 @@ export async function cargarPlantillaSvg(
       `La ruta ${url} no devolvió un SVG (¿el servidor respondió con index.html?). Empieza con: ${texto.slice(0, 40)}`,
     );
   }
-  return aislarEstilos(reescribirRutasDeFuentes(texto, base));
+  return aislarEstilos(quitarHrefsDeMarcador(reescribirRutasDeFuentes(texto, base)));
 }
 
 /**

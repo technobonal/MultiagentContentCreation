@@ -32,6 +32,7 @@ Da exactamente un juicio por CADA frase numerada, sin saltarte ninguna.
 2. Clasifica cada una con «tipo»:
    - «factual»: contiene algo verificable contra los fragmentos. Toda cifra, nombre, rol, duración, regla u obligación es factual, también dentro de una invitación a actuar. Ante la duda, factual.
    - «opinion_cta»: toda la frase es una invitación a actuar, un saludo, una pregunta retórica o una valoración sin contenido verificable.
+     Si la invitación además describe o promete algo del tema (un beneficio, un cambio, un lugar, un «total» o «sin límites»), es «factual» y se juzga esa parte: «Descubre cómo vivir con libertad total en la ciudad» es factual; «Guarda este carrusel para después» es «opinion_cta».
 3. Para cada frase factual, da un «veredicto»:
    - «respaldada»: los fragmentos dicen todo lo que dice la frase.
    - «parcialmente_respaldada»: los fragmentos respaldan solo una parte, o con matices distintos. Si una sola parte de la frase no está en los fragmentos, no es «respaldada».

@@ -1,6 +1,7 @@
 """F5b: un slide que se queda sin foto reacomoda su texto (disposición «sin_foto» en su colocar_fondo)."""
 import json
 from pathlib import Path
+import pytest
 
 from app.events.validador import comprobar_evento
 from app.runs.orquestador_real import disposiciones_sin_foto
@@ -33,3 +34,18 @@ def test_el_contrato_acepta_colocar_fondo_con_disposicion():
     assert comprobar_evento(con) == []
     malo = {**base, "payload": {**base["payload"], "disposicion": {"id": "sin_foto", "elementos": []}}}
     assert comprobar_evento(malo) != []
+
+
+@pytest.mark.parametrize("carpeta", sorted(p.name for p in (Path(__file__).resolve().parents[2] / "templates/catalog").iterdir() if p.is_dir()))
+def test_ningun_hueco_de_foto_queda_como_un_agujero(carpeta):
+    """Sin foto, cada hueco tiene diseño: o una disposición `sin_foto` (Oscura: el texto se centra) o una silueta de
+    relleno en la plantilla (`zona-foto`: Cápsula y Geométrica muestran el degradado o el brillo en su lugar)."""
+    raiz = Path(__file__).resolve().parents[2] / "templates/catalog" / carpeta
+    ficha = json.loads((raiz / "card.json").read_text(encoding="utf-8"))
+    svg = (raiz / "template.svg").read_text(encoding="utf-8")
+    for slide in ficha["slides"]:
+        for campo in slide.get("campos", []):
+            if campo.get("tipo") != "imagen" or not campo.get("hueco"):
+                continue
+            nombre = campo["nombre"].strip("{}")
+            assert "sin_foto" in campo or f'data-foto="{nombre}"' in svg, f"{carpeta}, slide {slide['numero']}: {nombre}"

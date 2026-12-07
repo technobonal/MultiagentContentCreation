@@ -1,7 +1,7 @@
 {
   "$comment": "Ficha de la plantilla de lista de pasos (fondo oscuro, 6 slides). El sexto slide es siempre el de fuentes y atribución; su sello de revisión lo calcula código.",
   "id": "ig_carrusel_pasos_oscuro_6slides",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "plataforma": "instagram",
   "formato": "carrusel_1080x1350",
   "idiomas": ["es", "pt-BR"],
@@ -77,7 +77,7 @@
         { "nombre": "{{imagen_producto}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto del producto", "hueco": { "ancho": 920, "alto": 422 },
           "sin_foto": {"elementos": [{"campo": "{{titulo}}", "y": 440, "alto": 210}, {"campo": "{{cuerpo}}", "y": 690, "alto": 200}]},
           "disposiciones": [
-            {"id": "alta", "castigo": 0.08, "hueco": {"ancho": 920, "alto": 620}, "elementos": [{"campo": "{{titulo}}", "y": 200, "alto": 140, "lineas_max": 2, "longitud_max": 40}, {"campo": "{{cuerpo}}", "y": 370, "alto": 100, "lineas_max": 2, "longitud_max": 80}, {"campo": "{{imagen_producto}}", "y": 510, "alto": 620}]}
+            {"id": "alta", "castigo": 0.08, "hueco": {"ancho": 920, "alto": 620}, "elementos": [{"campo": "{{imagen_producto}}", "y": 200, "alto": 620}, {"campo": "{{titulo}}", "y": 860, "alto": 140, "lineas_max": 2, "longitud_max": 40}, {"campo": "{{cuerpo}}", "y": 1030, "alto": 100, "lineas_max": 2, "longitud_max": 80}]}
           ] }
       ]
     },
