@@ -373,3 +373,7 @@ LECCIONES_MAX_POR_AGENTE = int(os.environ.get("LECCIONES_MAX_POR_AGENTE") or 5)
 # P1 · Exportar: dirección donde el Chromium sin ventana abre la página para fotografiar los slides. Vacía = la misma
 # del pedido (el servidor sirve la página compilada en :8000). En desarrollo con Vite, la de Vite (http://127.0.0.1:5173).
 EXPORTAR_URL_BASE = os.environ.get("EXPORTAR_URL_BASE", "").strip()
+
+# P2 · Almacén de los datos de la plataforma (runs, fotos…): «local» (carpeta, por defecto) u «oci» (Object Storage, P2c).
+ALMACEN = os.environ.get("ALMACEN", "local").strip().lower() or "local"
+ALMACEN_DIR = Path(os.environ.get("ALMACEN_DIR") or Path(__file__).resolve().parents[1] / "datos" / "almacen")

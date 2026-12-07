@@ -30,3 +30,16 @@ export function runDeExportar(hash: string): string {
   const prefijo = "#/exportar/";
   return hash.startsWith(prefijo) ? runDeHash(PREFIJO + hash.slice(prefijo.length)) : "";
 }
+
+/** P2a · ¿El servidor tiene (en memoria o guardado) este run? Sin red se asume que sí: no se inventa un «no existe». */
+export async function runExiste(
+  runId: string,
+  llamar: (url: string) => Promise<Response> = fetch,
+): Promise<boolean> {
+  try {
+    const r = await llamar(`/api/runs/${encodeURIComponent(runId)}/informe`);
+    return r.status !== 404;
+  } catch {
+    return true;
+  }
+}

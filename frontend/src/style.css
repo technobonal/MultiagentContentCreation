@@ -3715,3 +3715,13 @@ input[type="range"] {
 .telefono--linkedin .telefono-pantalla {
   border-top: 2px solid #0a66c2;
 }
+
+/* P2a · Run que ya no existe en el servidor: aviso claro (no un error técnico en rojo). */
+.aviso-run-perdido {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid rgb(34 211 238 / 0.45);
+  border-radius: var(--radio-tarjeta);
+  background: var(--aurora-cian), var(--superficie);
+  color: var(--texto);
+}

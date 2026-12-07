@@ -2,20 +2,23 @@
 
 Cada ejecución guarda sus eventos ya validados, con seq consecutivo desde 1. El SSE lee de
 ese buffer y se despierta con una Condition cuando llega un evento nuevo o la ejecución termina.
-No hay base de datos: todo vive en la memoria del proceso (la app debe correr con UN solo worker).
+Los runs viven en la memoria del proceso (la app debe correr con UN solo worker) y, desde P2a, se guardan en el
+almacén (`app/almacen`) al esperar la decisión, al terminar y al apagar: después de un reinicio se recuperan bajo demanda
+(`obtener_o_cargar`), de solo lectura.
 """
 
 import asyncio
 import logging
 import re
 import secrets
-from collections.abc import Coroutine
+from collections.abc import Callable, Coroutine
 from datetime import datetime
 from enum import Enum
 from functools import lru_cache
 
 from app import config
 from app.events.validador import comprobar_evento
+from app.runs import persistencia
 
 log = logging.getLogger(__name__)
 
@@ -74,6 +77,23 @@ class Ejecucion:
         self.asesorando = False
         # Imágenes del run (recortes de la fuente) que el navegador pide por URL: referencia -> (bytes, tipo MIME).
         self._imagenes: dict[str, tuple[bytes, str]] = {}
+        # P2a: el registro pone acá cómo guardar el run (None = sin almacén) y recuerda qué imágenes ya guardó.
+        self.al_cambiar: Callable[["Ejecucion"], None] | None = None
+        self.imagenes_guardadas: set[str] = set()
+
+    def avisar_cambio(self) -> None:
+        """Pide guardar el run en el almacén (si hay); un fallo al guardar nunca corta el run."""
+        if self.al_cambiar is not None:
+            self.al_cambiar(self)
+
+    def foto_para_guardar(self) -> tuple[bytes, dict[str, tuple[bytes, str]]]:
+        """El run.json de este momento y las imágenes que todavía no se guardaron."""
+        run_json = persistencia.serializar(
+            self.run_id, self.entrada, self.origen, self.estado.value, self.fallo, list(self.eventos),
+            {r: m for r, (_d, m) in self._imagenes.items()},
+        )
+        nuevas = {r: v for r, v in self._imagenes.items() if r not in self.imagenes_guardadas}
+        return run_json, nuevas
 
     def guardar_imagen(self, referencia: str, datos: bytes, mime: str) -> None:
         """Guarda una imagen del run. Lanza ValueError si la referencia, el tipo o el tamaño no valen, o si ya hay demasiadas."""
@@ -103,6 +123,7 @@ class Ejecucion:
     def abrir_decision(self) -> None:
         """Abre la espera. Se llama ANTES de emitir `aprobacion_solicitada`, así nadie decide antes de tiempo."""
         self._esperando_decision = True
+        self.avisar_cambio()  # el carrusel ya está armado: que sobreviva a un reinicio
 
     def _poner_pedido(self, item) -> bool:
         """Deja un turno para el orquestador. False si no se espera, ya se decidió, hay otro turno sin consumir
@@ -187,6 +208,7 @@ class Ejecucion:
             self.estado = estado
             self.fallo = fallo
             self._cond.notify_all()
+        self.avisar_cambio()
 
     async def cerrar(self) -> None:
         """Marca la ejecución como terminada con éxito."""
@@ -215,11 +237,13 @@ class Ejecucion:
 class RegistroRuns:
     """Todas las ejecuciones del proceso, con límites de ejecuciones simultáneas y conservadas."""
 
-    def __init__(self, max_activos: int, max_conservados: int):
+    def __init__(self, max_activos: int, max_conservados: int, almacen=None):
         self.max_activos = max_activos
         self.max_conservados = max_conservados
+        self.almacen = almacen  # P2a: dónde se guardan los runs (None = solo memoria, como en los tests)
         self._runs: dict[str, Ejecucion] = {}  # en orden de creación
         self._tareas: set[asyncio.Task] = set()  # referencia fuerte: si no, el recolector las borra
+        self._guardados: set[asyncio.Task] = set()  # escrituras en curso: al apagar se esperan, no se cancelan
 
     def _nuevo_id(self) -> str:
         """Genera un run_id `run_` + 8 hex (cumple ^run_[a-z0-9_]{3,40}$) que no esté en uso."""
@@ -234,6 +258,8 @@ class RegistroRuns:
         if activos >= self.max_activos:  # protege la cuota (más adelante cada run gasta LLM)
             raise LimiteDeRuns(f"ya hay {activos} ejecuciones en curso (máximo {self.max_activos})")
         ejecucion = Ejecucion(self._nuevo_id(), entrada, resolucion, origen)
+        if self.almacen is not None:
+            ejecucion.al_cambiar = self._programar_guardado
         self._runs[ejecucion.run_id] = ejecucion
         self._podar()
         return ejecucion
@@ -250,6 +276,48 @@ class RegistroRuns:
         """Devuelve la ejecución con ese id, o None si no existe (o ya se descartó)."""
         return self._runs.get(run_id)
 
+    async def obtener_o_cargar(self, run_id: str) -> Ejecucion | None:
+        """La de memoria o, si no está (reinicio o poda), la recupera del almacén: de solo lectura."""
+        ejecucion = self._runs.get(run_id)
+        if ejecucion is not None or self.almacen is None:
+            return ejecucion
+        try:
+            datos = await asyncio.to_thread(persistencia.leer, self.almacen, run_id)
+        except Exception as exc:  # almacén caído: se informa como «no existe» y queda en el registro
+            log.warning("No se pudo leer el run %s del almacén: %s", run_id, exc)
+            return None
+        if datos is None:
+            return None
+        ejecucion = self._runs.get(run_id)  # otro pedido pudo cargarlo mientras se leía
+        if ejecucion is None:
+            ejecucion = _desde_guardado(datos)
+            self._runs[run_id] = ejecucion
+            self._podar()
+        return ejecucion
+
+    def _programar_guardado(self, ejecucion: Ejecucion) -> None:
+        """Toma la foto del run ahora (en el hilo del servidor) y la escribe en otro hilo."""
+        if self.almacen is None:
+            return
+        run_json, nuevas = ejecucion.foto_para_guardar()
+        ejecucion.imagenes_guardadas.update(nuevas)
+        almacen = self.almacen
+
+        async def escribir() -> None:
+            try:
+                await asyncio.to_thread(persistencia.guardar, almacen, ejecucion.run_id, run_json, nuevas)
+            except Exception as exc:
+                ejecucion.imagenes_guardadas.difference_update(nuevas)  # se reintentan en el próximo guardado
+                log.warning("No se pudo guardar el run %s: %s", ejecucion.run_id, exc)
+
+        try:
+            tarea = asyncio.get_running_loop().create_task(escribir())
+        except RuntimeError:  # sin bucle (uso síncrono en tests): se escribe ya
+            asyncio.run(escribir())
+            return
+        self._guardados.add(tarea)
+        tarea.add_done_callback(self._guardados.discard)
+
     def lanzar(self, corutina: Coroutine) -> asyncio.Task:
         """Lanza la corutina del orquestador y guarda la tarea hasta que termine."""
         tarea = asyncio.create_task(corutina)
@@ -263,9 +331,35 @@ class RegistroRuns:
         for tarea in tareas:  # cada tarea pendiente recibe la cancelación
             tarea.cancel()
         await asyncio.gather(*tareas, return_exceptions=True)
+        # P2a: lo que siga abierto se guarda tal como quedó (vuelve como interrumpido) y se esperan las escrituras.
+        for ejecucion in self._runs.values():
+            if ejecucion.estado == EstadoRun.EN_CURSO and ejecucion.eventos:
+                self._programar_guardado(ejecucion)
+        await asyncio.gather(*list(self._guardados), return_exceptions=True)
 
 
 @lru_cache(maxsize=1)
 def obtener_registro_runs() -> RegistroRuns:
     """Dependencia de FastAPI: el registro único del proceso (las pruebas la reemplazan)."""
-    return RegistroRuns(config.MAX_RUNS_ACTIVOS, config.MAX_RUNS_CONSERVADOS)
+    from app.almacen import crear_almacen
+
+    return RegistroRuns(config.MAX_RUNS_ACTIVOS, config.MAX_RUNS_CONSERVADOS, crear_almacen())
+
+
+def _desde_guardado(datos: dict) -> Ejecucion:
+    """Una ejecución de solo lectura a partir de lo guardado. Si quedó abierta, vuelve como interrumpida."""
+    ejecucion = Ejecucion(datos["run_id"], datos.get("entrada") or {}, None, datos.get("origen", "real"))
+    ejecucion.eventos = list(datos.get("eventos") or [])
+    ejecucion._imagenes = dict(datos.get("imagenes_datos") or {})
+    ejecucion.imagenes_guardadas = set(ejecucion._imagenes)
+    try:
+        estado = EstadoRun(datos.get("estado"))
+    except ValueError:
+        estado = EstadoRun.FALLIDA
+    if estado == EstadoRun.EN_CURSO:
+        ejecucion.estado = EstadoRun.FALLIDA
+        ejecucion.fallo = {"nombre": "run_error", "datos": {"motivos": [persistencia.MOTIVO_INTERRUMPIDO]}}
+    else:
+        ejecucion.estado = estado
+        ejecucion.fallo = datos.get("fallo")
+    return ejecucion

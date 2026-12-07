@@ -42,7 +42,11 @@ piloto de 3–5 clientes de un rubro (Instagram solo). LinkedIn y video entran c
 
 Hito «se puede vender»: F5 ✅ · P1 ✅ · **P2 persistencia** ❌ · **P4 editar después de aprobar** ❌. Después, Fase 3 (demo pública).
 
-1. **P2 persistencia** (2–3 tandas): runs, eventos, fotos y métricas que sobrevivan a un reinicio.
+1. **P2 persistencia** — destino: **OCI Object Storage** (pedido de Frank: todos los datos de la plataforma van a OCI).
+   - [x] P2a (2026-12-07): `app/almacen` (interfaz `guardar/leer/listar`, pensada como Object Storage: objetos enteros, sin append; `AlmacenLocal` con escritura atómica). Cada run es `runs/<run_id>/run.json` + `runs/<run_id>/imagenes/<ref>`; se guarda al esperar la decisión, al terminar y al apagar. `obtener_o_cargar` lo recupera después de un reinicio, de solo lectura (eventos, informe, fotos y descarga); uno que quedó abierto vuelve como interrumpido con un motivo claro. En la pantalla, un run que no existe dice «Este carrusel ya no está en el servidor…» en vez del error técnico. Probado reiniciando el servidor: 32/32 eventos.
+   - [ ] P2b: `AlmacenOCI` (mismo patrón de autenticación que `servidor_objeStorageOracle.py`: Instance Principal en OCI, API key por variables o archivo de config en local), `ALMACEN=oci`, `OCI_BUCKET_NAME`, prefijo propio de la plataforma; `oci` en requirements; tests con un cliente falso.
+   - [ ] P2c: métricas, rechazos, lecciones y fuentes subidas al almacén (un objeto por run o por registro, sin .jsonl).
+   - [ ] Más adelante: retomar un run que esperaba la aprobación (hoy vuelve interrumpido).
 2. **P4 edición después de aprobar**: cambiar un texto o una foto y volver a descargar sin rehacer el run.
 3. Chicos: registro de logs visible al arrancar; título y descripción para publicar junto con la descarga; sistema de botones tanda 3; M4 «Imprimir reporte».
 4. Abiertos de calidad (abajo): A6.4 (lo comprobable pasa a regla de código), F4 crítico visual, prefiltro del revisor (solo si hace falta).

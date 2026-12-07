@@ -1,0 +1,74 @@
+"""persistencia.py — P2a · Guardar un run en el almacén y recuperarlo después de un reinicio.
+
+Un run es un objeto `runs/<run_id>/run.json` (entrada, origen, estado, fallo, eventos y el tipo de cada imagen) más
+una imagen por objeto (`runs/<run_id>/imagenes/<referencia>`). Se guarda cuando el run espera la decisión de una
+persona y cuando termina, y al apagar el servidor (lo que siga abierto).
+
+Un run recuperado es de SOLO LECTURA: se puede mirar, revisar su informe y descargarlo. Uno que quedó abierto (por
+ejemplo, esperando la aprobación) vuelve como interrumpido: su orquestador no sobrevive al reinicio.
+"""
+from __future__ import annotations
+
+import json
+import logging
+
+from app.almacen import Almacen, AlmacenError
+
+log = logging.getLogger(__name__)
+
+VERSION = 1
+MOTIVO_INTERRUMPIDO = (
+    "El servidor se reinició mientras este carrusel seguía abierto: se ve como quedó, pero ya no se puede aprobar "
+    "ni corregir. Generá uno nuevo para seguir."
+)
+
+
+def clave_run(run_id: str) -> str:
+    return f"runs/{run_id}/run.json"
+
+
+def clave_imagen(run_id: str, referencia: str) -> str:
+    return f"runs/{run_id}/imagenes/{referencia}"
+
+
+def serializar(run_id: str, entrada: dict, origen: str, estado: str, fallo: dict | None, eventos: list[dict],
+               imagenes: dict[str, str]) -> bytes:
+    """El run.json. Se arma en el hilo del servidor (copia fiel de ese momento); la escritura va en otro hilo."""
+    return json.dumps({
+        "version": VERSION, "run_id": run_id, "entrada": entrada, "origen": origen, "estado": estado,
+        "fallo": fallo, "eventos": eventos, "imagenes": imagenes,
+    }, ensure_ascii=False).encode("utf-8")
+
+
+def guardar(almacen: Almacen, run_id: str, run_json: bytes, imagenes_nuevas: dict[str, tuple[bytes, str]]) -> None:
+    """Escribe primero las imágenes nuevas y después el run.json (que las nombra): nunca apunta a una que falta."""
+    for referencia, (datos, mime) in imagenes_nuevas.items():
+        almacen.guardar(clave_imagen(run_id, referencia), datos, mime)
+    almacen.guardar(clave_run(run_id), run_json, "application/json")
+
+
+def leer(almacen: Almacen, run_id: str) -> dict | None:
+    """El run guardado con sus imágenes ({referencia: (bytes, mime)} en `imagenes_datos`), o None si no existe."""
+    try:
+        crudo = almacen.leer(clave_run(run_id))
+    except ValueError:  # un run_id que no puede ser clave: no existe
+        return None
+    if crudo is None:
+        return None
+    try:
+        datos = json.loads(crudo)
+    except json.JSONDecodeError:
+        log.warning("El run guardado %s está dañado: no se recupera.", run_id)
+        return None
+    if datos.get("version") != VERSION or datos.get("run_id") != run_id:
+        return None
+    imagenes = {}
+    for referencia, mime in (datos.get("imagenes") or {}).items():
+        try:
+            contenido = almacen.leer(clave_imagen(run_id, referencia))
+        except (AlmacenError, ValueError):
+            contenido = None
+        if contenido is not None:
+            imagenes[referencia] = (contenido, mime)
+    datos["imagenes_datos"] = imagenes
+    return datos

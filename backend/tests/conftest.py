@@ -26,3 +26,9 @@ def _sin_escribir_en_el_registro_real(tmp_path, monkeypatch):
     """Ningún test toca el registro de rechazos de la persona: de ahí van a aprender los agentes."""
     monkeypatch.setattr(config, "RECHAZOS_ARCHIVO", tmp_path / "rechazos.jsonl")
     monkeypatch.setattr(config, "METRICAS_ARCHIVO", tmp_path / "metricas_runs.jsonl")
+
+
+@pytest.fixture(autouse=True)
+def _almacen_temporal(tmp_path, monkeypatch):
+    """P2a: los runs que guarde un test van a una carpeta temporal, nunca a backend/datos/almacen."""
+    monkeypatch.setattr(config, "ALMACEN_DIR", tmp_path / "almacen")

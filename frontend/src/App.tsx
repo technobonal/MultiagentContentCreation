@@ -12,7 +12,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
-import { hashDeRun, runDeHash } from "./generar/navegacion.ts";
+import { hashDeRun, runDeHash, runExiste } from "./generar/navegacion.ts";
 import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
 import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
@@ -370,6 +370,18 @@ function PantallaServidor({ fuente, runId }: { fuente: FuenteEnVivo; runId: stri
   useEffect(() => {
     if (errorDeContrato) void revisarVersion().then(setPestanaVieja);
   }, [errorDeContrato]);
+  // P2a: si la conexión falla sin haber recibido nada, se pregunta si el run existe para dar un mensaje claro
+  // (el navegador no deja leer el 404 del SSE y el texto técnico parecía una falla).
+  const [noExiste, setNoExiste] = useState(false);
+  const sinNada = vivo.conexion === "error" && vivo.eventos.length === 0;
+  useEffect(() => {
+    if (!sinNada) return;
+    let vigente = true;
+    void runExiste(runId).then((existe) => vigente && setNoExiste(!existe));
+    return () => {
+      vigente = false;
+    };
+  }, [sinNada, runId]);
 
   // Aprobación humana (lateral): solo aparece mientras el run espera la decisión (y deja un aviso si se editó algo).
   return (
@@ -386,7 +398,13 @@ function PantallaServidor({ fuente, runId }: { fuente: FuenteEnVivo; runId: stri
             Conexión: {ETIQUETA_CONEXION[vivo.conexion]}
           </p>
           {/* Errores y avisos del canal: visibles, nunca ocultos. */}
-          {vivo.mensaje && !pestanaVieja && <pre role="alert">{vivo.mensaje}</pre>}
+          {noExiste ? (
+            <p role="alert" className="aviso-run-perdido">
+              Este carrusel ya no está en el servidor. Tocá <strong>«← Nuevo carrusel»</strong> para crear otro.
+            </p>
+          ) : (
+            vivo.mensaje && !pestanaVieja && <pre role="alert">{vivo.mensaje}</pre>
+          )}
           {/* Silencio largo con el run abierto (p. ej. espera de cupo de Groq): que no parezca congelado. */}
           <AvisoEspera estado={estado} />
         </>

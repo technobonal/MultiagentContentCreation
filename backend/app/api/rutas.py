@@ -228,7 +228,7 @@ async def pedir_consejo(
 @router.get("/runs/{run_id}/informe")
 async def informe_de_run(run_id: str, registro: RegistroRuns = Depends(obtener_registro_runs)):
     """Semáforo del run (verde o rojo por slide, con sus motivos). Es el mismo que decide si se puede aprobar."""
-    ejecucion = registro.obtener(run_id)
+    ejecucion = await registro.obtener_o_cargar(run_id)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     # `reverificando`: la tarjeta del slide sabe cuándo terminó «Corregir con el agente» para mostrar el resultado.
@@ -251,7 +251,7 @@ async def exportar_run(
     """P1 · Descarga el carrusel aprobado: ZIP con un PNG de 1080×1350 por slide, o PDF de una página por slide."""
     if formato not in FORMATOS_EXPORTAR:
         raise HTTPException(status_code=422, detail="El formato tiene que ser «zip» o «pdf».")
-    ejecucion = registro.obtener(run_id)
+    ejecucion = await registro.obtener_o_cargar(run_id)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     motivo = motivo_no_exportable(ejecucion.eventos)
@@ -428,7 +428,7 @@ async def imagen_de_run(run_id: str, referencia: str, registro: RegistroRuns = D
     `nosniff` impide que el navegador reinterprete los bytes, y el caché es privado: la imagen puede venir de una
     fuente con licencia sin confirmar.
     """
-    ejecucion = registro.obtener(run_id)
+    ejecucion = await registro.obtener_o_cargar(run_id)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     imagen = ejecucion.obtener_imagen(referencia)
@@ -472,7 +472,7 @@ async def eventos_de_run(
         desde_seq = desde
 
     # Primero se busca entre las ejecuciones vivas; si no está, entre las grabaciones.
-    ejecucion = registro.obtener(run_id)
+    ejecucion = await registro.obtener_o_cargar(run_id)
     if ejecucion is not None:
         # Reconexión sin nada pendiente: 204 solo si la ejecución TERMINÓ; en curso hay que esperar
         # y una fallida debe volver a entregar su error (no lleva id y pudo perderse).

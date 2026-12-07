@@ -74,6 +74,9 @@ class _Registro:
     def obtener(self, run_id):
         return self.runs.get(run_id)
 
+    async def obtener_o_cargar(self, run_id):
+        return self.runs.get(run_id)
+
 
 def _cliente(runs):
     app.dependency_overrides[obtener_registro_runs] = lambda: _Registro(runs)

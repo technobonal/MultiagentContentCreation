@@ -23,3 +23,14 @@ describe("runDeExportar (P1)", () => {
     expect(runDeExportar("#/exportar/../x")).toBe("");
   });
 });
+
+describe("runExiste (P2a)", () => {
+  it("solo un 404 dice que no existe; sin red se asume que sí", async () => {
+    const { runExiste } = await import("./navegacion.ts");
+    const con = (status: number) => async () => ({ status }) as Response;
+    expect(await runExiste("run_1", con(404))).toBe(false);
+    expect(await runExiste("run_1", con(200))).toBe(true);
+    expect(await runExiste("run_1", con(500))).toBe(true);
+    expect(await runExiste("run_1", async () => Promise.reject(new Error("red")))).toBe(true);
+  });
+});
