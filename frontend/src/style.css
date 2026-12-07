@@ -20,6 +20,17 @@
   --error: #f4556a; /* estado alerta / rojo del semáforo (no cambia de significado) */
   --estado-ok: #34d399; /* verde del semáforo (no cambia de significado) */
   --asesor: #22d3ee; /* segunda opinión: cian aurora */
+  /* Parámetros del sistema de botones (SPEC.md, «Sistema de botones»). Cambiar acá, nunca en cada botón. */
+  --boton-alto-chico: 32px;
+  --boton-alto: 40px; /* por encima del mínimo táctil de 24 px de WCAG 2.2 */
+  --boton-alto-grande: 48px; /* solo la decisión */
+  --boton-pad-x: 14px;
+  --boton-hueco: 8px; /* separación entre botones de una misma fila */
+  --boton-peso: 600;
+  --boton-peso-decision: 650;
+  --radio-control: 8px; /* botones y campos */
+  --radio-tarjeta: 12px; /* tarjetas y paneles */
+  --radio-pastilla: 999px; /* chips y etiquetas */
   color-scheme: dark;
 }
 
@@ -76,6 +87,133 @@ button {
   border-radius: 8px;
   padding: 8px 12px;
   cursor: pointer;
+}
+
+/* ---------- Sistema de botones (SPEC.md, «Sistema de botones») ----------
+   Base `.boton` + UN rol: decision (verde, uno por pantalla), principal (violeta relleno, uno por zona), secundaria
+   (borde violeta), peligro (borde rojo), ayuda (borde cian: segunda opinión externa) y sutil (solo texto).
+   Tamaños: --chico (32), normal (40), --grande (48, solo la decisión). «Trabajando…» = aria-busy="true". */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--boton-alto);
+  padding: 0 var(--boton-pad-x);
+  border-radius: var(--radio-control);
+  font-weight: var(--boton-peso);
+  line-height: 1.2;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, filter 0.15s;
+}
+
+.boton--chico {
+  min-height: var(--boton-alto-chico);
+  padding: 0 10px;
+  font-size: 0.8125rem;
+}
+
+.boton--grande {
+  min-height: var(--boton-alto-grande);
+  font-size: 1rem;
+}
+
+.boton--decision {
+  background: var(--estado-ok);
+  border-color: var(--estado-ok);
+  color: var(--fondo); /* tinta sobre verde: ~10:1 */
+  font-weight: var(--boton-peso-decision);
+}
+
+.boton--principal {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--texto-sobre-acento);
+}
+
+.boton--decision:hover:not(:disabled),
+.boton--principal:hover:not(:disabled) {
+  border-color: currentColor;
+  filter: brightness(1.1);
+}
+
+.boton--decision:hover:not(:disabled) {
+  border-color: var(--estado-ok);
+}
+
+.boton--principal:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
+.boton--secundaria {
+  border-color: var(--acento);
+  color: var(--texto);
+}
+
+.boton--secundaria:hover:not(:disabled) {
+  border-color: var(--acento);
+  background: rgb(139 92 246 / 0.14);
+}
+
+.boton--peligro {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.boton--peligro:hover:not(:disabled) {
+  border-color: var(--error);
+  background: rgb(244 85 106 / 0.12);
+}
+
+.boton--ayuda {
+  border-color: var(--asesor);
+  color: var(--asesor);
+}
+
+.boton--ayuda:hover:not(:disabled) {
+  border-color: var(--asesor);
+  background: rgb(34 211 238 / 0.12);
+}
+
+.boton--sutil {
+  border-color: transparent;
+  color: var(--texto-tenue);
+  font-weight: 500;
+}
+
+.boton--sutil:hover:not(:disabled) {
+  border-color: var(--borde);
+  color: var(--texto);
+}
+
+/* Trabajando: un giro chico delante del texto; se ve aunque el botón esté deshabilitado. */
+.boton[aria-busy="true"] {
+  cursor: progress;
+}
+
+.boton[aria-busy="true"]:disabled {
+  opacity: 0.8;
+}
+
+.boton[aria-busy="true"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: boton-girar 0.8s linear infinite;
+}
+
+@keyframes boton-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton[aria-busy="true"]::before {
+    animation: none;
+  }
 }
 
 /* Fondo sólido en los select: con "transparent" la lista desplegable no se leía. */
@@ -1019,12 +1157,6 @@ input[type="range"] {
   box-sizing: border-box;
 }
 
-/* Jerarquía: destructivo en rojo (línea), primario relleno; el resto queda con el outline por defecto.
-   Global (no solo dentro de la barra): un rechazo se ve destructivo donde sea que se dibuje. */
-.boton-rechazar {
-  border-color: var(--error);
-  color: var(--error);
-}
 
 /* Primario relleno (violeta). El deshabilitado es el global. */
 .boton-primario {
@@ -1033,13 +1165,6 @@ input[type="range"] {
   border-color: var(--acento);
 }
 
-/* «Aprobar carrusel»: el ÚNICO botón verde de la pantalla (verde = cerrar con visto bueno). Texto tinta: ~10:1. */
-.boton-aprobar {
-  background: var(--estado-ok);
-  color: var(--fondo);
-  border-color: var(--estado-ok);
-  font-weight: 650;
-}
 
 /* Semáforo de la revisión: el color acompaña al texto, que ya dice «verde» o «rojo». */
 .semaforo ul {
@@ -1268,17 +1393,13 @@ input[type="range"] {
 
 /* Volver al directo: acción sutil, empujada a la derecha. */
 .revision-volver {
-  margin-left: auto;
-  font-size: 0.8125rem;
-  opacity: 0.8;
+  margin-left: auto; /* tamaño y color: .boton--sutil .boton--chico */
 }
 
 /* Plegar la tarjeta de revisión: botón cuadrado chico al lado de «Volver al directo». */
 .revision-plegar {
-  min-width: 34px;
-  min-height: 34px;
+  min-width: var(--boton-alto-chico); /* cuadrado: alto y ancho del tamaño chico */
   padding: 0;
-  font-size: 0.85rem;
 }
 
 /* UX Paso 3: la revisión como tarjeta en zonas (problemas → campos → acciones). */
@@ -1444,10 +1565,6 @@ input[type="range"] {
   gap: 8px;
 }
 
-.boton-asesor {
-  border-color: var(--asesor);
-  color: var(--asesor);
-}
 
 /* ---------- Pestañas y pestaña «Aprendizaje» (plan M3) ---------- */
 
@@ -3089,21 +3206,19 @@ input[type="range"] {
 
 .pantalla-estudio .barra-botones {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0): un texto largo no ensancha la tarjeta */
   gap: 8px;
 }
 
-.pantalla-estudio .barra-botones .boton-aprobar {
+.pantalla-estudio .barra-botones .boton--decision {
   grid-column: 1 / -1;
-  order: -1;
-  min-height: 46px;
-  font-size: 1rem;
-  font-weight: 650;
+  order: -1; /* tamaño y peso salen de .boton--grande y .boton--decision */
 }
 
 .pantalla-estudio .barra-botones button {
-  min-height: 40px;
-  white-space: nowrap;
+  min-height: var(--boton-alto);
+  white-space: normal; /* si no entra en su mitad, baja a dos líneas en vez de salirse */
+  text-align: center;
 }
 
 /* Agentes en vertical: avatar a la izquierda, nombre y estado a la derecha. */
@@ -3201,8 +3316,6 @@ input[type="range"] {
 
 .pantalla-estudio .revision-volver {
   white-space: nowrap;
-  padding: 0 10px;
-  font-size: 0.8rem;
 }
 
 /* T3: la tarjeta nunca es más ancha que su columna (si no, se mete debajo del lienzo).
@@ -3381,18 +3494,6 @@ input[type="range"] {
 
 .revision-resultado-cerrar {
   align-self: flex-end;
-}
-
-/* Rediseño de la decisión (2026-12-07): solo «Aprobar carrusel» va relleno; lo que arregla UN slide va en línea con el
-   acento, para no confundir «arreglar este slide» con «cerrar el carrusel». */
-.boton-slide {
-  background: transparent;
-  border-color: var(--acento);
-  color: var(--texto);
-}
-
-.boton-slide:hover:not(:disabled) {
-  background: var(--superficie);
 }
 
 /* Prueba 2026-12-07: cian difuso más presente en el FONDO de las tarjetas de revisión y decisión (pedido de Frank).

@@ -163,7 +163,7 @@ export function PanelAprobacion({
       {informe === null && (
         <p className="panel-aprobacion-aviso" role="alert">
           No se pudo cargar el informe: sin él no se puede aprobar.{" "}
-          <button type="button" onClick={() => setIntento((n) => n + 1)}>
+          <button type="button" className="boton boton--secundaria boton--chico" onClick={() => setIntento((n) => n + 1)}>
             Reintentar
           </button>
         </p>
@@ -184,10 +184,10 @@ export function PanelAprobacion({
             <div className="panel-asesor-confirmar" role="alertdialog" aria-label="Confirmar consulta al asesor">
               <p>Esto envía los textos y los fragmentos de la fuente a Cloudflare, y tarda cerca de un minuto. ¿Seguir?</p>
               <div className="panel-asesor-botones">
-                <button type="button" disabled={trabajando} onClick={() => setConsejo(null)}>
+                <button type="button" className="boton boton--sutil" disabled={trabajando} onClick={() => setConsejo(null)}>
                   Cancelar
                 </button>
-                <button type="button" className="boton-asesor" disabled={trabajando} onClick={() => void consultarAsesor()}>
+                <button type="button" className="boton boton--ayuda" disabled={trabajando} onClick={() => void consultarAsesor()}>
                   Enviar al asesor
                 </button>
               </div>
@@ -249,7 +249,7 @@ export function PanelAprobacion({
             {/* Riesgo a la izquierda, ayuda en el medio y la acción principal a la derecha (arriba en el estudio). */}
             <button
               type="button"
-              className="boton-rechazar"
+              className="boton boton--peligro"
               disabled={trabajando}
               onClick={() => {
                 setMotivos([]);
@@ -260,18 +260,20 @@ export function PanelAprobacion({
             </button>
             <button
               type="button"
-              className="boton-asesor"
-              title="Pedir una segunda opinión al asesor (Cloudflare)"
+              className="boton boton--ayuda"
+              aria-busy={consejo === "consultando"}
+              title="Pedir una segunda opinión al asesor (Cloudflare); tarda hasta 2 minutos"
               disabled={trabajando || consejo === "confirmando"}
               onClick={() => setConsejo("confirmando")}
             >
               <span aria-hidden="true">💬</span>{" "}
-              {consejo === "consultando" ? "Revisando… (hasta 2 min)" : asesor ? "Otra opinión" : "Segunda opinión"}
+              {consejo === "consultando" ? "Revisando…" : "Pedir opinión"}
             </button>
             {/* El único botón verde de toda la pantalla: cierra el carrusel. */}
             <button
               type="button"
-              className="boton-aprobar"
+              className="boton boton--decision boton--grande"
+              aria-busy={enviando}
               disabled={trabajando || !informe || (enRojo && excepcion.trim() === "")}
               onClick={() => void decidir(cuerpoDecision(estado, {}, comentario, enRojo ? excepcion : ""))}
             >
@@ -282,6 +284,7 @@ export function PanelAprobacion({
           <>
             <button
               type="button"
+              className="boton boton--sutil"
               disabled={enviando}
               onClick={() => {
                 setMotivos([]);
@@ -292,7 +295,8 @@ export function PanelAprobacion({
             </button>
             <button
               type="button"
-              className="boton-rechazar"
+              className="boton boton--peligro"
+              aria-busy={enviando}
               disabled={enviando || rechazo.motivo.trim() === ""}
               onClick={() => void decidir(cuerpoRechazo(rechazo))}
             >

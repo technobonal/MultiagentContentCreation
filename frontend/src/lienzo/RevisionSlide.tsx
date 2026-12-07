@@ -136,12 +136,12 @@ export function RevisionSlide({
       <header className="revision-slide-cabecera">
         <strong>Revisión · Slide {slide}</strong>
         {fila && <span className={`revision-chip revision-chip-${fila.color}`}>{fila.color}</span>}
-        <button type="button" className="revision-volver" onClick={onVolver}>
+        <button type="button" className="boton boton--sutil boton--chico revision-volver" onClick={onVolver}>
           Volver al directo
         </button>
         <button
           type="button"
-          className="revision-plegar"
+          className="boton boton--sutil boton--chico revision-plegar"
           aria-expanded={!plegada}
           aria-label={plegada ? "Abrir la revisión" : "Plegar la revisión"}
           title={plegada ? "Abrir" : "Plegar"}
@@ -275,8 +275,12 @@ export function RevisionSlide({
                     </p>
                   </>
                 )}
-                <button type="button" className="revision-resultado-cerrar" onClick={() => setResultado(null)}>
-                  Entendido
+                <button
+                  type="button"
+                  className="boton boton--sutil boton--chico revision-resultado-cerrar"
+                  onClick={() => setResultado(null)}
+                >
+                  Cerrar resultado
                 </button>
               </div>
             )}
@@ -304,7 +308,8 @@ export function RevisionSlide({
                 <button
                   type="button"
                   // Con un cambio escrito, verificarlo es LA acción del slide: pasa a relleno violeta.
-                  className={cambios > 0 ? "boton-primario" : "boton-slide"}
+                  className={`boton ${cambios > 0 ? "boton--principal" : "boton--secundaria"}`}
+                  aria-busy={pendiente?.modo === "edicion"}
                   aria-describedby={cambios === 0 && !ocupado ? `ayuda-verificar-${slide}` : undefined}
                   disabled={ocupado || cambios === 0}
                   onClick={() => void reverificar(cuerpoEdicion(estado, borradores, slide))}
@@ -313,7 +318,8 @@ export function RevisionSlide({
                 </button>
                 <button
                   type="button"
-                  className="boton-slide"
+                  className="boton boton--secundaria"
+                  aria-busy={pendiente?.modo === "agente"}
                   aria-describedby={`ayuda-agente-${slide}`}
                   disabled={ocupado}
                   onClick={() => void reverificar({ slide, modo: "agente" })}

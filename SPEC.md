@@ -149,3 +149,29 @@ Del revisor: escala de puntaje 0 a 5 o 0 a 3; mismo modelo o distinto del redact
 De validación: V1 (entrevistas, reducidas a 5 o 10 personas técnicas tras publicar la demo) y V10 (licencias de imágenes y fuentes). Las demás verificaciones no bloquean el portfolio.
 
 Del spike de fidelidad: v4 con defectos sutiles S1 a S8 y una segunda fuente.
+
+## 11. Sistema de botones (interfaz)
+
+Fuente de verdad: las variables `--boton-*` y `--radio-*` de `frontend/src/style.css`. Todo botón nuevo usa la base
+`.boton` y **un** rol. No se escriben alturas, bordes ni colores sueltos en un botón.
+
+| Rol | Clase | Aspecto | Cuándo |
+|---|---|---|---|
+| Decisión | `boton--decision` | Verde relleno, texto tinta | Cerrar con visto bueno. **Uno solo por pantalla** («Aprobar carrusel»). |
+| Principal | `boton--principal` | Violeta relleno | La acción siguiente de una zona. Uno por zona. |
+| Secundaria | `boton--secundaria` | Borde violeta | Alternativas de la misma zona. |
+| Peligro | `boton--peligro` | Borde rojo | Descartar, rechazar, revocar. |
+| Ayuda | `boton--ayuda` | Borde cian | Ayuda externa (segunda opinión del asesor). |
+| Sutil | `boton--sutil` | Solo texto | Navegar, plegar, cerrar. |
+
+Parámetros: alto `--boton-alto-chico` 32 px, `--boton-alto` 40 px, `--boton-alto-grande` 48 px (solo la decisión);
+bordes `--radio-control` 8 px, `--radio-tarjeta` 12 px, `--radio-pastilla` 999 px; peso `--boton-peso` 600 y
+`--boton-peso-decision` 650; separación `--boton-hueco` 8 px. Estados comunes: mouse encima (cada rol el suyo), foco de
+teclado visible (borde violeta 2 px), deshabilitado (45 %) y trabajando (`aria-busy="true"`, giro antes del texto).
+
+Reglas:
+1. **Un rol fuerte por zona**: como máximo un botón relleno por tarjeta.
+2. **Verbo + objeto**: «Aprobar carrusel», «Pedir opinión», «Cerrar resultado»; nunca «OK» o «Aceptar».
+3. **Orden**: peligro a la izquierda, ayuda o secundaria en el medio, principal o decisión a la derecha (arriba y a todo
+   el ancho en la columna angosta del estudio).
+4. **Lo que arregla un slide nunca se parece a lo que decide el carrusel**: por eso el verde es exclusivo de la decisión.

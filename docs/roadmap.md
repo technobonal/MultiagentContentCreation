@@ -254,7 +254,10 @@ Dashboard interactivo dentro de la plataforma con las métricas del revisor y la
   - [x] A3c-1: el revisor recibe al final de cada pedido los dos idiomas concretos (`aviso_idioma`, idioma de la fuente detectado con `detectar_idioma`) y la métrica de cada hallazgo guarda la frase juzgada (`evidencia`).
   - [x] Comprobado en run_19793eee: 4 hallazgos de fidelidad y ninguno por traducción (antes 12–13); los 4 son del redactor agregando ideas.
 - [x] Resultado de «Corregir con el agente» (2026-12-07, run_19793eee): el slide 4 estaba en rojo por una cita no literal (no_verificada, sin hallazgo), el agente no tenía nada que corregir y la tarjeta no decía nada. Ahora `GET /informe` trae `reverificando` y la tarjeta del slide espera el final y muestra qué cambió (antes/después), cómo quedó y, en rojo, los motivos y qué hacer.
-- [ ] Rediseño de la tarjeta de aprobar: solo «Aprobar carrusel» en verde; acciones del slide con color acento; cada botón nombra sobre qué actúa.
+- [x] Rediseño de la tarjeta de aprobar (c15ac28): solo «Aprobar carrusel» en verde; «Arreglar este slide» aparte; la tarjeta del slide se pliega sola en verde; cian de fondo más presente.
+- Sistema de botones (SPEC §11, 2026-12-07). Auditoría: 36 botones en 11 pantallas con ~12 clases sueltas y 10 radios distintos.
+  - [x] Tanda 1: variables `--boton-*`/`--radio-*`, base `.boton` con 6 roles, 3 tamaños y estado `aria-busy`; aprobación y revisión del slide migradas (y sus clases viejas borradas).
+  - [ ] Tanda 3: el resto (Nuevo carrusel, Calidad y lecciones, reproductor, subida de fuentes) y unificar los radios sueltos.
   - [ ] A3c-2: redactor sin eslóganes inventados (títulos que traducen o resumen un fragmento), con las frases de las métricas a la vista.
 - [ ] M5 (cuando exista el RAG): sumar sus métricas a Calidad bajo el chip «● Búsqueda · retrieval» (por ejemplo: fragmento correcto entre los recuperados, posición del fragmento citado, tiempo de búsqueda). Decisión 2026-12-05: el RAG de la fuente se adelanta a la Fase 4 solo si, tras ~10 runs reales, las citas por «la búsqueda no le dio el fragmento» pesan mucho
 
