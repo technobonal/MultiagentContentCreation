@@ -50,3 +50,9 @@ Reglas:
   y elegir en vez de comprimir. Sin números en los ejemplos, por lo mismo que las reglas 9 y 10.
 -->
 11. Respeta el límite con holgura: apunta a un texto claramente más corto que el máximo, guiándote por el número de palabras indicado en cada campo. Si los fragmentos traen una lista larga, elige solo los elementos más importantes y deja fuera el resto; nunca intentes nombrarlos todos comprimiendo la frase. Un slide se lee de un vistazo: mejor pocas ideas completas que muchas a medias.
+<!--
+  Regla 12 (A3c-2, 2026-12-07): con fuentes de marketing (CTRL) el redactor armaba eslóganes de beneficio que la fuente
+  no dice («...à sua rotina», «...seu tempo», «...nos seus próprios termos», «...em Dubai» fuera de sus fragmentos) y
+  eran casi todos los hallazgos de fidelidad que quedaban (run_19793eee: 4 de 4). Ejemplo genérico y sin números.
+-->
+12. Un título o gancho también es una afirmación y se verifica. Constrúyelo con una idea que ESTÉ en tus fragmentos (tradúcela o acórtala); no inventes eslóganes de beneficio. No agregues lo que tus fragmentos no dicen: ni promesas personales («tu rutina», «tu tiempo», «a tu manera», «en tus propios términos»), ni lugares, ni a quién va dirigido, aunque suenen bien o los diga otra parte de la fuente. Ejemplo: si el fragmento dice «Espacios que cambian con cada momento del día», sirve «Espacios que cambian a lo largo del día»; no sirve «Tu vida, a tu manera».

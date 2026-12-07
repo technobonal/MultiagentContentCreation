@@ -258,7 +258,8 @@ Dashboard interactivo dentro de la plataforma con las métricas del revisor y la
 - Sistema de botones (SPEC §11, 2026-12-07). Auditoría: 36 botones en 11 pantallas con ~12 clases sueltas y 10 radios distintos.
   - [x] Tanda 1: variables `--boton-*`/`--radio-*`, base `.boton` con 6 roles, 3 tamaños y estado `aria-busy`; aprobación y revisión del slide migradas (y sus clases viejas borradas).
   - [ ] Tanda 3: el resto (Nuevo carrusel, Calidad y lecciones, reproductor, subida de fuentes) y unificar los radios sueltos.
-  - [ ] A3c-2: redactor sin eslóganes inventados (títulos que traducen o resumen un fragmento), con las frases de las métricas a la vista.
+  - [x] A3c-2: regla 12 del prompt del redactor (títulos y ganchos con una idea de sus fragmentos; sin promesas personales, lugares ni destinatarios que no digan). Base: las 4 frases de run_19793eee («...à sua rotina», «...seu tempo», «...nos seus próprios termos», «...em Dubai»).
+  - [x] Comprobado en run_c1eea251 (Frank aprobó los títulos): aprobada en verde, 2 hallazgos mayores corregidos en 1 ronda, 21K tokens y 12 llamadas (antes ~40K), 68 s hasta la aprobación. El mejor run CTRL hasta ahora.
 - [ ] M5 (cuando exista el RAG): sumar sus métricas a Calidad bajo el chip «● Búsqueda · retrieval» (por ejemplo: fragmento correcto entre los recuperados, posición del fragmento citado, tiempo de búsqueda). Decisión 2026-12-05: el RAG de la fuente se adelanta a la Fase 4 solo si, tras ~10 runs reales, las citas por «la búsqueda no le dio el fragmento» pesan mucho
 
 ### Para retomar (anotado el 2026-11-25)
