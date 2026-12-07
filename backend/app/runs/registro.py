@@ -119,6 +119,11 @@ class Ejecucion:
         """Guarda la decisión final y despierta al orquestador. False si no se esperaba o ya había una (solo vale la primera)."""
         return self._poner_pedido(("decidir", decision))
 
+    @property
+    def reverificacion_en_curso(self) -> bool:
+        """Hay una re-verificación pedida (aún sin tomar) o en marcha: la tarjeta espera su resultado."""
+        return self.reverificando or (self._pedido is not None and self._pedido[0] == "reverificar")
+
     def registrar_reverificacion(self, pedido) -> bool:
         """Pide re-verificar un slide sin cerrar el run. False si no se espera, ya se decidió o hay otro turno/consulta en curso."""
         return self._poner_pedido(("reverificar", pedido))

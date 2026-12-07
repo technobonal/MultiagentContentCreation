@@ -5,7 +5,7 @@
  */
 import type { Estado } from "../timeline/types.ts";
 import { camposModificados, textoActual } from "./aprobacion.ts";
-import type { Borradores } from "./aprobacion.ts";
+import type { Borradores, Informe } from "./aprobacion.ts";
 
 /** Cuerpo del POST para re-verificar un slide. */
 export type CuerpoReverificar =
@@ -73,4 +73,52 @@ export async function pedirReverificacion(
     // Sin cuerpo JSON: se usa el código de estado.
   }
   return { ok: false, motivos: motivosDeError(json, respuesta.status) };
+}
+
+/** Lo que había en el slide al pedir la re-verificación: con eso se cuenta qué cambió el agente. */
+export interface Pendiente {
+  readonly slide: number;
+  readonly modo: "edicion" | "agente";
+  readonly antes: Readonly<Record<string, string>>;
+}
+
+/** Textos actuales de un slide, por campo. */
+export function textosDelSlide(estado: Estado, slide: number): Readonly<Record<string, string>> {
+  return { ...(estado.lienzo.textos[slide] ?? {}) };
+}
+
+export interface CambioCampo {
+  readonly campo: string;
+  readonly antes: string;
+  readonly despues: string;
+}
+
+/** Resultado visible de una re-verificación: qué cambió, cómo quedó el slide y por qué sigue en rojo. */
+export interface ResultadoRevision {
+  readonly modo: "edicion" | "agente";
+  readonly verde: boolean;
+  readonly cambios: readonly CambioCampo[];
+  readonly motivos: readonly string[];
+}
+
+/** Arma el resultado con los textos de antes, los de ahora y el semáforo ya recalculado. */
+export function resultadoRevision(pendiente: Pendiente, estado: Estado, informe: Informe): ResultadoRevision {
+  const ahora = textosDelSlide(estado, pendiente.slide);
+  const cambios = Object.keys({ ...pendiente.antes, ...ahora })
+    .filter((campo) => (pendiente.antes[campo] ?? "") !== (ahora[campo] ?? ""))
+    .map((campo) => ({ campo, antes: pendiente.antes[campo] ?? "", despues: ahora[campo] ?? "" }));
+  const fila = informe.slides.find((s) => s.slide === pendiente.slide);
+  return { modo: pendiente.modo, verde: fila?.color !== "rojo", cambios, motivos: fila?.motivos ?? [] };
+}
+
+/** Titular del resultado, en una frase: qué hizo el agente (o tu edición) y cómo quedó. */
+export function titularResultado(r: ResultadoRevision): string {
+  const n = r.cambios.length;
+  const reescribio = `reescribió ${n} campo${n === 1 ? "" : "s"}`;
+  if (r.modo === "edicion") {
+    return r.verde ? "Tu edición quedó verificada: el slide está en verde." : "El revisor verificó tu edición, pero el slide sigue en rojo.";
+  }
+  if (r.verde) return n > 0 ? `Listo: el agente ${reescribio} y el slide quedó en verde.` : "Listo: el revisor volvió a verificar y el slide quedó en verde.";
+  if (n === 0) return "El agente no encontró nada que pudiera corregir: el slide sigue en rojo.";
+  return `El agente ${reescribio}, pero el slide sigue en rojo.`;
 }

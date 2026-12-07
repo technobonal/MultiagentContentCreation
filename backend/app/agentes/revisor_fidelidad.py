@@ -45,7 +45,7 @@ from app.agentes.comun import AgenteError, cargar_prompt, pedir_json
 from app.agentes.estratega import Brief
 from app.agentes.frases import Frase, frases_del_slide
 from app.agentes.revisor_codigo import (
-    Hallazgo, crear_hallazgo, leer_campo, nombre_campo, ordenar_hallazgos, recortar_texto)
+    Hallazgo, crear_hallazgo, detectar_idioma, leer_campo, nombre_campo, ordenar_hallazgos, recortar_texto)
 from app.agentes.verificar_hechos import quitar_bordes, ubicar_hecho
 from app.fuentes.cargador_fuente import Fragmento, FuenteCargada
 
@@ -465,6 +465,28 @@ _FRASE_NUMERADA = re.compile(r"^\d+\. \[", re.M)
 def contar_frases(usuario: str) -> int:
     """Frases a juzgar en un mensaje del revisor (mínimo 1): escala la reserva de salida del cliente (tanda A1)."""
     return max(1, len(_FRASE_NUMERADA.findall(usuario)))
+
+
+_NOMBRE_IDIOMA = {"en": "inglés", "pt": "portugués", "es": "español"}
+# Caracteres de la fuente que bastan para detectar su idioma (las primeras páginas).
+IDIOMA_FUENTE_MUESTRA = 6000
+
+
+def aviso_idioma(idioma_salida: object, texto_fuente: str) -> str:
+    """Aviso para el FINAL del mensaje del revisor cuando las frases son traducción de la fuente (tanda A3c-1).
+
+    La regla general vive en el prompt fijo, pero el revisor seguía rechazando traducciones «por no ser literales»
+    (~8 hallazgos por run en la fuente CTRL). Decirle los dos idiomas concretos en cada pedido la vuelve explícita.
+    Sin idioma de fuente detectable, o con el mismo idioma, no se agrega nada.
+    """
+    salida = str(idioma_salida or "").split("-")[0].casefold()
+    fuente = detectar_idioma(texto_fuente[:IDIOMA_FUENTE_MUESTRA])
+    if fuente is None or salida not in _NOMBRE_IDIOMA or salida == fuente:
+        return ""
+    de, a = _NOMBRE_IDIOMA[fuente], _NOMBRE_IDIOMA[salida]
+    return (f"\n\nIDIOMAS: las frases están en {a} y los fragmentos en {de}: cada frase es una TRADUCCIÓN. "
+            f"Juzga si dice lo mismo que los fragmentos, no si sus palabras aparecen en ellos. No marques una frase "
+            f"como no respaldada por estar en {a} ni por no ser literal. La «cita» sí va copiada literal, en {de}.")
 
 
 def _fragmentos_del_slide(brief: Brief, fuente: FuenteCargada, slide: int) -> list[Fragmento]:

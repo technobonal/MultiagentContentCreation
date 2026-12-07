@@ -712,3 +712,15 @@ def test_contar_frases_del_mensaje_del_revisor():
     n = contar_frases(bloque)
     assert n >= 2 and contar_frases(bloque + "\n---\n" + bloque) == 2 * n
     assert contar_frases("") == 1
+
+
+def test_aviso_idioma_solo_si_el_carrusel_traduce_la_fuente():
+    """A3c-1: con fuente en inglés y salida pt-BR el revisor recibe los dos idiomas; con el mismo idioma, nada."""
+    from app.agentes.revisor_fidelidad import aviso_idioma
+
+    ingles = "The home should give you more room for the life you want, and every mode is your own."
+    aviso = aviso_idioma("pt-BR", ingles)
+    assert aviso.startswith("\n\nIDIOMAS:") and "portugués" in aviso and "inglés" in aviso
+    assert aviso_idioma("en", ingles) == ""
+    assert aviso_idioma("pt-BR", "123 456") == ""  # sin pistas de idioma no se avisa
+    assert aviso_idioma(None, ingles) == ""

@@ -33,6 +33,8 @@ export interface Informe {
     readonly motivos: readonly string[];
     readonly avisos: readonly string[];
   }[];
+  /** Hay una re-verificación pedida o en marcha (el servidor lo agrega; la grabación local no lo trae). */
+  readonly reverificando?: boolean;
 }
 
 /** Hace falta una excepción si el servidor no da el visto bueno o si la persona editó algo (no se re-verifica). */

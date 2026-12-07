@@ -133,3 +133,11 @@ def test_guarda_las_alertas_del_asesor():
     m = armar_metricas("r", "f", "t", [*EVENTOS, asesoria], "aprobada")
     assert m["alertas_asesor"] == [{"slide": 2, "explicacion": "No figura en la fuente.", "sugerencia": "quitar"}]
     assert armar_metricas("r", "f", "t", EVENTOS, "aprobada")["alertas_asesor"] == []
+
+
+def test_hallazgo_guarda_la_frase_juzgada():
+    """A3c-1: la evidencia (la frase) queda en la métrica para diagnosticar rechazos injustos."""
+    ev = _hallazgo(2, "h9")
+    ev["payload"]["evidencia"] = "Mais espaço para a vida que você quer."
+    m = armar_metricas("run_x", "f.pdf", "tpl", [ev], "aprobada")
+    assert m["hallazgos"][0]["evidencia"] == "Mais espaço para a vida que você quer."

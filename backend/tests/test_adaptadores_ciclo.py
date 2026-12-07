@@ -265,3 +265,16 @@ def test_ciclo_completo_corrige_el_slide_y_aprueba():
     assert [c[0] for c in llamadas["fidelidad"]] == [{1, 2}, {1}]
     assert tipos.count("hallazgo_abierto") == 1 and tipos.count("hallazgo_corregido") == 1
     assert tipos.count("verificacion_fidelidad") == 3
+
+def test_revisor_avisa_los_idiomas_si_el_carrusel_traduce_la_fuente():
+    """A3c-1: el aviso de idiomas va antes de las lecciones, al final del mensaje del revisor."""
+    fuente = SimpleNamespace(texto="The home should give you more room for the life you want, and every mode is your own.")
+    revisor = RevisorCarrusel(
+        "cliente", "resolucion", {}, {"fuente": {"idioma_salida": "pt-BR"}}, fuente,
+        revisar_codigo=lambda *a: [], revisar_fidelidad=None, con_ids=lambda hs, primer_numero=1: list(hs),
+        lecciones="\n\nLECCIONES",
+    )
+    assert revisor._lecciones.startswith("\n\nIDIOMAS:") and revisor._lecciones.endswith("\n\nLECCIONES")
+    mismo = RevisorCarrusel("c", "r", {}, {"fuente": {"idioma_salida": "en"}}, fuente,
+                            revisar_codigo=None, revisar_fidelidad=None, con_ids=None, lecciones="L")
+    assert mismo._lecciones == "L"

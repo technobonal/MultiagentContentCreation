@@ -79,6 +79,8 @@ def armar_metricas(
             "dimension": p.get("dimension"),
             "gravedad": p.get("gravedad"),
             "explicacion": p.get("explicacion"),
+            # La frase juzgada (A3c-1): sin ella no se distingue un rechazo injusto de un eslogan inventado.
+            "evidencia": p.get("evidencia"),
             "intentos": intentos[hid],
             # abierto = el ciclo no lo resolvió; corregido = lo resolvió el agente responsable
             "estado": "abierto" if hid in abiertos else "corregido",

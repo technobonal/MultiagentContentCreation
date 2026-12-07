@@ -249,7 +249,13 @@ Dashboard interactivo dentro de la plataforma con las métricas del revisor y la
   - [x] A1: la reserva de salida se aprende por frase (`completar(..., unidades=)`, `contar_frases`); un pedido de 2 frases ya no reserva lo de uno de 7.
   - [x] A2 probada y REVERTIDA: prompt del revisor −22% (sin el ejemplo largo, secciones comprimidas). Con el recorte, run_ee518464 dio 12 hallazgos de fidelidad y run_cdc39fbd 13 (con «Idioma» repuesta), contra 5 en run_dff3d16c. Ahorraba solo ~1,4K tokens por run: no vale el riesgo sobre la fidelidad.
   - [x] A1 comprobada: en run_ee518464 el revisor esperó 0,8 s (antes 38 s). En run_cdc39fbd esperó 22 s y el corrector 35 s: con muchos hallazgos, el cupo se va en las correcciones.
-  - [ ] A3 (siguiente): dejar el 20b solo para el revisor y darle al redactor otro respaldo; se decide con un run.
+  - [x] A3 descartada por ahora: Groq no tiene un tercer modelo de texto útil (solo qwen, gpt-oss-120b y gpt-oss-20b). Alternativas anotadas: respaldo del redactor en Cloudflare (A3b) o plan pago de Groq al arrancar el piloto (A3d).
+- A3c, bajar los hallazgos en su origen (2026-12-07). Diagnóstico de 8 runs CTRL (95 hallazgos de fidelidad): ~61 son el revisor rechazando traducciones «por no ser literales» (pese a la sección «Idioma» del prompt) y 29 son el redactor agregando ideas o eslóganes («refugio», «silencio», «libertad en Dubái»).
+  - [x] A3c-1: el revisor recibe al final de cada pedido los dos idiomas concretos (`aviso_idioma`, idioma de la fuente detectado con `detectar_idioma`) y la métrica de cada hallazgo guarda la frase juzgada (`evidencia`).
+  - [x] Comprobado en run_19793eee: 4 hallazgos de fidelidad y ninguno por traducción (antes 12–13); los 4 son del redactor agregando ideas.
+- [x] Resultado de «Corregir con el agente» (2026-12-07, run_19793eee): el slide 4 estaba en rojo por una cita no literal (no_verificada, sin hallazgo), el agente no tenía nada que corregir y la tarjeta no decía nada. Ahora `GET /informe` trae `reverificando` y la tarjeta del slide espera el final y muestra qué cambió (antes/después), cómo quedó y, en rojo, los motivos y qué hacer.
+- [ ] Rediseño de la tarjeta de aprobar: solo «Aprobar carrusel» en verde; acciones del slide con color acento; cada botón nombra sobre qué actúa.
+  - [ ] A3c-2: redactor sin eslóganes inventados (títulos que traducen o resumen un fragmento), con las frases de las métricas a la vista.
 - [ ] M5 (cuando exista el RAG): sumar sus métricas a Calidad bajo el chip «● Búsqueda · retrieval» (por ejemplo: fragmento correcto entre los recuperados, posición del fragmento citado, tiempo de búsqueda). Decisión 2026-12-05: el RAG de la fuente se adelanta a la Fase 4 solo si, tras ~10 runs reales, las citas por «la búsqueda no le dio el fragmento» pesan mucho
 
 ### Para retomar (anotado el 2026-11-25)

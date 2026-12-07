@@ -25,6 +25,7 @@ from app.agentes.ciclo_correccion import HallazgoAbierto, Revision
 from app.agentes.comun import AgenteError
 from app.agentes.estratega import Brief
 from app.agentes.redactor import TextoSlide, redactar_slide
+from app.agentes.revisor_fidelidad import aviso_idioma
 
 log = logging.getLogger(__name__)
 
@@ -53,6 +54,13 @@ def texto_de_correccion(hallazgo: HallazgoAbierto) -> str:
     return texto[:CORRECCION_MAX_CHARS]
 
 
+def _aviso_idioma(entrada: Any, fuente: Any) -> str:
+    """Aviso de idiomas para el revisor; vacío si faltan datos (las pruebas usan entradas y fuentes mínimas)."""
+    idioma = (entrada.get("fuente") or {}).get("idioma_salida") if isinstance(entrada, dict) else None
+    texto = getattr(fuente, "texto", None)
+    return aviso_idioma(idioma, texto) if isinstance(texto, str) else ""
+
+
 class RevisorCarrusel:
     """Función `revisar` del ciclo: junta hallazgos de código y de fidelidad en una `Revision`."""
 
@@ -79,7 +87,8 @@ class RevisorCarrusel:
         self._revisar_fidelidad = revisar_fidelidad
         self._con_ids = con_ids
         self.pedir = pedir  # función de pedido al LLM (las pruebas la simulan)
-        self._lecciones = lecciones  # bloque de lecciones aprobadas para el revisor (plan A6)
+        # Al final del mensaje: aviso de idiomas si el carrusel traduce la fuente (A3c-1) y lecciones aprobadas (A6).
+        self._lecciones = _aviso_idioma(entrada, fuente) + lecciones
         # Últimas verificaciones por slide: el orquestador las usa para el sello final.
         self.verificaciones: dict[int, list[dict]] = {}
 

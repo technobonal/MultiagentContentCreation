@@ -3319,3 +3319,59 @@ input[type="range"] {
   background: rgb(34 197 94 / 0.1);
   font-size: 0.85rem;
 }
+
+/* Resultado de «Corregir con el agente» o «Verificar mi edición»: qué cambió y cómo quedó el slide. */
+.revision-trabajando {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 4px solid var(--acento);
+  background: var(--superficie);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+}
+
+.revision-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--error);
+  background: var(--superficie);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+}
+
+.revision-resultado-verde {
+  border-left-color: var(--estado-ok);
+}
+
+.revision-resultado-cambios,
+.revision-resultado-motivos {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.revision-resultado-cambios li {
+  display: flex;
+  flex-direction: column;
+}
+
+.revision-resultado-campo {
+  font-weight: 600;
+  color: var(--texto-tenue);
+}
+
+.revision-resultado-cambios del {
+  color: var(--texto-tenue);
+}
+
+.revision-resultado-cambios ins {
+  text-decoration: none;
+}
+
+.revision-resultado-cerrar {
+  align-self: flex-end;
+}

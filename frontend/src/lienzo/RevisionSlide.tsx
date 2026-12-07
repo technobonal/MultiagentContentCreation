@@ -3,11 +3,18 @@
  * directo, los problemas que el revisor abrió ahí (abiertos y ya corregidos) y, cuando el run ya pidió la
  * aprobación, los demás motivos por los que el semáforo del servidor lo tiene en rojo.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { alertaVigente, camposEditables, claveCampo, esperaAprobacion, motivosSinHallazgo, pedirInforme, textoActual } from "./aprobacion.ts";
 import type { Borradores, Informe } from "./aprobacion.ts";
-import { cambiosDelSlide, cuerpoEdicion, esTopeReverificacion, pedirReverificacion } from "./reverificar.ts";
+import {
+  cambiosDelSlide, cuerpoEdicion, esTopeReverificacion, pedirReverificacion, resultadoRevision, textosDelSlide,
+  titularResultado,
+} from "./reverificar.ts";
+import type { Pendiente, ResultadoRevision } from "./reverificar.ts";
+
+/** Cada cuánto se pregunta al servidor si terminó la re-verificación. */
+const SONDEO_MS = 1500;
 import { problemasDelSlide } from "./slideManual.ts";
 
 export function RevisionSlide({
@@ -31,6 +38,12 @@ export function RevisionSlide({
   const [tope, setTope] = useState(false);
   // Plegada: queda solo la cabecera (qué slide y su color) para mirar el lienzo sin la tarjeta en medio.
   const [plegada, setPlegada] = useState(false);
+  // Re-verificación pedida y aún sin terminar; al terminar queda su resultado a la vista hasta que se cierre.
+  const [pendiente, setPendiente] = useState<Pendiente | null>(null);
+  const [resultado, setResultado] = useState<ResultadoRevision | null>(null);
+  const [segundos, setSegundos] = useState(0);
+  const estadoRef = useRef(estado);
+  estadoRef.current = estado;
   // Antes de pedir la aprobación el semáforo está a medias: marcaría en rojo lo que aún no se revisó.
   const pedir = estado.revision !== null ? estado.runId : null;
 
@@ -46,6 +59,33 @@ export function RevisionSlide({
       cancelado = true;
     };
   }, [pedir, estado.ultimoSeq]);
+
+  // Otro slide: el resultado anterior no le corresponde.
+  useEffect(() => {
+    setResultado(null);
+  }, [slide]);
+
+  // Mientras hay una re-verificación pendiente se sondea el semáforo hasta que el servidor dice que terminó.
+  useEffect(() => {
+    if (pendiente === null || runId === undefined) return;
+    let cancelado = false;
+    const inicio = Date.now();
+    const id = window.setInterval(() => {
+      setSegundos(Math.round((Date.now() - inicio) / 1000));
+      void pedirInforme(runId).then((i) => {
+        if (cancelado || i === null || i.reverificando) return;
+        cancelado = true;
+        window.clearInterval(id);
+        setInforme(i);
+        setResultado(resultadoRevision(pendiente, estadoRef.current, i));
+        setPendiente(null);
+      });
+    }, SONDEO_MS);
+    return () => {
+      cancelado = true;
+      window.clearInterval(id);
+    };
+  }, [pendiente, runId]);
 
   const fila = informe?.slides.find((s) => s.slide === slide);
   const otros = informe ? motivosSinHallazgo(informe, slide) : [];
@@ -63,17 +103,22 @@ export function RevisionSlide({
     if (runId === undefined) return;
     setReverificando(true);
     setMotivos([]);
+    setResultado(null);
+    const antes = textosDelSlide(estado, slide);
     const r = await pedirReverificacion(runId, cuerpo);
     setReverificando(false);
-    // Si salió bien, las verificaciones nuevas llegan por el SSE y el informe se recarga solo.
+    // Salió bien: los eventos llegan por el SSE; la tarjeta espera a que el servidor termine para dar el resultado.
     if (r.ok) {
       setBorradores({});
+      setSegundos(0);
+      setPendiente({ slide, modo: cuerpo.modo, antes });
     } else {
       setMotivos(r.motivos);
       if (esTopeReverificacion(r.motivos)) setTope(true);
     }
   }
 
+  const ocupado = reverificando || pendiente !== null;
   const sinProblemas = abiertos.length === 0 && otros.length === 0 && alertas.length === 0 && fila?.color !== "rojo";
 
   return (
@@ -168,7 +213,7 @@ export function RevisionSlide({
                   rows={c.texto.length > 80 ? 3 : 1}
                   maxLength={400}
                   value={textoActual(borradores, c)}
-                  disabled={reverificando}
+                  disabled={ocupado}
                   onChange={(e) => {
                     const valor = e.currentTarget.value;
                     setBorradores((previos) => ({ ...previos, [claveCampo(c.slide, c.campo)]: valor }));
@@ -180,6 +225,51 @@ export function RevisionSlide({
 
           {/* ③ Acciones: cómo resolver. Verificar mi edición es la acción primaria. */}
           <div className="revision-zona revision-acciones">
+            {pendiente !== null && (
+              <p className="revision-trabajando" role="status">
+                {pendiente.modo === "agente"
+                  ? "El redactor reescribe este slide y el revisor lo vuelve a verificar"
+                  : "El revisor está verificando tu edición"}
+                … {segundos} s. Si el modelo espera cupo puede tardar hasta un minuto.
+              </p>
+            )}
+            {resultado !== null && (
+              <div
+                className={`revision-resultado ${resultado.verde ? "revision-resultado-verde" : "revision-resultado-rojo"}`}
+                role="status"
+              >
+                <strong>{titularResultado(resultado)}</strong>
+                {resultado.cambios.length > 0 && (
+                  <ul className="revision-resultado-cambios">
+                    {resultado.cambios.map((c) => (
+                      <li key={c.campo}>
+                        <span className="revision-resultado-campo">{c.campo}</span>
+                        <del>{c.antes}</del>
+                        <ins>{c.despues}</ins>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!resultado.verde && (
+                  <>
+                    {resultado.motivos.length > 0 && (
+                      <ul className="revision-resultado-motivos">
+                        {resultado.motivos.map((m) => (
+                          <li key={m}>{m}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="revision-ayuda">
+                      Podés editar el texto arriba y tocar «Verificar mi edición», o decidir en la barra de abajo
+                      («Aprobar sin visto bueno» con un motivo, o «Rechazar»).
+                    </p>
+                  </>
+                )}
+                <button type="button" className="revision-resultado-cerrar" onClick={() => setResultado(null)}>
+                  Entendido
+                </button>
+              </div>
+            )}
             {motivos.length > 0 && (
               <ul role="alert" className="panel-aprobacion-errores">
                 {motivos.map((m) => (
@@ -196,7 +286,7 @@ export function RevisionSlide({
             ) : (
               <div className="revision-reverificar-botones">
                 {/* Sin cambios el botón primario no hace nada: se dice por qué en vez de dejarlo "muerto". */}
-                {cambios === 0 && !reverificando && (
+                {cambios === 0 && !ocupado && (
                   <p id={`ayuda-verificar-${slide}`} className="revision-ayuda">
                     Editá un texto arriba para verificarlo, o pedile al agente que lo corrija.
                   </p>
@@ -204,19 +294,19 @@ export function RevisionSlide({
                 <button
                   type="button"
                   className="boton-aprobar"
-                  aria-describedby={cambios === 0 && !reverificando ? `ayuda-verificar-${slide}` : undefined}
-                  disabled={reverificando || cambios === 0}
+                  aria-describedby={cambios === 0 && !ocupado ? `ayuda-verificar-${slide}` : undefined}
+                  disabled={ocupado || cambios === 0}
                   onClick={() => void reverificar(cuerpoEdicion(estado, borradores, slide))}
                 >
-                  {reverificando ? "Verificando…" : "Verificar mi edición"}
+                  {pendiente?.modo === "edicion" ? "Verificando…" : "Verificar mi edición"}
                 </button>
                 <button
                   type="button"
                   aria-describedby={`ayuda-agente-${slide}`}
-                  disabled={reverificando}
+                  disabled={ocupado}
                   onClick={() => void reverificar({ slide, modo: "agente" })}
                 >
-                  Corregir con el agente
+                  {pendiente?.modo === "agente" ? "El agente está trabajando…" : "Corregir con el agente"}
                 </button>
                 {/* Qué pasa al tocarlo, antes de tocarlo. */}
                 <p id={`ayuda-agente-${slide}`} className="revision-ayuda">

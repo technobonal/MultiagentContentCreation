@@ -227,7 +227,8 @@ async def informe_de_run(run_id: str, registro: RegistroRuns = Depends(obtener_r
     ejecucion = registro.obtener(run_id)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
-    return informe(ejecucion.eventos)
+    # `reverificando`: la tarjeta del slide sabe cuándo terminó «Corregir con el agente» para mostrar el resultado.
+    return {**informe(ejecucion.eventos), "reverificando": ejecucion.reverificacion_en_curso}
 
 
 def _leccion_dict(lec: lecc.Leccion) -> dict:

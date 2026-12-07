@@ -93,5 +93,24 @@ def test_el_informe_es_el_mismo_semaforo_y_un_run_inexistente_es_404(falsos, reg
             return ej, await c.get(f"/api/runs/{ej.run_id}/informe"), await c.get("/api/runs/run_noexiste/informe")
 
     ej, bien, mal = correr(escenario())
-    assert bien.status_code == 200 and bien.json() == informe(ej.eventos) and bien.json()["visto_bueno"]
+    assert bien.status_code == 200 and bien.json() == {**informe(ej.eventos), "reverificando": False}
+    assert bien.json()["visto_bueno"]
     assert mal.status_code == 404
+
+
+def test_el_informe_avisa_la_reverificacion_desde_que_se_pide(falsos, registro):
+    """La tarjeta espera el resultado de «Corregir con el agente»: `reverificando` es True ya con el pedido en cola."""
+    async def escenario():
+        ej = await _run_esperando(registro)
+        ej.reverificando = False
+        ej._pedido = ("reverificar", object())
+        async with cliente_http() as c:
+            en_cola = (await c.get(f"/api/runs/{ej.run_id}/informe")).json()["reverificando"]
+        ej._pedido = None
+        ej.reverificando = True
+        async with cliente_http() as c:
+            en_marcha = (await c.get(f"/api/runs/{ej.run_id}/informe")).json()["reverificando"]
+        ej.reverificando = False
+        return en_cola, en_marcha
+
+    assert correr(escenario()) == (True, True)
