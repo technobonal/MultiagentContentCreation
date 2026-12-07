@@ -13,6 +13,7 @@
 import { useState, type ReactNode } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { IconoInstagram, IconoLinkedin } from "./IconosPlataforma.tsx";
+import { textoParaPublicar } from "./textoPublicar.ts";
 
 const EXPORTABLES = new Set(["aprobada", "aprobada_con_advertencias", "aprobada_sin_visto_bueno"]);
 
@@ -118,7 +119,8 @@ export function PanelDescarga({ estado, runId }: { estado: Estado; runId: string
   const [listo, setListo] = useState<Plataforma | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (!esExportable(estado.final?.estado_final)) return null;
-  const paginas = Math.max(Object.keys(estado.lienzo.textos).length, 1);
+  // Slides del carrusel según el run (el de fuentes no tiene textos del redactor: contar textos daba uno menos).
+  const paginas = estado.run?.num_slides ?? Math.max(Object.keys(estado.lienzo.textos).length, 1);
 
   async function bajar(destino: Destino) {
     setError(null);
@@ -162,6 +164,86 @@ export function PanelDescarga({ estado, runId }: { estado: Estado; runId: string
           {error}
         </p>
       )}
+      <TextoParaPublicar estado={estado} />
     </section>
+  );
+}
+
+/** Copia al portapapeles; devuelve si pudo (sin permiso o sin API, la persona puede seleccionar el texto a mano). */
+async function copiar(texto: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: string }) {
+  const [hecho, setHecho] = useState<"si" | "no" | null>(null);
+  return (
+    <button
+      type="button"
+      className="boton boton--secundaria boton--chico"
+      aria-label={`Copiar ${etiqueta}`}
+      onClick={() => void copiar(texto).then((ok) => setHecho(ok ? "si" : "no"))}
+      onBlur={() => setHecho(null)}
+    >
+      {hecho === "si" ? "✓ Copiado" : hecho === "no" ? "Seleccioná y copiá" : "📋 Copiar"}
+    </button>
+  );
+}
+
+/**
+ * «Texto para publicar»: lo que va junto al carrusel en cada red, listo para copiar. Sale de los textos verificados
+ * del carrusel (textoPublicar.ts): no agrega nada que la fuente no diga. Se muestra como texto (no un campo
+ * editable): se corrige en el carrusel, y así la recarga por versión no lo toma por algo a medio escribir.
+ */
+function TextoParaPublicar({ estado }: { estado: Estado }) {
+  const [red, setRed] = useState<Plataforma>("instagram");
+  const texto = textoParaPublicar(estado, red);
+  return (
+    <div className="texto-publicar">
+      <div className="texto-publicar-cabeza">
+        <h3>Texto para publicar</h3>
+        <div className="segmentado" role="tablist" aria-label="Red">
+          {DESTINOS.map((d) => (
+            <button
+              key={d.plataforma}
+              type="button"
+              role="tab"
+              aria-selected={red === d.plataforma}
+              className={red === d.plataforma ? "segmentado-opcion activa" : "segmentado-opcion"}
+              onClick={() => setRed(d.plataforma)}
+            >
+              {d.icono}
+              {d.nombre}
+            </button>
+          ))}
+        </div>
+      </div>
+      {texto.titulo && (
+        <div className="texto-publicar-campo">
+          <div className="texto-publicar-fila">
+            <span className="texto-publicar-etiqueta">Título del documento</span>
+            <BotonCopiar texto={texto.titulo} etiqueta="el título" />
+          </div>
+          <p className="texto-publicar-valor">{texto.titulo}</p>
+        </div>
+      )}
+      <div className="texto-publicar-campo">
+        <div className="texto-publicar-fila">
+          <span className="texto-publicar-etiqueta">Descripción</span>
+          <BotonCopiar texto={texto.descripcion} etiqueta="la descripción" />
+        </div>
+        {/* Se muestra por bloques con poco aire entre ellos (la línea en blanco ocupaba demasiado); se copia igual. */}
+        <div className="texto-publicar-valor texto-publicar-descripcion">
+          {texto.descripcion.split("\n\n").map((bloque, i) => (
+            <p key={i}>{bloque}</p>
+          ))}
+        </div>
+      </div>
+      <p className="panel-descarga-ayuda">Sale de los textos verificados del carrusel: no agrega nada que la fuente no diga.</p>
+    </div>
   );
 }

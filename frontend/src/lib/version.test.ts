@@ -1,6 +1,6 @@
 // Tests de version.ts: pestaña vieja → se recarga sola; escribiendo → solo avisa; sin red → no molesta.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HUELLA_PAGINA, estadoVersion, hayEdicionEnCurso, paginaDesactualizada, reiniciarEstadoVersion, revisarVersion } from "./version.ts";
+import { HUELLA_PAGINA, estadoVersion, paginaDeUrl, hayEdicionEnCurso, paginaDesactualizada, reiniciarEstadoVersion, revisarVersion } from "./version.ts";
 
 const responde = (cuerpo: unknown, ok = true) =>
   vi.fn(async () => ({ ok, json: async () => cuerpo }) as Response);
@@ -57,9 +57,19 @@ describe("version", () => {
   });
 
   it("no entra en bucle: si ya se recargó por esa huella y sigue vieja, no recarga y deja ver el error", async () => {
-    const almacen = { getItem: () => "0000000000000000", setItem: vi.fn() };
+    const almacen = { getItem: () => "0000000000000000|", setItem: vi.fn() };
     const vieja = responde({ contratos: "0000000000000000" });
     expect(await paginaDesactualizada(vieja, almacen)).toBe(false);
     expect(await revisarVersion(vieja, vi.fn(), doc(null), almacen)).toBe(false);
+  });
+
+  it("un build nuevo de la página también cuenta, aunque los contratos sean los mismos", async () => {
+    expect(paginaDeUrl("http://localhost:8000/assets/index-DN3xIb2G.js")).toBe("index-DN3xIb2G.js");
+    expect(paginaDeUrl("http://localhost:5173/src/lib/version.ts")).toBe("");
+    const mismo = responde({ contratos: HUELLA_PAGINA, pagina: "index-AAA.js" });
+    expect(await paginaDesactualizada(mismo, null, "index-AAA.js")).toBe(false);
+    expect(await paginaDesactualizada(mismo, null, "index-BBB.js")).toBe(true);
+    expect(await paginaDesactualizada(mismo, null, "")).toBe(false); // desarrollo: no compara la página
+    expect(await paginaDesactualizada(responde({ contratos: HUELLA_PAGINA, pagina: null }), null, "index-BBB.js")).toBe(false);
   });
 });

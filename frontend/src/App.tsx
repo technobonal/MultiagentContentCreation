@@ -172,9 +172,13 @@ function Pantalla({
         {slideManual !== null ? (
           <RevisionSlide estado={vista.estado} slide={slideManual} onVolver={soltarManual} runId={runId} />
         ) : (
-          <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
+          // Con el run terminado, lo primero es la descarga: la pista va debajo y la tarjeta queda a la altura del lienzo.
+          !vista.estado.final && <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
         )}
         {lateral}
+        {slideManual === null && vista.estado.final && (
+          <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
+        )}
       </div>
       <div className="columna-carrusel">
       {errorSvg && <p role="alert">No se pudo cargar la plantilla: {errorSvg}</p>}

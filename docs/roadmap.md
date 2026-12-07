@@ -48,7 +48,10 @@ Hito «se puede vender»: F5 ✅ · P1 ✅ · **P2 persistencia** ❌ · **P4 ed
    - [ ] P2c: métricas, rechazos, lecciones y fuentes subidas al almacén (un objeto por run o por registro, sin .jsonl).
    - [ ] Más adelante: retomar un run que esperaba la aprobación (hoy vuelve interrumpido).
 2. **P4 edición después de aprobar**: cambiar un texto o una foto y volver a descargar sin rehacer el run.
-3. Chicos: registro de logs visible al arrancar; título y descripción para publicar junto con la descarga; sistema de botones tanda 3; M4 «Imprimir reporte».
+3. Chicos: sistema de botones tanda 3; M4 «Imprimir reporte».
+   - [x] Logs visibles: ya estaban (`main._configurar_log`).
+   - [x] Texto para publicar (2026-12-07): debajo de las descargas, «Texto para publicar» por red (Instagram / LinkedIn) con «Copiar». Lo arma el CÓDIGO (`lienzo/textoPublicar.ts`) con los textos finales verificados del carrusel: gancho, un punto por slide de desarrollo, CTA, invitación a deslizar (frase fija por idioma) y fuente con licencia; LinkedIn suma el título del documento. Respeta los topes (2.200 / 3.000; título 100). Sin LLM: no puede inventar.
+   - [x] Recarga por versión también ante un build nuevo del front (2026-12-07): una pestaña vieja no mostraba «Texto para publicar» porque solo se comparaban los contratos. `GET /api/version` publica además `pagina` (el `index-<huella>.js` que sirve el servidor) y la pestaña la compara con la suya (`import.meta.url`); en desarrollo con Vite no compara. El teléfono de LinkedIn cuenta los slides del run (decía 1/5).
 4. Abiertos de calidad (abajo): A6.4 (lo comprobable pasa a regla de código), F4 crítico visual, prefiltro del revisor (solo si hace falta).
 
 ## Principio: el LLM solo donde hace falta juicio de lenguaje (2026-11-23)
@@ -181,7 +184,7 @@ Lo que sigue:
 - [x] 9, familia Geométrica (diagonales y rombos; maqueta aprobada) — Hecho: `ig_carrusel_pasos_geometrica_6slides` en el catálogo.
 - [x] Fidelidad: ningún slide con texto pasa sin veredictos (2026-11-26). Visto en `run_2c314df9`: los slides 1 a 3 (primer grupo de una llamada) volvieron sin afirmaciones y el run dio «aprobada», sello 4 de 4. Ahora el slide vacío se verifica otra vez por separado y, si sigue vacío, abre un hallazgo «mayor» con responsable `estratega` (nadie lo corrige solo: el run pide una persona). Una afirmación ajena al texto del slide no suma al sello (`es_del_texto`: la mitad de sus palabras con contenido tiene que estar en el slide); si abre un hallazgo, se conserva. El log dice cuántas llegan y cuántas cuentan por slide. Sin cambios de contrato; 1062 tests de backend
 - [x] Arreglo probado con un run real (`run_515f388f`, 2026-11-26): la ronda 1 verificó los 5 slides y se descartaron 12 afirmaciones que no estaban en su slide (nombres de modos, carretera E66, colegios) y habrían podido inflar el sello. Tres (modos CREATE, RECHARGE y CONNECT) son dudosas: el slide 4 dice «crea, recarga o conecta». Ningún slide volvió vacío, así que el reintento solo está probado con tests
-- [ ] El conteo por slide del revisor es `log.info` y la app no configura el registro: en un arranque normal no se ve (tampoco el resumen de tiempos de `_Medidor`)
+- [x] El conteo por slide del revisor es `log.info` y la app no configura el registro: en un arranque normal no se ve (tampoco el resumen de tiempos de `_Medidor`) — Hecho: `main._configurar_log` muestra `app.*` desde `LOG_NIVEL`; en `servidor.log` se ven el conteo del revisor y el «Resumen de tiempos» de cada run.
 - [x] Redacción (`run_515f388f`): los slides 2 y 3 terminan con el mismo título — Hecho (2026-12-07): `comprobar_titulos_repetidos` en `revisor_codigo` abre un hallazgo «variedad» mayor sobre el slide que repite y el redactor lo reescribe (visto también en run_79f99369).
 - [ ] Límites del arreglo: si un slide trae solo ALGUNAS de sus afirmaciones, no se detecta; la comparación es por palabras, no por significado
 - [ ] Calidad de texto vista en `run_2c314df9` (revisar con Frank): el subtítulo de la portada termina en «el refugio que deseas final» y el cuerpo del slide 4 casi repite el del 2

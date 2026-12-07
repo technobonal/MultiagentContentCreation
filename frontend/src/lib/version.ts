@@ -9,16 +9,32 @@ declare const __HUELLA_CONTRATOS__: string | undefined;
 
 export const HUELLA_PAGINA: string = typeof __HUELLA_CONTRATOS__ === "string" ? __HUELLA_CONTRATOS__ : "";
 
+/**
+ * El build de esta pestaña: el nombre con huella de su script principal (`index-<huella>.js`), que cambia con
+ * CUALQUIER cambio del front (no solo de los contratos). En desarrollo (Vite) o en los tests no hay: "" no compara.
+ */
+export function paginaDeUrl(url: string): string {
+  return /\/assets\/(index-[A-Za-z0-9_-]+\.js)(?:$|[?#])/.exec(url)?.[1] ?? "";
+}
+export const PAGINA_PROPIA: string = paginaDeUrl(import.meta.url);
+
 type Llamar = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** La huella del servidor si es OTRA que la de la página; null si coincide, sin red o sin huella propia (tests). */
-async function huellaDistinta(llamar: Llamar): Promise<string | null> {
+/**
+ * La versión del servidor («contratos|página») si es OTRA que la de esta pestaña; null si coincide, sin red o sin
+ * huella propia (tests). Cuenta un cambio de contratos o un build nuevo de la página (cualquier cambio del front).
+ */
+async function huellaDistinta(llamar: Llamar, paginaPropia: string = PAGINA_PROPIA): Promise<string | null> {
   if (!HUELLA_PAGINA) return null;
   try {
     const r = await llamar("/api/version", { cache: "no-store" });
     if (!r.ok) return null;
-    const datos = (await r.json()) as { contratos?: unknown };
-    return typeof datos.contratos === "string" && datos.contratos !== HUELLA_PAGINA ? datos.contratos : null;
+    const datos = (await r.json()) as { contratos?: unknown; pagina?: unknown };
+    if (typeof datos.contratos !== "string") return null;
+    const pagina = typeof datos.pagina === "string" ? datos.pagina : "";
+    const otrosContratos = datos.contratos !== HUELLA_PAGINA;
+    const otraPagina = paginaPropia !== "" && pagina !== "" && pagina !== paginaPropia;
+    return otrosContratos || otraPagina ? `${datos.contratos}|${pagina}` : null;
   } catch {
     return null;
   }
@@ -50,8 +66,9 @@ const almacenSesion = (): Storage | null => (typeof sessionStorage === "undefine
 export async function paginaDesactualizada(
   llamar: Llamar = fetch,
   almacen: Pick<Storage, "getItem"> | null = almacenSesion(),
+  paginaPropia: string = PAGINA_PROPIA,
 ): Promise<boolean> {
-  const huella = await huellaDistinta(llamar);
+  const huella = await huellaDistinta(llamar, paginaPropia);
   return huella !== null && !yaSeIntento(huella, almacen);
 }
 

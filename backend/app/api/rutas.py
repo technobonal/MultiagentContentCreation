@@ -31,7 +31,7 @@ from app.runs.orquestador import ejecutar_run
 from app.runs.orquestador_real import ejecutar_run_real
 from app.runs.registro import EstadoRun, LimiteDeRuns, RegistroRuns, obtener_registro_runs
 from app.runs.relleno import ORIGEN_RELLENO
-from app.version import huella_actual
+from app.version import huella_actual, pagina_actual
 from app.render.exportar import (
     ExportarError, armar_pdf, armar_zip, capturar_slides, comprobar_slides, motivo_no_exportable,
 )
@@ -273,9 +273,9 @@ async def exportar_run(
 
 @router.get("/version")
 def version(respuesta: Response) -> dict:
-    """La huella de los contratos que valida el servidor: la pestaña la compara con la suya y, si es vieja, se recarga."""
+    """La huella de los contratos y el build de la página que sirve el servidor: si la pestaña tiene otros, se recarga."""
     respuesta.headers["Cache-Control"] = "no-store"
-    return {"contratos": huella_actual()}
+    return {"contratos": huella_actual(), "pagina": pagina_actual(config.FRONTEND_DIST)}
 
 
 @router.get("/fuentes")
