@@ -458,6 +458,15 @@ def _mensaje_usuario(slide: int, campos: Mapping[str, str], fragmentos: Sequence
     return "\n".join(lineas)
 
 
+# Una frase a verificar en el mensaje de usuario: «1. [titulo] …» (ver `_mensaje_usuario`).
+_FRASE_NUMERADA = re.compile(r"^\d+\. \[", re.M)
+
+
+def contar_frases(usuario: str) -> int:
+    """Frases a juzgar en un mensaje del revisor (mínimo 1): escala la reserva de salida del cliente (tanda A1)."""
+    return max(1, len(_FRASE_NUMERADA.findall(usuario)))
+
+
 def _fragmentos_del_slide(brief: Brief, fuente: FuenteCargada, slide: int) -> list[Fragmento]:
     """Fragmentos que el estratega asignó al slide, en su orden (vacío si no hay ninguno)."""
     fragmentos = []
@@ -480,7 +489,8 @@ def pedir_al_revisor(cliente: ClienteLLM, max_tokens: int = MAX_TOKENS_REVISOR, 
         mensajes = [{"role": "system", "content": sistema}, {"role": "user", "content": usuario + lecciones}]
         dato, _respuesta = await pedir_json(
             cliente, ROL_REVISOR, mensajes, _validar_respuesta,
-            max_tokens=max_tokens, permitir_fallback=None, extra=EXTRA_REVISOR)
+            max_tokens=max_tokens, permitir_fallback=None, extra=EXTRA_REVISOR,
+            unidades=contar_frases(usuario))
         return dato
     return pedir
 

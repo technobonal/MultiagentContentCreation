@@ -196,3 +196,16 @@ def test_la_salida_truncada_sigue_sin_reintentarse_con_tolerante():
     with pytest.raises(AgenteError) as e:
         _correr(c, validar_ultimo=_cualquier_objeto)
     assert e.value.codigo == "salida_truncada" and len(c.vistos) == 1
+
+def test_unidades_se_pasan_al_cliente_solo_si_escalan_la_reserva():
+    """Tanda A1: `unidades > 1` llega a `completar`; con 1 no se envía (clientes viejos no lo conocen)."""
+    class Espia(ClienteFalso):
+        async def completar(self, rol, mensajes, **kw):
+            self.kw = kw
+            return await super().completar(rol, mensajes)
+
+    c = Espia(['{"a": 1}', '{"a": 1}'])
+    _correr(c, unidades=4)
+    assert c.kw["unidades"] == 4
+    _correr(c)
+    assert "unidades" not in c.kw

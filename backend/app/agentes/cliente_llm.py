@@ -149,6 +149,7 @@ class ClienteLLM(Protocol):
         permitir_fallback: bool | None = None,
         max_tokens: int | None = None,
         extra: dict[str, Any] | None = None,
+        unidades: int = 1,
     ) -> RespuestaLLM: ...
 
 
@@ -578,19 +579,21 @@ class ClienteGroq:
             return base
         return int(caracteres / min(razones) * self.calibracion_colchon) + 1
 
-    def _salida_estimada(self, rol: str, salida_max: int) -> int:
+    def _salida_estimada(self, rol: str, salida_max: int, unidades: int = 1) -> int:
         """Tokens de salida que se reservan: la mayor salida real reciente del rol (con colchón), o la reserva fija.
 
-        Nunca pasa del tope `salida_max` que se envía a Groq.
+        Las muestras son POR UNIDAD (por ejemplo por frase juzgada, tanda A1): se multiplican por las `unidades`
+        de este pedido, así un pedido de 2 frases no reserva lo que gastó uno de 7. Nunca pasa de `salida_max`.
         """
         fija = self._reserva_salida(rol, salida_max)  # reserva por rol de config (valor de arranque)
         muestras = self._salida_real.get(rol)
         # Sin calibración activa, o sin muestras suficientes, se mantiene la reserva fija.
         if not self.calibrar_reserva or not muestras or len(muestras) < self.calibracion_min_muestras:
             return fija
-        return min(int(max(muestras) * self.calibracion_colchon) + 1, salida_max)
+        return min(int(max(muestras) * max(1, unidades) * self.calibracion_colchon) + 1, salida_max)
 
-    def _aprender(self, rol: str, caracteres: int, entrada_real: Any, salida_real: Any, descartar_salida: bool) -> None:
+    def _aprender(self, rol: str, caracteres: int, entrada_real: Any, salida_real: Any, descartar_salida: bool,
+                  unidades: int = 1) -> None:
         """Anota lo que gastó una respuesta real: caracteres por token de entrada y tokens de salida.
 
         Se anota siempre (aunque la calibración esté apagada) para que encenderla después ya tenga datos.
@@ -602,7 +605,8 @@ class ClienteGroq:
             self._razon_entrada.setdefault(rol, deque(maxlen=self.calibracion_muestras)).append(razon)
         # Salida: solo con un recuento válido y si la respuesta no llegó cortada ni vacía.
         if not descartar_salida and isinstance(salida_real, int) and salida_real >= 0:
-            self._salida_real.setdefault(rol, deque(maxlen=self.calibracion_muestras)).append(salida_real)
+            por_unidad = salida_real / unidades if unidades > 1 else salida_real  # muestra por unidad (A1)
+            self._salida_real.setdefault(rol, deque(maxlen=self.calibracion_muestras)).append(por_unidad)
 
     async def completar(
         self,
@@ -614,6 +618,7 @@ class ClienteGroq:
         permitir_fallback: bool | None = None,
         max_tokens: int | None = None,
         extra: dict[str, Any] | None = None,
+        unidades: int = 1,
     ) -> RespuestaLLM:
         """Pide una respuesta al modelo del `rol`, con espera de cupo y fallback técnico.
 
@@ -640,7 +645,9 @@ class ClienteGroq:
         # Lo que se reserva antes de llamar: entrada estimada + salida típica del rol. Con la calibración activa
         # y muestras suficientes, ambas salen de lo que el rol gastó de verdad (tanda 2 de velocidad).
         caracteres = _caracteres(mensajes)
-        estimado = self._entrada_estimada(rol, caracteres) + self._salida_estimada(rol, salida_max)
+        # `unidades` (A1): cuántas piezas pide la llamada (frases a juzgar); la salida reservada escala con ellas.
+        unidades = max(1, int(unidades))
+        estimado = self._entrada_estimada(rol, caracteres) + self._salida_estimada(rol, salida_max, unidades)
         respaldo_por_falla = permitir_fallback and rol in self.roles_respaldo_por_falla
 
         # Solo se consideran los modelos en cuyo presupuesto cabe el pedido.
@@ -813,7 +820,7 @@ class ClienteGroq:
             # La calibración aprende de esta respuesta (una salida cortada o vacía no cuenta como gasto normal).
             # Solo si contestó el modelo pedido: el respaldo (otro tokenizador, salidas más largas) falsearía las muestras.
             if not respuesta.fallback:
-                self._aprender(rol, caracteres, entrada_real, salida_real, respuesta.truncada)
+                self._aprender(rol, caracteres, entrada_real, salida_real, respuesta.truncada, unidades)
             self._registrar(
                 rol=rol, pedido=pedido, modelo=modelo, fallback=respuesta.fallback,
                 json_mode=json_activo, finish_reason=respuesta.finish_reason, seg=seg, error=None,

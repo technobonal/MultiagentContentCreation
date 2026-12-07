@@ -702,3 +702,13 @@ def test_un_numero_que_no_es_de_una_frase_se_ignora(numero):
 
 def test_el_numero_de_frase_puede_venir_como_texto():
     assert _una(_a("1")).afirmaciones[0].veredicto == "respaldada"
+
+
+def test_contar_frases_del_mensaje_del_revisor():
+    """Tanda A1: cuenta las frases numeradas de todos los bloques (mínimo 1) para escalar la reserva."""
+    from app.agentes.revisor_fidelidad import _mensaje_usuario, contar_frases
+
+    bloque = _mensaje_usuario(2, {"titulo": "Uno.", "cuerpo": "Dos. Tres."}, ["[x] texto de la fuente"])
+    n = contar_frases(bloque)
+    assert n >= 2 and contar_frases(bloque + "\n---\n" + bloque) == 2 * n
+    assert contar_frases("") == 1

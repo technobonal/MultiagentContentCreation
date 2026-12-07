@@ -496,3 +496,22 @@ def test_metricas_modelos_clasifica_el_timeout():
     m = c.metricas_modelos()
     assert m[REDACTOR] == {"ok": 0, "seg_ok": 0.0, "falla_timeout": 1}
     assert m[REV_A]["ok"] == 1
+
+
+def test_reserva_de_salida_escala_con_las_unidades_del_pedido():
+    """Tanda A1: la salida se aprende POR UNIDAD (frase) y la reserva se multiplica por las unidades del pedido."""
+    def salida(n):
+        usage = SimpleNamespace(total_tokens=100 + n, prompt_tokens=100, completion_tokens=n,
+                                model_dump=lambda: {})
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="{}"), finish_reason="stop")],
+                               usage=usage)
+
+    c = _cliente(SDKFalso(salida(700), salida(600), salida(1)), calibrar_reserva=True,
+                 calibracion_min_muestras=2, calibracion_colchon=1.0)
+    correr(c.completar("redactor", MSGS, unidades=7))  # 100 por frase
+    correr(c.completar("redactor", MSGS, unidades=3))  # 200 por frase: la mayor manda
+    assert c._salida_estimada("redactor", 4000, 2) == 401  # 2 frases × 200 (+1)
+    assert c._salida_estimada("redactor", 4000, 7) == 1401
+    assert c._salida_estimada("redactor", 500, 7) == 500  # nunca pasa del tope
+    r = correr(c.completar("redactor", MSGS, unidades=2))
+    assert r.reserva_tokens < 1000  # la reserva del pedido chico ya no es la del pedido de 7 frases

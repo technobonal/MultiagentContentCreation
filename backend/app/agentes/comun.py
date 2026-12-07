@@ -97,6 +97,7 @@ async def pedir_json(
     permitir_fallback: bool | None = None,
     extra: dict[str, Any] | None = None,
     validar_ultimo: Validador | None = None,
+    unidades: int = 1,
 ) -> tuple[Any, RespuestaLLM]:
     """Pide un JSON al LLM del `rol`, lo valida y reintenta si la respuesta no sirve.
 
@@ -130,6 +131,8 @@ async def pedir_json(
             permitir_fallback=permitir_fallback,
             max_tokens=max_tokens,
             extra=extra,
+            # Solo se envía si escala la reserva (A1): los clientes falsos viejos no tienen que conocerlo.
+            **({"unidades": unidades} if unidades > 1 else {}),
         )
         # Salida cortada o vacía: el JSON estaría incompleto, así que se corta aquí.
         if resp.truncada:
