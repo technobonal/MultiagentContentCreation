@@ -24,3 +24,9 @@ export function runDeHash(hash: string): string {
 export function hashDeRun(id: string): string {
   return id ? `${PREFIJO}${encodeURIComponent(id)}` : "#/";
 }
+
+/** P1 · El run de la vista de exportación (`#/exportar/<id>`), o "" si la dirección es otra. */
+export function runDeExportar(hash: string): string {
+  const prefijo = "#/exportar/";
+  return hash.startsWith(prefijo) ? runDeHash(PREFIJO + hash.slice(prefijo.length)) : "";
+}

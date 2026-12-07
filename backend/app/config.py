@@ -369,3 +369,7 @@ METRICAS_ARCHIVO = Path(os.environ.get("METRICAS_ARCHIVO") or Path(__file__).res
 LECCIONES_ARCHIVO = Path(os.environ.get("LECCIONES_ARCHIVO") or Path(__file__).resolve().parents[1] / "datos" / "lecciones.json")
 # Pocas por agente para no inflar el prompt ni ahogar la señal: se empieza en 5.
 LECCIONES_MAX_POR_AGENTE = int(os.environ.get("LECCIONES_MAX_POR_AGENTE") or 5)
+
+# P1 · Exportar: dirección donde el Chromium sin ventana abre la página para fotografiar los slides. Vacía = la misma
+# del pedido (el servidor sirve la página compilada en :8000). En desarrollo con Vite, la de Vite (http://127.0.0.1:5173).
+EXPORTAR_URL_BASE = os.environ.get("EXPORTAR_URL_BASE", "").strip()

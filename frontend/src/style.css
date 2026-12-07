@@ -3525,3 +3525,193 @@ input[type="range"] {
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
   max-width: min(92vw, 640px);
 }
+
+/* P1 · Vista de exportación: los slides a tamaño real, uno debajo del otro, sin márgenes ni animaciones. */
+.modo-exportar body {
+  margin: 0;
+  background: #000;
+}
+.modo-exportar *,
+.modo-exportar *::before,
+.modo-exportar *::after {
+  transition: none !important;
+  animation: none !important;
+}
+.exportar .slide-export {
+  width: 1080px;
+  height: 1350px;
+  overflow: hidden;
+}
+.exportar .slide-export svg {
+  display: block;
+}
+
+/* P1 · Tarjeta «Descargar el carrusel»: misma receta que las tarjetas de decisión, con el borde verde de la acción. */
+.panel-descarga {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid rgb(34 197 94 / 0.55);
+  border-radius: var(--radio-tarjeta);
+  background:
+    var(--aurora-magenta),
+    radial-gradient(140% 110% at 0% 100%, rgb(34 211 238 / 0.22), transparent 70%),
+    var(--aurora-luz),
+    var(--superficie);
+}
+.panel-descarga h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.panel-descarga-ayuda {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texto-tenue);
+}
+/* Destinos de publicación: tarjetas-botón con un teléfono que anticipa cómo se verá (como en los editores de
+   redes). Dos por fila; en una columna angosta, una debajo de la otra. */
+.destinos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--boton-hueco);
+}
+.destino {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto; /* el botón queda abajo en las dos tarjetas */
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 10px 10px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: var(--radio-tarjeta);
+  background: rgb(255 255 255 / 0.05);
+  color: var(--texto);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.destino:hover:not(:disabled) {
+  border-color: rgb(34 197 94 / 0.7);
+  background: rgb(255 255 255 / 0.09);
+  transform: translateY(-2px);
+}
+.destino:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+.destino:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.destino[aria-busy="true"] {
+  opacity: 1;
+  border-color: rgb(34 211 238 / 0.7);
+}
+.destino-nombre {
+  font-weight: var(--boton-peso);
+}
+.destino-detalle {
+  white-space: pre-line;
+  font-size: 0.78rem;
+  color: var(--texto-tenue);
+}
+.destino-accion {
+  margin-top: 2px;
+  padding: 4px 12px;
+  border-radius: var(--radio-pastilla);
+  background: rgb(34 197 94 / 0.16);
+  color: #86efac;
+  font-size: 0.8rem;
+  font-weight: var(--boton-peso);
+}
+
+/* El teléfono: marco claro, barra con el logo y una pantalla 4:5 (la del slide). */
+.telefono {
+  display: grid;
+  gap: 5px;
+  width: 92px;
+  padding: 6px 6px 8px;
+  border-radius: 16px;
+  background: #f4f6fb;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+}
+.telefono-barra {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.telefono-barra svg {
+  width: 14px;
+  height: 14px;
+}
+.telefono-linea {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: #d5d9e3;
+}
+.telefono-pantalla {
+  position: relative;
+  display: grid;
+  aspect-ratio: 4 / 5;
+  border-radius: 6px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #1e293b, #0f172a);
+}
+.telefono-slide {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 0 9px;
+}
+.telefono-titulo,
+.telefono-texto {
+  height: 5px;
+  border-radius: 3px;
+  background: #f4f6fb;
+}
+.telefono-titulo {
+  width: 80%;
+  height: 7px;
+}
+.telefono-texto {
+  opacity: 0.5;
+}
+.telefono-texto--corto {
+  width: 60%;
+}
+.telefono-puntos {
+  position: absolute;
+  bottom: 5px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+.telefono-puntos i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.35);
+}
+.telefono-puntos i.activo {
+  background: #38bdf8;
+}
+.telefono-paginas {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 1px 5px;
+  border-radius: var(--radio-pastilla);
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.55rem;
+}
+.telefono--instagram .telefono-pantalla {
+  border-top: 2px solid #d6249f;
+}
+.telefono--linkedin .telefono-pantalla {
+  border-top: 2px solid #0a66c2;
+}

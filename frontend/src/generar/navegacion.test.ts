@@ -14,3 +14,12 @@ describe("navegación Crear ↔ Construcción", () => {
     expect(hashDeRun("")).toBe("#/");
   });
 });
+
+describe("runDeExportar (P1)", () => {
+  it("lee el run de la vista de exportación y nada más", async () => {
+    const { runDeExportar } = await import("./navegacion.ts");
+    expect(runDeExportar("#/exportar/run_3d43eee0")).toBe("run_3d43eee0");
+    expect(runDeExportar("#/run/run_3d43eee0")).toBe("");
+    expect(runDeExportar("#/exportar/../x")).toBe("");
+  });
+});

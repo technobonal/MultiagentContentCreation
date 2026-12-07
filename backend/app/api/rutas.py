@@ -32,6 +32,9 @@ from app.runs.orquestador_real import ejecutar_run_real
 from app.runs.registro import EstadoRun, LimiteDeRuns, RegistroRuns, obtener_registro_runs
 from app.runs.relleno import ORIGEN_RELLENO
 from app.version import huella_actual
+from app.render.exportar import (
+    ExportarError, armar_pdf, armar_zip, capturar_slides, comprobar_slides, motivo_no_exportable,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -236,6 +239,36 @@ def _leccion_dict(lec: lecc.Leccion) -> dict:
     """Lección como la ve el cliente (mismas claves que el modelo)."""
     return {"agente": lec.agente, "texto": lec.texto, "origen": lec.origen, "fecha": lec.fecha, "estado": lec.estado,
             "evidencia": lec.evidencia}
+
+
+FORMATOS_EXPORTAR = {"zip": "application/zip", "pdf": "application/pdf"}
+
+
+@router.get("/runs/{run_id}/exportar")
+async def exportar_run(
+    run_id: str, request: Request, formato: str = Query("zip"), registro: RegistroRuns = Depends(obtener_registro_runs),
+):
+    """P1 · Descarga el carrusel aprobado: ZIP con un PNG de 1080×1350 por slide, o PDF de una página por slide."""
+    if formato not in FORMATOS_EXPORTAR:
+        raise HTTPException(status_code=422, detail="El formato tiene que ser «zip» o «pdf».")
+    ejecucion = registro.obtener(run_id)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    motivo = motivo_no_exportable(ejecucion.eventos)
+    if motivo:
+        raise HTTPException(status_code=409, detail=motivo)
+    url_base = config.EXPORTAR_URL_BASE or str(request.base_url)
+    try:
+        pngs = await asyncio.to_thread(capturar_slides, url_base, run_id)
+        comprobar_slides(pngs)  # que Instagram y LinkedIn lo acepten sin fallas
+    except ExportarError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    nombre = f"carrusel-{run_id}"
+    datos = armar_zip(pngs, nombre) if formato == "zip" else await asyncio.to_thread(armar_pdf, pngs)
+    return Response(
+        datos, media_type=FORMATOS_EXPORTAR[formato],
+        headers={"Content-Disposition": f'attachment; filename="{nombre}.{formato}"', "Cache-Control": "no-store"},
+    )
 
 
 @router.get("/version")
