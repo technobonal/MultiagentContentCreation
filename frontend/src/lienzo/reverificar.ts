@@ -20,7 +20,7 @@ export function cuerpoEdicion(estado: Estado, borradores: Borradores, slide: num
   return { slide, modo: "edicion", ediciones };
 }
 
-/** Cuántos campos de ese slide cambió la persona (para habilitar «Verificar mi edición»). */
+/** Cuántos campos de ese slide cambió la persona (para habilitar «Verificar mi cambio»). */
 export function cambiosDelSlide(estado: Estado, borradores: Borradores, slide: number): number {
   return camposModificados(estado, borradores).filter((c) => c.slide === slide).length;
 }

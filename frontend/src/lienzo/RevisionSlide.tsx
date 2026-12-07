@@ -15,6 +15,8 @@ import type { Pendiente, ResultadoRevision } from "./reverificar.ts";
 
 /** Cada cuánto se pregunta al servidor si terminó la re-verificación. */
 const SONDEO_MS = 1500;
+/** Con el resultado en verde la tarjeta se pliega sola tras este tiempo (para leerlo) y deja a la vista la decisión. */
+const PLEGAR_VERDE_MS = 4000;
 import { problemasDelSlide } from "./slideManual.ts";
 
 export function RevisionSlide({
@@ -59,6 +61,13 @@ export function RevisionSlide({
       cancelado = true;
     };
   }, [pedir, estado.ultimoSeq]);
+
+  // Resultado en verde: no queda nada que arreglar acá; se pliega para que «Decidir el carrusel» vuelva a la vista.
+  useEffect(() => {
+    if (!resultado?.verde) return;
+    const id = window.setTimeout(() => setPlegada(true), PLEGAR_VERDE_MS);
+    return () => window.clearTimeout(id);
+  }, [resultado]);
 
   // Otro slide: el resultado anterior no le corresponde.
   useEffect(() => {
@@ -223,8 +232,9 @@ export function RevisionSlide({
             ))}
           </div>
 
-          {/* ③ Acciones: cómo resolver. Verificar mi edición es la acción primaria. */}
+          {/* ③ Arreglar ESTE slide. Color acento en línea, nunca el relleno de «Aprobar carrusel»: son decisiones distintas. */}
           <div className="revision-zona revision-acciones">
+            <h3 className="revision-zona-titulo">Arreglar este slide</h3>
             {pendiente !== null && (
               <p className="revision-trabajando" role="status">
                 {pendiente.modo === "agente"
@@ -260,8 +270,8 @@ export function RevisionSlide({
                       </ul>
                     )}
                     <p className="revision-ayuda">
-                      Podés editar el texto arriba y tocar «Verificar mi edición», o decidir en la barra de abajo
-                      («Aprobar sin visto bueno» con un motivo, o «Rechazar»).
+                      Podés editar el texto arriba y tocar «Verificar mi cambio», o decidir el carrusel abajo
+                      («Aprobar carrusel igual» con un motivo, o «Rechazar carrusel»).
                     </p>
                   </>
                 )}
@@ -281,7 +291,7 @@ export function RevisionSlide({
               // Sin re-verificaciones no hay salida por acá: se guía a decidir el carrusel en la barra de abajo.
               <p className="revision-tope" role="status">
                 Ya no podés volver a verificar este slide en este run. Para cerrar: en la barra de abajo escribí el
-                motivo y tocá <strong>«Aprobar sin visto bueno»</strong>, o <strong>«Rechazar»</strong>.
+                motivo y tocá <strong>«Aprobar carrusel igual»</strong>, o <strong>«Rechazar carrusel»</strong>.
               </p>
             ) : (
               <div className="revision-reverificar-botones">
@@ -293,20 +303,22 @@ export function RevisionSlide({
                 )}
                 <button
                   type="button"
-                  className="boton-aprobar"
+                  // Con un cambio escrito, verificarlo es LA acción del slide: pasa a relleno violeta.
+                  className={cambios > 0 ? "boton-primario" : "boton-slide"}
                   aria-describedby={cambios === 0 && !ocupado ? `ayuda-verificar-${slide}` : undefined}
                   disabled={ocupado || cambios === 0}
                   onClick={() => void reverificar(cuerpoEdicion(estado, borradores, slide))}
                 >
-                  {pendiente?.modo === "edicion" ? "Verificando…" : "Verificar mi edición"}
+                  {pendiente?.modo === "edicion" ? "Verificando…" : "✎ Verificar mi cambio"}
                 </button>
                 <button
                   type="button"
+                  className="boton-slide"
                   aria-describedby={`ayuda-agente-${slide}`}
                   disabled={ocupado}
                   onClick={() => void reverificar({ slide, modo: "agente" })}
                 >
-                  {pendiente?.modo === "agente" ? "El agente está trabajando…" : "Corregir con el agente"}
+                  {pendiente?.modo === "agente" ? "El agente está trabajando…" : "✨ Que lo corrija el agente"}
                 </button>
                 {/* Qué pasa al tocarlo, antes de tocarlo. */}
                 <p id={`ayuda-agente-${slide}`} className="revision-ayuda">

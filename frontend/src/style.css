@@ -1026,12 +1026,19 @@ input[type="range"] {
   color: var(--error);
 }
 
-/* Primario relleno: lo comparten la barra (Aprobar) y la revisión (Verificar mi edición). El deshabilitado es el global. */
-.boton-aprobar,
+/* Primario relleno (violeta). El deshabilitado es el global. */
 .boton-primario {
   background: var(--acento);
   color: var(--texto-sobre-acento);
   border-color: var(--acento);
+}
+
+/* «Aprobar carrusel»: el ÚNICO botón verde de la pantalla (verde = cerrar con visto bueno). Texto tinta: ~10:1. */
+.boton-aprobar {
+  background: var(--estado-ok);
+  color: var(--fondo);
+  border-color: var(--estado-ok);
+  font-weight: 650;
 }
 
 /* Semáforo de la revisión: el color acompaña al texto, que ya dice «verde» o «rojo». */
@@ -3374,4 +3381,27 @@ input[type="range"] {
 
 .revision-resultado-cerrar {
   align-self: flex-end;
+}
+
+/* Rediseño de la decisión (2026-12-07): solo «Aprobar carrusel» va relleno; lo que arregla UN slide va en línea con el
+   acento, para no confundir «arreglar este slide» con «cerrar el carrusel». */
+.boton-slide {
+  background: transparent;
+  border-color: var(--acento);
+  color: var(--texto);
+}
+
+.boton-slide:hover:not(:disabled) {
+  background: var(--superficie);
+}
+
+/* Prueba 2026-12-07: cian difuso más presente en el FONDO de las tarjetas de revisión y decisión (pedido de Frank).
+   Misma receta aurora que el resto, con el cian de abajo a la izquierda más fuerte y más amplio. */
+.pantalla-estudio .revision-slide,
+.pantalla-estudio .panel-aprobacion {
+  background:
+    var(--aurora-magenta),
+    radial-gradient(140% 110% at 0% 100%, rgb(34 211 238 / 0.22), transparent 70%),
+    var(--aurora-luz),
+    var(--superficie);
 }

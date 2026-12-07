@@ -6,7 +6,7 @@ import type { Informe } from "./aprobacion.ts";
 
 const AYUDA =
   "Verde significa que pasó los controles, no que sea verdad: el revisor puede equivocarse. " +
-  "Para cambiar un texto, tocá su miniatura y usá «Verificar mi edición»: se vuelve a verificar contra la fuente.";
+  "Para cambiar un texto, tocá su miniatura y usá «Verificar mi cambio»: se vuelve a verificar contra la fuente.";
 
 export function InformeSemaforo({ informe }: { informe: Informe }) {
   const rojos = informe.slides.filter((s) => s.color === "rojo").map((s) => s.slide);

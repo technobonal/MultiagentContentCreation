@@ -55,3 +55,4 @@ export function BarraDecision({ slides, respaldadas, totales, slideActivo, onIrS
     </div>
   );
 }
+

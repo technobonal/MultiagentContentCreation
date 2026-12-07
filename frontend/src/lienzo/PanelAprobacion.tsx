@@ -140,7 +140,7 @@ export function PanelAprobacion({
 
   return (
     <aside className="panel-aprobacion" aria-label="Aprobación">
-      <h2>{rechazo === null ? "Aprobación" : "Rechazar el carrusel"}</h2>
+      <h2>{rechazo === null ? "Decidir el carrusel" : "Rechazar el carrusel"}</h2>
       <p
         className="panel-aprobacion-sello"
         title={`${sello.afirmaciones_respaldadas} de ${sello.afirmaciones_totales} afirmaciones respaldadas por la fuente`}
@@ -221,7 +221,7 @@ export function PanelAprobacion({
       )}
 
       {/* Barra fija al borde inferior: semáforo (salta al slide) + recuento + botones con su jerarquía. En rojo, el
-          motivo de la excepción va en la barra, justo encima de «Aprobar sin visto bueno»: el dato y la acción juntos. */}
+          motivo de la excepción va en la barra, justo encima de «Aprobar carrusel igual»: el dato y la acción juntos. */}
       <BarraDecision
         slides={informe?.slides.map((s) => ({ slide: s.slide, color: s.color })) ?? []}
         respaldadas={sello.afirmaciones_respaldadas}
@@ -231,7 +231,7 @@ export function PanelAprobacion({
         campo={
           rechazo === null && enRojo ? (
             <label className="barra-excepcion">
-              Hay slides en rojo. Para aprobar igual, escribí por qué:
+              Hay slides en rojo. Para aprobar el carrusel igual, escribí por qué:
               <input
                 type="text"
                 maxLength={400}
@@ -246,16 +246,7 @@ export function PanelAprobacion({
       >
         {rechazo === null ? (
           <>
-            <button
-              type="button"
-              className="boton-asesor"
-              title="Pedir una segunda opinión al asesor (Cloudflare)"
-              disabled={trabajando || consejo === "confirmando"}
-              onClick={() => setConsejo("confirmando")}
-            >
-              <span aria-hidden="true">💬</span>{" "}
-              {consejo === "consultando" ? "Revisando… (hasta 2 min)" : asesor ? "Consejo otra vez" : "Consejo"}
-            </button>
+            {/* Riesgo a la izquierda, ayuda en el medio y la acción principal a la derecha (arriba en el estudio). */}
             <button
               type="button"
               className="boton-rechazar"
@@ -265,15 +256,26 @@ export function PanelAprobacion({
                 setRechazo(RECHAZO_VACIO);
               }}
             >
-              Rechazar
+              Rechazar carrusel
             </button>
+            <button
+              type="button"
+              className="boton-asesor"
+              title="Pedir una segunda opinión al asesor (Cloudflare)"
+              disabled={trabajando || consejo === "confirmando"}
+              onClick={() => setConsejo("confirmando")}
+            >
+              <span aria-hidden="true">💬</span>{" "}
+              {consejo === "consultando" ? "Revisando… (hasta 2 min)" : asesor ? "Otra opinión" : "Segunda opinión"}
+            </button>
+            {/* El único botón verde de toda la pantalla: cierra el carrusel. */}
             <button
               type="button"
               className="boton-aprobar"
               disabled={trabajando || !informe || (enRojo && excepcion.trim() === "")}
               onClick={() => void decidir(cuerpoDecision(estado, {}, comentario, enRojo ? excepcion : ""))}
             >
-              {enviando ? "Enviando…" : enRojo ? "Aprobar sin visto bueno" : "Aprobar"}
+              {enviando ? "Enviando…" : enRojo ? "✓ Aprobar carrusel igual" : "✓ Aprobar carrusel"}
             </button>
           </>
         ) : (
