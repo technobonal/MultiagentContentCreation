@@ -280,13 +280,41 @@ async def _emitir_textos_propuestos(ejecucion: Ejecucion, texto: TextoSlide, cau
         )
 
 
-async def _emitir_arte(ejecucion: Ejecucion, eventos: list, solo_texto: bool = False) -> None:
-    """Emite los EventoArte del director de arte; con `solo_texto` se omite el fondo (reescrituras)."""
+async def _emitir_arte(
+    ejecucion: Ejecucion, eventos: list, solo_texto: bool = False, sin_foto: dict[int, dict] | None = None,
+) -> None:
+    """Emite los EventoArte del director de arte; con `solo_texto` se omite el fondo (reescrituras).
+
+    `sin_foto` (F5b): {slide: disposición} de los slides que quedaron sin foto; viaja en su `colocar_fondo`.
+    """
     for evento in eventos:  # el director de arte ya los entrega en orden
         # En una reescritura el fondo no cambia: solo se vuelven a escribir los textos.
         if solo_texto and evento.tipo != "escribir_texto":
             continue
-        await ejecucion.emitir(agente=evento.agente, tipo=evento.tipo, payload=evento.payload, slide=evento.slide)
+        payload = evento.payload
+        if evento.tipo == "colocar_fondo" and sin_foto and evento.slide in sin_foto:
+            payload = {**payload, "disposicion": sin_foto[evento.slide]}
+        await ejecucion.emitir(agente=evento.agente, tipo=evento.tipo, payload=payload, slide=evento.slide)
+
+
+def disposiciones_sin_foto(ficha: dict, fotos: dict) -> dict[int, dict]:
+    """F5b · {slide: disposición «sin_foto»} de los huecos que se quedaron sin foto y cuya ficha la declara.
+
+    Sin ella, el slide sin foto dejaba un hueco vacío abajo (run_c1eea251, slides 3 y 4).
+    """
+    salida: dict[int, dict] = {}
+    for s in ficha["slides"]:
+        for c in s.get("campos", []):
+            campo = c["nombre"].strip("{}")
+            if c.get("tipo") != "imagen" or campo in fotos or not c.get("sin_foto"):
+                continue
+            elementos = [
+                {"campo": e["campo"].strip("{}"), "y": e["y"], "alto": e["alto"],
+                 **({"lineas_max": e["lineas_max"]} if "lineas_max" in e else {})}
+                for e in c["sin_foto"]["elementos"]
+            ]
+            salida[s["numero"]] = {"id": "sin_foto", "elementos": elementos}
+    return salida
 
 
 def _licencia_de_fotos(ejecucion: Ejecucion) -> str:
@@ -521,7 +549,9 @@ async def _correr(
     with medidor.etapa("director_arte"):
         # Los fondos de la variante solo importan aquí: las reescrituras posteriores no vuelven a colocar el fondo.
         pintada = replace(resolucion, ficha=ficha_con_variante(resolucion.ficha, variante)) if variante else resolucion
-        await _emitir_arte(ejecucion, agentes.componer_carrusel(pintada, kit, textos))
+        await _emitir_arte(
+            ejecucion, agentes.componer_carrusel(pintada, kit, textos), sin_foto=disposiciones_sin_foto(ficha_plantilla, fotos)
+        )
     await _colocar_fotos(ejecucion, fotos, agentes, ficha_plantilla)
 
     # Ciclo de corrección con el revisor real (código + fidelidad) y el corrector envuelto.

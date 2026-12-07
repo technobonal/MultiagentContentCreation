@@ -6,6 +6,7 @@
 import type {
   Anomalia,
   CodigoAnomalia,
+  DisposicionSlide,
   Estado,
   Evento,
   Fondo,
@@ -168,6 +169,8 @@ function aplicarTipo(estado: Estado, evento: Evento): Resultado {
           lienzo: {
             ...estado.lienzo,
             fondos: { ...estado.lienzo.fondos, [evento.slide]: fondo },
+            // F5b: con disposición «sin_foto» se guarda; sin ella, el slide vuelve a la de la plantilla.
+            disposiciones: conDisposicion(estado.lienzo.disposiciones, evento.slide, evento.payload.disposicion),
           },
         },
         anomalias,
@@ -367,6 +370,16 @@ function aplicarTipo(estado: Estado, evento: Evento): Resultado {
 }
 
 // Reductor principal. Devuelve el MISMO objeto cuando el evento no cambia nada.
+/** Disposiciones por slide con la de `slide` puesta (o quitada si no viene). Inmutable. */
+function conDisposicion(
+  actuales: Readonly<Record<number, DisposicionSlide>> | undefined,
+  slide: number,
+  disposicion: DisposicionSlide | undefined,
+): Readonly<Record<number, DisposicionSlide>> {
+  const { [slide]: _anterior, ...resto } = actuales ?? {};
+  return disposicion ? { ...resto, [slide]: disposicion } : resto;
+}
+
 export function reducir(estado: Estado, evento: Evento): Estado {
   // 1) Otro run_id: se ignora el evento y se registra la anomalía.
   if (estado.runId !== null && evento.run_id !== estado.runId) {

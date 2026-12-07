@@ -140,6 +140,8 @@ export interface PayloadTextoCampo {
 }
 export interface PayloadColocarFondo {
   readonly fondo: Fondo;
+  // F5b: el slide quedó sin foto y la ficha trae cómo reacomodar el texto («sin_foto»).
+  readonly disposicion?: DisposicionSlide;
 }
 // Imagen en un campo de imagen de la plantilla (no el fondo del slide). La sirve el backend por `referencia`.
 export interface PayloadColocarImagen {
@@ -350,6 +352,8 @@ export interface Estado {
     readonly textos: TextosPorSlide;
     // Imágenes dibujadas: por slide y por campo de imagen de la plantilla.
     readonly imagenes: Readonly<Record<number, Readonly<Record<string, ImagenColocada>>>>;
+    // F5b: disposición de los slides que quedaron sin foto (llega con su colocar_fondo). Opcional en estados viejos.
+    readonly disposiciones?: Readonly<Record<number, DisposicionSlide>>;
   };
   readonly ledger: Readonly<Record<string, RegistroLedger>>;
   readonly hallazgos: Readonly<Record<string, Hallazgo>>;

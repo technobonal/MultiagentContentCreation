@@ -32,6 +32,8 @@ import { usePlantilla } from "./lienzo/usePlantilla.ts";
 import { useReproductor } from "./lienzo/useReproductor.ts";
 // NUEVO: fuente de eventos por SSE (misma interfaz que Reproductor).
 import { crearFuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
+import { AvisoVersion } from "./lienzo/AvisoVersion.tsx";
+import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 // Las velocidades salen del reproductor (única fuente de verdad); no hay lista local.
 import { VELOCIDADES, crearReproductor } from "./timeline/reproductor.ts";
@@ -360,6 +362,13 @@ function PantallaServidor({ fuente, runId }: { fuente: FuenteEnVivo; runId: stri
   const idiomaGuia: IdiomaFase = vivo.eventos.length === 0 ? "es" : idiomaDeGuia(vivo.eventos);
   // UX Paso 2: el slide en revisión vive acá para que la barra de decisión pueda saltar a un slide rojo.
   const [slideManual, setManual] = useState<number | null>(null);
+  // Un evento que no cumple los contratos de ESTA pestaña puede ser solo una pestaña vieja: se pregunta la versión y,
+  // si es eso, se recarga sola (el cartel lo avisa) en vez de mostrar el error. Si no, el error queda a la vista.
+  const [pestanaVieja, setPestanaVieja] = useState(false);
+  const errorDeContrato = vivo.mensaje?.startsWith("Evento inválido") ?? false;
+  useEffect(() => {
+    if (errorDeContrato) void revisarVersion().then(setPestanaVieja);
+  }, [errorDeContrato]);
 
   // Aprobación humana (lateral): solo aparece mientras el run espera la decisión (y deja un aviso si se editó algo).
   return (
@@ -376,7 +385,7 @@ function PantallaServidor({ fuente, runId }: { fuente: FuenteEnVivo; runId: stri
             Conexión: {ETIQUETA_CONEXION[vivo.conexion]}
           </p>
           {/* Errores y avisos del canal: visibles, nunca ocultos. */}
-          {vivo.mensaje && <pre role="alert">{vivo.mensaje}</pre>}
+          {vivo.mensaje && !pestanaVieja && <pre role="alert">{vivo.mensaje}</pre>}
           {/* Silencio largo con el run abierto (p. ej. espera de cupo de Groq): que no parezca congelado. */}
           <AvisoEspera estado={estado} />
         </>
@@ -474,6 +483,7 @@ export function App() {
   const [pestana, setPestana] = useState<Pestana>("lienzo");
   return (
     <main className={pestana === "aprendizaje" ? "app app-ancha" : "app"}>
+      <AvisoVersion />
       <h1>Lienzo de carruseles</h1>
 
       {/* Pestañas (M3.2). El lienzo NO se desmonta al ir a Aprendizaje: queda oculto y conserva el run en curso. */}

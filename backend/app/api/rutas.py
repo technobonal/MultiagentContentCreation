@@ -31,6 +31,7 @@ from app.runs.orquestador import ejecutar_run
 from app.runs.orquestador_real import ejecutar_run_real
 from app.runs.registro import EstadoRun, LimiteDeRuns, RegistroRuns, obtener_registro_runs
 from app.runs.relleno import ORIGEN_RELLENO
+from app.version import huella_actual
 
 router = APIRouter(prefix="/api")
 
@@ -235,6 +236,13 @@ def _leccion_dict(lec: lecc.Leccion) -> dict:
     """Lección como la ve el cliente (mismas claves que el modelo)."""
     return {"agente": lec.agente, "texto": lec.texto, "origen": lec.origen, "fecha": lec.fecha, "estado": lec.estado,
             "evidencia": lec.evidencia}
+
+
+@router.get("/version")
+def version(respuesta: Response) -> dict:
+    """La huella de los contratos que valida el servidor: la pestaña la compara con la suya y, si es vieja, se recarga."""
+    respuesta.headers["Cache-Control"] = "no-store"
+    return {"contratos": huella_actual()}
 
 
 @router.get("/fuentes")

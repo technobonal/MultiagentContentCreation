@@ -43,6 +43,10 @@
               }
             }
           ]
+        },
+        "disposicion": {
+          "$comment": "F5b · Opcional. El slide tenía hueco de foto pero quedó SIN foto: la disposición «sin_foto» de la ficha reacomoda el texto para que no quede un hueco vacío. Misma forma que la disposición de colocar_imagen. Sin este campo, el slide queda como en la plantilla.",
+          "$ref": "colocar_imagen.schema.json#/properties/payload/properties/disposicion"
         }
       }
     }

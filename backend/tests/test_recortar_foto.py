@@ -126,3 +126,20 @@ def test_con_texto_encima_solo_vale_un_recorte_que_lo_evite_y_abarque_la_cabeza(
     sin_texto_dentro(r, texto)
     # Texto justo sobre la cabeza: no se puede cumplir las dos cosas.
     assert mejor_recorte(1920, 1160, [(0.44, 0.05, 0.62, 0.2)], 2.0, obligatoria=CABEZA) is None
+
+
+def test_una_franja_negra_y_lisa_arriba_o_abajo_es_banda_vacia_pero_un_cielo_claro_no():
+    import numpy as np
+
+    from app.fuentes.recortar_foto import tiene_banda_vacia
+
+    rng = np.random.default_rng(0)
+    foto = rng.integers(40, 220, (90, 120)).astype("uint8")
+    abajo_negro = foto.copy()
+    abajo_negro[60:] = 10
+    arriba_negro = foto.copy()
+    arriba_negro[:30] = 5
+    cielo = foto.copy()
+    cielo[:30] = 200  # liso pero claro: es parte de la foto
+    assert tiene_banda_vacia(png_de(Image.fromarray(abajo_negro))) and tiene_banda_vacia(png_de(Image.fromarray(arriba_negro)))
+    assert not tiene_banda_vacia(png_de(Image.fromarray(foto))) and not tiene_banda_vacia(png_de(Image.fromarray(cielo)))

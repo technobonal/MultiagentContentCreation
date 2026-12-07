@@ -1,7 +1,7 @@
 {
   "$comment": "Ficha de la plantilla de lista de pasos (fondo oscuro, 6 slides). El sexto slide es siempre el de fuentes y atribución; su sello de revisión lo calcula código.",
   "id": "ig_carrusel_pasos_oscuro_6slides",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "plataforma": "instagram",
   "formato": "carrusel_1080x1350",
   "idiomas": ["es", "pt-BR"],
@@ -60,6 +60,7 @@
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 3, "tamano_fuente_min": 56 },
         { "nombre": "{{subtitulo}}", "tipo": "texto", "obligatorio": false, "origen_valor": "llm", "longitud_max": 120, "lineas_max": 3, "tamano_fuente_min": 32 },
         { "nombre": "{{imagen_portada}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto de portada", "hueco": { "ancho": 920, "alto": 280 },
+          "sin_foto": {"elementos": [{"campo": "{{titulo}}", "y": 455, "alto": 222}, {"campo": "{{subtitulo}}", "y": 725, "alto": 150}]},
           "disposiciones": [
             {"id": "media", "castigo": 0.05, "hueco": {"ancho": 920, "alto": 540}, "elementos": [{"campo": "{{titulo}}", "y": 200, "alto": 222, "lineas_max": 3, "longitud_max": 60}, {"campo": "{{subtitulo}}", "y": 452, "alto": 100, "lineas_max": 2, "longitud_max": 80}, {"campo": "{{imagen_portada}}", "y": 590, "alto": 540}]},
             {"id": "alta", "castigo": 0.08, "hueco": {"ancho": 920, "alto": 660}, "elementos": [{"campo": "{{titulo}}", "y": 200, "alto": 148, "lineas_max": 2, "longitud_max": 40}, {"campo": "{{subtitulo}}", "y": 378, "alto": 50, "lineas_max": 1, "longitud_max": 40}, {"campo": "{{imagen_portada}}", "y": 470, "alto": 660}]}
@@ -74,6 +75,7 @@
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 3, "tamano_fuente_min": 56 },
         { "nombre": "{{cuerpo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 160, "lineas_max": 4, "tamano_fuente_min": 32 },
         { "nombre": "{{imagen_producto}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto del producto", "hueco": { "ancho": 920, "alto": 422 },
+          "sin_foto": {"elementos": [{"campo": "{{titulo}}", "y": 440, "alto": 210}, {"campo": "{{cuerpo}}", "y": 690, "alto": 200}]},
           "disposiciones": [
             {"id": "alta", "castigo": 0.08, "hueco": {"ancho": 920, "alto": 620}, "elementos": [{"campo": "{{titulo}}", "y": 200, "alto": 140, "lineas_max": 2, "longitud_max": 40}, {"campo": "{{cuerpo}}", "y": 370, "alto": 100, "lineas_max": 2, "longitud_max": 80}, {"campo": "{{imagen_producto}}", "y": 510, "alto": 620}]}
           ] }
@@ -87,6 +89,7 @@
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 2, "tamano_fuente_min": 48 },
         { "nombre": "{{cuerpo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 220, "lineas_max": 6, "tamano_fuente_min": 30 },
         { "nombre": "{{imagen_apoyo_3}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto de apoyo", "hueco": { "ancho": 920, "alto": 250 },
+          "sin_foto": {"elementos": [{"campo": "{{titulo}}", "y": 425, "alto": 124}, {"campo": "{{cuerpo}}", "y": 593, "alto": 312}]},
           "disposiciones": [
             {"id": "media", "castigo": 0.05, "hueco": {"ancho": 920, "alto": 520}, "elementos": [{"campo": "{{titulo}}", "y": 200, "alto": 124, "lineas_max": 2, "longitud_max": 60}, {"campo": "{{cuerpo}}", "y": 360, "alto": 208, "lineas_max": 4, "longitud_max": 146}, {"campo": "{{imagen_apoyo_3}}", "y": 610, "alto": 520}]},
             {"id": "alta", "castigo": 0.08, "hueco": {"ancho": 920, "alto": 620}, "elementos": [{"campo": "{{titulo}}", "y": 200, "alto": 124, "lineas_max": 2, "longitud_max": 60}, {"campo": "{{cuerpo}}", "y": 360, "alto": 104, "lineas_max": 2, "longitud_max": 73}, {"campo": "{{imagen_apoyo_3}}", "y": 510, "alto": 620}]}
@@ -101,6 +104,7 @@
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 2, "tamano_fuente_min": 48 },
         { "nombre": "{{cuerpo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 220, "lineas_max": 6, "tamano_fuente_min": 30 },
         { "nombre": "{{imagen_apoyo_4}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto de apoyo", "hueco": { "ancho": 920, "alto": 250 },
+          "sin_foto": {"elementos": [{"campo": "{{titulo}}", "y": 425, "alto": 124}, {"campo": "{{cuerpo}}", "y": 593, "alto": 312}]},
           "disposiciones": [
             {"id": "media", "castigo": 0.05, "hueco": {"ancho": 920, "alto": 520}, "elementos": [{"campo": "{{titulo}}", "y": 200, "alto": 124, "lineas_max": 2, "longitud_max": 60}, {"campo": "{{cuerpo}}", "y": 360, "alto": 208, "lineas_max": 4, "longitud_max": 146}, {"campo": "{{imagen_apoyo_4}}", "y": 610, "alto": 520}]},
             {"id": "alta", "castigo": 0.08, "hueco": {"ancho": 920, "alto": 620}, "elementos": [{"campo": "{{titulo}}", "y": 200, "alto": 124, "lineas_max": 2, "longitud_max": 60}, {"campo": "{{cuerpo}}", "y": 360, "alto": 104, "lineas_max": 2, "longitud_max": 73}, {"campo": "{{imagen_apoyo_4}}", "y": 510, "alto": 620}]}
@@ -115,6 +119,7 @@
         { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 60, "lineas_max": 2, "tamano_fuente_min": 48 },
         { "nombre": "{{cta}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 100, "lineas_max": 3, "tamano_fuente_min": 36 },
         { "nombre": "{{imagen_cierre}}", "tipo": "imagen", "obligatorio": false, "origen_valor": "usuario", "texto_alternativo": "Foto de cierre", "hueco": { "ancho": 920, "alto": 300 },
+          "sin_foto": {"elementos": [{"campo": "{{titulo}}", "y": 450, "alto": 124}, {"campo": "{{cta}}", "y": 670, "alto": 162}]},
           "disposiciones": [
             {"id": "media", "castigo": 0.05, "hueco": {"ancho": 920, "alto": 520}, "elementos": [{"campo": "{{titulo}}", "y": 200, "alto": 124, "lineas_max": 2, "longitud_max": 60}, {"campo": "{{cta}}", "y": 408, "alto": 108, "lineas_max": 2, "longitud_max": 66}, {"campo": "{{imagen_cierre}}", "y": 610, "alto": 520}]}
           ] }

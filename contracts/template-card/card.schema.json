@@ -319,6 +319,25 @@
           "items": {
             "$ref": "#/$defs/disposicion"
           }
+        },
+        "sin_foto": {
+          "$comment": "F5b · Solo en campos de imagen con hueco: cómo se reacomoda el slide si queda SIN foto (la fuente no trae una que sirva). Mueve los textos en vertical para que no quede un hueco vacío; puede ajustar sus límites.",
+          "type": "object",
+          "required": [
+            "elementos"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "elementos": {
+              "$comment": "Los elementos que cambian de lugar sin la foto.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "$ref": "#/$defs/elemento_disposicion"
+              }
+            }
+          }
         }
       },
       "allOf": [

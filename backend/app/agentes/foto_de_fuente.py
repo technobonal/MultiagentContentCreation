@@ -31,7 +31,8 @@ from app.fuentes.detectar_caras import Caja, caja_de_cabeza, detectar_caras
 from app.fuentes.extraer_imagenes import ImagenExtraida, extraer_imagenes
 from app.fuentes.ocr_pdf import Motor, leer_paginas
 from app.fuentes.recortar_foto import (
-    enfocar_en_area, es_textura, mapa_de_detalle, mejor_recorte, recortar_imagen, tiene_contenido, tiene_detalle,
+    enfocar_en_area, es_textura, mapa_de_detalle, mejor_recorte, recortar_imagen, tiene_banda_vacia, tiene_contenido,
+    tiene_detalle,
 )
 
 
@@ -40,7 +41,14 @@ log = logging.getLogger(__name__)
 Detector = Callable[[bytes], list[Caja]]
 
 COBERTURA_MIN = 0.40  # F2: fracción mínima del tema que tiene que entrar en el recorte
-ESCALA_MAX = 1.02  # F2: una foto no se agranda más que esto para llenar el hueco (2 % no se nota; más, se ve borrosa)
+# F5b (2026-12-07): en una TIRA (hueco más de 3 veces más ancho que alto) se exige más tema: con el 43 % de una vista
+# aérea en 920×300 (run_c1eea251, slide 5) no se entendía qué mostraba. Sin foto queda mejor que una tira muda.
+TIRA_PROPORCION = 3.0
+COBERTURA_MIN_TIRA = 0.50
+# F2: cuánto se puede agrandar una foto para llenar el hueco. Era 1,02; F5b lo sube a 1,08: en el CTRL un recorte que
+# esquiva el texto queda de 864 px para un hueco de 920 (×1,065) y se descartaba una foto buena (página 6, slide 3).
+# Un 8 % no se nota a la vista; más, sí se ve blando.
+ESCALA_MAX = 1.08
 
 
 def _cabezas(imagen: ImagenExtraida, detector: Detector) -> Caja | None:
@@ -145,16 +153,13 @@ def fotos_de_pdf(
     mapas = {i.sha256: mapa_de_detalle(i.datos) for i in candidatas}  # dónde está el tema de cada imagen
     texturas = {s: es_textura(m) for s, m in mapas.items()}  # detalle parejo: no hay tema que cortar
 
-    usadas: set[str] = set()
-    elegidas: dict[str, FotoPreparada] = {}
-    # Los huecos más grandes eligen primero (se llevan la mejor foto); a igual tamaño, el de slide menor.
-    for hueco in sorted(huecos, key=lambda h: (-h.ancho * h.alto, h.slide)):
-        propuestas = []  # (utilidad, píxeles de ancho del recorte, imagen, recorte, disposición)
+    # F5b: primero, para cada par (hueco, imagen), la mejor propuesta que de verdad sirve (ya recortada y comprobada).
+    opciones: dict[tuple[int, str], tuple[float, int, FotoPreparada]] = {}  # (hueco, imagen) -> (nota, píxeles, foto)
+    for n, hueco in enumerate(huecos):
         for imagen in candidatas:
-            if imagen.sha256 in usadas:
-                continue
             texto = cajas.get(imagen.pagina, []) if imagen.cubre_pagina else []
             cabeza = cabezas[imagen.sha256]
+            propuestas = []  # (utilidad, píxeles de ancho del recorte, recorte, disposición)
             for disposicion in hueco.disposiciones():
                 recorte = mejor_recorte(
                     imagen.ancho, imagen.alto, texto, disposicion.proporcion, obligatoria=cabeza,
@@ -163,30 +168,74 @@ def fotos_de_pdf(
                 if recorte is None:
                     continue
                 textura = texturas[imagen.sha256]
-                if not textura and recorte.cobertura < COBERTURA_MIN:
+                minima = COBERTURA_MIN_TIRA if disposicion.proporcion > TIRA_PROPORCION else COBERTURA_MIN
+                if not textura and recorte.cobertura < minima:
                     continue  # dejaría afuera demasiado tema (un edificio alto en una tira ancha)
                 ancho_px = round(recorte.ancho * imagen.ancho)
                 if ancho_px * ESCALA_MAX < disposicion.ancho:
-                    continue  # habría que agrandarla: se vería borrosa
+                    continue  # habría que agrandarla demasiado: se vería borrosa
                 # En una textura no hay tema que salvar: gana la disposición de la plantilla (más texto).
                 tema = 1.0 if textura else recorte.cobertura
-                propuestas.append((tema - disposicion.castigo, ancho_px, imagen, recorte, disposicion))
-        # La que mejor muestra el tema gana; a igual nota, la de más resolución. `sorted` es estable: después, la primera página.
-        for _, _, imagen, recorte, disposicion in sorted(propuestas, key=lambda p: (-p[0], -p[1])):
-            # Hueco en punta (rombo/hexágono): se acerca el sujeto al área visible, salvo si hay cara (ya va bien encuadrada
-            # en el tercio superior y un zoom podría cortarla).
-            if hueco.visible < 1.0 and cabezas[imagen.sha256] is None:
-                recorte = enfocar_en_area(recorte, hueco.visible)
-            jpeg = recortar_imagen(imagen.datos, recorte, disposicion.ancho)
-            if not tiene_contenido(jpeg) or not tiene_detalle(jpeg):
-                continue  # un fondo liso, un adorno o un desenfoque no es una foto
-            usadas.add(imagen.sha256)
-            elegidas[hueco.campo] = FotoPreparada(
-                jpeg, "image/jpeg", imagen.pagina, f"Imagen de la página {imagen.pagina} de la fuente",
-                disposicion.id, round(recorte.cobertura, 3),
-            )
-            break
-    return elegidas
+                propuestas.append((tema - disposicion.castigo, ancho_px, recorte, disposicion))
+            # La que mejor muestra el tema gana; a igual nota, la de más resolución.
+            for utilidad, ancho_px, recorte, disposicion in sorted(propuestas, key=lambda p: (-p[0], -p[1])):
+                # Hueco en punta (rombo/hexágono): se acerca el sujeto al área visible, salvo si hay cara (ya va bien
+                # encuadrada en el tercio superior y un zoom podría cortarla).
+                if hueco.visible < 1.0 and cabeza is None:
+                    recorte = enfocar_en_area(recorte, hueco.visible)
+                jpeg = recortar_imagen(imagen.datos, recorte, disposicion.ancho)
+                if not tiene_contenido(jpeg) or not tiene_detalle(jpeg) or tiene_banda_vacia(jpeg):
+                    continue  # un fondo liso, un adorno, un desenfoque o media foto negra no es una foto
+                nota = (utilidad + (BONO_CARA_GANCHO if hueco.slide == 1 and cabeza is not None else 0.0)) * _peso(hueco)
+                foto = FotoPreparada(
+                    jpeg, "image/jpeg", imagen.pagina, f"Imagen de la página {imagen.pagina} de la fuente",
+                    disposicion.id, round(recorte.cobertura, 3),
+                )
+                opciones[(n, imagen.sha256)] = (nota, ancho_px, foto)
+                break
+    # Después, la mejor COMBINACIÓN para todo el carrusel (antes elegía hueco por hueco y el cierre, más grande, se
+    # llevaba la foto con cara que pedía el gancho: run_c1eea251). Son pocos huecos y pocas fotos: se prueban todas.
+    asignacion = _mejor_asignacion(len(huecos), [i.sha256 for i in candidatas], opciones)
+    return {huecos[n].campo: opciones[(n, sha)][2] for n, sha in asignacion.items()}
+
+
+# F5b: el gancho (slide 1) es lo que decide si se sigue mirando: pesa más, y una cara ahí suma.
+PESO_GANCHO = 1.5
+BONO_CARA_GANCHO = 0.2
+
+
+def _peso(hueco: Hueco) -> float:
+    """Cuánto pesa llenar bien este hueco en la nota del carrusel."""
+    return PESO_GANCHO if hueco.slide == 1 else 1.0
+
+
+def _mejor_asignacion(
+    n_huecos: int, imagenes: list[str], opciones: dict[tuple[int, str], tuple[float, int, FotoPreparada]],
+) -> dict[int, str]:
+    """{hueco: imagen} con la mayor nota total, cada imagen a lo sumo una vez (un hueco puede quedar vacío).
+
+    A igual nota gana más resolución y, después, el orden (primeras páginas, primeros huecos): es determinista.
+    Búsqueda exhaustiva con poda: con 5 huecos y 6 fotos son unas 2.500 combinaciones.
+    """
+    mejor: tuple[tuple[float, int], dict[int, str]] = ((0.0, 0), {})
+
+    def probar(n: int, usadas: frozenset[str], nota: float, pixeles: int, actual: dict[int, str]) -> None:
+        nonlocal mejor
+        if n == n_huecos:
+            if (round(nota, 9), pixeles) > mejor[0]:
+                mejor = ((round(nota, 9), pixeles), dict(actual))
+            return
+        for sha in imagenes:
+            if sha in usadas or (n, sha) not in opciones:
+                continue
+            valor, px, _foto = opciones[(n, sha)]
+            actual[n] = sha
+            probar(n + 1, usadas | {sha}, nota + valor, pixeles + px, actual)
+            del actual[n]
+        probar(n + 1, usadas, nota, pixeles, actual)  # este hueco sin foto
+
+    probar(0, frozenset(), 0.0, 0, {})
+    return mejor[1]
 
 
 async def preparar_fotos(

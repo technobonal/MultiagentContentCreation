@@ -3,9 +3,16 @@
 // scripts/copiar-plantillas.mjs antes de dev y build.
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
+// Script .mjs compartido con el test del backend (tests/test_version.py), que comprueba que da la misma huella.
+import { huellaContratos } from "./scripts/huella-contratos.mjs";
 
 export default defineConfig({
   plugins: [react()],
+  // Huella de los contratos compilados: si el servidor publica otra, la pestaña se recarga sola (lib/version.ts).
+  define: {
+    __HUELLA_CONTRATOS__: JSON.stringify(huellaContratos(fileURLToPath(new URL("../contracts", import.meta.url)))),
+  },
   server: {
     // import.meta.glob de grabacion.ts lee contracts/recordings, fuera de frontend/:
     // el servidor de desarrollo debe poder servir la carpeta superior.

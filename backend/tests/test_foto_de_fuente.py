@@ -234,3 +234,29 @@ def test_huecos_de_ficha_lee_las_disposiciones():
     (hueco,) = huecos_de_ficha(ficha)
     assert [d.id for d in hueco.disposiciones()] == ["base", "media"]
     assert hueco.disposiciones()[1].proporcion == 920 / 520
+
+
+# ---------------------------- F5b: la mejor combinación para todo el carrusel ----------------------------
+
+def test_la_asignacion_mira_el_carrusel_entero_y_no_hueco_por_hueco():
+    """Antes el hueco más grande elegía primero y se llevaba la foto que el gancho necesitaba (run_c1eea251)."""
+    from app.agentes.foto_de_fuente import FotoPreparada, _mejor_asignacion
+
+    foto = FotoPreparada(b"x", "image/jpeg", 1, "alt")
+    # Hueco 0 = gancho, hueco 1 = cierre (más grande). «cara» le sirve a los dos; «edificio», solo al cierre.
+    opciones = {(0, "cara"): (1.0, 900, foto), (1, "cara"): (0.8, 900, foto), (1, "edificio"): (0.6, 900, foto)}
+    assert _mejor_asignacion(2, ["cara", "edificio"], opciones) == {0: "cara", 1: "edificio"}
+
+
+def test_la_asignacion_deja_un_hueco_vacio_si_no_hay_foto_que_le_sirva():
+    from app.agentes.foto_de_fuente import FotoPreparada, _mejor_asignacion
+
+    foto = FotoPreparada(b"x", "image/jpeg", 1, "alt")
+    assert _mejor_asignacion(3, ["a"], {(1, "a"): (0.5, 900, foto)}) == {1: "a"}
+    assert _mejor_asignacion(2, [], {}) == {}
+
+
+def test_un_recorte_un_poco_mas_chico_se_agranda_hasta_un_8_por_ciento():
+    """F5b: un recorte de ~864 px para un hueco de 920 (×1,065) ahora sirve; uno de 600 sigue sin servir."""
+    assert fotos_de_pdf(pdf([(jpeg(870, 580), RECT)]), [H_PRODUCTO], sin_texto) != {}
+    assert fotos_de_pdf(pdf([(jpeg(600, 400), RECT)]), [H_PRODUCTO], sin_texto) == {}

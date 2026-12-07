@@ -129,7 +129,8 @@ function moverA(el: Element, y: number, alto: number): void {
  */
 export function aplicarDisposicion(raiz: ParentNode, slide: ParentNode, numero: number, estado: Estado): void {
   const imagenes = Object.values(estado.lienzo.imagenes[numero] ?? {});
-  const disposicion = imagenes.find((i) => i.disposicion)?.disposicion;
+  // La de la foto manda; si el slide quedó sin foto, la «sin_foto» que llegó con su fondo (F5b).
+  const disposicion = imagenes.find((i) => i.disposicion)?.disposicion ?? estado.lienzo.disposiciones?.[numero];
   const destino = new Map((disposicion?.elementos ?? []).map((e) => [e.campo, e]));
   const desplazamiento = new Map<string, { dy: number; dh: number }>();
 

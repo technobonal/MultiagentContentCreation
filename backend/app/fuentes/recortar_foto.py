@@ -177,6 +177,25 @@ def tiene_contenido(datos: bytes, minimo: float = CONTRASTE_MIN) -> bool:
     return contraste_de(datos) >= minimo
 
 
+# F5b-2 (2026-12-07): una franja de arriba o de abajo casi negra y lisa es un recorte que esquivó un texto y quedó con
+# media foto vacía (run_7ca1f749, slide 2: brillo 15 y desvío 15 en el tercio de abajo; las fotos buenas, 64 o más).
+# Sobre la plantilla oscura parece una foto cortada. Un cielo claro y parejo NO cuenta: es parte de la foto.
+BANDA_OSCURA = 35.0
+BANDA_LISA = 25.0
+
+
+def tiene_banda_vacia(datos: bytes) -> bool:
+    """True si el tercio de arriba o el de abajo del recorte es oscuro y liso (un hueco negro, no tema)."""
+    import numpy as np
+    from PIL import Image
+
+    gris = np.asarray(Image.open(io.BytesIO(datos)).convert("L"), dtype=float)
+    tercio = gris.shape[0] // 3
+    if tercio == 0:
+        return False
+    return any(b.mean() < BANDA_OSCURA and b.std() < BANDA_LISA for b in (gris[:tercio], gris[-tercio:]))
+
+
 def _detalle_por_celda(gris) -> "object":
     """Matriz booleana: qué celdas de CELDA_DETALLE px de una miniatura en gris tienen detalle (no son lisas)."""
     import numpy as np

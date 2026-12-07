@@ -11,6 +11,7 @@ import {
   tieneSubmenu,
 } from "./api.ts";
 import type { Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
+import { revisarVersion } from "../lib/version.ts";
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
 
@@ -104,6 +105,11 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   async function generar() {
     setError(null);
     setOcupado("iniciando");
+    // Pestaña vieja (otra versión de los contratos): se guarda la elección y se recarga antes de lanzar.
+    if (await revisarVersion(fetch, undefined, document)) {
+      localStorage.setItem(GUARDADO, JSON.stringify(pedido));
+      return setOcupado(null);
+    }
     const r = await iniciarRun(pedido);
     setOcupado(null);
     if (!r.ok) return setError(r.error);
