@@ -48,7 +48,7 @@ export const DetalleErrores = forwardRef<
         )}
         <button
           type="button"
-          className="boton-secundario boton-retraer"
+          className="boton boton--sutil boton--chico boton-retraer"
           aria-expanded={abierto}
           aria-controls="contenido-detalle"
           onClick={() => setAbierto((v) => !v)}
@@ -100,7 +100,7 @@ export const DetalleErrores = forwardRef<
         </div>
       )}
       {filas.length > PRIMEROS && (
-        <button type="button" className="boton-secundario boton-mas" onClick={() => setTodos((v) => !v)}>
+        <button type="button" className="boton boton--secundaria boton--chico boton-mas" onClick={() => setTodos((v) => !v)}>
           {todos ? "Mostrar menos" : `Mostrar los ${filas.length}`}
         </button>
       )}

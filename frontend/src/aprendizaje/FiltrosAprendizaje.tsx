@@ -76,7 +76,7 @@ export function FiltrosAprendizaje({
           onChange={(e) => poner("hasta", e.currentTarget.value)}
         />
       </label>
-      <button type="button" className="filtros-limpiar" disabled={activos === 0} onClick={() => onCambiar({})}>
+      <button type="button" className="boton boton--sutil boton--chico filtros-limpiar" disabled={activos === 0} onClick={() => onCambiar({})}>
         {activos > 0 ? `Limpiar filtros (${activos})` : "Sin filtros"}
       </button>
     </form>

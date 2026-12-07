@@ -23,7 +23,8 @@ function Fila({
 }: {
   leccion: Leccion;
   ocupada: boolean;
-  acciones: { etiqueta: string; estado: DecisionLeccion; principal?: boolean }[];
+  // Rol del sistema de botones (SPEC §11): aprobar es la acción siguiente; descartar y revocar quitan algo.
+  acciones: { etiqueta: string; estado: DecisionLeccion; rol: "principal" | "secundaria" | "peligro" }[];
 }) {
   return (
     <li className="leccion">
@@ -37,7 +38,7 @@ function Fila({
           <button
             key={a.estado}
             type="button"
-            className={a.principal ? "boton-secundario leccion-aprobar" : "boton-secundario"}
+            className={`boton boton--chico boton--${a.rol}`}
             disabled={ocupada}
             data-estado={a.estado}
             data-clave={clave(leccion)}
@@ -107,7 +108,7 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
           <span>
             {HECHO[ultima.estado]}: «{ultima.leccion.texto.length > 60 ? `${ultima.leccion.texto.slice(0, 60)}…` : ultima.leccion.texto}»
           </span>
-          <button type="button" className="boton-secundario" onClick={(e) => (e.stopPropagation(), void deshacer())}>
+          <button type="button" className="boton boton--sutil boton--chico" onClick={(e) => (e.stopPropagation(), void deshacer())}>
             ↶ Deshacer
           </button>
         </p>
@@ -126,8 +127,8 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
         <ul className="lecciones">
           {lecciones.pendientes.map((l) =>
             fila(l, [
-              { etiqueta: "✓ Aprobar", estado: "aprobada", principal: true },
-              { etiqueta: "Descartar", estado: "descartada" },
+              { etiqueta: "✓ Aprobar", estado: "aprobada", rol: "principal" },
+              { etiqueta: "Descartar", estado: "descartada", rol: "peligro" },
             ]),
           )}
         </ul>
@@ -137,14 +138,14 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
       {lecciones.aprobadas.length === 0 ? (
         <p className="panel-vacio">Todavía ninguna: los agentes trabajan solo con su prompt.</p>
       ) : (
-        <ul className="lecciones">{lecciones.aprobadas.map((l) => fila(l, [{ etiqueta: "Revocar", estado: "candidata" }]))}</ul>
+        <ul className="lecciones">{lecciones.aprobadas.map((l) => fila(l, [{ etiqueta: "Revocar", estado: "candidata", rol: "peligro" }]))}</ul>
       )}
 
       {lecciones.descartadas.length > 0 && (
         <details className="lecciones-descartadas">
           <summary>Descartadas ({lecciones.descartadas.length})</summary>
           <ul className="lecciones">
-            {lecciones.descartadas.map((l) => fila(l, [{ etiqueta: "Volver a decidir", estado: "candidata" }]))}
+            {lecciones.descartadas.map((l) => fila(l, [{ etiqueta: "Volver a decidir", estado: "candidata", rol: "secundaria" }]))}
           </ul>
         </details>
       )}

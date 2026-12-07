@@ -48,7 +48,7 @@ export function ErroresRepetidos({
                 </span>
                 <button
                   type="button"
-                  className="boton-secundario"
+                  className="boton boton--secundaria boton--chico"
                   onClick={() => onElegir({ agente: r.agente, dimension: r.dimension })}
                 >
                   Ver {plural(r.veces, "error", "errores")}
@@ -66,7 +66,7 @@ export function ErroresRepetidos({
         </ol>
       )}
       {repetidos.length > PRIMEROS && (
-        <button type="button" className="boton-secundario boton-mas" onClick={() => setTodos((v) => !v)}>
+        <button type="button" className="boton boton--secundaria boton--chico boton-mas" onClick={() => setTodos((v) => !v)}>
           {todos ? "Mostrar menos" : `Mostrar los ${repetidos.length}`}
         </button>
       )}

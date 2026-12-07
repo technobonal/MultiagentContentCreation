@@ -360,7 +360,15 @@ function ModoGrabacion() {
 }
 
 // Pantalla de una fuente en vivo ya creada: estado de la conexión y el lienzo.
-function PantallaServidor({ fuente, runId }: { fuente: FuenteEnVivo; runId: string }) {
+function PantallaServidor({
+  fuente,
+  runId,
+  accionesRun,
+}: {
+  fuente: FuenteEnVivo;
+  runId: string;
+  accionesRun: HTMLElement | null;
+}) {
   const vivo = useEnVivo(fuente);
   // El estado del reductor decide si hay que pedir una aprobación a la persona.
   const estado = useReproductor(fuente).estado;
@@ -418,9 +426,9 @@ function PantallaServidor({ fuente, runId }: { fuente: FuenteEnVivo; runId: stri
         <>
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
           <PanelDescarga estado={estado} runId={runId} />
-          {/* M4: el respaldo de lo publicado (fuente, citas y decisión), en papel o PDF. */}
-          <ReporteImpresion estado={estado} />
           <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
+          {/* M4: el respaldo de lo publicado; su botón va arriba a la derecha, en la barra del run. */}
+          <ReporteImpresion estado={estado} destino={accionesRun} />
         </>
       }
     />
@@ -472,7 +480,7 @@ function PantallaCrear({ onIniciado }: { onIniciado: (runId: string) => void }) 
             Run ID
             <input value={runEscrito} onChange={(e) => setRunEscrito(e.currentTarget.value)} />
           </label>
-          <button type="submit">Conectar</button>
+          <button type="submit" className="boton boton--principal">Conectar al run</button>
         </form>
       </details>
     </>
@@ -493,17 +501,21 @@ function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () =
     };
   }, [runId]);
 
+  const [accionesRun, setAccionesRun] = useState<HTMLElement | null>(null);
+
   return (
     <>
       <div className="barra-construccion">
-        <button type="button" className="boton-volver" onClick={onNuevo}>
+        <button type="button" className="boton boton--sutil boton-volver" onClick={onNuevo}>
           <span aria-hidden="true">←</span> Nuevo carrusel
         </button>
+        {/* Acciones del run (hoy «Imprimir reporte»), arriba a la derecha junto al id que certifican. */}
+        <span ref={setAccionesRun} className="acciones-run" />
         <span className="run-actual" id="run-en-pantalla">
           Run <code>{runId}</code>
         </span>
       </div>
-      {fuente && <PantallaServidor fuente={fuente} runId={runId} />}
+      {fuente && <PantallaServidor fuente={fuente} runId={runId} accionesRun={accionesRun} />}
     </>
   );
 }

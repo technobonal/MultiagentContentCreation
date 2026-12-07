@@ -5,6 +5,7 @@
  * Los filtros se aplican al cambiar (sin botón «Buscar»). Al recargar, el tablero anterior queda atenuado en su
  * lugar (sin saltos ni parpadeo); solo la primera carga muestra «Cargando…».
  */
+import { imprimir } from "../lib/imprimir.ts";
 import { useEffect, useRef, useState } from "react";
 import { pedirAprendizaje } from "./api.ts";
 import type { Aprendizaje, Filtros, Resultado } from "./api.ts";
@@ -56,6 +57,15 @@ export function PanelAprendizaje() {
   return (
     <section className="aprendizaje" aria-labelledby="titulo-aprendizaje">
       <header className="aprendizaje-cabecera">
+        {/* Arriba a la derecha, como «Imprimir reporte» en el run: mismo lugar, cada uno imprime su pantalla. */}
+        <button
+          type="button"
+          className="boton boton--secundaria boton--chico boton-imprimir"
+          disabled={!datos}
+          onClick={() => imprimir("calidad")}
+        >
+          🖨 Imprimir métricas
+        </button>
         <h2 id="titulo-aprendizaje">Métricas de calidad</h2>
         <p className="aprendizaje-bajada">
           Dónde se equivocó cada agente, qué se repite y cuánto de lo que dicen los carruseles está respaldado por la
@@ -74,7 +84,7 @@ export function PanelAprendizaje() {
         {resultado !== null && !resultado.ok && (
           <div className="aprendizaje-estado aprendizaje-error" role="alert">
             <p>No se pudieron cargar las métricas: {resultado.error}</p>
-            <button type="button" onClick={() => setIntento((n) => n + 1)}>
+            <button type="button" className="boton boton--secundaria" onClick={() => setIntento((n) => n + 1)}>
               Reintentar
             </button>
           </div>
@@ -85,7 +95,7 @@ export function PanelAprendizaje() {
             {hayFiltros ? (
               <>
                 <p>Ningún run coincide con estos filtros.</p>
-                <button type="button" onClick={() => setFiltros({})}>
+                <button type="button" className="boton boton--secundaria" onClick={() => setFiltros({})}>
                   Limpiar filtros
                 </button>
               </>

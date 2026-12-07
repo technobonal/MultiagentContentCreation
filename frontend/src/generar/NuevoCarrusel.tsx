@@ -302,10 +302,10 @@ function PermisoDeFotos({
           en el carrusel?
         </p>
         <div className="permiso-botones">
-          <button type="button" className="permiso-si" onClick={() => onDecidir("si")}>
+          <button type="button" className="boton boton--principal permiso-si" onClick={() => onDecidir("si")}>
             Sí, usar las fotos
           </button>
-          <button type="button" className="permiso-no" onClick={() => onDecidir("no")}>
+          <button type="button" className="boton boton--secundaria" onClick={() => onDecidir("no")}>
             No, solo texto
           </button>
         </div>
@@ -326,7 +326,7 @@ function PermisoDeFotos({
           <span aria-hidden="true">📷</span> Sin fotos: el carrusel sale solo con texto
         </span>
       )}
-      <button type="button" className="permiso-cambiar" onClick={() => onDecidir("pendiente")}>
+      <button type="button" className="boton boton--sutil boton--chico permiso-cambiar" onClick={() => onDecidir("pendiente")}>
         Cambiar
       </button>
     </div>

@@ -1682,7 +1682,6 @@ input[type="range"] {
 
 .filtros-limpiar {
   flex: 0 0 auto;
-  min-height: 36px;
   white-space: nowrap;
 }
 
@@ -2290,25 +2289,7 @@ input[type="range"] {
 }
 
 /* ---------- M3.4: errores que se repiten y detalle (drill-down) ----------
-   Botones de 44 px de alto (fáciles de tocar); el estado del error va con ícono + palabra, nunca solo color. */
-.boton-secundario {
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: rgb(139 92 246 / 0.12);
-  border-color: rgb(139 92 246 / 0.45);
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.boton-secundario:hover {
-  background: rgb(139 92 246 / 0.22);
-  border-color: var(--acento);
-}
-
-.boton-secundario:focus-visible,
+   Los botones usan el sistema (.boton, SPEC §11); el estado del error va con ícono + palabra, nunca solo color. */
 .chip-seleccion:focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 2px;
@@ -2909,20 +2890,15 @@ input[type="range"] {
   gap: 8px;
 }
 
-.permiso-botones button {
-  min-height: 44px;
-  font-weight: 600;
+.permiso-botones .boton {
+  min-height: 44px; /* tocable con el dedo: es la pregunta que frena el run */
 }
 
-.permiso-si {
-  border: 0;
+/* Principal con el gradiente aurora: es la única pregunta de la pantalla. */
+.boton--principal.permiso-si {
+  border-color: transparent;
   background: linear-gradient(90deg, #ff4d9d, #8b5cf6);
   color: #fff;
-}
-
-.permiso-no:hover,
-.permiso-cambiar:hover {
-  border-color: var(--acento);
 }
 
 .permiso-decidido {
@@ -2943,7 +2919,6 @@ input[type="range"] {
 }
 
 .permiso-cambiar {
-  min-height: 40px;
   margin-left: auto;
 }
 
@@ -2965,10 +2940,10 @@ input[type="range"] {
 }
 
 .boton-volver {
-  min-height: 40px;
   padding: 0 16px;
-  border-radius: 999px;
-  font-weight: 600;
+  border-color: var(--borde); /* sutil con borde: es la salida de la pantalla y tiene que verse */
+  border-radius: var(--radio-pastilla);
+  color: var(--texto);
 }
 
 .barra-construccion .run-actual {
@@ -3419,12 +3394,6 @@ input[type="range"] {
   gap: 6px;
 }
 
-.leccion-aprobar {
-  background: var(--acento);
-  border-color: var(--acento);
-  color: #fff;
-}
-
 .leccion-error {
   margin: 8px 0 0;
   color: #fca5a5;
@@ -3853,8 +3822,24 @@ input[type="range"] {
 
 /* ---------- M4: reporte imprimible ----------
    La hoja vive en <body> (portal) y solo se ve al imprimir; en pantalla queda el botón. */
-.boton-imprimir {
-  justify-self: start;
+/* Mismo lugar en las dos pantallas: arriba a la derecha. En el run, antes del id; en Calidad, en la cabecera. */
+.acciones-run {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.acciones-run:empty {
+  display: none;
+}
+
+.barra-construccion .acciones-run + .run-actual {
+  margin-left: 0;
+}
+
+.aprendizaje-cabecera .boton-imprimir {
+  float: right;
+  margin-left: 16px;
 }
 
 .reporte-impresion {
@@ -3862,15 +3847,15 @@ input[type="range"] {
 }
 
 @media print {
-  body:has(> .reporte-impresion) > :not(.reporte-impresion) {
+  body.imprimiendo-reporte > :not(.reporte-impresion) {
     display: none !important;
   }
 
-  body:has(> .reporte-impresion) {
+  body.imprimiendo-reporte {
     background: #fff !important;
   }
 
-  .reporte-impresion {
+  body.imprimiendo-reporte .reporte-impresion {
     display: block;
     color: #111;
     font: 10.5pt/1.4 system-ui, sans-serif;
@@ -3891,6 +3876,28 @@ input[type="range"] {
     padding-top: 8pt;
     margin-top: 8pt;
     border-top: 1px solid #ccc;
+    break-inside: avoid;
+  }
+}
+
+/* «Imprimir métricas»: el tablero tal como se ve (tema oscuro incluido, para que los gráficos se lean),
+   sin el título de la app, las pestañas ni el botón. */
+@media print {
+  body.imprimiendo-calidad {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body.imprimiendo-calidad > :not(#root),
+  body.imprimiendo-calidad .app > :not([role="tabpanel"]),
+  body.imprimiendo-calidad #panel-lienzo,
+  body.imprimiendo-calidad .boton-imprimir,
+  body.imprimiendo-calidad .filtros-limpiar {
+    display: none !important;
+  }
+
+  body.imprimiendo-calidad .aprendizaje section,
+  body.imprimiendo-calidad .aprendizaje article {
     break-inside: avoid;
   }
 }
