@@ -471,3 +471,28 @@ def test_limitador_modelos_independientes():
 def test_estimar_tokens_es_prudente():
     """La estimación es mayor que chars/4 (sobreestima a propósito)."""
     assert estimar_tokens([{"role": "user", "content": "a" * 300}]) >= 100
+
+def test_metricas_modelos_cuentan_respuestas_y_fallas_por_causa():
+    """M6: por modelo, respuestas buenas y fallas técnicas clasificadas (429, 5xx, otra)."""
+    c = _cliente(SDKFalso(_err(429), _resp("a"), _err(500), _err(503), _resp("b")))
+    correr(c.completar("redactor", MSGS))  # 429 en el redactor, contesta el respaldo
+    # Redactor bloqueado por el 429: 500 y 503 en los respaldos, y al vencer el bloqueo contesta el redactor.
+    correr(c.completar("redactor", MSGS))
+    m = c.metricas_modelos()
+    assert (m[REDACTOR]["falla_429"], m[REDACTOR]["ok"]) == (1, 1)
+    assert (m[REV_A]["ok"], m[REV_A]["falla_5xx"], m[REV_B]["falla_5xx"]) == (1, 1, 1)
+    # Es una copia: modificarla no toca al cliente.
+    m[REDACTOR]["ok"] = 99
+    assert c.metricas_modelos()[REDACTOR]["ok"] == 1
+
+
+def test_metricas_modelos_clasifica_el_timeout():
+    """M6: un timeout queda como falla_timeout del modelo que no contestó."""
+    async def lenta():
+        await asyncio.sleep(5)
+
+    c = _cliente(SDKFalso(lenta, _resp("ok")), timeout_seg=0.05)
+    correr(c.completar("redactor", MSGS))
+    m = c.metricas_modelos()
+    assert m[REDACTOR] == {"ok": 0, "seg_ok": 0.0, "falla_timeout": 1}
+    assert m[REV_A]["ok"] == 1

@@ -119,6 +119,7 @@ class _Medidor:
         self.reloj = reloj
         self.etapas: list[_Etapa] = []  # etapas terminadas, en orden de cierre
         self._inicio = reloj()  # instante en que empezó el run (para el total)
+        self._modelos_inicio = self._foto_modelos()  # M6: contadores por modelo al empezar el run
 
     def _foto(self) -> dict:
         """Foto de los contadores del cliente LLM; vacía si el cliente no tiene `metricas()` o falla."""
@@ -130,6 +131,27 @@ class _Medidor:
             return dict(leer())
         except Exception:  # noqa: BLE001 - medir no puede tumbar el run
             return {}
+
+    def _foto_modelos(self) -> dict[str, dict]:
+        """Contadores por modelo del cliente (M6); vacía si el cliente no los expone o falla."""
+        leer = getattr(self.cliente, "metricas_modelos", None)
+        if not callable(leer):
+            return {}
+        try:
+            return {m: dict(c) for m, c in leer().items()}
+        except Exception:  # noqa: BLE001 - medir no puede tumbar el run
+            return {}
+
+    def modelos(self) -> dict[str, dict]:
+        """Desempeño por modelo durante ESTE run: diferencia de contadores, sin modelos que no se usaron."""
+        modelos: dict[str, dict] = {}
+        for m, despues in self._foto_modelos().items():
+            antes = self._modelos_inicio.get(m, {})
+            dif = {k: round(v - antes.get(k, 0), 2) for k, v in despues.items()}
+            # Un modelo sin respuestas ni fallas en este run no aporta nada.
+            if any(v for k, v in dif.items() if k != "seg_ok"):
+                modelos[m] = dif
+        return modelos
 
     @contextlib.contextmanager
     def etapa(self, nombre: str) -> Iterator[None]:
@@ -203,6 +225,8 @@ class _Medidor:
             "respaldo": sum(g["respaldo"] for g in grupos.values()),
             "cortes_diarios": sum(e.cortes_diarios for e in self.etapas),
             "etapas": grupos,
+            # M6: por modelo, respuestas buenas, fallas por causa (429, 5xx, timeout, otra) y segundos.
+            "modelos": self.modelos(),
         }
 
 

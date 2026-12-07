@@ -206,3 +206,28 @@ def test_medidor_tolera_clientes_sin_metricas_o_que_fallan():
             reloj.t += 1.0
         etapa = medidor.etapas[0]
         assert etapa.seg == 1.0 and etapa.llamadas == 0 and etapa.tokens == 0
+
+def test_medidor_guarda_el_desempeno_por_modelo_solo_de_este_run():
+    """M6: `operativa()["modelos"]` resta la foto inicial y omite modelos sin actividad en el run."""
+
+    class ClienteConModelos(ClienteConMetricas):
+        def __init__(self) -> None:
+            super().__init__()
+            self.modelos = {"viejo": {"ok": 4, "seg_ok": 8.0}, "m1": {"ok": 1, "seg_ok": 2.0}}
+
+        def metricas_modelos(self) -> dict:
+            return {m: dict(c) for m, c in self.modelos.items()}
+
+    cliente = ClienteConModelos()
+    medidor = _Medidor("run_x", cliente, reloj=RelojFalso())
+    cliente.modelos["m1"] = {"ok": 3, "seg_ok": 5.5, "falla_429": 2}
+    cliente.modelos["m2"] = {"ok": 0, "seg_ok": 0.0, "falla_5xx": 1}
+    assert medidor.operativa(None)["modelos"] == {
+        "m1": {"ok": 2, "seg_ok": 3.5, "falla_429": 2},
+        "m2": {"ok": 0, "seg_ok": 0.0, "falla_5xx": 1},
+    }
+
+
+def test_medidor_sin_metricas_modelos_deja_modelos_vacio():
+    """Un cliente que no expone `metricas_modelos` no rompe nada."""
+    assert _Medidor("run_x", ClienteConMetricas(), reloj=RelojFalso()).operativa(None)["modelos"] == {}

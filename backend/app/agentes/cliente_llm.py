@@ -337,6 +337,17 @@ def _segundos_de_reintento(e: Exception) -> float | None:
     return total
 
 
+def _causa_falla(e: Exception, estado: int | None, es_429: bool) -> str:
+    """Causa de una falla técnica para el desempeño por modelo (M6): 429, 5xx, timeout u otra."""
+    if es_429:
+        return "falla_429"
+    if estado is not None and estado >= 500:
+        return "falla_5xx"
+    if isinstance(e, (asyncio.TimeoutError, TimeoutError, groq.APITimeoutError)):
+        return "falla_timeout"
+    return "falla_otra"
+
+
 class ClienteGroq:
     """Cliente asíncrono de Groq con fallback técnico, reserva de tokens y registro de llamadas."""
 
@@ -477,6 +488,8 @@ class ClienteGroq:
         self._m_respaldo = 0  # respuestas que dio un modelo distinto del pedido (el de respaldo)
         self._m_cortes_diarios = 0  # 429 por el límite DIARIO de Groq (tokens o pedidos por día)
         self._m_tokens_cache = 0  # tokens de entrada que Groq sirvió desde su caché de prefijo (no cuentan para el TPM)
+        # M6: desempeño por modelo (respuestas buenas, fallas técnicas por causa y segundos de respuesta).
+        self._m_por_modelo: dict[str, dict[str, float]] = {}
 
     @property
     def modelos_sin_json(self) -> frozenset[str]:
@@ -497,6 +510,20 @@ class ClienteGroq:
             "cortes_diarios": self._m_cortes_diarios,
             "tokens_cache": self._m_tokens_cache,
         }
+
+    def metricas_modelos(self) -> dict[str, dict[str, float]]:
+        """Contadores acumulados por modelo (M6): `ok`, `seg_ok` y fallas por causa (`falla_429`, ...).
+
+        Copia profunda: quien la guarde puede restar dos fotos sin que el cliente las modifique.
+        """
+        return {m: dict(c) for m, c in self._m_por_modelo.items()}
+
+    def _contar_modelo(self, modelo: str, clave: str, seg: float = 0.0) -> None:
+        """Suma 1 a `clave` del modelo y, en una respuesta buena, sus segundos de respuesta."""
+        c = self._m_por_modelo.setdefault(modelo, {"ok": 0, "seg_ok": 0.0})
+        c[clave] = c.get(clave, 0) + 1
+        if seg:
+            c["seg_ok"] = round(c["seg_ok"] + seg, 2)
 
     def _registrar(self, **datos: Any) -> None:
         """Guarda una entrada en el registro de llamadas."""
@@ -717,6 +744,7 @@ class ClienteGroq:
                 self._registrar(rol=rol, pedido=pedido, modelo=modelo, error=f"{type(e).__name__}: {str(e)[:200]}", seg=round(self.reloj() - t0, 2))
 
                 es_429 = isinstance(e, groq.RateLimitError) or estado == 429
+                self._contar_modelo(modelo, _causa_falla(e, estado, es_429))
                 # Pista de Groq («try again in 2.34s»): None si el mensaje no la trae.
                 reintento = _segundos_de_reintento(e) if es_429 else None
                 # 429: el modelo se bloquea lo que Groq indica (o el valor fijo si no dice nada) para que
@@ -781,6 +809,7 @@ class ClienteGroq:
             )
             if respuesta.fallback:
                 self._m_respaldo += 1
+            self._contar_modelo(modelo, "ok", seg)
             # La calibración aprende de esta respuesta (una salida cortada o vacía no cuenta como gasto normal).
             # Solo si contestó el modelo pedido: el respaldo (otro tokenizador, salidas más largas) falsearía las muestras.
             if not respuesta.fallback:
