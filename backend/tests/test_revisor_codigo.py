@@ -351,3 +351,23 @@ def test_campo_en_otro_idioma_es_hallazgo_de_idioma_para_el_redactor():
 def test_sin_idioma_de_salida_conocido_no_se_revisa():
     from app.agentes.revisor_codigo import comprobar_idioma
     assert comprobar_idioma(_res(), [_texto(1, titulo="A DAY ON YOUR TERMS")], ENTRADA) == []
+
+
+def test_titulo_repetido_marca_el_slide_que_repite_y_no_el_primero():
+    from app.agentes.revisor_codigo import comprobar_titulos_repetidos
+
+    textos = [
+        _texto(1, titulo="Controle como você vive", subtitulo="x"),
+        _texto(2, titulo="  controle como VOCE vive! ", cuerpo="y"),
+        _texto(3, titulo="12 modos para ajustar seu ritmo", cuerpo="z"),
+    ]
+    hallazgos = comprobar_titulos_repetidos(textos)
+    assert [(h.slide, h.dimension, h.gravedad, h.responsable) for h in hallazgos] == [(2, "variedad", "mayor", "redactor")]
+    assert "slide 1" in hallazgos[0].accion
+
+
+def test_titulos_distintos_o_vacios_no_abren_hallazgo():
+    from app.agentes.revisor_codigo import comprobar_titulos_repetidos
+
+    textos = [_texto(1, titulo="Uno"), _texto(2, titulo="Dos"), _texto(3, titulo=""), _texto(4, titulo="")]
+    assert comprobar_titulos_repetidos(textos) == []

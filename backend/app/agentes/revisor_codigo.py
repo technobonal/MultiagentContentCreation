@@ -401,6 +401,38 @@ def comprobar_idioma(resolucion: object, textos: Iterable[TextoSlide], entrada: 
     return hallazgos
 
 
+def _normalizar_titulo(texto: str) -> str:
+    """Solo las palabras, en minúscula y sin tildes: «Controle como você vive!» = «controle como voce vive»."""
+    import unicodedata
+
+    sin_tildes = unicodedata.normalize("NFKD", texto.casefold())
+    return " ".join(_PALABRA.findall("".join(c for c in sin_tildes if not unicodedata.combining(c))))
+
+
+def comprobar_titulos_repetidos(textos: Iterable[TextoSlide]) -> list[Hallazgo]:
+    """Dos slides con el mismo título (2026-12-07: pasó en run_515f388f y run_79f99369). Se marca el que repite, no el
+    primero: el redactor reescribe ese slide con otra idea de sus fragmentos y el resto del carrusel no se toca."""
+    hallazgos = []
+    vistos: dict[str, int] = {}
+    for n, campos in sorted(_textos_por_slide(textos).items()):
+        titulo = campos.get("titulo")
+        if not isinstance(titulo, str) or not titulo.strip():
+            continue
+        clave = _normalizar_titulo(titulo)
+        if not clave:
+            continue
+        if clave in vistos:
+            primero = vistos[clave]
+            hallazgos.append(crear_hallazgo(
+                "variedad", "mayor", n, f"Slide {n} y slide {primero}: «{titulo.strip()}»",
+                f"El título repite el del slide {primero}: el carrusel parece no avanzar.",
+                f"Cambia el título del slide {n} por otra idea de sus fragmentos; no repitas el del slide {primero}.",
+                "redactor"))
+        else:
+            vistos[clave] = n
+    return hallazgos
+
+
 def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide],
                    entrada: object) -> list[Hallazgo]:
     """Ejecuta todas las comprobaciones deterministas y devuelve los hallazgos ordenados."""
@@ -410,5 +442,6 @@ def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide]
         *comprobar_longitud(resolucion, textos),
         *comprobar_atribucion_licencia(resolucion, entrada),
         *comprobar_idioma(resolucion, textos, entrada),
+        *comprobar_titulos_repetidos(textos),
     ]
     return ordenar_hallazgos(hallazgos)
