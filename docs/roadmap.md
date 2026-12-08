@@ -64,6 +64,12 @@ Cada estilo es un preset de código (entradas, salidas, transiciones, sonidos po
 
 **Piezas.** Agentes: guionista de video (LLM; ordena la historia gancho → tensión → revelación → cierre solo con afirmaciones verificadas), revisor (el actual), director de video/collage (código: qué pieza, dónde y en qué golpe), locutor (texto a voz, opcional), editor (render en el worker de SD3). Herramientas candidatas (gratis o casi; VERIFICAR licencias antes de usar): GSAP para la animación (ya lo usamos), detección de golpes local (librosa o aubio), rembg para recortar figuras, ffmpeg para el MP4, Whisper chico local para los tiempos de los subtítulos, texto a voz con Piper local o Cloudflare Workers AI, Lottie para stickers animados, música y efectos de bibliotecas libres de derechos (revisar la licencia de cada pista), Remotion solo si su licencia encaja. Inversión única: un kit de recursos de collage (papeles, cintas, sellos, garabatos, texturas) y 2-3 plantillas de póster, diseñados por un motion designer una vez.
 
+**En el mismo lienzo en vivo** (decidido con Frank, 2026-12-07): el video se construye en el lienzo de siempre, que suma un modo video en 9:16. El guionista escribe la historia escena por escena; el director de collage, con su avatar, lleva cada pieza y la pega en su lugar (misma mecánica que la escena de la foto del director de arte); el revisor subraya y verifica cada frase; las miniaturas pasan a ser escenas. Al terminar, ▶ reproduce el ensayo completo con la música para verlo antes de aprobar. Al aprobar, el worker (SD3) hace el render final en MP4 cuadro por cuadro desde la MISMA línea de tiempo: lo que se vio es lo que sale. Diferencial de producto: el cliente ve a los agentes armar su video.
+
+- [ ] Lienzo en modo video 9:16 (mismo componente `Lienzo`; las miniaturas pasan a ser escenas).
+- [ ] Ensayo con ▶: reproduce el video armado con la música antes de aprobar.
+- [ ] Contratos: eventos nuevos (escena, pieza colocada, golpe de música) en `contracts/events/`, con `validate.py` y las dos suites, como cualquier cambio de contrato.
+
 - [ ] V0. Prueba aparte (sin tocar la plataforma): ~10 s con run_16f794a6, póster que se arma en ~6 golpes, se desarma y entra una frase con foto adentro de las letras.
 - [ ] V1. Motor + primer estilo (póster collage) + exportar MP4 9:16 y 4:5 junto a la descarga del carrusel.
 - [ ] V2. Biblioteca de efectos con vista previa y selector (los otros estilos) + música elegible.
