@@ -138,11 +138,23 @@ def _cajas_por_pagina(datos_pdf: bytes, candidatas: list[ImagenExtraida], motor_
         return {n: leida.cajas_normalizadas() for n, leida in enumerate(leer_paginas(doc, motor_ocr), start=1)}
 
 
+def bono_tema(pagina_foto: int, paginas_slide: set[int] | frozenset[int]) -> float:
+    """F4 · Cuánto suma que la foto salga de la página del texto del slide (en un folleto la foto suele estar junto
+    al texto que habla de ella). Misma página: BONO_TEMA; página vecina: BONO_TEMA_VECINA; si no, nada."""
+    if not paginas_slide:
+        return 0.0
+    distancia = min(abs(pagina_foto - p) for p in paginas_slide)
+    return BONO_TEMA if distancia == 0 else BONO_TEMA_VECINA if distancia == 1 else 0.0
+
+
 def fotos_de_pdf(
     datos_pdf: bytes, huecos: list[Hueco], motor_ocr: Motor | None = None, max_paginas: int | None = None,
-    detector: Detector = detectar_caras,
+    detector: Detector = detectar_caras, paginas_por_slide: dict[int, set[int]] | None = None,
 ) -> dict[str, FotoPreparada]:
-    """Una foto distinta para cada hueco que se pueda llenar: {campo: foto}. Síncrona: usa CPU."""
+    """Una foto distinta para cada hueco que se pueda llenar: {campo: foto}. Síncrona: usa CPU.
+
+    `paginas_por_slide` (F4): de qué páginas sale el texto de cada slide; la foto de esa página suma `bono_tema`."""
+    paginas_por_slide = paginas_por_slide or {}
     max_paginas = config.FOTOS_MAX_PAGINAS if max_paginas is None else max_paginas
     candidatas = [i for i in extraer_imagenes(datos_pdf) if i.pagina <= max_paginas]
     if not candidatas or not huecos:
@@ -186,7 +198,8 @@ def fotos_de_pdf(
                 jpeg = recortar_imagen(imagen.datos, recorte, disposicion.ancho)
                 if not tiene_contenido(jpeg) or not tiene_detalle(jpeg) or tiene_banda_vacia(jpeg):
                     continue  # un fondo liso, un adorno, un desenfoque o media foto negra no es una foto
-                nota = (utilidad + (BONO_CARA_GANCHO if hueco.slide == 1 and cabeza is not None else 0.0)) * _peso(hueco)
+                cara = BONO_CARA_GANCHO if hueco.slide == 1 and cabeza is not None else 0.0
+                nota = (utilidad + cara) * _peso(hueco)  # sin el tema: se suma al repartir (ver `_con_tema`)
                 foto = FotoPreparada(
                     jpeg, "image/jpeg", imagen.pagina, f"Imagen de la página {imagen.pagina} de la fuente",
                     disposicion.id, round(recorte.cobertura, 3),
@@ -195,13 +208,71 @@ def fotos_de_pdf(
                 break
     # Después, la mejor COMBINACIÓN para todo el carrusel (antes elegía hueco por hueco y el cierre, más grande, se
     # llevaba la foto con cara que pedía el gancho: run_c1eea251). Son pocos huecos y pocas fotos: se prueban todas.
-    asignacion = _mejor_asignacion(len(huecos), [i.sha256 for i in candidatas], opciones)
-    return {huecos[n].campo: opciones[(n, sha)][2] for n, sha in asignacion.items()}
+    imagenes = [i.sha256 for i in candidatas]
+    asignacion = _mejor_asignacion(len(huecos), imagenes, _con_tema(opciones, huecos, paginas_por_slide))
+    elegidas = FotosElegidas({huecos[n].campo: opciones[(n, sha)][2] for n, sha in asignacion.items()})
+    elegidas.huecos, elegidas.imagenes, elegidas.opciones = list(huecos), imagenes, opciones
+    return elegidas
+
+
+class FotosElegidas(dict):
+    """{campo: foto} como siempre, y además todas las opciones que se probaron: con ellas `reasignar_por_tema` puede
+    volver a repartir las fotos después de redactar, sin recortar ni abrir el PDF otra vez."""
+
+    huecos: list[Hueco]
+    imagenes: list[str]
+    opciones: dict[tuple[int, str], tuple[float, int, FotoPreparada]]
+
+
+def _con_tema(opciones: dict, huecos: list[Hueco], paginas_por_slide: dict[int, set[int]]) -> dict:
+    """Las opciones con el bono de tema sumado (pesa igual que el resto de la nota del hueco)."""
+    if not paginas_por_slide:
+        return opciones
+    return {
+        (n, sha): (nota + bono_tema(foto.pagina, paginas_por_slide.get(huecos[n].slide, set())) * _peso(huecos[n]), px, foto)
+        for (n, sha), (nota, px, foto) in opciones.items()
+    }
+
+
+def reasignar_por_tema(fotos: dict, paginas_por_slide: dict[int, set[int]]) -> dict:
+    """F4 · Vuelve a repartir las fotos ya preparadas según las páginas de las CITAS de cada slide (más precisas que
+    los fragmentos del estratega, que en un folleto abarcan varias páginas: run_843635e2 puso en el slide 3, que cita
+    las páginas 7 y 8, la foto de la página 1).
+
+    No cambia el diseño ya decidido: cada hueco que tenía foto sigue con una foto de la MISMA disposición (el redactor
+    ya escribió con esos límites) y uno sin foto sigue sin foto. Si no hay con qué mejorar, devuelve las mismas.
+    """
+    paginas_por_slide = {s: p for s, p in paginas_por_slide.items() if p}  # un slide sin citas no opina
+    if not isinstance(fotos, FotosElegidas) or not paginas_por_slide or not fotos:
+        return fotos
+    huecos = fotos.huecos
+    elegida = {n: fotos.get(h.campo) for n, h in enumerate(huecos)}
+    permitidas = {
+        (n, sha): op for (n, sha), op in fotos.opciones.items()
+        if elegida[n] is not None and op[2].disposicion == elegida[n].disposicion
+    }
+    obligatorios = {n for n, foto in elegida.items() if foto is not None}
+    asignacion = _mejor_asignacion(len(huecos), fotos.imagenes, _con_tema(permitidas, huecos, paginas_por_slide),
+                                   obligatorios)
+    if set(asignacion) != obligatorios:
+        return fotos  # no se pudo llenar lo mismo que antes: se queda como estaba
+    nuevas = FotosElegidas({huecos[n].campo: permitidas[(n, sha)][2] for n, sha in asignacion.items()})
+    nuevas.huecos, nuevas.imagenes, nuevas.opciones = huecos, fotos.imagenes, fotos.opciones
+    for n in sorted(obligatorios):
+        antes, despues = elegida[n].pagina, nuevas[huecos[n].campo].pagina
+        if antes != despues:
+            log.info("Fotos por tema: el slide %d pasa de la foto de la página %d a la de la página %d (cita p. %s)",
+                     huecos[n].slide, antes, despues, sorted(paginas_por_slide.get(huecos[n].slide, ())))
+    return nuevas
 
 
 # F5b: el gancho (slide 1) es lo que decide si se sigue mirando: pesa más, y una cara ahí suma.
 PESO_GANCHO = 1.5
 BONO_CARA_GANCHO = 0.2
+# F4 (2026-12-08): el TEMA pesa más que el encuadre. Una foto de la página del slide gana aunque otra encuadre un poco
+# mejor (la nota del encuadre va de ~0,5 a 1); la vecina suma poco, para desempatar.
+BONO_TEMA = 0.5
+BONO_TEMA_VECINA = 0.15
 
 
 def _peso(hueco: Hueco) -> float:
@@ -211,6 +282,7 @@ def _peso(hueco: Hueco) -> float:
 
 def _mejor_asignacion(
     n_huecos: int, imagenes: list[str], opciones: dict[tuple[int, str], tuple[float, int, FotoPreparada]],
+    obligatorios: set[int] | frozenset[int] = frozenset(),
 ) -> dict[int, str]:
     """{hueco: imagen} con la mayor nota total, cada imagen a lo sumo una vez (un hueco puede quedar vacío).
 
@@ -232,14 +304,16 @@ def _mejor_asignacion(
             actual[n] = sha
             probar(n + 1, usadas | {sha}, nota + valor, pixeles + px, actual)
             del actual[n]
-        probar(n + 1, usadas, nota, pixeles, actual)  # este hueco sin foto
+        if n not in obligatorios:
+            probar(n + 1, usadas, nota, pixeles, actual)  # este hueco sin foto
 
     probar(0, frozenset(), 0.0, 0, {})
     return mejor[1]
 
 
 async def preparar_fotos(
-    fuente: FuenteCargada, huecos: list[Hueco], carpeta: Path | None = None, motor_ocr: Motor | None = None
+    fuente: FuenteCargada, huecos: list[Hueco], carpeta: Path | None = None, motor_ocr: Motor | None = None,
+    paginas_por_slide: dict[int, set[int]] | None = None,
 ) -> dict[str, FotoPreparada]:
     """Fotos para los huecos a partir de la fuente del run; {} si la fuente no es un PDF o no hay fotos que sirvan.
 
@@ -250,4 +324,6 @@ async def preparar_fotos(
     ruta = (Path(carpeta) if carpeta is not None else config.FUENTES_DIR) / fuente.referencia
     if not ruta.is_file():
         return {}
-    return await asyncio.to_thread(fotos_de_pdf, ruta.read_bytes(), huecos, motor_ocr)
+    return await asyncio.to_thread(
+        fotos_de_pdf, ruta.read_bytes(), huecos, motor_ocr, paginas_por_slide=paginas_por_slide,
+    )

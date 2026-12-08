@@ -52,6 +52,7 @@ from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.lecciones import bloques_por_agente
 from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
+from app.agentes.foto_de_fuente import reasignar_por_tema as _reasignar_fotos
 from app.agentes.redactor import TextoSlide, bloque_evitar
 from app.agentes.redactor import redactar_slide as _redactar_slide
 from app.agentes.revisor_codigo import con_ids as _con_ids
@@ -84,6 +85,7 @@ class Agentes:
     componer_carrusel: Callable[..., Any] = _componer_carrusel
     componer_slide: Callable[..., Any] = _componer_slide
     preparar_fotos: Callable[..., Any] = _preparar_fotos
+    reasignar_fotos: Callable[..., Any] = _reasignar_fotos
     dormir: Callable[..., Any] = asyncio.sleep  # inyectable: las pruebas no esperan de verdad
     ciclo: Callable[..., Any] = _ejecutar_ciclo
 
@@ -333,7 +335,7 @@ def _licencia_de_fotos(ejecucion: Ejecucion) -> str:
     return licencia
 
 
-async def _preparar_fotos(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: Agentes) -> dict:
+async def _preparar_fotos(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: Agentes, brief: Any = None) -> dict:
     """F3 · Elige las fotos (y la disposición de cada slide) ANTES de redactar: así el redactor ya escribe con los
     límites de texto de la disposición elegida. Opcional y nunca tumba el run: sin permiso, sin huecos, sin fotos que
     sirvan o ante cualquier falla local, devuelve {} y el carrusel sale solo con texto. Sin permiso ni siquiera recorta.
@@ -344,7 +346,10 @@ async def _preparar_fotos(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: 
     if not huecos:
         return {}
     try:
-        return await agentes.preparar_fotos(fuente, huecos)
+        # F4: de qué páginas sale el texto de cada slide (según el estratega), para preferir la foto de esa página.
+        por_slide = getattr(brief, "fragmentos_por_slide", None) or {}
+        paginas = {n: fuente.paginas_de_fragmentos(indices) for n, indices in por_slide.items()}
+        return await agentes.preparar_fotos(fuente, huecos, paginas_por_slide={n: p for n, p in paginas.items() if p})
     except Exception as exc:  # las fotos son opcionales: se registra y se sigue sin ellas
         log.warning("No se pudieron preparar las fotos de la fuente (%s): %s", type(exc).__name__, exc)
         return {}
@@ -539,7 +544,7 @@ async def _correr(
     # F3: las fotos (y la disposición de cada slide) se eligen ANTES de redactar; se colocan después, con el arte.
     ficha_plantilla = resolucion.ficha
     with medidor.etapa("fotos"):
-        fotos = await _preparar_fotos(ejecucion, fuente, agentes)
+        fotos = await _preparar_fotos(ejecucion, fuente, agentes, brief)
     if any(getattr(f, "disposicion", "base") != "base" for f in fotos.values()):
         resolucion = replace(resolucion, ficha=ficha_con_disposiciones(ficha_plantilla, huecos_de_ficha(ficha_plantilla), fotos))
         ejecucion.resolucion = resolucion  # revisor, corrector, semáforo y reverificación miden contra el mismo espacio
@@ -553,6 +558,11 @@ async def _correr(
             texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero, lecciones=lecciones["redactor"])
         textos[numero] = texto
         await _emitir_textos_propuestos(ejecucion, texto)
+
+    # F4: con los textos escritos se sabe de qué páginas habla cada slide (sus citas): cada foto va al slide de su tema.
+    fotos = agentes.reasignar_fotos(fotos, {
+        n: {p for h in t.hechos if (p := fuente.pagina_de(h.inicio)) is not None} for n, t in textos.items()
+    })
 
     # El director de arte compone todo el carrusel con los textos ya redactados.
     with medidor.etapa("director_arte"):

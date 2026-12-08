@@ -354,7 +354,10 @@ FOTOS_PAUSA_SEG = float(os.environ.get("FOTOS_PAUSA_SEG", "3.5"))
 # «Tipografía: componiendo el slide N…» no llegaba a leerse. Solo en la composición inicial (no en las reescrituras);
 # suma ~ARTE_PAUSA_SEG × 5 al run. 0 vuelve a emitir todo seguido.
 ARTE_PAUSA_SEG = float(os.environ.get("ARTE_PAUSA_SEG", "1.2"))
-FOTOS_MAX_PAGINAS = int(os.environ.get("FOTOS_MAX_PAGINAS", "6"))  # páginas del PDF que se miran en busca de fotos (el OCR tarda ~2 s por página)
+# Páginas del PDF que se miran en busca de fotos (el OCR de una página escaneada tarda ~1-2 s). Con 6 quedaban afuera
+# las fotos de las últimas páginas de un folleto, justo las del tema de algunos slides (F4, run_0c47003f: el slide 3 cita
+# las páginas 7 y 8). Con 10 el folleto CTRL entero (8) entra en ~8 s.
+FOTOS_MAX_PAGINAS = int(os.environ.get("FOTOS_MAX_PAGINAS", "10"))
 
 # Plantilla que se usa con la plantilla en modo auto (si no cumple la entrada, la primera compatible por id).
 PLANTILLA_POR_DEFECTO = os.environ.get("PLANTILLA_POR_DEFECTO", "ig_carrusel_pasos_oscuro_6slides")

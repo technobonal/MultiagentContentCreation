@@ -34,7 +34,7 @@ def resolucion_con_huecos(slides_con_hueco=((1, "imagen_portada"), (2, "imagen_p
 def correr_con_fotos(preparar_fotos, huecos=None, entrada=None):
     llamadas = []
 
-    async def preparar(fuente_, huecos_):
+    async def preparar(fuente_, huecos_, **_):
         llamadas.append(huecos_)
         return await preparar_fotos(fuente_, huecos_)
 
@@ -132,7 +132,7 @@ def test_hay_una_pausa_antes_de_cada_foto_y_otra_al_final_para_que_el_lienzo_las
     async def dormir_falso(seg):
         pausas.append(seg)
 
-    async def preparar(_, huecos):
+    async def preparar(_, huecos, **__):
         return await da_fotos(_, huecos)
 
     agentes = dataclasses.replace(fabricar_agentes()[0], preparar_fotos=preparar, dormir=dormir_falso)

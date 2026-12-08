@@ -63,6 +63,29 @@ class FuenteCargada:
     sha256: str
     caracteres: int
     fragmentos: tuple[Fragmento, ...]
+    # F4 · Solo en un PDF: (posición donde empieza un bloque, su página desde 1), en orden. Sirve para saber de qué
+    # página sale cada fragmento y elegir la foto de esa misma página. Vacío en .md y .txt.
+    paginas: tuple[tuple[int, int], ...] = ()
+
+    def pagina_de(self, posicion: int) -> int | None:
+        """Página del PDF de donde sale el texto en `posicion`, o None si la fuente no es un PDF."""
+        pagina = None
+        for inicio, numero in self.paginas:
+            if inicio > posicion:
+                break
+            pagina = numero
+        return pagina
+
+    def paginas_de_fragmentos(self, indices) -> set[int]:
+        """Páginas que tocan los fragmentos con esos índices (vacío si no es un PDF o no hay índices válidos)."""
+        salida = set()
+        for i in indices:
+            if 0 <= i < len(self.fragmentos):
+                f = self.fragmentos[i]
+                desde, hasta = self.pagina_de(f.inicio), self.pagina_de(max(f.inicio, f.fin - 1))
+                if desde is not None and hasta is not None:
+                    salida.update(range(desde, hasta + 1))
+        return salida
 
 
 def _validar_referencia(referencia: str) -> str:
@@ -133,6 +156,11 @@ _MIN_MARCA = 3  # una marca (logo) se repite al menos esto
 
 
 def quitar_marcas_repetidas(bloques: list[str]) -> list[str]:
+    """Ver `_limpiar_marcas`; aquí sin los bloques que quedaron vacíos."""
+    return [b for b in _limpiar_marcas(bloques) if b]
+
+
+def _limpiar_marcas(bloques: list[str]) -> list[str]:
     """Quita los logos que el maquetado (o el OCR) mete entre los párrafos, como «1CTRL+».
 
     En un folleto el logo aparece varias veces y queda pegado al principio o al final de una línea de texto
@@ -155,21 +183,28 @@ def quitar_marcas_repetidas(bloques: list[str]) -> list[str]:
         if n >= _MIN_MARCA and 2 * solo.get(t, 0) >= n and re.search(r"[^\W\d_]", t) and re.search(r"[\d\W_]", t)
     }
     if not marcas:
-        return bloques
-    limpios: list[str] = []
+        return list(bloques)
+    limpios: list[str] = []  # uno por bloque ("" si era solo la marca): así cada bloque conserva su página
     for b in bloques:
         tokens = b.split()
         while tokens and tokens[0] in marcas:
             tokens.pop(0)
         while tokens and tokens[-1] in marcas:
             tokens.pop()
-        if tokens:
-            limpios.append(" ".join(tokens))
+        limpios.append(" ".join(tokens))
     return limpios
 
 
 def _texto_de_pdf(datos: bytes, nombre: str, motor_ocr: Motor | None = None) -> str:
-    """Extrae el texto de un PDF con texto: un párrafo por bloque, separados por una línea en blanco.
+    """Solo el texto del PDF (ver `_texto_y_paginas_de_pdf`)."""
+    return _texto_y_paginas_de_pdf(datos, nombre, motor_ocr)[0]
+
+
+def _texto_y_paginas_de_pdf(
+    datos: bytes, nombre: str, motor_ocr: Motor | None = None,
+) -> tuple[str, tuple[tuple[int, int], ...]]:
+    """Extrae el texto de un PDF con texto: un párrafo por bloque, separados por una línea en blanco. Devuelve también
+    dónde empieza cada bloque y de qué página es (F4: para elegir la foto de la página del slide).
 
     Lanza FuenteError si el archivo no es un PDF legible, está protegido, tiene demasiadas páginas
     o no trae texto (PDF escaneado: el OCR todavía no está conectado).
@@ -211,14 +246,25 @@ def _texto_de_pdf(datos: bytes, nombre: str, motor_ocr: Motor | None = None) -> 
                     parrafos.append(texto)
         paginas = doc.page_count
 
-        def armar(bloques_por_pagina: list[list[str]]) -> str:
-            bloques = [b for pagina in quitar_encabezados_y_pies(bloques_por_pagina) for b in pagina]
-            return "\n\n".join(quitar_marcas_repetidas(bloques))
+        def armar(bloques_por_pagina: list[list[str]]) -> tuple[str, tuple[tuple[int, int], ...]]:
+            con_pagina = [(n, b) for n, pagina in enumerate(quitar_encabezados_y_pies(bloques_por_pagina), start=1)
+                          for b in pagina]
+            limpios = _limpiar_marcas([b for _, b in con_pagina])
+            partes, paginas, posicion = [], [], 0
+            for (numero, _), bloque in zip(con_pagina, limpios):
+                if not bloque:
+                    continue
+                if partes:
+                    posicion += 2  # el «\n\n» que separa los bloques
+                paginas.append((posicion, numero))
+                partes.append(bloque)
+                posicion += len(bloque)
+            return "\n\n".join(partes), tuple(paginas)
 
         def basta(texto: str) -> bool:
             return len(texto) >= config.PDF_MIN_CARACTERES_POR_PAGINA * max(1, paginas)
 
-        texto = armar(por_pagina)
+        texto, inicios = armar(por_pagina)
         # Un PDF escaneado casi no trae capa de texto: se lee con OCR (si está encendido y cabe en el tope de páginas).
         if not basta(texto) and config.PDF_OCR:
             if paginas > config.PDF_OCR_MAX_PAGINAS:
@@ -227,7 +273,7 @@ def _texto_de_pdf(datos: bytes, nombre: str, motor_ocr: Motor | None = None) -> 
                     f"«{nombre}» es un PDF escaneado de {paginas} páginas y el OCR lee como mucho {config.PDF_OCR_MAX_PAGINAS}.",
                 )
             try:
-                texto = armar(ocr_de_paginas(doc, motor_ocr))
+                texto, inicios = armar(ocr_de_paginas(doc, motor_ocr))
             except ImportError as exc:  # pragma: no cover - depende del entorno
                 raise FuenteError("ocr_no_disponible", "El servidor no tiene instalado el OCR (rapidocr).") from exc
             ocr_usado = True
@@ -241,7 +287,7 @@ def _texto_de_pdf(datos: bytes, nombre: str, motor_ocr: Motor | None = None) -> 
             f"«{nombre}» casi no tiene texto (¿PDF escaneado?). {detalle} "
             "Convierte el PDF a .md o .txt y revisa el texto.",
         )
-    return texto
+    return texto, inicios
 
 
 def _decodificar(datos: bytes) -> str:
@@ -415,8 +461,10 @@ def cargar_fuente(
     except OSError as exc:
         raise FuenteError("no_legible", f"No se pudo leer la fuente «{nombre}».") from exc
 
+    paginas: tuple[tuple[int, int], ...] = ()
     if es_pdf:
-        texto = _normalizar(_texto_de_pdf(datos, nombre))
+        crudo, paginas = _texto_y_paginas_de_pdf(datos, nombre)
+        texto = _normalizar(crudo)  # sin «\r» en el texto del PDF: las posiciones de `paginas` no cambian
         # El tope de tamaño del texto es el mismo que para .md y .txt: lo que viaja a los agentes es el texto.
         if len(texto.encode("utf-8")) > limite:
             raise FuenteError(
@@ -435,4 +483,5 @@ def cargar_fuente(
         sha256=hashlib.sha256(texto.encode("utf-8")).hexdigest(),
         caracteres=len(texto),
         fragmentos=fragmentar(texto, max_chars),
+        paginas=paginas,
     )
