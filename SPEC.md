@@ -152,7 +152,7 @@ Del spike de fidelidad: v4 con defectos sutiles S1 a S8 y una segunda fuente.
 
 ## 11. Sistema de botones (interfaz)
 
-Fuente de verdad: las variables `--boton-*` y `--radio-*` de `frontend/src/style.css`. Todo botón nuevo usa la base
+Fuente de verdad: las variables `--boton-*` y `--radio-*` de `frontend/src/estilos/base.css`. Todo botón nuevo usa la base
 `.boton` y **un** rol. No se escriben alturas, bordes ni colores sueltos en un botón.
 
 | Rol | Clase | Aspecto | Cuándo |

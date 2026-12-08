@@ -1,0 +1,473 @@
+/* Pantalla del run (estudio): barra, columnas, aprobación, agentes en vertical y resultado de la re-verificación. (DS2: antes en style.css) */
+/* ---------- Pantalla «Construcción» (T1): barra con la vuelta a «Crear» y el run en pantalla ---------- */
+.barra-construccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: 0 0 var(--esp-15);
+}
+
+.boton-volver {
+  padding: 0 var(--esp-4);
+  border-color: var(--borde); /* sutil con borde: es la salida de la pantalla y tiene que verse */
+  border-radius: var(--radio-pastilla);
+  color: var(--texto);
+}
+
+.barra-construccion .run-actual {
+  margin: 0;
+  margin-left: auto;
+  font-size: var(--letra-detalle);
+  opacity: 0.75;
+}
+
+/* ---------- T3: pantalla «Construcción» tipo estudio ----------
+   Izquierda «Revisión» (el slide tocado y la aprobación), centro «Carrusel» (lienzo, miniaturas y controles con el
+   alto justo de la ventana: sin scroll), derecha «Equipo» (agentes en vertical, en el orden del proceso). Las tres
+   columnas arrancan a la altura del borde superior del lienzo. En pantallas angostas se apilan: carrusel, equipo,
+   revisión. */
+.app:has(.pantalla-estudio) {
+  max-width: none;
+  padding-inline: var(--esp-5);
+}
+
+.pantalla-estudio {
+  display: grid;
+  gap: var(--esp-2) var(--esp-4); /* poco aire entre la franja de estado y las columnas: el lienzo sube */
+}
+
+.columna-revision,
+.columna-carrusel,
+.columna-equipo {
+  display: grid;
+  gap: var(--esp-2);
+  align-content: start;
+  min-width: 0;
+}
+
+/* Rótulos chicos y tenues de cada columna, solo para orientarse. */
+.columna-revision::before,
+.columna-carrusel::before,
+.columna-equipo::before {
+  color: var(--texto-tenue);
+  font-size: var(--letra-mini);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.columna-revision::before {
+  content: "Revisión";
+}
+
+.columna-carrusel::before {
+  content: "Carrusel";
+}
+
+.columna-equipo::before {
+  content: "Equipo";
+}
+
+/* Franja de arriba con alto FIJO: el aviso de espera entra y sale sin empujar las columnas (sin titileo). */
+.estudio-arriba {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-4);
+  min-height: 22px;
+}
+
+.estudio-arriba .aviso-espera {
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  min-width: 0;
+  font-size: var(--letra-detalle);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Un error sí puede ocupar más: es raro y tiene que leerse entero. */
+.estudio-arriba:has(pre) {
+  flex-wrap: wrap;
+}
+
+.estudio-arriba .estado {
+  margin: 0;
+}
+
+.revision-pista {
+  margin: 0;
+  padding: var(--esp-4);
+  border: 1px dashed var(--borde);
+  border-radius: 12px;
+  color: var(--texto-tenue);
+  font-size: var(--letra-base);
+}
+
+/* Tarjetas con la superficie aurora de «Calidad»: agentes, controles, revisión y aprobación. */
+.agente,
+.pantalla-estudio .controles,
+.revision-slide,
+.panel-aprobacion {
+  background: var(--aurora-magenta), var(--aurora-cian), var(--aurora-luz), var(--superficie);
+}
+
+/* Fichas de agentes: un velo cian difuso más presente (desde la esquina del avatar) sobre la misma superficie. */
+.agente {
+  background:
+    radial-gradient(90% 140% at 0% 50%, rgb(34 211 238 / 0.16), transparent 70%),
+    var(--aurora-magenta), var(--aurora-cian), var(--aurora-luz), var(--superficie);
+}
+
+.pantalla-estudio .controles {
+  margin-top: 0;
+  gap: var(--esp-15);
+  padding: var(--esp-3) var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.pantalla-estudio .revision-slide,
+.pantalla-estudio .panel-aprobacion,
+.pantalla-estudio .mesa,
+.pantalla-estudio .idioma-fila {
+  margin: 0;
+}
+
+.pantalla-estudio .revision-slide,
+.pantalla-estudio .panel-aprobacion {
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 12px;
+}
+
+/* Controles compactos: íconos para reproducir y reiniciar (su nombre en el tooltip y para el lector). */
+.boton-icono {
+  min-width: 40px;
+  padding-inline: 0;
+  font-size: var(--letra-cuerpo);
+}
+
+.pantalla-estudio .controles .fila {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--esp-15);
+}
+
+.pantalla-estudio .controles button {
+  min-height: 34px;
+}
+
+.pantalla-estudio .controles .estado {
+  margin: 0;
+  font-size: var(--letra-chica);
+  opacity: 0.7;
+}
+
+/* ---- Aprobación compacta (columna izquierda) ---- */
+.pantalla-estudio .panel-aprobacion {
+  display: grid;
+  gap: var(--esp-2);
+  border-color: rgb(139 92 246 / 0.55);
+}
+
+.pantalla-estudio .panel-aprobacion h2 {
+  margin: 0;
+}
+
+.panel-aprobacion-sello {
+  margin: 0;
+  font-weight: 700;
+}
+
+.panel-aprobacion-abiertos {
+  color: rgb(248 113 113);
+  font-weight: 600;
+}
+
+.semaforo-resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+}
+
+.semaforo-info {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  font-size: var(--letra-chica);
+  font-weight: 700;
+  cursor: help;
+  opacity: 0.8;
+}
+
+.semaforo-info:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.pantalla-estudio .semaforo {
+  display: grid;
+  gap: var(--esp-15);
+}
+
+.pantalla-estudio .semaforo p {
+  margin: 0;
+}
+
+.panel-comentario > summary {
+  cursor: pointer;
+  color: var(--texto-tenue);
+  font-size: var(--letra-base);
+  list-style: none;
+}
+
+.panel-comentario > summary::-webkit-details-marker {
+  display: none;
+}
+
+.panel-comentario textarea {
+  width: 100%;
+  margin-top: var(--esp-15);
+}
+
+/* La barra de decisión deja de ser fija: es el pie de la tarjeta. Aprobar arriba, grande y a todo el ancho
+   (la acción principal); Consejo y Rechazar debajo, en dos mitades. */
+.pantalla-estudio .barra-decision {
+  position: static;
+  display: grid;
+  gap: var(--esp-2);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pantalla-estudio .barra-recuento {
+  display: none; /* el sello ya lo dice arriba */
+}
+
+.pantalla-estudio .barra-botones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0): un texto largo no ensancha la tarjeta */
+  gap: var(--esp-2);
+}
+
+.pantalla-estudio .barra-botones .boton--decision {
+  grid-column: 1 / -1;
+  order: -1; /* tamaño y peso salen de .boton--grande y .boton--decision */
+}
+
+.pantalla-estudio .barra-botones button {
+  min-height: var(--boton-alto);
+  white-space: normal; /* si no entra en su mitad, baja a dos líneas en vez de salirse */
+  text-align: center;
+}
+
+/* Agentes en vertical: avatar a la izquierda, nombre y estado a la derecha. */
+.columna-equipo .mesa {
+  grid-template-columns: 1fr;
+  gap: var(--esp-15);
+}
+
+.columna-equipo .agente {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-3);
+  text-align: left;
+}
+
+.columna-equipo .agente-texto {
+  align-items: flex-start;
+  text-align: left;
+}
+
+/* En la columna vertical el alto parejo lo da la ficha (no el estado de 2 líneas reservadas):
+   así nombre y estado quedan centrados en la tarjeta. */
+/* Avatar pegado al texto y el bloque centrado en la tarjeta. El texto tiene el ancho del nombre más
+   largo, así avatares y nombres forman dos columnas parejas entre las cinco fichas. */
+.columna-equipo .agente {
+  min-height: 62px;
+  justify-content: center;
+  gap: var(--esp-2);
+}
+
+.columna-equipo .agente .agente-texto {
+  width: 6rem;
+  flex: none;
+}
+
+.columna-equipo .agente-estado {
+  min-height: 0;
+}
+
+@media (min-width: 1100px) {
+  .pantalla-estudio {
+    grid-template-columns: minmax(340px, 1fr) auto minmax(220px, 1fr);
+    grid-template-areas:
+      "arriba arriba arriba"
+      "revision carrusel equipo";
+    gap: var(--esp-3) var(--esp-5);
+    align-items: start;
+  }
+
+  .estudio-arriba {
+    grid-area: arriba;
+  }
+
+  .columna-revision {
+    grid-area: revision;
+    justify-self: center;
+    width: min(320px, 100%);
+  }
+
+  .columna-carrusel {
+    grid-area: carrusel;
+    justify-items: center;
+  }
+
+  .columna-equipo {
+    grid-area: equipo;
+    justify-self: start;
+    width: 220px;
+  }
+
+  /* El lienzo, sus miniaturas y sus controles comparten el ancho que da el alto disponible (forma 4:5). */
+  .pantalla-estudio .lienzo-marco,
+  .pantalla-estudio .tira-miniaturas,
+  .pantalla-estudio .columna-carrusel .controles {
+    /* Tope doble: el alto calculado y el ancho libre entre las columnas laterales (340 + 220 + 2 × 28 + márgenes). */
+    width: min(calc(var(--alto-lienzo, 560px) * 0.8), calc(100vw - 660px));
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .pantalla-estudio .grupo-etiqueta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+/* Apiladas: el carrusel primero, después el equipo y al final la revisión y la aprobación. */
+@media (max-width: 1099px) {
+  .columna-carrusel {
+    order: 1;
+  }
+
+  .columna-equipo {
+    order: 3;
+  }
+
+  .columna-revision {
+    order: 2;
+  }
+
+  .estudio-arriba {
+    order: 0;
+  }
+}
+
+/* T3: la cabecera de Revisión entra en una línea (título, volver y plegar). */
+.pantalla-estudio .revision-slide-cabecera strong {
+  white-space: nowrap;
+}
+
+.pantalla-estudio .revision-volver {
+  white-space: nowrap;
+}
+
+/* T3: la tarjeta nunca es más ancha que su columna (si no, se mete debajo del lienzo).
+   La cabecera baja «Volver al directo» y el plegar a una segunda línea cuando no entran. */
+.columna-revision > * {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.pantalla-estudio .revision-slide-cabecera {
+  flex-wrap: wrap;
+  row-gap: var(--esp-15);
+}
+
+.pantalla-estudio .revision-volver {
+  margin-left: auto;
+}
+
+/* Resultado de «Corregir con el agente» o «Verificar mi edición»: qué cambió y cómo quedó el slide. */
+.revision-trabajando {
+  margin: 0;
+  padding: var(--esp-2) var(--esp-3);
+  border-left: 4px solid var(--acento);
+  background: var(--superficie);
+  border-radius: 6px;
+  font-size: var(--letra-detalle);
+}
+
+.revision-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-15);
+  padding: var(--esp-3) var(--esp-3);
+  border-left: 4px solid var(--error);
+  background: var(--superficie);
+  border-radius: 6px;
+  font-size: var(--letra-detalle);
+}
+
+.revision-resultado-verde {
+  border-left-color: var(--estado-ok);
+}
+
+.revision-resultado-cambios,
+.revision-resultado-motivos {
+  margin: 0;
+  padding-left: var(--esp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+
+.revision-resultado-cambios li {
+  display: flex;
+  flex-direction: column;
+}
+
+.revision-resultado-campo {
+  font-weight: 600;
+  color: var(--texto-tenue);
+}
+
+.revision-resultado-cambios del {
+  color: var(--texto-tenue);
+}
+
+.revision-resultado-cambios ins {
+  text-decoration: none;
+}
+
+.revision-resultado-cerrar {
+  align-self: flex-end;
+}
+
+/* Prueba 2026-12-07: cian difuso más presente en el FONDO de las tarjetas de revisión y decisión (pedido de Frank).
+   Misma receta aurora que el resto, con el cian de abajo a la izquierda más fuerte y más amplio. */
+.pantalla-estudio .revision-slide,
+.pantalla-estudio .panel-aprobacion {
+  background:
+    var(--aurora-magenta),
+    radial-gradient(140% 110% at 0% 100%, rgb(34 211 238 / 0.22), transparent 70%),
+    var(--aurora-luz),
+    var(--superficie);
+}

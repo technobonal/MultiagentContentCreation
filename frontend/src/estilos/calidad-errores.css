@@ -41,7 +41,7 @@
   font-size: var(--letra-detalle);
 }
 
-.repetido-cabeza .boton-secundario {
+.repetido-cabeza .boton {
   grid-area: boton;
 }
 
@@ -139,8 +139,31 @@
     grid-template-areas: "nombre" "cifras" "boton";
   }
 
-  .repetido-cabeza .boton-secundario {
+  .repetido-cabeza .boton {
     justify-self: start;
     margin-top: var(--esp-2);
+  }
+}
+
+/* Retraer «Detalle de errores»: el botón va a la derecha de la cabecera y la flecha gira al abrir. */
+.boton-retraer {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.flecha-retraer {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.flecha-abierta {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flecha-retraer {
+    transition: none;
   }
 }

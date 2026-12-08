@@ -1,0 +1,20 @@
+/* Vista de exportación (#/exportar): los slides a tamaño real para capturarlos. (DS2: antes en style.css) */
+/* P1 · Vista de exportación: los slides a tamaño real, uno debajo del otro, sin márgenes ni animaciones. */
+.modo-exportar body {
+  margin: 0;
+  background: #000;
+}
+.modo-exportar *,
+.modo-exportar *::before,
+.modo-exportar *::after {
+  transition: none !important;
+  animation: none !important;
+}
+.exportar .slide-export {
+  width: 1080px;
+  height: 1350px;
+  overflow: hidden;
+}
+.exportar .slide-export svg {
+  display: block;
+}

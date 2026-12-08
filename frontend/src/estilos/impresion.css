@@ -1,0 +1,82 @@
+/* Impresión (M4): botones arriba a la derecha, reporte del run y métricas de Calidad. (DS2: antes en style.css) */
+/* ---------- M4: reporte imprimible ----------
+   La hoja vive en <body> (portal) y solo se ve al imprimir; en pantalla queda el botón. */
+/* Mismo lugar en las dos pantallas: arriba a la derecha. En el run, antes del id; en Calidad, en la cabecera. */
+.acciones-run {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.acciones-run:empty {
+  display: none;
+}
+
+.barra-construccion .acciones-run + .run-actual {
+  margin-left: 0;
+}
+
+.aprendizaje-cabecera .boton-imprimir {
+  float: right;
+  margin-left: 16px;
+}
+
+.reporte-impresion {
+  display: none;
+}
+
+@media print {
+  body.imprimiendo-reporte > :not(.reporte-impresion) {
+    display: none !important;
+  }
+
+  body.imprimiendo-reporte {
+    background: #fff !important;
+  }
+
+  body.imprimiendo-reporte .reporte-impresion {
+    display: block;
+    color: #111;
+    font: 10.5pt/1.4 system-ui, sans-serif;
+  }
+
+  .reporte-impresion h1 { font-size: 16pt; margin: 0 0 8pt; }
+  .reporte-impresion h2 { font-size: 12pt; margin: 0 0 4pt; }
+  .reporte-impresion dl { display: grid; grid-template-columns: max-content 1fr; gap: 2pt 10pt; margin: 0 0 12pt; }
+  .reporte-impresion dt { font-weight: 700; }
+  .reporte-impresion dd { margin: 0; }
+  .reporte-impresion p { margin: 0 0 2pt; }
+  .reporte-impresion ul { margin: 4pt 0 0; padding-left: 14pt; }
+  .reporte-impresion li { margin-bottom: 3pt; }
+  .reporte-impresion blockquote { margin: 2pt 0 0; padding-left: 6pt; border-left: 2pt solid #999; color: #444; font-style: italic; }
+  .reporte-falla strong { color: #b00020; }
+
+  .reporte-slide {
+    padding-top: 8pt;
+    margin-top: 8pt;
+    border-top: 1px solid #ccc;
+    break-inside: avoid;
+  }
+}
+
+/* «Imprimir métricas»: el tablero tal como se ve (tema oscuro incluido, para que los gráficos se lean),
+   sin el título de la app, las pestañas ni el botón. */
+@media print {
+  body.imprimiendo-calidad {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body.imprimiendo-calidad > :not(#root),
+  body.imprimiendo-calidad .app > :not([role="tabpanel"]),
+  body.imprimiendo-calidad #panel-lienzo,
+  body.imprimiendo-calidad .boton-imprimir,
+  body.imprimiendo-calidad .filtros-limpiar {
+    display: none !important;
+  }
+
+  body.imprimiendo-calidad .aprendizaje section,
+  body.imprimiendo-calidad .aprendizaje article {
+    break-inside: avoid;
+  }
+}
