@@ -1,0 +1,522 @@
+/* Lienzo y capas encima: escritura en vivo, subrayado y tarjeta del revisor, avatares, controles y animaciones. (DS2: antes en style.css) */
+/* ---------- Lienzo y capas encima ---------- */
+/* Marco que posiciona las capas (letrero, etiqueta del cursor, tarjeta, avatares) sobre el SVG. */
+.lienzo-marco {
+  position: relative;
+}
+
+/* El lienzo mantiene la proporción 1080×1350 del SVG. */
+.lienzo {
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Letrero de fase (no recibe clics). */
+.letrero {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Grande y centrado mientras el lienzo está vacío. */
+.letrero-grande {
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  padding: 0 12%;
+  text-align: center;
+}
+
+.letrero-grande .letrero-titulo {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+/* Pequeño, arriba a la derecha, el resto del tiempo. */
+.letrero-chico {
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-1) var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.85);
+  font-size: var(--letra-chica);
+}
+
+.letrero-titulo {
+  margin: 0;
+  animation: aparecer 0.35s ease-out both;
+}
+
+.letrero-detalle {
+  margin: 0;
+  font-size: var(--letra-base);
+  opacity: 0.75;
+  animation: aparecer 0.5s 0.1s ease-out both;
+}
+
+.letrero-agente {
+  color: var(--acento);
+  font-size: var(--letra-chica);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- Escritura en vivo (dentro del SVG) ---------- */
+/* Borrador del redactor: atenuado (gana al opacity inline de la plantilla). */
+.lienzo div[data-borrador="true"] {
+  opacity: 0.45 !important;
+}
+
+/* El resto del texto aún no escrito ocupa su sitio pero no se ve. */
+.texto-oculto {
+  visibility: hidden;
+}
+
+/* Cursor de escritura: caja de 1em de alto y sin ancho, con una barra del acento. */
+.cursor-vivo {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  vertical-align: baseline;
+}
+
+.cursor-vivo::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.07em;
+  min-width: 3px;
+  height: 100%;
+  background: var(--acento);
+  animation: parpadeo 1s steps(1) infinite;
+}
+
+/* Etiqueta con el nombre del agente; la mueve el código siguiendo el cursor. */
+.cursor-etiqueta {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  padding: 2px 6px;
+  border-radius: 4px 4px 4px 0;
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* El borrador pasa a definitivo: parte atenuado con un brillo y llega a su opacidad real. */
+.solidificando {
+  animation: solidificar var(--dur-solidificar, 0.6s) ease-out;
+}
+
+/* ---------- Subrayado del revisor ---------- */
+.marca-revisor {
+  --marca: 239 68 68;
+  color: inherit;
+  border-radius: 6px;
+  background: linear-gradient(rgb(var(--marca) / 0.35), rgb(var(--marca) / 0.35)) no-repeat left center / 100% 100%;
+  box-shadow: 0 3px 0 rgb(var(--marca));
+}
+
+.marca-aviso {
+  --marca: 245 158 11;
+}
+
+.marca-ok {
+  --marca: 34 197 94;
+}
+
+/* Barrido de izquierda a derecha la primera vez que aparece. */
+.marca-nueva {
+  animation: barrido 0.6s ease-out;
+}
+
+/* ---------- Tarjeta del revisor ---------- */
+.tarjeta {
+  --tono: 239 68 68;
+  position: absolute;
+  right: 5%;
+  bottom: 13%;
+  left: 5%;
+  z-index: 2;
+  padding: var(--esp-3) var(--esp-3);
+  border: 1px solid rgb(var(--tono) / 0.7);
+  border-left-width: 4px;
+  border-radius: 10px;
+  background: rgb(15 23 42 / 0.94);
+  font-size: var(--letra-chica);
+  line-height: 1.35;
+  pointer-events: none;
+  animation: subir 0.4s ease-out both;
+}
+
+.tarjeta-aviso {
+  --tono: 245 158 11;
+}
+
+.tarjeta-ok {
+  --tono: 34 197 94;
+}
+
+.tarjeta p {
+  margin: 0 0 var(--esp-1);
+}
+
+.tarjeta .tarjeta-titulo {
+  color: rgb(var(--tono));
+  font-weight: 700;
+}
+
+.tarjeta-cita {
+  margin: var(--esp-15) 0 0;
+  padding-left: var(--esp-2);
+  border-left: 2px solid rgb(var(--tono) / 0.6);
+  font-style: italic;
+}
+
+.tarjeta-cita-etiqueta {
+  display: block;
+  font-size: var(--letra-mini);
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+/* ---------- Avatares flotantes ---------- */
+/* Capa que cubre el lienzo; no recibe clics y recorta lo que se salga. */
+.avatares {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Cada avatar se posiciona con transform desde el código (esquina superior izquierda en 0,0). */
+.avatar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  opacity: 0.7;
+  will-change: transform;
+  transition: opacity 0.3s;
+}
+
+/* El agente activo se ve completo y con sombra. */
+.avatar-activo {
+  opacity: 1;
+  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.5));
+}
+
+/* El sistema solo aparece cuando actúa. */
+.avatar-oculto {
+  opacity: 0;
+}
+
+/* El cuerpo flota suavemente (el desfase por agente lo pone el código). */
+.avatar-cuerpo {
+  animation: flotar 3.2s ease-in-out infinite;
+}
+
+/* Ojos que parpadean de vez en cuando. */
+.ojo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: parpadeo-ojo 4s ease-in-out infinite;
+}
+
+/* La herramienta se mueve según el gesto del agente activo. */
+.herramienta {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.avatar-activo[data-accion="escribir"] .herramienta {
+  animation: herr-escribir 0.45s ease-in-out infinite;
+}
+
+.avatar-activo[data-accion="pintar"] .herramienta {
+  animation: herr-pintar 0.7s ease-in-out infinite;
+}
+
+.avatar-activo[data-accion="revisar"] .herramienta {
+  animation: herr-revisar 0.9s ease-in-out infinite;
+}
+
+.avatar-activo[data-accion="pensar"] .herramienta {
+  animation: herr-pensar 1.2s ease-in-out infinite;
+}
+
+.avatar-activo[data-accion="aprobar"] .herramienta {
+  animation: herr-aprobar 0.6s ease-in-out infinite;
+}
+
+.avatar-activo[data-accion="procesar"] .herramienta {
+  animation: herr-girar 1.6s linear infinite;
+}
+
+/* Burbuja con la actividad; se abre hacia el lado con más espacio. */
+.avatar-burbuja {
+  position: absolute;
+  top: -4px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: var(--texto);
+  color: var(--fondo);
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: aparecer 0.3s ease-out both;
+}
+
+.avatar[data-lado="der"] .avatar-burbuja {
+  left: 48px;
+}
+
+.avatar[data-lado="izq"] .avatar-burbuja {
+  right: 48px;
+}
+
+/* Burbujitas de pensamiento sobre la cabeza del estratega. */
+.pensando {
+  position: absolute;
+  top: -12px;
+  left: 30px;
+  display: flex;
+  gap: 3px;
+}
+
+.pensando i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--acento);
+  animation: punto 1s ease-in-out infinite;
+}
+
+.pensando i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.pensando i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* ---------- Controles ---------- */
+.controles {
+  display: grid;
+  gap: var(--esp-3);
+  margin-top: var(--esp-4);
+}
+
+.fila {
+  display: flex;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--acento);
+}
+
+.estado {
+  margin: 0;
+  font-size: var(--letra-base);
+  opacity: 0.8;
+}
+
+/* Errores visibles; el texto largo (rutas, esquemas) hace salto de línea. */
+[role="alert"] {
+  color: var(--error);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Animaciones ---------- */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes parpadeo {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulso {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(56 189 248 / 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgb(56 189 248 / 0);
+  }
+}
+
+/* Sin "to": termina en el valor real del elemento (por ejemplo su opacity inline). */
+@keyframes solidificar {
+  from {
+    opacity: 0.45;
+    filter: drop-shadow(0 0 10px rgb(56 189 248 / 0.9));
+  }
+}
+
+@keyframes barrido {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+/* Flotar: sube y baja unos píxeles. */
+@keyframes flotar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* Parpadeo de los ojos: se cierran un instante cada pocos segundos. */
+@keyframes parpadeo-ojo {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* Escribir: la pluma/pincel se inclina de un lado a otro. */
+@keyframes herr-escribir {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(14deg) translateY(-1px);
+  }
+}
+
+/* Pintar: pinceladas más amplias. */
+@keyframes herr-pintar {
+  0%,
+  100% {
+    transform: rotate(-24deg) translateX(-2px);
+  }
+  50% {
+    transform: rotate(22deg) translateX(2px);
+  }
+}
+
+/* Revisar: la lupa barre de lado a lado. */
+@keyframes herr-revisar {
+  0%,
+  100% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px) scale(1.08);
+  }
+}
+
+/* Pensar: la brújula se balancea. */
+@keyframes herr-pensar {
+  0%,
+  100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+/* Aprobar: el sello late. */
+@keyframes herr-aprobar {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+/* Procesar: el engranaje gira. */
+@keyframes herr-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Puntos de pensamiento: suben y bajan en cadena. */
+@keyframes punto {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* Quien prefiere menos movimiento no ve animaciones decorativas. */
+@media (prefers-reduced-motion: reduce) {
+  .letrero-titulo,
+  .letrero-detalle,
+  .tarjeta,
+  .agente-activo,
+  .marca-nueva,
+  .cursor-vivo::after,
+  .avatar-cuerpo,
+  .ojo,
+  .herramienta,
+  .avatar-burbuja,
+  .pensando i {
+    animation: none !important;
+  }
+}

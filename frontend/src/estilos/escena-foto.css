@@ -1,0 +1,316 @@
+/* Escena de la foto: el director de arte la lleva y la coloca. (DS2: antes en style.css) */
+/* ---------- Escena de la foto: el avatar del director de arte la lleva y la coloca (colocarImagenEnVivo.ts) ---------- */
+.foto-escena {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Foco: oscurece todo el lienzo menos el hueco donde cae la foto. */
+.foto-foco {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.62), 0 0 28px 6px rgb(56 189 248 / 0.7);
+}
+.foto-onda {
+  position: absolute;
+  border-radius: 12px;
+  border: 5px solid var(--acento);
+  box-shadow: 0 0 24px 4px rgb(56 189 248 / 0.8);
+}
+.foto-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+}
+/* La foto que el agente recorta y lleva al hueco. */
+.foto-tarjeta {
+  position: absolute;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+  outline: 4px solid var(--texto);
+  outline-offset: -4px;
+}
+.foto-tarjeta-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Cartel grande con lo que hace el agente. */
+.foto-cartel {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  max-width: 92%;
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.92);
+  border: 2px solid var(--acento);
+  color: var(--texto);
+  font-size: clamp(0.78rem, 2.2vw, 1.05rem);
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+}
+.foto-cartel-agente {
+  font-weight: 700;
+  color: var(--acento);
+}
+.foto-cartel-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Copia del avatar que lleva la foto: del tamaño del avatar real; GSAP lo agranda. */
+.foto-portador {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.55));
+}
+
+/* Especialidad del director de arte (Fotografía o Tipografía): una píldora bajo su nombre. */
+.agente-especialidad {
+  align-self: center;
+  padding: 1px var(--esp-2);
+  border-radius: 999px;
+  border: 1px solid var(--acento);
+  background: rgb(56 189 248 / 0.16);
+  color: #7dd3fc;
+  font-size: var(--letra-mini);
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  animation: especialidad-entra 0.5s ease-out;
+}
+@keyframes especialidad-entra {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agente-especialidad { animation: none; }
+}
+
+/* Revisando un slide: nada se dibuja encima de él (letrero, tarjetas, avatares y escena de fotos). */
+.lienzo-revisando > :not(.lienzo) {
+  visibility: hidden !important;
+}
+
+.lienzo-revisando > :not(.lienzo) * {
+  visibility: hidden !important;
+}
+
+.revision-slide {
+  margin: var(--esp-2) 0;
+  padding: var(--esp-2) var(--esp-3);
+  /* Profundidad por capas: la tarjeta se eleva sobre el fondo con su superficie, borde discreto. */
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  font-size: var(--letra-base);
+}
+
+.revision-slide-cabecera {
+  display: flex;
+  gap: var(--esp-2);
+  align-items: center;
+  margin: 0 0 var(--esp-1);
+}
+
+/* Chip con el color del semáforo del slide, al lado del título de la tarjeta. */
+.revision-chip {
+  padding: 1px var(--esp-2);
+  border-radius: 999px;
+  font-size: var(--letra-chica);
+  text-transform: capitalize;
+  color: var(--texto-sobre-acento);
+}
+
+.revision-chip-verde {
+  background: var(--estado-ok);
+}
+
+.revision-chip-rojo {
+  background: var(--error);
+}
+
+/* Volver al directo: acción sutil, empujada a la derecha. */
+.revision-volver {
+  margin-left: auto; /* tamaño y color: .boton--sutil .boton--chico */
+}
+
+/* Plegar la tarjeta de revisión: botón cuadrado chico al lado de «Volver al directo». */
+.revision-plegar {
+  min-width: var(--boton-alto-chico); /* cuadrado: alto y ancho del tamaño chico */
+  padding: 0;
+}
+
+/* UX Paso 3: la revisión como tarjeta en zonas (problemas → campos → acciones). */
+.revision-zona {
+  margin-top: var(--esp-2);
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--borde);
+}
+
+.revision-zona-titulo {
+  margin: 0 0 var(--esp-15);
+  font-size: var(--letra-mini);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+/* Problemas plegables: un botón chico con las cuentas; tocarlo abre la lista. */
+.revision-desplegable > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 32px;
+  padding: var(--esp-05) var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+}
+
+.revision-desplegable > summary::-webkit-details-marker {
+  display: none;
+}
+
+.revision-desplegable > summary:hover {
+  border-color: rgb(139 92 246 / 0.6);
+}
+
+.revision-desplegable > summary:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.revision-desplegable > summary .revision-zona-titulo {
+  margin: 0;
+}
+
+.revision-desplegable[open] > summary {
+  margin-bottom: var(--esp-2);
+}
+
+.revision-cuenta {
+  font-size: var(--letra-chica);
+  opacity: 0.75;
+}
+
+.revision-cuenta-abiertos {
+  color: rgb(248 113 113);
+  font-weight: 650;
+  opacity: 1;
+}
+
+.revision-flecha {
+  font-size: var(--letra-chica);
+  opacity: 0.6;
+  transition: transform 0.15s ease;
+}
+
+.revision-desplegable[open] .revision-flecha {
+  transform: rotate(180deg);
+}
+
+.revision-zona-vacia {
+  margin: 0;
+  opacity: 0.75;
+}
+
+.revision-slide ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.revision-problema {
+  margin-top: var(--esp-15);
+  padding: var(--esp-1) var(--esp-2);
+  border-left: 4px solid var(--error);
+}
+
+.revision-problema span {
+  display: block;
+}
+
+.revision-corregido {
+  border-left-color: var(--estado-ok);
+  opacity: 0.75;
+}
+
+/* Alerta del asesor (segunda opinión) dentro de la caja de revisión. */
+.revision-asesor {
+  border-left-color: var(--asesor);
+}
+
+/* Tope de re-verificaciones: la tarjeta deja de ofrecer botones y guía a decidir en la barra. */
+.revision-tope {
+  margin: 0;
+  padding: var(--esp-2) var(--esp-3);
+  border-left: 4px solid var(--acento);
+  background: var(--superficie);
+  border-radius: 6px;
+  font-size: var(--letra-detalle);
+}
+
+/* Re-verificar un slide (A5): los dos botones de la zona de acciones. */
+.revision-reverificar-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin-top: var(--esp-15);
+}
+
+/* Por qué el botón primario está deshabilitado: ocupa su propia línea, arriba de los botones. */
+.revision-ayuda {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}
+
+.revision-asesor-sugerencia {
+  font-size: var(--letra-detalle);
+  opacity: 0.8;
+  text-transform: capitalize;
+}
+
+/* Bloque del asesor dentro del panel de aprobación. */
+.panel-asesor {
+  margin: 0 0 var(--esp-3);
+  padding: var(--esp-3) var(--esp-3);
+  border: 1px solid var(--asesor);
+  border-radius: 8px;
+}
+
+.panel-asesor-resumen {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-detalle);
+}
+
+.panel-asesor-con-alertas {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.panel-asesor-confirmar p {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-detalle);
+}
+
+.panel-asesor-botones {
+  display: flex;
+  gap: var(--esp-2);
+}

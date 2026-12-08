@@ -1,0 +1,112 @@
+/* Tokens del tema (colores, botones, espaciado y letra), reset y estructura de la app. (DS2: antes en style.css) */
+/* Tokens del tema de la interfaz (paleta 2026 "aurora", por rol). El kit de marca
+   (templates/brand-kits/mvp.json) pinta el lienzo aparte, no esta UI.
+   Aurora = tinta casi negra + gradiente magenta→violeta→azul→cian; el semáforo
+   conserva su significado (verde = con visto bueno, rojo = alerta). */
+:root {
+  --fondo: #0a0d18; /* tinta base aurora */
+  --superficie: #141726; /* tarjetas y paneles elevados (profundidad por capas) */
+  /* Superficie aurora de las tarjetas (la de «Calidad»): magenta difuso arriba a la derecha y cian difuso abajo a la
+     izquierda, con luz cenital sutil. Una sola definición para que todas las tarjetas se sientan del mismo producto. */
+  --aurora-magenta: radial-gradient(130% 100% at 100% 0%, rgb(240 80 154 / 0.08), transparent 60%);
+  --aurora-cian: radial-gradient(125% 100% at 0% 100%, rgb(34 211 238 / 0.11), transparent 65%);
+  --aurora-luz: linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(0 0 0 / 0.16));
+  --texto: #f4f6fb;
+  --texto-tenue: #9aa3b5; /* texto secundario */
+  --acento: #8b5cf6; /* primario: violeta, centro del gradiente aurora */
+  --texto-sobre-acento: #f4f6fb; /* sobre el violeta el texto va claro (contraste AA) */
+  --acento-grad: linear-gradient(90deg, #ff4d9d, #8b5cf6, #4c7dff, #22d3ee); /* filo/realce aurora */
+  --link: #a78bfa; /* violeta de enlaces */
+  --borde: rgb(148 163 184 / 0.15); /* borde sutil aurora */
+  --error: #f4556a; /* estado alerta / rojo del semáforo (no cambia de significado) */
+  --estado-ok: #34d399; /* verde del semáforo (no cambia de significado) */
+  --asesor: #22d3ee; /* segunda opinión: cian aurora */
+  /* Parámetros del sistema de botones (SPEC.md, «Sistema de botones»). Cambiar acá, nunca en cada botón. */
+  --boton-alto-chico: 32px;
+  --boton-alto: 40px; /* por encima del mínimo táctil de 24 px de WCAG 2.2 */
+  --boton-alto-grande: 48px; /* solo la decisión */
+  --boton-pad-x: 14px;
+  --boton-hueco: 8px; /* separación entre botones de una misma fila */
+  --boton-peso: 600;
+  --boton-peso-decision: 650;
+  --radio-control: 8px; /* botones y campos */
+  --radio-tarjeta: 12px; /* tarjetas y paneles */
+  --radio-pastilla: 999px; /* chips y etiquetas */
+  /* DS1 · Escalas fijas (cambiar acá, nunca un px suelto). Espaciado: pasos de 4 px con dos medios pasos (2 y 6) para
+     ajustes finos. Al pasar valores viejos: el relleno de adentro redondea hacia arriba (aire) y los huecos y márgenes
+     hacia abajo (compacto). */
+  --esp-05: 2px;
+  --esp-1: 4px;
+  --esp-15: 6px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+  /* Letra: nueve tamaños para toda la interfaz (el lienzo usa los de la plantilla, no estos). */
+  --letra-mini: 0.6875rem; /* 11 px: rótulos en mayúscula, chips */
+  --letra-chica: 0.75rem; /* 12 px: metadatos, estados */
+  --letra-detalle: 0.8125rem; /* 13 px: texto de tarjeta, botón chico */
+  --letra-base: 0.875rem; /* 14 px: texto corriente de la interfaz */
+  --letra-cuerpo: 1rem; /* 16 px: botón grande, texto destacado */
+  --letra-subtitulo: 1.125rem; /* 18 px: título de sección o de tarjeta grande */
+  --letra-titulo: 1.25rem; /* 20 px: título de pantalla */
+  --letra-cifra: 1.75rem; /* 28 px: cifras del tablero */
+  --letra-hero: 3.5rem; /* 56 px: la cifra principal de Calidad (una sola por pantalla) */
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  /* Fondo de pantalla (pedido de Frank): cuadrícula de puntos cada 14 px sobre un degradado de morado oscuro a azul noche. */
+  background-color: #16152c;
+  background-image:
+    radial-gradient(circle, rgb(150 142 205 / 0.24) 1px, transparent 1.6px),
+    linear-gradient(90deg, #1d152e 0%, #16152c 50%, #161a32 100%);
+  background-size: 14px 14px, 100% 100%;
+  background-attachment: fixed;
+  color: var(--texto);
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+}
+
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: var(--esp-4);
+}
+
+h1 {
+  font-size: var(--letra-titulo);
+  margin: 0 0 var(--esp-4);
+}
+
+/* Selector de grabación / fuente / run. */
+.selector {
+  display: flex;
+  gap: var(--esp-2);
+  align-items: center;
+  margin-bottom: var(--esp-4);
+}
+
+/* El texto de la etiqueta y su control van en fila con separación. */
+.selector label {
+  display: flex;
+  gap: var(--esp-2);
+  align-items: center;
+}
+
+select,
+button {
+  font: inherit;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: var(--esp-2) var(--esp-3);
+  cursor: pointer;
+}

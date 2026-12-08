@@ -1,0 +1,198 @@
+/* Sistema de botones (SPEC §11): base .boton, roles, tamaños y estados. (DS2: antes en style.css) */
+/* ---------- Sistema de botones (SPEC.md, «Sistema de botones») ----------
+   Base `.boton` + UN rol: decision (verde, uno por pantalla), principal (violeta relleno, uno por zona), secundaria
+   (borde violeta), peligro (borde rojo), ayuda (borde cian: segunda opinión externa) y sutil (solo texto).
+   Tamaños: --chico (32), normal (40), --grande (48, solo la decisión). «Trabajando…» = aria-busy="true". */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-15);
+  min-height: var(--boton-alto);
+  padding: 0 var(--boton-pad-x);
+  border-radius: var(--radio-control);
+  font-weight: var(--boton-peso);
+  line-height: 1.2;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, filter 0.15s;
+}
+
+.boton--chico {
+  min-height: var(--boton-alto-chico);
+  padding: 0 var(--esp-3);
+  font-size: var(--letra-detalle);
+}
+
+.boton--grande {
+  min-height: var(--boton-alto-grande);
+  font-size: var(--letra-cuerpo);
+}
+
+.boton--decision {
+  background: var(--estado-ok);
+  border-color: var(--estado-ok);
+  color: var(--fondo); /* tinta sobre verde: ~10:1 */
+  font-weight: var(--boton-peso-decision);
+}
+
+.boton--principal {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--texto-sobre-acento);
+}
+
+.boton--decision:hover:not(:disabled),
+.boton--principal:hover:not(:disabled) {
+  border-color: currentColor;
+  filter: brightness(1.1);
+}
+
+.boton--decision:hover:not(:disabled) {
+  border-color: var(--estado-ok);
+}
+
+.boton--principal:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
+.boton--secundaria {
+  border-color: var(--acento);
+  color: var(--texto);
+}
+
+.boton--secundaria:hover:not(:disabled) {
+  border-color: var(--acento);
+  background: rgb(139 92 246 / 0.14);
+}
+
+.boton--peligro {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.boton--peligro:hover:not(:disabled) {
+  border-color: var(--error);
+  background: rgb(244 85 106 / 0.12);
+}
+
+.boton--ayuda {
+  border-color: var(--asesor);
+  color: var(--asesor);
+}
+
+.boton--ayuda:hover:not(:disabled) {
+  border-color: var(--asesor);
+  background: rgb(34 211 238 / 0.12);
+}
+
+.boton--sutil {
+  border-color: transparent;
+  color: var(--texto-tenue);
+  font-weight: 500;
+}
+
+.boton--sutil:hover:not(:disabled) {
+  border-color: var(--borde);
+  color: var(--texto);
+}
+
+/* Trabajando: un giro chico delante del texto; se ve aunque el botón esté deshabilitado. */
+.boton[aria-busy="true"] {
+  cursor: progress;
+}
+
+.boton[aria-busy="true"]:disabled {
+  opacity: 0.8;
+}
+
+.boton[aria-busy="true"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: boton-girar 0.8s linear infinite;
+}
+
+@keyframes boton-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton[aria-busy="true"]::before {
+    animation: none;
+  }
+}
+
+/* Fondo sólido en los select: con "transparent" la lista desplegable no se leía. */
+select {
+  background: var(--fondo);
+}
+
+/* Las opciones de la lista llevan su propio fondo y color. */
+select option {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* Campos de texto con la misma apariencia que los select (se excluye el deslizador). */
+input:not([type="range"]) {
+  font: inherit;
+  color: var(--texto);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: var(--esp-2) var(--esp-3);
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
+/* Velocidad: los botones van juntos con su etiqueta, para que se lean como UNA elección (1x/2x/3x). */
+.grupo-velocidad {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-1);
+}
+
+.grupo-etiqueta {
+  margin-right: var(--esp-1);
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}
+
+/* Deshabilitado: tiene que VERSE inactivo (antes solo «Aprobar» y las miniaturas se atenuaban; el resto seguía con la
+   manito y el resaltado y parecía tocable). El porqué lo dice el texto de ayuda junto al botón. */
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Botón de velocidad activo. */
+button[aria-pressed="true"] {
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+  border-color: var(--acento);
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* Fila con el selector de idioma de las etiquetas, alineado a la derecha. */
+.idioma-fila {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--esp-2);
+}
+
+.idioma-select {
+  padding: var(--esp-1) var(--esp-2);
+  font-size: var(--letra-detalle);
+}

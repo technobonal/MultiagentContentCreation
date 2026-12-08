@@ -1,0 +1,116 @@
+/* Mesa de agentes: las fichas del equipo. (DS2: antes en style.css) */
+/* ---------- Mesa de agentes ---------- */
+/* Cinco fichas iguales; las celdas de una misma fila se estiran a la misma altura. */
+.mesa {
+  isolation: isolate; /* el resplandor del halo (z-index -1) queda detrás de la ficha pero dentro de la franja */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: var(--esp-15);
+  margin-bottom: var(--esp-3);
+}
+
+/* CAMBIO (A): ficha en columna, con el avatar arriba y el texto centrado debajo.
+   Así el texto usa todo el ancho de la ficha (antes solo ~50 px junto al avatar). */
+.agente {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-1);
+  min-width: 0;
+  padding: var(--esp-2) var(--esp-15);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font-size: var(--letra-chica);
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0.5;
+  transition: opacity 0.3s, border-color 0.3s;
+}
+
+.agente svg {
+  flex: none;
+}
+
+/* CAMBIO (A): el bloque de texto ocupa el ancho completo de la ficha. */
+.agente-texto {
+  width: 100%;
+  min-width: 0;
+}
+
+.agente-hecho {
+  opacity: 0.85;
+}
+
+/* Ángulo animable del halo (sin @property el navegador no puede interpolar un ángulo dentro de un degradado). */
+@property --giro {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: true;
+}
+
+/* Agente que acaba de actuar: HALO aurora continuo. El borde es un degradado cónico que gira y detrás hay un
+   resplandor difuso del mismo degradado. Solo el agente activo lo lleva: así el halo dice «este está trabajando».
+   Con «reducir movimiento» la animación se apaga (bloque de abajo) y el halo queda quieto. */
+/* Tres capas DENTRO de la ficha (isolation): resplandor (-2) < fondo con borde aurora (-1) < contenido. Así el
+   resplandor nunca tiñe el interior, aunque la ficha cree su propio contexto al animar la opacidad. */
+.agente-activo {
+  position: relative;
+  isolation: isolate;
+  opacity: 1;
+  border-color: transparent;
+  animation: halo-giro 3s linear infinite;
+}
+
+.agente-activo::before {
+  content: "";
+  position: absolute;
+  inset: -1px; /* cubre el borde de la ficha */
+  z-index: -1;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  background:
+    var(--aurora-magenta) padding-box,
+    var(--aurora-cian) padding-box,
+    var(--aurora-luz) padding-box,
+    linear-gradient(var(--superficie), var(--superficie)) padding-box,
+    conic-gradient(from var(--giro), #ff4d9d, #8b5cf6, #4c7dff, #22d3ee, #ff4d9d) border-box;
+  pointer-events: none;
+}
+
+.agente-activo::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -2; /* debajo del fondo: el resplandor asoma solo alrededor */
+  border-radius: 10px;
+  background: conic-gradient(from var(--giro), #ff4d9d, #8b5cf6, #4c7dff, #22d3ee, #ff4d9d);
+  filter: blur(10px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+@keyframes halo-giro {
+  to {
+    --giro: 360deg;
+  }
+}
+
+/* CAMBIO: el nombre puede partirse en dos líneas ("Director de arte") sin salirse. */
+.agente-nombre {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* CAMBIO (B): el estado admite hasta 2 líneas (con "…" si hay más) y reserva siempre
+   la altura de 2 líneas, para que las cinco fichas queden parejas. */
+.agente-estado {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-height: 2.4em; /* 2 líneas × line-height 1.2 */
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  opacity: 0.8;
+}

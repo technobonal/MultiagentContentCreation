@@ -1,0 +1,324 @@
+/* Tira de miniaturas debajo del lienzo. (DS2: antes en style.css) */
+/* ===== Tira de miniaturas ===== */
+
+/* Fila con una miniatura por slide (6 columnas iguales). */
+.tira-miniaturas {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--esp-2);
+  margin-top: var(--esp-3);
+}
+
+/* Cada miniatura es un botón: sin relleno, con borde que marca el estado. */
+.miniatura {
+  position: relative;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  background: transparent;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s, opacity 0.2s;
+}
+
+/* Foco visible para quien navega con teclado. */
+.miniatura:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* Miniatura del slide que se ve en el lienzo principal. */
+.miniatura-activa {
+  border-color: var(--acento);
+}
+
+/* Slide aún vacío: atenuada y sin cursor de clic. */
+.miniatura:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Contenedor del SVG: bloque (no inline) para que ocupe todo el ancho. */
+.miniatura-svg {
+  display: block;
+  pointer-events: none; /* el clic lo recibe el botón, no el SVG */
+  user-select: none;
+}
+
+/* Número del slide en la esquina inferior izquierda. */
+.miniatura-numero {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  min-width: 18px;
+  padding: 0 var(--esp-1);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: var(--letra-mini);
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Respeta "reducir movimiento": sin transiciones en las miniaturas. */
+@media (prefers-reduced-motion: reduce) {
+  .miniatura {
+    transition: none;
+  }
+}
+/* Panel de aprobación humana (modo Servidor): aparece mientras el run espera la decisión. */
+.panel-aprobacion {
+  margin-top: var(--esp-4);
+  padding: var(--esp-3);
+  border: 1px solid var(--acento);
+  border-radius: 8px;
+}
+
+.panel-aprobacion h2 {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-cuerpo);
+}
+
+.panel-aprobacion-sello {
+  margin: 0 0 var(--esp-1);
+  font-weight: 600;
+}
+
+.panel-aprobacion-aviso {
+  margin: 0 0 var(--esp-3);
+  font-size: var(--letra-detalle);
+  opacity: 0.75;
+}
+
+/* Pregunta de ayuda cuando el motivo de rechazo es muy general (no bloquea). */
+.panel-aprobacion-pregunta {
+  margin: 0 0 var(--esp-3);
+  padding: var(--esp-2) var(--esp-3);
+  border-left: 4px solid var(--acento);
+  background: rgba(125, 211, 252, 0.08);
+  font-size: var(--letra-detalle);
+}
+
+.panel-aprobacion-campo {
+  display: block;
+  margin-bottom: var(--esp-2);
+  font-size: var(--letra-detalle);
+}
+
+.panel-aprobacion-campo textarea {
+  display: block;
+  width: 100%;
+  margin-top: var(--esp-1);
+  padding: var(--esp-15) var(--esp-2);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  resize: vertical;
+}
+
+.panel-aprobacion-campo textarea:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+/* Barra fija al borde inferior (mismo ancho que la app): el botón siempre se ve, aunque el panel quede más abajo. */
+.panel-aprobacion {
+  padding-bottom: 190px; /* deja lugar para que la barra fija (dos filas + campo) no tape el último campo */
+}
+
+.panel-aprobacion-errores {
+  margin: 0 0 var(--esp-2);
+  padding-left: var(--esp-4);
+  max-height: 96px;
+  overflow-y: auto; /* con muchos motivos la lista no empuja la pantalla */
+  color: var(--error);
+  font-size: var(--letra-detalle);
+}
+
+/* Barra de decisión (UX Paso 2): fija abajo, se decide el carrusel entero sin perder de vista el semáforo. */
+.barra-decision {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap; /* dos filas: estado arriba, acción abajo (en una sola fila los botones no entraban) */
+  gap: var(--esp-2) var(--esp-3);
+  align-items: center;
+  padding: var(--esp-3) var(--esp-4);
+  /* Filo de gradiente aurora: borde superior en degradé (los otros lados sin borde). */
+  border-top: 2px solid transparent;
+  border-image: var(--acento-grad) 1;
+  background: var(--fondo);
+}
+
+/* Semáforo compacto: un punto por slide; verde = con visto bueno, rojo = bloquea. */
+.barra-semaforo {
+  display: flex;
+  gap: var(--esp-15);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 28 px: por encima del mínimo de 24 px de WCAG 2.2 (2.5.8) para que sea fácil de tocar; antes eran 22 px. */
+.barra-punto {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  font-size: var(--letra-chica);
+  line-height: 1;
+  color: var(--texto-sobre-acento);
+}
+
+.barra-punto-verde {
+  background: var(--estado-ok);
+}
+
+.barra-punto-rojo {
+  background: var(--error);
+}
+
+/* El punto del slide que se está revisando arriba. */
+.barra-punto-activo {
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
+.barra-punto:hover {
+  border-color: var(--texto);
+}
+
+.barra-recuento {
+  font-size: var(--letra-detalle);
+  opacity: 0.75;
+}
+
+/* Fila de acción: ocupa todo el ancho; el primario (Aprobar) queda en la esquina derecha, donde termina la lectura. */
+.barra-botones {
+  flex-basis: 100%;
+  display: flex;
+  gap: var(--esp-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.barra-botones button {
+  white-space: nowrap; /* «Aprobar sin visto bueno» en una línea, nunca partido en cuatro */
+}
+
+/* El dato que habilita la acción, justo encima de los botones. */
+.barra-campo {
+  flex-basis: 100%;
+}
+
+.barra-excepcion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}
+
+.barra-excepcion input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+
+/* Primario relleno (violeta). El deshabilitado es el global. */
+.boton-primario {
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+  border-color: var(--acento);
+}
+
+
+/* Semáforo de la revisión: el color acompaña al texto, que ya dice «verde» o «rojo». */
+.semaforo ul {
+  margin: 0 0 var(--esp-2);
+  padding: 0;
+  list-style: none;
+}
+
+.semaforo-slide {
+  margin-bottom: var(--esp-15);
+  padding: var(--esp-1) var(--esp-2);
+  border-left: 4px solid;
+  font-size: var(--letra-detalle);
+}
+
+.semaforo-resumen {
+  padding: var(--esp-15) var(--esp-2);
+  border: 1px solid;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.semaforo-verde {
+  border-color: var(--estado-ok);
+}
+
+.semaforo-rojo {
+  border-color: var(--error);
+}
+
+.semaforo-motivo {
+  display: block;
+  margin-top: var(--esp-05);
+}
+
+.semaforo-aviso {
+  opacity: 0.75;
+}
+
+.panel-aprobacion-campo select {
+  display: block;
+  width: 100%;
+  margin-top: var(--esp-1);
+  padding: var(--esp-15) var(--esp-2);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+}
+
+/* Tras decidir ya no hay barra fija: sobra el hueco que se le reservaba. */
+.panel-aprobacion.panel-aprobacion-cerrado {
+  padding-bottom: var(--esp-3);
+}
+
+/* Tras decidir: solo el aviso de lo que se editó a mano. */
+.panel-aprobacion-cerrado {
+  font-size: var(--letra-detalle);
+}
+
+/* Aviso de espera del servidor: discreto, no tapa el lienzo. */
+.aviso-espera {
+  margin: 0.4rem 0;
+  padding: 0.4rem 0.7rem;
+  border-left: 3px solid #b7791f;
+  background: rgba(183, 121, 31, 0.12);
+  font-size: var(--letra-base);
+}
+
+/* Foto de la fuente en el hueco de imagen: transparente hasta cargar y entra con un fundido. */
+.hueco-imagen image {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.hueco-imagen image[data-cargada="true"] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hueco-imagen image {
+    transition: none;
+  }
+}
