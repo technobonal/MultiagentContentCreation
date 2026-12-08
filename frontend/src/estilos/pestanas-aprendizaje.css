@@ -1,0 +1,180 @@
+/* Pestañas de la app y estructura de la pestaña Calidad (cabecera, filtros, tabla). (DS2: antes en style.css) */
+/* ---------- Pestañas y pestaña «Aprendizaje» (plan M3) ---------- */
+
+/* Con el dashboard abierto la página se ensancha: tabla y tarjetas necesitan más que los 520 px del lienzo. */
+.app.app-ancha {
+  max-width: 1080px;
+}
+
+.pestanas {
+  display: flex;
+  gap: var(--esp-1);
+  margin-bottom: var(--esp-4);
+  border-bottom: 1px solid var(--borde);
+}
+
+/* Pestaña: blanco de 44 px de alto para tocar fácil; la activa lleva el filo aurora abajo. */
+.pestana {
+  min-height: 44px;
+  padding: 0 var(--esp-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--texto-tenue);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pestana:hover:not(.pestana-activa) {
+  color: var(--texto);
+  background: rgb(148 163 184 / 0.08);
+}
+
+.pestana-activa {
+  color: var(--texto);
+  border-image: var(--acento-grad) 1;
+  border-bottom-width: 3px;
+  border-bottom-style: solid;
+}
+
+.pestana:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.aprendizaje-cabecera h2 {
+  margin: 0 0 var(--esp-1);
+  font-size: var(--letra-subtitulo);
+}
+
+.aprendizaje-bajada {
+  margin: 0 0 var(--esp-4);
+  color: var(--texto-tenue);
+  max-width: 70ch;
+}
+
+/* Estados (cargando, vacío, error): un bloque centrado con el porqué y la acción que corresponde. */
+.aprendizaje-estado {
+  padding: var(--esp-5);
+  border: 1px dashed var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--texto-tenue);
+  text-align: center;
+}
+
+.aprendizaje-estado p {
+  margin: 0 0 var(--esp-3);
+}
+
+.aprendizaje-estado p:last-child {
+  margin-bottom: 0;
+}
+
+.aprendizaje-error {
+  border-style: solid;
+  border-color: var(--error);
+  color: var(--texto);
+}
+
+/* Filtros: una fila arriba de todo; en pantallas angostas bajan solos. */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-2) var(--esp-3);
+  margin-bottom: var(--esp-4);
+  padding: var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+.filtros label {
+  display: flex;
+  flex: 1 1 130px; /* reparten el ancho: todo entra en una fila en escritorio */
+  flex-direction: column;
+  gap: var(--esp-1);
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}
+
+.filtros select,
+.filtros input {
+  min-height: 36px;
+  width: 100%;
+  padding: 0 var(--esp-2);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+}
+
+.filtros-limpiar {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Números clave: tarjetas parejas; el valor manda, el detalle explica. Texto en tintas de texto, sin colores de serie. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  padding: var(--esp-4) var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+  cursor: help;
+}
+
+.kpi-titulo {
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}
+
+.kpi-valor {
+  font-size: var(--letra-cifra);
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.kpi-detalle {
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}
+
+/* Uso del cupo de Groq (tarjeta «Tiempo hasta aprobar»): estado con ícono y texto, nunca solo color. */
+.kpi-cupo {
+  --tono: 34 197 94;
+  align-self: flex-start;
+  margin-top: var(--esp-15);
+  padding: var(--esp-1) var(--esp-3);
+  border: 1px solid rgb(var(--tono) / 0.55);
+  border-radius: 999px;
+  background: rgb(var(--tono) / 0.1);
+  font-size: var(--letra-chica);
+}
+
+.kpi-cupo > span {
+  color: rgb(var(--tono));
+}
+
+.kpi-cupo-aviso {
+  --tono: 245 158 11;
+}
+
+.kpi-cupo-peligro {
+  --tono: 239 68 68;
+}

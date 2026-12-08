@@ -1,0 +1,146 @@
+/* Calidad: errores que se repiten y detalle (drill-down). (DS2: antes en style.css) */
+/* ---------- M3.4: errores que se repiten y detalle (drill-down) ----------
+   Los botones usan el sistema (.boton, SPEC §11); el estado del error va con ícono + palabra, nunca solo color. */
+.chip-seleccion:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.repetidos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repetido {
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.14);
+}
+
+.repetido-cabeza {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "nombre boton" "cifras boton";
+  align-items: center;
+  gap: var(--esp-05) var(--esp-4);
+}
+
+.repetido-nombre {
+  grid-area: nombre;
+  font-weight: 600;
+}
+
+.repetido-cifras {
+  grid-area: cifras;
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.repetido-cabeza .boton-secundario {
+  grid-area: boton;
+}
+
+.repetido-ejemplos {
+  margin: var(--esp-2) 0 0;
+  padding: 0 0 0 var(--esp-3);
+  border-left: 2px solid var(--borde);
+  list-style: none;
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+  line-height: 1.45;
+}
+
+.chip-seleccion {
+  min-height: 36px;
+  padding: var(--esp-1) var(--esp-3);
+  border-radius: 999px;
+  border-color: rgb(139 92 246 / 0.5);
+  background: rgb(139 92 246 / 0.16);
+  font-size: var(--letra-detalle);
+  font-weight: 600;
+}
+
+.chip-seleccion:hover {
+  background: rgb(139 92 246 / 0.26);
+}
+
+.tabla-desplazable {
+  overflow-x: auto;
+}
+
+.tabla-detalle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--letra-detalle);
+}
+
+.tabla-detalle th,
+.tabla-detalle td {
+  padding: var(--esp-2) var(--esp-3);
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabla-detalle th {
+  color: var(--texto-tenue);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tabla-detalle tbody tr:hover {
+  background: rgb(255 255 255 / 0.03);
+}
+
+.tabla-explicacion {
+  min-width: 260px;
+  line-height: 1.4;
+}
+
+.tabla-run {
+  white-space: nowrap;
+}
+
+.tabla-run span {
+  display: block;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+.estado {
+  white-space: nowrap;
+  color: var(--texto-tenue);
+}
+
+.estado-abierto {
+  color: var(--texto);
+}
+
+.estado-abierto [aria-hidden="true"] {
+  color: var(--viz-3);
+}
+
+.boton-mas {
+  margin-top: var(--esp-3);
+}
+
+.aprendizaje section[tabindex="-1"]:focus {
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .repetido-cabeza {
+    grid-template-columns: 1fr;
+    grid-template-areas: "nombre" "cifras" "boton";
+  }
+
+  .repetido-cabeza .boton-secundario {
+    justify-self: start;
+    margin-top: var(--esp-2);
+  }
+}

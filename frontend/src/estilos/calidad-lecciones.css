@@ -1,0 +1,100 @@
+/* Calidad: lecciones para los agentes (DS2: antes en style.css, después del estudio; se adelantó sin cambiar la
+   cascada porque no comparte clases con lo que quedaba en medio). */
+/* ---------- M3.6b: lecciones para los agentes ----------
+   Aprobar es la acción principal (relleno violeta); Descartar/Revocar secundarias. Botones de 44 px. */
+.lecciones-subtitulo {
+  margin: var(--esp-3) 0 var(--esp-2);
+  font-size: var(--letra-detalle);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+
+.lecciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leccion {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-4);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.14);
+}
+
+.leccion-agente {
+  font-size: var(--letra-chica);
+  font-weight: 650;
+  color: var(--texto-tenue);
+}
+
+.leccion-texto {
+  margin: var(--esp-05) 0 0;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.leccion-evidencia {
+  margin: var(--esp-15) 0 0;
+  padding-left: var(--esp-3);
+  border-left: 2px solid var(--borde);
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+  line-height: 1.4;
+}
+
+.leccion-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-15);
+}
+
+.leccion-error {
+  margin: var(--esp-2) 0 0;
+  color: #fca5a5;
+  font-size: var(--letra-base);
+}
+
+.lecciones-descartadas {
+  margin-top: var(--esp-3);
+}
+
+.lecciones-descartadas summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--texto-tenue);
+  font-size: var(--letra-base);
+}
+
+@media (max-width: 640px) {
+  .leccion {
+    grid-template-columns: 1fr;
+  }
+  .leccion-acciones {
+    flex-direction: row;
+  }
+}
+
+.leccion-hecho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin: var(--esp-2) 0 0;
+  padding: var(--esp-15) var(--esp-15) var(--esp-15) var(--esp-4);
+  border: 1px solid rgb(34 197 94 / 0.5);
+  border-radius: 12px;
+  background: rgb(34 197 94 / 0.1);
+  font-size: var(--letra-base);
+}
