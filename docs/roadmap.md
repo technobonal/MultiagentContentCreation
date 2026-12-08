@@ -48,7 +48,15 @@ Sin estas tres no hay producto para más de una persona. En este orden:
 - [ ] SD2. P2b, OCI: `AlmacenOCI` (ver P2 abajo). Faltan dos decisiones de Frank: bucket nuevo o `nuevamente-storage` con prefijo, y credenciales locales por variables de entorno o `~/.oci/config`.
 - [ ] SD3. Cola de trabajos con un worker: el orquestador y el export (Playwright) salen del proceso de la API; hoy un solo proceso con los runs en memoria hace que dos usuarios a la vez compitan y que un reinicio corte los runs abiertos.
 
-### Fase Video: collage animado al ritmo de la música (idea de Frank, 2026-12-07; después de SD3)
+### Pósters: estático primero, animado después (idea de Frank, 2026-12-08; antes de la Fase Video)
+
+Un tipo de pieza nuevo además del carrusel: un póster de un solo mensaje central, armado por los mismos agentes en el mismo lienzo en vivo. Es el paso que prepara el video: el collage tipo póster de V1 es el cuadro quieto del video, y el video después arma y desarma esas mismas piezas. En este orden:
+
+- [ ] PO1. Póster estático: el estratega elige un mensaje central, el redactor escribe título, bajada y CTA, el director de arte compone y el revisor verifica como hoy. 2-3 plantillas (collage, tipográfico, foto con título), formatos 1080×1350 (Instagram) y A3/A2 (imprenta). Tipo de pieza «póster» en el contrato de entrada (`validate.py` y las dos suites). Exportar PNG grande y PDF para imprimir (el SVG escala sin pixelarse). Rol extra: un diseñador gráfico para las plantillas.
+- [ ] PO2. Póster animado con Remotion: loop de 6-10 s exportado a MP4. Las piezas del póster son componentes React y se reusan dentro de la composición; la animación se calcula por cuadro (`useCurrentFrame`, `interpolate`, `spring`) para que el render salga sin saltos (GSAP queda para la interfaz). `@remotion/player` da el ensayo con ▶ dentro del lienzo. El render (Chrome sin ventana + ffmpeg, ~30 s-2 min por póster) corre en el worker de SD3. ANTES de empezar: revisar la licencia de Remotion (gratis para personas y empresas chicas; empresas más grandes pagan), porque la plataforma se vende.
+- [ ] PO3. El video completo (V0-V3, abajo) sobre ese mismo motor.
+
+### Fase Video: collage animado al ritmo de la música (idea de Frank, 2026-12-07; después de SD3 y de PO1-PO2)
 
 Del carrusel aprobado sale también un video corto (9:16 para Reels, 4:5 para feed y LinkedIn) que NO es el carrusel animado: cuenta la historia con lenguaje de video. Referencia de Frank: un póster collage editorial (papel rasgado, cinta, fotos recortadas, garabatos, sellos, textura) que se ARMA pieza por pieza al ritmo, queda quieto, se DESARMA y entran letras gigantes con imagen adentro; todo coordinado y «bailando» con la música y los sonidos.
 
