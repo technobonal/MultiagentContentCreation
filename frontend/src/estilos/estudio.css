@@ -367,11 +367,11 @@
   }
 
   .columna-equipo {
-    order: 3;
+    order: 2;
   }
 
   .columna-revision {
-    order: 2;
+    order: 3;
   }
 
   .estudio-arriba {
@@ -470,4 +470,47 @@
     radial-gradient(140% 110% at 0% 100%, rgb(34 211 238 / 0.22), transparent 70%),
     var(--aurora-luz),
     var(--superficie);
+}
+
+/* DS4 · Celular y tablet (una columna): el equipo es una fila compacta de cinco fichas justo debajo del carrusel,
+   para ver quién trabaja sin bajar. Avatar arriba y nombre y estado centrados debajo (la ficha vertical de escritorio
+   ocupaba una pantalla entera). Va al final del archivo para ganarle a las reglas de la columna vertical. */
+@media (max-width: 1099px) {
+  .columna-equipo .mesa {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--esp-15);
+  }
+
+  .columna-equipo .agente {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--esp-1);
+    min-height: 0;
+    padding: var(--esp-2) var(--esp-05);
+  }
+
+  .columna-equipo .agente .agente-texto {
+    width: 100%;
+    flex: initial;
+  }
+
+  .columna-equipo .agente-texto {
+    align-items: center;
+    text-align: center;
+  }
+
+  .columna-equipo .agente-nombre {
+    font-size: var(--letra-mini);
+  }
+
+  /* Si una palabra no entra, se corta con guion por sílabas («Termi-nado»), no en cualquier letra («Terminad / o»). */
+  .columna-equipo .agente-nombre,
+  .columna-equipo .agente-estado {
+    overflow-wrap: normal;
+    hyphens: auto;
+  }
+
+  .columna-equipo .agente-estado {
+    font-size: var(--letra-mini);
+  }
 }
