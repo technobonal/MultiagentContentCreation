@@ -1,0 +1,35 @@
+/* DS4 · Pantallas táctiles (el dedo, no el mouse): todo lo que se toca mide al menos 44 px de alto (Apple y Material;
+   WCAG 2.2 pide 24 como mínimo). Va ÚLTIMO en style.css para ganar a los «más bajo» de cada pantalla sin tocarlos:
+   con mouse nada cambia. Los botones suben por token; el resto, por su selector (misma especificidad, gana el orden). */
+@media (pointer: coarse) {
+  :root {
+    --boton-alto: 44px;
+    --boton-alto-chico: 44px;
+  }
+
+  select,
+  input:not([type="radio"], [type="checkbox"], [type="range"]),
+  summary,
+  .run-existente summary,
+  .idioma-select,
+  .segmentado-opcion,
+  .texto-publicar .boton--chico,
+  .pantalla-estudio .controles button {
+    min-height: 44px;
+  }
+
+  /* La barra de avance: el área que se toca crece; la línea dibujada no. */
+  input[type="range"] {
+    height: 44px;
+  }
+
+  /* El texto del desplegable queda centrado en esos 44 px sin perder su triángulo (display flex lo quitaría). */
+  summary {
+    padding-block: var(--esp-3);
+  }
+
+  .boton-icono,
+  .pantalla-estudio .controles button {
+    min-width: 44px;
+  }
+}

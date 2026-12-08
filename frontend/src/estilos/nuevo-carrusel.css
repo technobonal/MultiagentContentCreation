@@ -472,3 +472,11 @@
     box-shadow: 0 0 18px 3px rgb(240 80 154 / 0.35);
   }
 }
+
+/* DS4 · Celular: las plantillas en una columna. En dos, cada tarjeta quedaba de ~140 px y la descripción y el chip
+   «colores y forma» se partían en tres líneas. */
+@media (max-width: 520px) {
+  .plantillas {
+    grid-template-columns: 1fr;
+  }
+}
