@@ -40,6 +40,14 @@ piloto de 3–5 clientes de un rubro (Instagram solo). LinkedIn y video entran c
 
 ## Qué sigue (actualizado el 2026-12-07)
 
+### Prioritario: system design para vender (evaluación del 2026-12-07: arquitectura 7.5/10, sistema de diseño 6.5/10)
+
+Sin estas tres no hay producto para más de una persona. En este orden:
+
+- [ ] SD1. Cuentas y datos por cliente: login y que cada cliente vea solo lo suyo (runs, métricas, lecciones), con los datos separados por cliente en OCI.
+- [ ] SD2. P2b, OCI: `AlmacenOCI` (ver P2 abajo). Faltan dos decisiones de Frank: bucket nuevo o `nuevamente-storage` con prefijo, y credenciales locales por variables de entorno o `~/.oci/config`.
+- [ ] SD3. Cola de trabajos con un worker: el orquestador y el export (Playwright) salen del proceso de la API; hoy un solo proceso con los runs en memoria hace que dos usuarios a la vez compitan y que un reinicio corte los runs abiertos.
+
 ### Prioritario: design thinking (evaluación del 2026-12-07, nota 7/10)
 
 Fuerte en definir, idear y prototipar; flojo en empatizar y testear (todo lo prueba un solo usuario). Para llegar a 9:
