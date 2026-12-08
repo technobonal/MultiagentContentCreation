@@ -197,8 +197,9 @@ LangGraph entra en la **Fase 2, después de que existan el revisor y el ciclo de
 - [x] Probar `qwen/qwen3.8-27b` con una llamada real en modo JSON antes de confiar en él como tercer escalón (verificado en `run_6367a164`)
 - [ ] Prefiltro del revisor en código: el LLM solo ve los casos que `revisor_codigo` / `verificar_hechos` no pueden decidir
 - [ ] Evaluar el chequeo de cifras (`mayor` en `revisor_fidelidad.py`) y el disparo/agrupación en `ciclo_correccion.py` / `redactor.md` para reducir falsos positivos y rondas extra
+  - [x] Códigos (2026-12-08, `run_843635e2`): «E11» se comparaba como «la cifra 11» (la fuente dice E611: el rojo era correcto, el aviso confundía, y un «11» suelto en la fuente lo habría tapado). Ahora un código de letras y número se compara entero (tolera «E 66» y «E-66») y el aviso dice «el código E11».
 - [x] `reasoning_effort` bajo en los modelos gpt-oss (ya aplicado en `config.py` y `EXTRA_REVISOR`; verificado el 2026-11-25)
-- [ ] Loguear por qué estratega y redactor caen en `fallback=True`
+- [x] Loguear por qué estratega y redactor caen en `fallback=True` — Ya estaba: la línea `LLM ...` del log trae `salto=` (en `run_843635e2`, `salto=cupo`: el TPM del modelo principal lleno)
 - [x] Mejorar los estados de espera en el lienzo (hoy Estratega "Planificando…" y Revisor "En espera" quedan desactualizados durante la espera de cupo) — Hecho: `AvisoEspera` + `useSilencioLargo` (relevo del agente que espera cupo).
 - [x] Límites de Groq verificados en la consola (2026-11-25): 8K TPM, 30 RPM y 200K tokens por día en `qwen/qwen3.8-27b`, `gpt-oss-120b` y `gpt-oss-20b`; `GROQ_TPM=8000` es correcto, así que la espera de cupo es real y el único camino es gastar menos tokens por run (~27K en `run_d95dcd67`, unos 7 runs completos por día y modelo)
 - [x] Medición de dos runs reales (2026-11-25): `run_d95dcd67` en 71.7 s (51 s de espera de cupo, 45 s solo en `qwen` con el 20b también lleno) y `run_a3f9cf5c` en 14.8 s (sin espera, una sola ronda de corrección; no es comparable). Sin esperas un run cuesta unos 15 s de trabajo real

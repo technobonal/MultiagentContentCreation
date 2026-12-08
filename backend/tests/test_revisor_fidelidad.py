@@ -724,3 +724,20 @@ def test_aviso_idioma_solo_si_el_carrusel_traduce_la_fuente():
     assert aviso_idioma("en", ingles) == ""
     assert aviso_idioma("pt-BR", "123 456") == ""  # sin pistas de idioma no se avisa
     assert aviso_idioma(None, ingles) == ""
+
+
+def test_codigo_cambiado_se_marca_como_codigo_aunque_su_numero_este_en_la_fuente():
+    # run_843635e2: el slide dice «E11» y la fuente «E611»; un «11» suelto en la fuente no lo respalda.
+    fuente = "CONNECTIONS TO AL AIN ROAD (E66) AND EMIRATES ROAD (E611). 11 parques."
+    hs = hallazgos_por_cifras(4, {"cuerpo": "Acceso a E66 y E11."}, [fuente], [])
+    assert len(hs) == 1 and "el código E11" in hs[0].evidencia and "cifra" not in hs[0].evidencia
+
+
+@pytest.mark.parametrize("slide_texto", ["Cerca de la E66.", "Sobre la E-66."])
+def test_codigo_igual_al_de_la_fuente_no_abre_hallazgo(slide_texto):
+    assert hallazgos_por_cifras(1, {"cuerpo": slide_texto}, ["RESIDENCE COMPLEX E 66 ROAD"], []) == []
+
+
+def test_codigo_ya_marcado_por_el_modelo_no_se_duplica():
+    previo = [rf.crear_hallazgo("fidelidad", "mayor", 1, "Dice E11 y la fuente no", "x", "y", "redactor")]
+    assert hallazgos_por_cifras(1, {"cuerpo": "Acceso a E11."}, ["E611"], previo) == []

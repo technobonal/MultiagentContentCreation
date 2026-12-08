@@ -232,6 +232,17 @@ def _frase_de_cifra(texto: str, inicio: int, fin: int) -> str:
     return ("…" if desde > 0 else "") + frase + ("…" if hasta < len(texto) else "")
 
 
+# Código de letras y número («E66», «A-7», «ISO9001»): se compara entero, no como cifra suelta. En el slide va pegado
+# (o con guion); en la fuente se tolera un espacio («E 66»). Visto en run_843635e2: el slide decía «E11» donde la fuente
+# dice «E611», y el aviso hablaba de «la cifra 11».
+_CODIGO_SLIDE = re.compile(r"\b([A-Z]{1,3})-?(\d+)\b")
+_CODIGO_FUENTE = re.compile(r"\b([A-Z]{1,3})[\s-]?(\d+)\b")
+
+
+def _codigos_de_fragmentos(fragmentos: Sequence[str]) -> set[str]:
+    return {m.group(1) + m.group(2) for f in fragmentos for m in _CODIGO_FUENTE.finditer(f)}
+
+
 def hallazgos_por_cifras(slide: int, campos: Mapping[str, str], fragmentos: Sequence[str],
                          hallazgos_llm: Sequence[Hallazgo]) -> list[Hallazgo]:
     """Marca las cifras del slide que no aparecen en los fragmentos asignados (control por código).
@@ -240,22 +251,42 @@ def hallazgos_por_cifras(slide: int, campos: Mapping[str, str], fragmentos: Sequ
     incluye la frase donde aparece la cifra, para que el corrector sepa dónde actuar.
     """
     disponibles = _cifras_de_fragmentos(fragmentos)
+    codigos_fuente = _codigos_de_fragmentos(fragmentos)
     # Cifras exactas que el LLM ya señaló en este slide (sin tratar «1» como parte de «11»).
     senaladas = set()
+    senalados_codigos = set()
     for h in hallazgos_llm:
         if h.slide == slide:
             senaladas |= _cifras_exactas(h.evidencia)
+            senalados_codigos |= {m.group(1) + m.group(2) for m in _CODIGO_SLIDE.finditer(h.evidencia)}
     hallazgos = []
     vistas = set()
     # Se recorren todos los campos del slide buscando cifras.
     for nombre, texto in campos.items():
         if not isinstance(texto, str):
             continue
+        # Primero los códigos: su número no se vuelve a mirar como cifra suelta.
+        en_codigo: set[int] = set()
+        for m in _CODIGO_SLIDE.finditer(texto):
+            en_codigo.add(m.start(2))
+            codigo = m.group(1) + m.group(2)
+            if codigo in codigos_fuente or codigo in vistas or codigo in senalados_codigos:
+                continue
+            vistas.add(codigo)
+            frase = _frase_de_cifra(texto, m.start(), m.end())
+            hallazgos.append(crear_hallazgo(
+                "fidelidad", "mayor", slide,
+                f"«{nombre_campo(nombre)}»: el código {m.group(0)} no está en los fragmentos asignados "
+                f"(frase: «{frase}»)",
+                "El código no aparece tal cual en la fuente que respalda este slide.",
+                f"Los fragmentos asignados no contienen el código {m.group(0)}. Cópialo tal como está en la fuente "
+                "o quítalo de esa frase.",
+                "redactor"))
         for m in _CIFRA.finditer(texto):
             cifra = m.group(1)
             clave = _normalizar_cifra(cifra)
-            # Un marcador de lista no es una cifra factual: no se verifica.
-            if _es_marcador_de_lista(texto, m.start(1)):
+            # Un marcador de lista no es una cifra factual: no se verifica; el número de un código ya se miró arriba.
+            if _es_marcador_de_lista(texto, m.start(1)) or m.start(1) in en_codigo:
                 continue
             esta = clave in disponibles or _sin_separadores(cifra) in disponibles
             ya_senalada = clave in senaladas or _sin_separadores(cifra) in senaladas
