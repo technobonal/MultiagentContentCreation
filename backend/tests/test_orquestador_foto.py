@@ -168,3 +168,23 @@ def test_el_permiso_del_run_gana_sobre_la_licencia_global(licencia):
     entrada["fuente"]["licencia_fotos"] = "CC BY 4.0"
     ej, _ = correr_con_fotos(da_fotos, entrada=entrada)
     assert {e["payload"]["licencia"] for e in de_tipo(ej, "colocar_imagen")} == {"CC BY 4.0"}
+
+
+def test_el_director_de_arte_pausa_entre_slide_y_slide_para_que_se_lea_la_burbuja_de_tipografia(monkeypatch):
+    monkeypatch.setattr(config, "ARTE_PAUSA_SEG", 0.7)
+    pausas = []
+
+    async def dormir_falso(seg):
+        pausas.append(seg)
+
+    agentes = dataclasses.replace(fabricar_agentes()[0], dormir=dormir_falso)
+
+    async def principal():
+        ejecucion = Ejecucion(RUN_ID, ENTRADA, resolucion_con_huecos(), "real")
+        await ejecutar_run_real(ejecucion, fuente(), "cliente", KIT, agentes, esperar_aprobacion=False)
+        return ejecucion
+
+    ej = asyncio.run(principal())
+    slides_arte = {e["slide"] for e in ej.eventos if e["tipo"] in ("colocar_fondo", "escribir_texto")}
+    # Una pausa por cada cambio de slide en la composición inicial (las reescrituras no pausan).
+    assert pausas.count(0.7) >= len(slides_arte) - 1 > 0

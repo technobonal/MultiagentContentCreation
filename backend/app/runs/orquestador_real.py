@@ -282,15 +282,21 @@ async def _emitir_textos_propuestos(ejecucion: Ejecucion, texto: TextoSlide, cau
 
 async def _emitir_arte(
     ejecucion: Ejecucion, eventos: list, solo_texto: bool = False, sin_foto: dict[int, dict] | None = None,
+    dormir: Callable[[float], Any] | None = None,
 ) -> None:
     """Emite los EventoArte del director de arte; con `solo_texto` se omite el fondo (reescrituras).
 
     `sin_foto` (F5b): {slide: disposición} de los slides que quedaron sin foto; viaja en su `colocar_fondo`.
+    `dormir`: si llega, pausa ARTE_PAUSA_SEG al pasar a otro slide, para que se lea la burbuja de Tipografía.
     """
+    slide_previo = None
     for evento in eventos:  # el director de arte ya los entrega en orden
         # En una reescritura el fondo no cambia: solo se vuelven a escribir los textos.
         if solo_texto and evento.tipo != "escribir_texto":
             continue
+        if dormir and config.ARTE_PAUSA_SEG > 0 and slide_previo is not None and evento.slide != slide_previo:
+            await dormir(config.ARTE_PAUSA_SEG)
+        slide_previo = evento.slide
         payload = evento.payload
         if evento.tipo == "colocar_fondo" and sin_foto and evento.slide in sin_foto:
             payload = {**payload, "disposicion": sin_foto[evento.slide]}
@@ -550,7 +556,8 @@ async def _correr(
         # Los fondos de la variante solo importan aquí: las reescrituras posteriores no vuelven a colocar el fondo.
         pintada = replace(resolucion, ficha=ficha_con_variante(resolucion.ficha, variante)) if variante else resolucion
         await _emitir_arte(
-            ejecucion, agentes.componer_carrusel(pintada, kit, textos), sin_foto=disposiciones_sin_foto(ficha_plantilla, fotos)
+            ejecucion, agentes.componer_carrusel(pintada, kit, textos), sin_foto=disposiciones_sin_foto(ficha_plantilla, fotos),
+            dormir=agentes.dormir,
         )
     await _colocar_fotos(ejecucion, fotos, agentes, ficha_plantilla)
 

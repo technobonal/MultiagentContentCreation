@@ -350,6 +350,10 @@ FOTOS_LICENCIA = os.environ.get("FOTOS_LICENCIA", "").strip()
 # la pausa tiene que ser mayor que lo que dura la coreografía de una foto en el lienzo (~3,15 s a 1x, ver
 # frontend/src/lienzo/colocarImagenEnVivo.ts). Con 1,5 s se veía cada foto a medias. 0 las emite todas seguidas.
 FOTOS_PAUSA_SEG = float(os.environ.get("FOTOS_PAUSA_SEG", "3.5"))
+# Pausa (s) del director de arte al pasar de un slide al siguiente: sin ella emitía todo el carrusel de golpe y la burbuja
+# «Tipografía: componiendo el slide N…» no llegaba a leerse. Solo en la composición inicial (no en las reescrituras);
+# suma ~ARTE_PAUSA_SEG × 5 al run. 0 vuelve a emitir todo seguido.
+ARTE_PAUSA_SEG = float(os.environ.get("ARTE_PAUSA_SEG", "1.2"))
 FOTOS_MAX_PAGINAS = int(os.environ.get("FOTOS_MAX_PAGINAS", "6"))  # páginas del PDF que se miran en busca de fotos (el OCR tarda ~2 s por página)
 
 # Plantilla que se usa con la plantilla en modo auto (si no cumple la entrada, la primera compatible por id).

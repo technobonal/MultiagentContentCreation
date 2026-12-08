@@ -19,6 +19,7 @@ def _sin_fotos_por_defecto(monkeypatch):
 def _sin_pausa_entre_fotos(monkeypatch):
     """Los tests no esperan entre foto y foto (salvo el que prueba la pausa, que la fija a mano)."""
     monkeypatch.setattr(config, "FOTOS_PAUSA_SEG", 0.0)
+    monkeypatch.setattr(config, "ARTE_PAUSA_SEG", 0.0)  # ni entre slide y slide del director de arte
 
 
 @pytest.fixture(autouse=True)

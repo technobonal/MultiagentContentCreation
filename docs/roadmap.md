@@ -262,8 +262,8 @@ Lo que sigue:
 - [x] Redacción (`run_515f388f`): los slides 2 y 3 terminan con el mismo título — Hecho (2026-12-07): `comprobar_titulos_repetidos` en `revisor_codigo` abre un hallazgo «variedad» mayor sobre el slide que repite y el redactor lo reescribe (visto también en run_79f99369).
 - [ ] Límites del arreglo: si un slide trae solo ALGUNAS de sus afirmaciones, no se detecta; la comparación es por palabras, no por significado
 - [x] Calidad de texto vista en `run_2c314df9` (revisar con Frank): el subtítulo de la portada termina en «el refugio que deseas final» y el cuerpo del slide 4 casi repite el del 2 — Hecho (2026-12-08): `comprobar_cuerpos_repetidos` en `revisor_codigo` (≥ 60 % de las palabras con contenido del cuerpo más corto en otro, mínimo 5) abre un hallazgo «variedad» mayor sobre el slide que repite; regla 14 del redactor: frases completas, sin palabras sueltas ni etiquetas.
-- [ ] Opcional: espaciar el arte para que se vea la burbuja de Tipografía (suma segundos al run; consultar antes)
-- [ ] Opcional: probar un run real que cubra la pausa tras la última foto (cubierta por test)
+- [x] Opcional: espaciar el arte para que se vea la burbuja de Tipografía (suma segundos al run; consultar antes) — Hecho (2026-12-08): el director de arte pausa `ARTE_PAUSA_SEG` (1,2 s) al pasar de un slide al siguiente, solo en la composición inicial; suma ~6 s. Visto en `run_843635e2`: un slide cada 1,2 s.
+- [x] Opcional: probar un run real que cubra la pausa tras la última foto (cubierta por test) — Hecho (2026-12-08, `run_843635e2`, folleto CTRL): 5 fotos cada 3,5 s y el revisor recién habla 8,6 s después de la última, así que su escena (~3,15 s) termina entera.
 
 Pedir la Cápsula: la interfaz todavía no permite elegirla; se envía `diseno.plantilla = {"modo": "fijo", "valor": "ig_carrusel_pasos_capsula_6slides"}` en `POST /api/runs`. En modo auto sale la plantilla oscura. Los colores de un run quedan grabados en sus eventos: un cambio de color solo se ve en runs nuevos.
 
