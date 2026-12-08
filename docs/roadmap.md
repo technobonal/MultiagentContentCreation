@@ -40,6 +40,16 @@ piloto de 3–5 clientes de un rubro (Instagram solo). LinkedIn y video entran c
 
 ## Qué sigue (actualizado el 2026-12-07)
 
+### Prioritario: design thinking (evaluación del 2026-12-07, nota 7/10)
+
+Fuerte en definir, idear y prototipar; flojo en empatizar y testear (todo lo prueba un solo usuario). Para llegar a 9:
+
+- [ ] DT1. Probar con 3 a 5 personas reales: darles una fuente y pedirles «hacé un carrusel y publicalo» sin ayuda, mirando dónde se traban. Es lo que más sube la nota (no requiere código).
+- [ ] DT2. Primer uso guiado: hoy la pantalla de inicio da por sentado que sabés qué es una fuente, un run o el semáforo. Falta un ejemplo precargado o tres pasos de bienvenida.
+- [ ] DT3. Celular: quien publica en Instagram vive en el teléfono, y la app está pensada para escritorio.
+- [ ] DT4. Medir el uso: registrar en qué paso abandona la gente, cuánto tarda en aprobar y qué edita más.
+- [ ] DT5. Accesibilidad: una auditoría completa de teclado, lector de pantalla y contraste. Hay buena base, pero nunca se auditó entera.
+
 Hito «se puede vender»: F5 ✅ · P1 ✅ · **P2 persistencia** ❌ · **P4 editar después de aprobar** ❌. Después, Fase 3 (demo pública).
 
 1. **P2 persistencia** — destino: **OCI Object Storage** (pedido de Frank: todos los datos de la plataforma van a OCI).
