@@ -22,36 +22,44 @@
   font-size: var(--letra-base);
   color: var(--texto-tenue);
 }
-/* Destinos de publicación: tarjetas-botón con un teléfono que anticipa cómo se verá (como en los editores de
-   redes). Dos por fila; en una columna angosta, una debajo de la otra. */
+/* Destinos de publicación (2026-12-08): una lista de filas compactas, como en Canva o Buffer. Cada fila entera es
+   un botón: logo de la red (32 px), nombre y formato, y la acción a la derecha. Antes, tarjetas con un teléfono
+   dibujado (~250 px cada una). */
 .destinos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--boton-hueco);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: var(--radio-tarjeta);
+  background: rgb(255 255 255 / 0.04);
+  overflow: hidden;
 }
 .destino {
   display: grid;
-  grid-template-rows: auto auto 1fr auto; /* el botón queda abajo en las dos tarjetas */
-  justify-items: center;
-  gap: var(--esp-15);
-  padding: var(--esp-3) var(--esp-3) var(--esp-3);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: var(--radio-tarjeta);
-  background: rgb(255 255 255 / 0.05);
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 64px;
+  padding: var(--esp-3);
+  border: 0;
+  border-radius: 0; /* la lista redondea por fuera; las filas, no */
+  background: transparent;
   color: var(--texto);
   font: inherit;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  transition: background 0.15s ease;
+}
+.destino + .destino {
+  border-top: 1px solid rgb(255 255 255 / 0.08);
 }
 .destino:hover:not(:disabled) {
-  border-color: rgb(34 197 94 / 0.7);
-  background: rgb(255 255 255 / 0.09);
-  transform: translateY(-2px);
+  background: rgb(255 255 255 / 0.06);
+}
+.destino:hover:not(:disabled) .destino-accion {
+  background: rgb(34 197 94 / 0.28);
 }
 .destino:focus-visible {
   outline: 2px solid #22d3ee;
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 .destino:disabled {
   cursor: default;
@@ -59,7 +67,19 @@
 }
 .destino[aria-busy="true"] {
   opacity: 1;
-  border-color: rgb(34 211 238 / 0.7);
+  background: rgb(34 211 238 / 0.08);
+}
+.destino-icono {
+  display: grid;
+}
+.destino-icono svg {
+  width: 32px;
+  height: 32px;
+}
+.destino-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 .destino-nombre {
   font-weight: var(--boton-peso);
@@ -67,106 +87,19 @@
 .destino-detalle {
   white-space: pre-line;
   font-size: var(--letra-chica);
+  line-height: 1.35;
   color: var(--texto-tenue);
 }
 .destino-accion {
-  margin-top: var(--esp-05);
-  padding: var(--esp-1) var(--esp-3);
+  padding: var(--esp-15) var(--esp-3);
+  border: 1px solid rgb(34 197 94 / 0.45);
   border-radius: var(--radio-pastilla);
   background: rgb(34 197 94 / 0.16);
   color: #86efac;
   font-size: var(--letra-detalle);
   font-weight: var(--boton-peso);
-}
-
-/* El teléfono: marco claro, barra con el logo y una pantalla 4:5 (la del slide). */
-.telefono {
-  display: grid;
-  gap: 5px;
-  width: 92px;
-  padding: 6px 6px 8px;
-  border-radius: 16px;
-  background: #f4f6fb;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
-}
-.telefono-barra {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.telefono-barra svg {
-  width: 14px;
-  height: 14px;
-}
-.telefono-linea {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: #d5d9e3;
-}
-.telefono-pantalla {
-  position: relative;
-  display: grid;
-  aspect-ratio: 4 / 5;
-  border-radius: 6px;
-  overflow: hidden;
-  background: linear-gradient(160deg, #1e293b, #0f172a);
-}
-.telefono-slide {
-  display: grid;
-  align-content: center;
-  gap: 4px;
-  padding: 0 9px;
-}
-.telefono-titulo,
-.telefono-texto {
-  height: 5px;
-  border-radius: 3px;
-  background: #f4f6fb;
-}
-.telefono-titulo {
-  width: 80%;
-  height: 7px;
-}
-.telefono-texto {
-  opacity: 0.5;
-}
-.telefono-texto--corto {
-  width: 60%;
-}
-.telefono-puntos {
-  position: absolute;
-  bottom: 5px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 3px;
-}
-.telefono-puntos i {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.35);
-}
-.telefono-puntos i.activo {
-  background: #38bdf8;
-}
-.telefono-paginas {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  padding: 1px 5px;
-  border-radius: var(--radio-pastilla);
-  background: rgb(0 0 0 / 0.55);
-  color: #fff;
-  font-size: 0.55rem;
-}
-.telefono--instagram .telefono-pantalla {
-  border-top: 2px solid #d6249f;
-}
-.telefono--linkedin .telefono-pantalla {
-  border-top: 2px solid #0a66c2;
+  white-space: nowrap;
+  transition: background 0.15s ease;
 }
 
 /* P2a · Run que ya no existe en el servidor: aviso claro (no un error técnico en rojo). */
