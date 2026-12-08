@@ -48,6 +48,27 @@ Sin estas tres no hay producto para más de una persona. En este orden:
 - [ ] SD2. P2b, OCI: `AlmacenOCI` (ver P2 abajo). Faltan dos decisiones de Frank: bucket nuevo o `nuevamente-storage` con prefijo, y credenciales locales por variables de entorno o `~/.oci/config`.
 - [ ] SD3. Cola de trabajos con un worker: el orquestador y el export (Playwright) salen del proceso de la API; hoy un solo proceso con los runs en memoria hace que dos usuarios a la vez compitan y que un reinicio corte los runs abiertos.
 
+### Fase Video: collage animado al ritmo de la música (idea de Frank, 2026-12-07; después de SD3)
+
+Del carrusel aprobado sale también un video corto (9:16 para Reels, 4:5 para feed y LinkedIn) que NO es el carrusel animado: cuenta la historia con lenguaje de video. Referencia de Frank: un póster collage editorial (papel rasgado, cinta, fotos recortadas, garabatos, sellos, textura) que se ARMA pieza por pieza al ritmo, queda quieto, se DESARMA y entran letras gigantes con imagen adentro; todo coordinado y «bailando» con la música y los sonidos.
+
+**Principios.** Todo sale del carrusel verificado (textos del revisor y fotos reales de la fuente: nada inventado con IA de video, que además es cara). La música manda: se detectan sus golpes y cada entrada, salida y transición cae en un golpe. Animación determinista (cada pieza tiene su lugar final; el código calcula entrada, rebote y orden). Costo por video: centavos (solo el guion con Groq y la voz, si se usa). Sin logos de terceros: solo la marca del cliente.
+
+**Efectos variados, que elige la persona** (como hoy elige plantilla): una BIBLIOTECA de efectos con vista previa, y por video se elige un estilo (o «Automático», que elige el director según el tipo de mensaje). Primeros estilos:
+- Póster collage que se arma y se desarma (el de la referencia).
+- Letras con imagen adentro (máscara de texto) que entran y salen al ritmo.
+- Tipografía en movimiento palabra por palabra (kinetic typography) sobre las fotos.
+- Stop-motion de recortes de papel (pocos cuadros por segundo, piezas que «tiemblan»).
+- Fotos de los slides con transiciones (barrido, zoom, deslizamiento, profundidad con la figura recortada).
+Cada estilo es un preset de código (entradas, salidas, transiciones, sonidos por tipo de movimiento) sobre el mismo motor; sumar un estilo no toca el resto. Opciones aparte: música (biblioteca libre de derechos), voz en off con subtítulos palabra por palabra, duración.
+
+**Piezas.** Agentes: guionista de video (LLM; ordena la historia gancho → tensión → revelación → cierre solo con afirmaciones verificadas), revisor (el actual), director de video/collage (código: qué pieza, dónde y en qué golpe), locutor (texto a voz, opcional), editor (render en el worker de SD3). Herramientas candidatas (gratis o casi; VERIFICAR licencias antes de usar): GSAP para la animación (ya lo usamos), detección de golpes local (librosa o aubio), rembg para recortar figuras, ffmpeg para el MP4, Whisper chico local para los tiempos de los subtítulos, texto a voz con Piper local o Cloudflare Workers AI, Lottie para stickers animados, música y efectos de bibliotecas libres de derechos (revisar la licencia de cada pista), Remotion solo si su licencia encaja. Inversión única: un kit de recursos de collage (papeles, cintas, sellos, garabatos, texturas) y 2-3 plantillas de póster, diseñados por un motion designer una vez.
+
+- [ ] V0. Prueba aparte (sin tocar la plataforma): ~10 s con run_16f794a6, póster que se arma en ~6 golpes, se desarma y entra una frase con foto adentro de las letras.
+- [ ] V1. Motor + primer estilo (póster collage) + exportar MP4 9:16 y 4:5 junto a la descarga del carrusel.
+- [ ] V2. Biblioteca de efectos con vista previa y selector (los otros estilos) + música elegible.
+- [ ] V3. Voz en off y subtítulos palabra por palabra.
+
 ### Sistema de diseño de la interfaz (2026-12-07, 9-10 tandas, intercaladas con SD1-SD3)
 
 Pulido interno: no desbloquea ventas, pero hace que cada ajuste deje de ser a mano. Medido: `style.css` tiene 3903 líneas, 206 espaciados en px escritos a mano y 27 tamaños de letra distintos. En este orden (celular al final, sobre una base limpia):
