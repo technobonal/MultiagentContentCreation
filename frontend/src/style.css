@@ -31,6 +31,25 @@
   --radio-control: 8px; /* botones y campos */
   --radio-tarjeta: 12px; /* tarjetas y paneles */
   --radio-pastilla: 999px; /* chips y etiquetas */
+  /* DS1 · Escalas fijas (cambiar acá, nunca un px suelto). Espaciado: pasos de 4 px con dos medios pasos (2 y 6) para
+     ajustes finos. Al pasar valores viejos: el relleno de adentro redondea hacia arriba (aire) y los huecos y márgenes
+     hacia abajo (compacto). */
+  --esp-05: 2px;
+  --esp-1: 4px;
+  --esp-15: 6px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+  /* Letra: siete tamaños para toda la interfaz (el lienzo usa los de la plantilla, no estos). */
+  --letra-mini: 0.6875rem; /* 11 px: rótulos en mayúscula, chips */
+  --letra-chica: 0.75rem; /* 12 px: metadatos, estados */
+  --letra-detalle: 0.8125rem; /* 13 px: texto de tarjeta, botón chico */
+  --letra-base: 0.875rem; /* 14 px: texto corriente de la interfaz */
+  --letra-cuerpo: 1rem; /* 16 px: botón grande, texto destacado */
+  --letra-titulo: 1.25rem; /* 20 px: título de pantalla */
+  --letra-cifra: 1.75rem; /* 28 px: cifras del tablero */
   color-scheme: dark;
 }
 
@@ -97,7 +116,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--esp-15);
   min-height: var(--boton-alto);
   padding: 0 var(--boton-pad-x);
   border-radius: var(--radio-control);
@@ -108,13 +127,13 @@ button {
 
 .boton--chico {
   min-height: var(--boton-alto-chico);
-  padding: 0 10px;
-  font-size: 0.8125rem;
+  padding: 0 var(--esp-3);
+  font-size: var(--letra-detalle);
 }
 
 .boton--grande {
   min-height: var(--boton-alto-grande);
-  font-size: 1rem;
+  font-size: var(--letra-cuerpo);
 }
 
 .boton--decision {
@@ -234,7 +253,7 @@ input:not([type="range"]) {
   background: var(--fondo);
   border: 1px solid var(--borde);
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: var(--esp-2) var(--esp-3);
 }
 
 button:hover:not(:disabled) {
@@ -245,12 +264,12 @@ button:hover:not(:disabled) {
 .grupo-velocidad {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--esp-1);
 }
 
 .grupo-etiqueta {
-  margin-right: 4px;
-  font-size: 0.8125rem;
+  margin-right: var(--esp-1);
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
 
@@ -279,12 +298,12 @@ input:focus-visible {
 .idioma-fila {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 8px;
+  margin-bottom: var(--esp-2);
 }
 
 .idioma-select {
-  padding: 4px 8px;
-  font-size: 0.8125rem;
+  padding: var(--esp-1) var(--esp-2);
+  font-size: var(--letra-detalle);
 }
 
 /* ---------- Mesa de agentes ---------- */
@@ -293,8 +312,8 @@ input:focus-visible {
   isolation: isolate; /* el resplandor del halo (z-index -1) queda detrás de la ficha pero dentro de la franja */
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: var(--esp-15);
+  margin-bottom: var(--esp-3);
 }
 
 /* CAMBIO (A): ficha en columna, con el avatar arriba y el texto centrado debajo.
@@ -303,12 +322,12 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--esp-1);
   min-width: 0;
-  padding: 8px 6px;
+  padding: var(--esp-2) var(--esp-15);
   border: 1px solid var(--borde);
   border-radius: 8px;
-  font-size: 0.72rem;
+  font-size: var(--letra-chica);
   line-height: 1.2;
   text-align: center;
   opacity: 0.5;
@@ -431,7 +450,7 @@ input:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--esp-2);
   padding: 0 12%;
   text-align: center;
 }
@@ -447,12 +466,12 @@ input:focus-visible {
   right: 12px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
+  gap: var(--esp-2);
+  padding: var(--esp-1) var(--esp-3);
   border: 1px solid var(--borde);
   border-radius: 999px;
   background: rgb(15 23 42 / 0.85);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
 }
 
 .letrero-titulo {
@@ -462,14 +481,14 @@ input:focus-visible {
 
 .letrero-detalle {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--letra-base);
   opacity: 0.75;
   animation: aparecer 0.5s 0.1s ease-out both;
 }
 
 .letrero-agente {
   color: var(--acento);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -559,12 +578,12 @@ input:focus-visible {
   bottom: 13%;
   left: 5%;
   z-index: 2;
-  padding: 10px 12px;
+  padding: var(--esp-3) var(--esp-3);
   border: 1px solid rgb(var(--tono) / 0.7);
   border-left-width: 4px;
   border-radius: 10px;
   background: rgb(15 23 42 / 0.94);
-  font-size: 0.78rem;
+  font-size: var(--letra-chica);
   line-height: 1.35;
   pointer-events: none;
   animation: subir 0.4s ease-out both;
@@ -579,7 +598,7 @@ input:focus-visible {
 }
 
 .tarjeta p {
-  margin: 0 0 4px;
+  margin: 0 0 var(--esp-1);
 }
 
 .tarjeta .tarjeta-titulo {
@@ -588,15 +607,15 @@ input:focus-visible {
 }
 
 .tarjeta-cita {
-  margin: 6px 0 0;
-  padding-left: 8px;
+  margin: var(--esp-15) 0 0;
+  padding-left: var(--esp-2);
   border-left: 2px solid rgb(var(--tono) / 0.6);
   font-style: italic;
 }
 
 .tarjeta-cita-etiqueta {
   display: block;
-  font-size: 0.68rem;
+  font-size: var(--letra-mini);
   font-style: normal;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -729,13 +748,13 @@ input:focus-visible {
 /* ---------- Controles ---------- */
 .controles {
   display: grid;
-  gap: 12px;
-  margin-top: 16px;
+  gap: var(--esp-3);
+  margin-top: var(--esp-4);
 }
 
 .fila {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-2);
   flex-wrap: wrap;
 }
 
@@ -746,7 +765,7 @@ input[type="range"] {
 
 .estado {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   opacity: 0.8;
 }
 
@@ -931,8 +950,8 @@ input[type="range"] {
 .tira-miniaturas {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--esp-2);
+  margin-top: var(--esp-3);
 }
 
 /* Cada miniatura es un botón: sin relleno, con borde que marca el estado. */
@@ -977,11 +996,11 @@ input[type="range"] {
   left: 4px;
   bottom: 4px;
   min-width: 18px;
-  padding: 0 4px;
+  padding: 0 var(--esp-1);
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.65);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--letra-mini);
   line-height: 18px;
   text-align: center;
 }
@@ -994,48 +1013,48 @@ input[type="range"] {
 }
 /* Panel de aprobación humana (modo Servidor): aparece mientras el run espera la decisión. */
 .panel-aprobacion {
-  margin-top: 16px;
-  padding: 12px;
+  margin-top: var(--esp-4);
+  padding: var(--esp-3);
   border: 1px solid var(--acento);
   border-radius: 8px;
 }
 
 .panel-aprobacion h2 {
-  margin: 0 0 8px;
-  font-size: 1rem;
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-cuerpo);
 }
 
 .panel-aprobacion-sello {
-  margin: 0 0 4px;
+  margin: 0 0 var(--esp-1);
   font-weight: 600;
 }
 
 .panel-aprobacion-aviso {
-  margin: 0 0 12px;
-  font-size: 0.8125rem;
+  margin: 0 0 var(--esp-3);
+  font-size: var(--letra-detalle);
   opacity: 0.75;
 }
 
 /* Pregunta de ayuda cuando el motivo de rechazo es muy general (no bloquea). */
 .panel-aprobacion-pregunta {
-  margin: 0 0 12px;
-  padding: 8px 10px;
+  margin: 0 0 var(--esp-3);
+  padding: var(--esp-2) var(--esp-3);
   border-left: 4px solid var(--acento);
   background: rgba(125, 211, 252, 0.08);
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
 }
 
 .panel-aprobacion-campo {
   display: block;
-  margin-bottom: 10px;
-  font-size: 0.8125rem;
+  margin-bottom: var(--esp-2);
+  font-size: var(--letra-detalle);
 }
 
 .panel-aprobacion-campo textarea {
   display: block;
   width: 100%;
-  margin-top: 4px;
-  padding: 6px 8px;
+  margin-top: var(--esp-1);
+  padding: var(--esp-15) var(--esp-2);
   border: 1px solid var(--borde);
   border-radius: 6px;
   background: transparent;
@@ -1055,12 +1074,12 @@ input[type="range"] {
 }
 
 .panel-aprobacion-errores {
-  margin: 0 0 8px;
-  padding-left: 18px;
+  margin: 0 0 var(--esp-2);
+  padding-left: var(--esp-4);
   max-height: 96px;
   overflow-y: auto; /* con muchos motivos la lista no empuja la pantalla */
   color: var(--error);
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
 }
 
 /* Barra de decisión (UX Paso 2): fija abajo, se decide el carrusel entero sin perder de vista el semáforo. */
@@ -1073,9 +1092,9 @@ input[type="range"] {
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap; /* dos filas: estado arriba, acción abajo (en una sola fila los botones no entraban) */
-  gap: 8px 12px;
+  gap: var(--esp-2) var(--esp-3);
   align-items: center;
-  padding: 10px 16px;
+  padding: var(--esp-3) var(--esp-4);
   /* Filo de gradiente aurora: borde superior en degradé (los otros lados sin borde). */
   border-top: 2px solid transparent;
   border-image: var(--acento-grad) 1;
@@ -1085,7 +1104,7 @@ input[type="range"] {
 /* Semáforo compacto: un punto por slide; verde = con visto bueno, rojo = bloquea. */
 .barra-semaforo {
   display: flex;
-  gap: 6px;
+  gap: var(--esp-15);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1098,7 +1117,7 @@ input[type="range"] {
   padding: 0;
   border-radius: 50%;
   border: 1px solid transparent;
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   line-height: 1;
   color: var(--texto-sobre-acento);
 }
@@ -1122,7 +1141,7 @@ input[type="range"] {
 }
 
 .barra-recuento {
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
   opacity: 0.75;
 }
 
@@ -1130,7 +1149,7 @@ input[type="range"] {
 .barra-botones {
   flex-basis: 100%;
   display: flex;
-  gap: 10px;
+  gap: var(--esp-2);
   align-items: center;
   justify-content: flex-end;
 }
@@ -1147,8 +1166,8 @@ input[type="range"] {
 .barra-excepcion {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 0.8125rem;
+  gap: var(--esp-1);
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
 
@@ -1168,20 +1187,20 @@ input[type="range"] {
 
 /* Semáforo de la revisión: el color acompaña al texto, que ya dice «verde» o «rojo». */
 .semaforo ul {
-  margin: 0 0 8px;
+  margin: 0 0 var(--esp-2);
   padding: 0;
   list-style: none;
 }
 
 .semaforo-slide {
-  margin-bottom: 6px;
-  padding: 4px 8px;
+  margin-bottom: var(--esp-15);
+  padding: var(--esp-1) var(--esp-2);
   border-left: 4px solid;
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
 }
 
 .semaforo-resumen {
-  padding: 6px 8px;
+  padding: var(--esp-15) var(--esp-2);
   border: 1px solid;
   border-radius: 6px;
   font-weight: 600;
@@ -1197,7 +1216,7 @@ input[type="range"] {
 
 .semaforo-motivo {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--esp-05);
 }
 
 .semaforo-aviso {
@@ -1207,8 +1226,8 @@ input[type="range"] {
 .panel-aprobacion-campo select {
   display: block;
   width: 100%;
-  margin-top: 4px;
-  padding: 6px 8px;
+  margin-top: var(--esp-1);
+  padding: var(--esp-15) var(--esp-2);
   border: 1px solid var(--borde);
   border-radius: 6px;
   background: var(--fondo);
@@ -1218,12 +1237,12 @@ input[type="range"] {
 
 /* Tras decidir ya no hay barra fija: sobra el hueco que se le reservaba. */
 .panel-aprobacion.panel-aprobacion-cerrado {
-  padding-bottom: 12px;
+  padding-bottom: var(--esp-3);
 }
 
 /* Tras decidir: solo el aviso de lo que se editó a mano. */
 .panel-aprobacion-cerrado {
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
 }
 
 /* Aviso de espera del servidor: discreto, no tapa el lienzo. */
@@ -1232,7 +1251,7 @@ input[type="range"] {
   padding: 0.4rem 0.7rem;
   border-left: 3px solid #b7791f;
   background: rgba(183, 121, 31, 0.12);
-  font-size: 0.9rem;
+  font-size: var(--letra-base);
 }
 
 /* Foto de la fuente en el hueco de imagen: transparente hasta cargar y entra con un fundido. */
@@ -1298,9 +1317,9 @@ input[type="range"] {
   translate: -50% 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--esp-2);
   max-width: 92%;
-  padding: 10px 18px;
+  padding: var(--esp-3) var(--esp-4);
   border-radius: 999px;
   background: rgb(15 23 42 / 0.92);
   border: 2px solid var(--acento);
@@ -1329,12 +1348,12 @@ input[type="range"] {
 /* Especialidad del director de arte (Fotografía o Tipografía): una píldora bajo su nombre. */
 .agente-especialidad {
   align-self: center;
-  padding: 1px 7px;
+  padding: 1px var(--esp-2);
   border-radius: 999px;
   border: 1px solid var(--acento);
   background: rgb(56 189 248 / 0.16);
   color: #7dd3fc;
-  font-size: 0.64rem;
+  font-size: var(--letra-mini);
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
@@ -1358,27 +1377,27 @@ input[type="range"] {
 }
 
 .revision-slide {
-  margin: 8px 0;
-  padding: 8px 12px;
+  margin: var(--esp-2) 0;
+  padding: var(--esp-2) var(--esp-3);
   /* Profundidad por capas: la tarjeta se eleva sobre el fondo con su superficie, borde discreto. */
   background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: 10px;
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
 }
 
 .revision-slide-cabecera {
   display: flex;
-  gap: 10px;
+  gap: var(--esp-2);
   align-items: center;
-  margin: 0 0 4px;
+  margin: 0 0 var(--esp-1);
 }
 
 /* Chip con el color del semáforo del slide, al lado del título de la tarjeta. */
 .revision-chip {
-  padding: 1px 8px;
+  padding: 1px var(--esp-2);
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   text-transform: capitalize;
   color: var(--texto-sobre-acento);
 }
@@ -1404,14 +1423,14 @@ input[type="range"] {
 
 /* UX Paso 3: la revisión como tarjeta en zonas (problemas → campos → acciones). */
 .revision-zona {
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: var(--esp-2);
+  padding-top: var(--esp-3);
   border-top: 1px solid var(--borde);
 }
 
 .revision-zona-titulo {
-  margin: 0 0 6px;
-  font-size: 0.6875rem;
+  margin: 0 0 var(--esp-15);
+  font-size: var(--letra-mini);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1422,9 +1441,9 @@ input[type="range"] {
 .revision-desplegable > summary {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-2);
   min-height: 32px;
-  padding: 2px 10px;
+  padding: var(--esp-05) var(--esp-3);
   border: 1px solid var(--borde);
   border-radius: 999px;
   cursor: pointer;
@@ -1450,11 +1469,11 @@ input[type="range"] {
 }
 
 .revision-desplegable[open] > summary {
-  margin-bottom: 8px;
+  margin-bottom: var(--esp-2);
 }
 
 .revision-cuenta {
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   opacity: 0.75;
 }
 
@@ -1465,7 +1484,7 @@ input[type="range"] {
 }
 
 .revision-flecha {
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   opacity: 0.6;
   transition: transform 0.15s ease;
 }
@@ -1486,8 +1505,8 @@ input[type="range"] {
 }
 
 .revision-problema {
-  margin-top: 6px;
-  padding: 4px 8px;
+  margin-top: var(--esp-15);
+  padding: var(--esp-1) var(--esp-2);
   border-left: 4px solid var(--error);
 }
 
@@ -1508,46 +1527,46 @@ input[type="range"] {
 /* Tope de re-verificaciones: la tarjeta deja de ofrecer botones y guía a decidir en la barra. */
 .revision-tope {
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--esp-2) var(--esp-3);
   border-left: 4px solid var(--acento);
   background: var(--superficie);
   border-radius: 6px;
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
 }
 
 /* Re-verificar un slide (A5): los dos botones de la zona de acciones. */
 .revision-reverificar-botones {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--esp-2);
+  margin-top: var(--esp-15);
 }
 
 /* Por qué el botón primario está deshabilitado: ocupa su propia línea, arriba de los botones. */
 .revision-ayuda {
   flex-basis: 100%;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
 
 .revision-asesor-sugerencia {
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
   opacity: 0.8;
   text-transform: capitalize;
 }
 
 /* Bloque del asesor dentro del panel de aprobación. */
 .panel-asesor {
-  margin: 0 0 12px;
-  padding: 10px 12px;
+  margin: 0 0 var(--esp-3);
+  padding: var(--esp-3) var(--esp-3);
   border: 1px solid var(--asesor);
   border-radius: 8px;
 }
 
 .panel-asesor-resumen {
-  margin: 0 0 8px;
-  font-size: 0.8125rem;
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-detalle);
 }
 
 .panel-asesor-con-alertas {
@@ -1556,13 +1575,13 @@ input[type="range"] {
 }
 
 .panel-asesor-confirmar p {
-  margin: 0 0 8px;
-  font-size: 0.8125rem;
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-detalle);
 }
 
 .panel-asesor-botones {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
 
@@ -2935,12 +2954,12 @@ input[type="range"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 6px;
+  gap: var(--esp-3);
+  margin: 0 0 var(--esp-15);
 }
 
 .boton-volver {
-  padding: 0 16px;
+  padding: 0 var(--esp-4);
   border-color: var(--borde); /* sutil con borde: es la salida de la pantalla y tiene que verse */
   border-radius: var(--radio-pastilla);
   color: var(--texto);
@@ -2949,7 +2968,7 @@ input[type="range"] {
 .barra-construccion .run-actual {
   margin: 0;
   margin-left: auto;
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   opacity: 0.75;
 }
 
@@ -2960,19 +2979,19 @@ input[type="range"] {
    revisión. */
 .app:has(.pantalla-estudio) {
   max-width: none;
-  padding-inline: 20px;
+  padding-inline: var(--esp-5);
 }
 
 .pantalla-estudio {
   display: grid;
-  gap: 8px 20px; /* poco aire entre la franja de estado y las columnas: el lienzo sube */
+  gap: var(--esp-2) var(--esp-4); /* poco aire entre la franja de estado y las columnas: el lienzo sube */
 }
 
 .columna-revision,
 .columna-carrusel,
 .columna-equipo {
   display: grid;
-  gap: 10px;
+  gap: var(--esp-2);
   align-content: start;
   min-width: 0;
 }
@@ -2982,7 +3001,7 @@ input[type="range"] {
 .columna-carrusel::before,
 .columna-equipo::before {
   color: var(--texto-tenue);
-  font-size: 0.7rem;
+  font-size: var(--letra-mini);
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3005,7 +3024,7 @@ input[type="range"] {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: var(--esp-2) var(--esp-4);
   min-height: 22px;
 }
 
@@ -3013,7 +3032,7 @@ input[type="range"] {
   margin: 0;
   padding: 0.2rem 0.6rem;
   min-width: 0;
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
@@ -3031,11 +3050,11 @@ input[type="range"] {
 
 .revision-pista {
   margin: 0;
-  padding: 14px;
+  padding: var(--esp-4);
   border: 1px dashed var(--borde);
   border-radius: 12px;
   color: var(--texto-tenue);
-  font-size: 0.85rem;
+  font-size: var(--letra-base);
 }
 
 /* Tarjetas con la superficie aurora de «Calidad»: agentes, controles, revisión y aprobación. */
@@ -3055,8 +3074,8 @@ input[type="range"] {
 
 .pantalla-estudio .controles {
   margin-top: 0;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: var(--esp-15);
+  padding: var(--esp-3) var(--esp-3);
   border: 1px solid var(--borde);
   border-radius: 12px;
 }
@@ -3070,7 +3089,7 @@ input[type="range"] {
 
 .pantalla-estudio .revision-slide,
 .pantalla-estudio .panel-aprobacion {
-  padding: 12px 14px;
+  padding: var(--esp-3) var(--esp-4);
   border-radius: 12px;
 }
 
@@ -3078,13 +3097,13 @@ input[type="range"] {
 .boton-icono {
   min-width: 40px;
   padding-inline: 0;
-  font-size: 1rem;
+  font-size: var(--letra-cuerpo);
 }
 
 .pantalla-estudio .controles .fila {
   flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-15);
 }
 
 .pantalla-estudio .controles button {
@@ -3093,14 +3112,14 @@ input[type="range"] {
 
 .pantalla-estudio .controles .estado {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: var(--letra-chica);
   opacity: 0.7;
 }
 
 /* ---- Aprobación compacta (columna izquierda) ---- */
 .pantalla-estudio .panel-aprobacion {
   display: grid;
-  gap: 10px;
+  gap: var(--esp-2);
   border-color: rgb(139 92 246 / 0.55);
 }
 
@@ -3122,7 +3141,7 @@ input[type="range"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
 .semaforo-info {
@@ -3133,7 +3152,7 @@ input[type="range"] {
   place-items: center;
   border: 1px solid var(--borde);
   border-radius: 50%;
-  font-size: 0.72rem;
+  font-size: var(--letra-chica);
   font-weight: 700;
   cursor: help;
   opacity: 0.8;
@@ -3146,7 +3165,7 @@ input[type="range"] {
 
 .pantalla-estudio .semaforo {
   display: grid;
-  gap: 6px;
+  gap: var(--esp-15);
 }
 
 .pantalla-estudio .semaforo p {
@@ -3156,7 +3175,7 @@ input[type="range"] {
 .panel-comentario > summary {
   cursor: pointer;
   color: var(--texto-tenue);
-  font-size: 0.85rem;
+  font-size: var(--letra-base);
   list-style: none;
 }
 
@@ -3166,7 +3185,7 @@ input[type="range"] {
 
 .panel-comentario textarea {
   width: 100%;
-  margin-top: 6px;
+  margin-top: var(--esp-15);
 }
 
 /* La barra de decisión deja de ser fija: es el pie de la tarjeta. Aprobar arriba, grande y a todo el ancho
@@ -3174,7 +3193,7 @@ input[type="range"] {
 .pantalla-estudio .barra-decision {
   position: static;
   display: grid;
-  gap: 10px;
+  gap: var(--esp-2);
   max-width: none;
   margin: 0;
   padding: 0;
@@ -3189,7 +3208,7 @@ input[type="range"] {
 .pantalla-estudio .barra-botones {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0): un texto largo no ensancha la tarjeta */
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
 .pantalla-estudio .barra-botones .boton--decision {
@@ -3206,14 +3225,14 @@ input[type="range"] {
 /* Agentes en vertical: avatar a la izquierda, nombre y estado a la derecha. */
 .columna-equipo .mesa {
   grid-template-columns: 1fr;
-  gap: 6px;
+  gap: var(--esp-15);
 }
 
 .columna-equipo .agente {
   flex-direction: row;
   justify-content: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-3);
   text-align: left;
 }
 
@@ -3229,11 +3248,11 @@ input[type="range"] {
 .columna-equipo .agente {
   min-height: 62px;
   justify-content: center;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
 .columna-equipo .agente .agente-texto {
-  width: 5.6rem;
+  width: 6rem;
   flex: none;
 }
 
@@ -3247,7 +3266,7 @@ input[type="range"] {
     grid-template-areas:
       "arriba arriba arriba"
       "revision carrusel equipo";
-    gap: 12px 28px;
+    gap: var(--esp-3) var(--esp-5);
     align-items: start;
   }
 
@@ -3329,7 +3348,7 @@ input[type="range"] {
 
 .pantalla-estudio .revision-slide-cabecera {
   flex-wrap: wrap;
-  row-gap: 6px;
+  row-gap: var(--esp-15);
 }
 
 .pantalla-estudio .revision-volver {
@@ -3438,22 +3457,22 @@ input[type="range"] {
 /* Resultado de «Corregir con el agente» o «Verificar mi edición»: qué cambió y cómo quedó el slide. */
 .revision-trabajando {
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--esp-2) var(--esp-3);
   border-left: 4px solid var(--acento);
   background: var(--superficie);
   border-radius: 6px;
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
 }
 
 .revision-resultado {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: var(--esp-15);
+  padding: var(--esp-3) var(--esp-3);
   border-left: 4px solid var(--error);
   background: var(--superficie);
   border-radius: 6px;
-  font-size: 0.8125rem;
+  font-size: var(--letra-detalle);
 }
 
 .revision-resultado-verde {
@@ -3463,10 +3482,10 @@ input[type="range"] {
 .revision-resultado-cambios,
 .revision-resultado-motivos {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--esp-4);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--esp-1);
 }
 
 .revision-resultado-cambios li {
@@ -3512,7 +3531,7 @@ input[type="range"] {
   display: flex;
   align-items: center;
   gap: var(--boton-hueco);
-  padding: 10px 16px;
+  padding: var(--esp-3) var(--esp-4);
   border-radius: var(--radio-tarjeta, 12px);
   border: 1px solid rgb(34 211 238 / 0.45);
   background: var(--aurora-cian), var(--superficie);
@@ -3544,9 +3563,9 @@ input[type="range"] {
 /* P1 · Tarjeta «Descargar el carrusel»: misma receta que las tarjetas de decisión, con el borde verde de la acción. */
 .panel-descarga {
   display: grid;
-  gap: 10px;
-  margin: 0 0 12px;
-  padding: 12px 14px;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
   border: 1px solid rgb(34 197 94 / 0.55);
   border-radius: var(--radio-tarjeta);
   background:
@@ -3557,11 +3576,11 @@ input[type="range"] {
 }
 .panel-descarga h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--letra-cuerpo);
 }
 .panel-descarga-ayuda {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--letra-base);
   color: var(--texto-tenue);
 }
 /* Destinos de publicación: tarjetas-botón con un teléfono que anticipa cómo se verá (como en los editores de
@@ -3575,8 +3594,8 @@ input[type="range"] {
   display: grid;
   grid-template-rows: auto auto 1fr auto; /* el botón queda abajo en las dos tarjetas */
   justify-items: center;
-  gap: 6px;
-  padding: 12px 10px 10px;
+  gap: var(--esp-15);
+  padding: var(--esp-3) var(--esp-3) var(--esp-3);
   border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: var(--radio-tarjeta);
   background: rgb(255 255 255 / 0.05);
@@ -3608,16 +3627,16 @@ input[type="range"] {
 }
 .destino-detalle {
   white-space: pre-line;
-  font-size: 0.78rem;
+  font-size: var(--letra-chica);
   color: var(--texto-tenue);
 }
 .destino-accion {
-  margin-top: 2px;
-  padding: 4px 12px;
+  margin-top: var(--esp-05);
+  padding: var(--esp-1) var(--esp-3);
   border-radius: var(--radio-pastilla);
   background: rgb(34 197 94 / 0.16);
   color: #86efac;
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   font-weight: var(--boton-peso);
 }
 
@@ -3714,7 +3733,7 @@ input[type="range"] {
 /* P2a · Run que ya no existe en el servidor: aviso claro (no un error técnico en rojo). */
 .aviso-run-perdido {
   margin: 0;
-  padding: 10px 14px;
+  padding: var(--esp-3) var(--esp-4);
   border: 1px solid rgb(34 211 238 / 0.45);
   border-radius: var(--radio-tarjeta);
   background: var(--aurora-cian), var(--superficie);
@@ -3724,8 +3743,8 @@ input[type="range"] {
 /* «Texto para publicar» (debajo de las descargas): selector de red segmentado y campos para copiar. */
 .texto-publicar {
   display: grid;
-  gap: 6px;
-  padding-top: 8px;
+  gap: var(--esp-15);
+  padding-top: var(--esp-2);
   border-top: 1px solid rgb(255 255 255 / 0.1);
 }
 .texto-publicar-cabeza {
@@ -3733,30 +3752,30 @@ input[type="range"] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 .texto-publicar h3 {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--letra-base);
 }
 .segmentado {
   display: inline-flex;
-  padding: 3px;
+  padding: var(--esp-1);
   border-radius: var(--radio-pastilla);
   background: rgb(255 255 255 / 0.06);
 }
 .segmentado-opcion {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-15);
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--esp-3);
   border: 0;
   border-radius: var(--radio-pastilla);
   background: transparent;
   color: var(--texto-tenue);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   cursor: pointer;
 }
 .segmentado-opcion svg {
@@ -3774,16 +3793,16 @@ input[type="range"] {
 }
 .texto-publicar-campo {
   display: grid;
-  gap: 4px;
+  gap: var(--esp-1);
 }
 .texto-publicar-fila {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 .texto-publicar-etiqueta {
-  font-size: 0.68rem;
+  font-size: var(--letra-mini);
   font-weight: var(--boton-peso);
   color: var(--texto-tenue);
   text-transform: uppercase;
@@ -3791,16 +3810,16 @@ input[type="range"] {
 }
 .texto-publicar-valor {
   margin: 0;
-  padding: 6px 9px;
+  padding: var(--esp-15) var(--esp-2);
   border-radius: var(--radio-control);
   background: rgb(0 0 0 / 0.25);
-  font-size: 0.74rem;
+  font-size: var(--letra-chica);
   line-height: 1.3;
   user-select: text;
 }
 .texto-publicar-descripcion {
   display: grid;
-  gap: 5px; /* entre bloques: menos que una línea en blanco */
+  gap: var(--esp-1); /* entre bloques: menos que una línea en blanco */
   max-height: 300px;
   overflow: auto;
   line-height: 1.3;
@@ -3813,11 +3832,11 @@ input[type="range"] {
 /* El botón «Copiar» de esta sección, más bajo para no robar espacio al texto. */
 .texto-publicar .boton--chico {
   min-height: 26px;
-  padding-inline: 10px;
-  font-size: 0.72rem;
+  padding-inline: var(--esp-3);
+  font-size: var(--letra-chica);
 }
 .texto-publicar .panel-descarga-ayuda {
-  font-size: 0.72rem;
+  font-size: var(--letra-chica);
 }
 
 /* ---------- M4: reporte imprimible ----------
