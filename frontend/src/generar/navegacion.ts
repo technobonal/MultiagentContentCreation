@@ -43,3 +43,8 @@ export async function runExiste(
     return true;
   }
 }
+
+/** DS3: «#/catalogo» abre el catálogo de componentes (sin enlace en la interfaz). */
+export function esCatalogo(hash: string): boolean {
+  return hash === "#/catalogo";
+}

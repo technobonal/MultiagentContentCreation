@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashDeRun, runDeHash } from "./navegacion.ts";
+import { esCatalogo, hashDeRun, runDeHash } from "./navegacion.ts";
 
 describe("navegación Crear ↔ Construcción", () => {
   it("lee el run de la dirección y vuelve a escribirla igual", () => {
@@ -32,5 +32,14 @@ describe("runExiste (P2a)", () => {
     expect(await runExiste("run_1", con(200))).toBe(true);
     expect(await runExiste("run_1", con(500))).toBe(true);
     expect(await runExiste("run_1", async () => Promise.reject(new Error("red")))).toBe(true);
+  });
+});
+
+describe("esCatalogo (DS3)", () => {
+  it("solo «#/catalogo» abre el catálogo", () => {
+    expect(esCatalogo("#/catalogo")).toBe(true);
+    expect(esCatalogo("#/")).toBe(false);
+    expect(esCatalogo("#/run/run_x")).toBe(false);
+    expect(esCatalogo("#/catalogo/otra")).toBe(false);
   });
 });

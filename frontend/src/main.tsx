@@ -1,12 +1,15 @@
 /**
  * main.tsx — Punto de entrada: monta la aplicación React en #root.
  */
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 import { App } from "./App.tsx";
 import { VistaExportar } from "./lienzo/VistaExportar.tsx";
-import { runDeExportar } from "./generar/navegacion.ts";
+import { esCatalogo, runDeExportar } from "./generar/navegacion.ts";
+
+// DS3: el catálogo se carga aparte; la app no lo descarga si nadie lo abre.
+const Catalogo = lazy(() => import("./catalogo/Catalogo.tsx"));
 
 const raiz = document.getElementById("root");
 
@@ -18,6 +21,20 @@ if (!raiz) {
 // P1: «#/exportar/<run_id>» es la vista sin interfaz que fotografía el backend para exportar el carrusel.
 const exportar = runDeExportar(window.location.hash);
 
+function Raiz() {
+  if (exportar) return <VistaExportar runId={exportar} />;
+  if (esCatalogo(window.location.hash)) {
+    return (
+      <Suspense fallback={null}>
+        <Catalogo />
+      </Suspense>
+    );
+  }
+  return <App />;
+}
+
 createRoot(raiz).render(
-  <StrictMode>{exportar ? <VistaExportar runId={exportar} /> : <App />}</StrictMode>,
+  <StrictMode>
+    <Raiz />
+  </StrictMode>,
 );
