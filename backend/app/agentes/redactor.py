@@ -30,6 +30,7 @@ Para que el prefijo se reutilice, el orquestador debe llamar a los slides en SEC
 
 import logging
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -277,6 +278,14 @@ async def _pedir_redaccion(
                 raise
             log.warning("Redactor: respuesta vacía o cortada; se reintenta (intento %d)", intento + 2)
     raise AssertionError("inalcanzable: el bucle siempre devuelve o lanza")  # pragma: no cover
+
+
+def bloque_evitar(terminos: Sequence[str]) -> str:
+    """Aviso de las palabras que la marca no usa, para la parte VARIABLE del mensaje (como las lecciones). Así el
+    redactor no las escribe y no hace falta una ronda de corrección (`comprobar_marca` igual las revisa después)."""
+    if not terminos:
+        return ""
+    return "\nLa marca NO usa estas palabras ni giros; no los escribas: " + ", ".join(f"«{t}»" for t in terminos) + "."
 
 
 async def redactar_slide(

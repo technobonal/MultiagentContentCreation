@@ -498,6 +498,11 @@ def _palabras_a_evitar(kit: object) -> list[tuple[str, list[str]]]:
     return salida
 
 
+def terminos_a_evitar(kit: object) -> list[str]:
+    """Las palabras o giros de `tono.evitar` del kit, tal como están escritos (para avisarle al redactor)."""
+    return [termino for termino, _ in _palabras_a_evitar(kit)]
+
+
 def comprobar_marca(kit: object, textos: Iterable[TextoSlide]) -> list[Hallazgo]:
     """A6.4 · Lo comprobable pasa a código: una palabra o giro que la marca evita (`tono.evitar` del kit) es un hallazgo
     determinista, sin esperar a que el LLM lo note. Compara palabras enteras, sin tildes ni mayúsculas («Mágico» =

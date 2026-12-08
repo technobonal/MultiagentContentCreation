@@ -441,3 +441,13 @@ def test_sin_lista_de_la_marca_no_hay_hallazgos():
 
     textos = [_texto(1, titulo="Revolucionario")]
     assert comprobar_marca({}, textos) == [] and comprobar_marca({"tono": {"evitar": []}}, textos) == []
+
+
+def test_el_redactor_recibe_las_palabras_que_la_marca_evita():
+    from app.agentes.redactor import bloque_evitar
+    from app.agentes.revisor_codigo import terminos_a_evitar
+
+    kit = {"tono": {"evitar": ["revolucionario", "el mejor"]}}
+    assert bloque_evitar(terminos_a_evitar(kit)) == (
+        "\nLa marca NO usa estas palabras ni giros; no los escribas: «revolucionario», «el mejor».")
+    assert bloque_evitar(terminos_a_evitar({})) == ""

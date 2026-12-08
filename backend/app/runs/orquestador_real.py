@@ -52,9 +52,10 @@ from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.lecciones import bloques_por_agente
 from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
-from app.agentes.redactor import TextoSlide
+from app.agentes.redactor import TextoSlide, bloque_evitar
 from app.agentes.redactor import redactar_slide as _redactar_slide
 from app.agentes.revisor_codigo import con_ids as _con_ids
+from app.agentes.revisor_codigo import terminos_a_evitar
 from app.agentes.revisor_codigo import revisar_codigo as _revisar_codigo
 from app.agentes.revisor_fidelidad import revisar_fidelidad as _revisar_fidelidad
 from app.fuentes.cargador_fuente import FuenteCargada
@@ -514,6 +515,8 @@ async def _correr(
 
     # Lecciones aprobadas (plan A6): se leen una vez y viajan en la parte variable del prompt de cada agente.
     lecciones = bloques_por_agente(config.LECCIONES_ARCHIVO, config.LECCIONES_MAX_POR_AGENTE)
+    # A6.4: las palabras que la marca evita se avisan antes de escribir (y el revisor en código las controla después).
+    lecciones = {**lecciones, "redactor": bloque_evitar(terminos_a_evitar(kit)) + lecciones["redactor"]}
 
     with medidor.etapa("estratega"):
         brief = await agentes.generar_brief(cliente, entrada, resolucion, fuente, lecciones=lecciones["estratega"])
