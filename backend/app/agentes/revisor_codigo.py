@@ -452,6 +452,42 @@ def comprobar_titulos_repetidos(textos: Iterable[TextoSlide]) -> list[Hallazgo]:
     return hallazgos
 
 
+MIN_LETRAS_PALABRA_CUERPO = 4   # deja fuera artículos y conectores («los», «que», «para» sí cuenta: es raro que pese)
+MIN_PALABRAS_CUERPO = 5         # con menos palabras, coincidir es casualidad
+UMBRAL_CUERPO_REPETIDO = 0.6    # parte de las palabras del cuerpo más corto que también están en el otro
+
+
+def _palabras_cuerpo(texto: str) -> set[str]:
+    return {p for p in _normalizar_titulo(texto).split() if len(p) >= MIN_LETRAS_PALABRA_CUERPO}
+
+
+def _cuerpo_repite(clave: set[str], previa: set[str]) -> bool:
+    corto = min(len(clave), len(previa))
+    return corto >= MIN_PALABRAS_CUERPO and len(clave & previa) / corto >= UMBRAL_CUERPO_REPETIDO
+
+
+def comprobar_cuerpos_repetidos(textos: Iterable[TextoSlide]) -> list[Hallazgo]:
+    """Un cuerpo que casi repite el de otro slide (run_2c314df9: el slide 4 decía casi lo mismo que el 2). Se compara
+    por palabras con contenido, no por significado; como en los títulos, se marca el slide que repite."""
+    hallazgos = []
+    vistos: list[tuple[int, set[str]]] = []
+    for n, campos in sorted(_textos_por_slide(textos).items()):
+        cuerpo = campos.get("cuerpo")
+        if not isinstance(cuerpo, str) or not cuerpo.strip():
+            continue
+        clave = _palabras_cuerpo(cuerpo)
+        primero = next((m for m, previa in vistos if _cuerpo_repite(clave, previa)), None)
+        if primero is not None:
+            hallazgos.append(crear_hallazgo(
+                "variedad", "mayor", n, f"Slide {n} y slide {primero}: «{recortar_texto(cuerpo.strip(), 120)}»",
+                f"El cuerpo dice casi lo mismo que el del slide {primero}: el carrusel parece no avanzar.",
+                f"Reescribe el cuerpo del slide {n} con otra idea de sus fragmentos; no repitas el del slide {primero}.",
+                "redactor"))
+        else:
+            vistos.append((n, clave))
+    return hallazgos
+
+
 def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide],
                    entrada: object) -> list[Hallazgo]:
     """Ejecuta todas las comprobaciones deterministas y devuelve los hallazgos ordenados."""
@@ -462,5 +498,6 @@ def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide]
         *comprobar_atribucion_licencia(resolucion, entrada),
         *comprobar_idioma(resolucion, textos, entrada),
         *comprobar_titulos_repetidos(textos),
+        *comprobar_cuerpos_repetidos(textos),
     ]
     return ordenar_hallazgos(hallazgos)

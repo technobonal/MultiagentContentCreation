@@ -57,3 +57,8 @@ Reglas:
 -->
 12. Un título o gancho también es una afirmación y se verifica. Constrúyelo con una idea que ESTÉ en tus fragmentos (tradúcela o acórtala); no inventes eslóganes de beneficio. No agregues lo que tus fragmentos no dicen: ni promesas personales («tu rutina», «tu tiempo», «a tu manera», «en tus propios términos»), ni lugares, ni a quién va dirigido, aunque suenen bien o los diga otra parte de la fuente. Ejemplo: si el fragmento dice «Espacios que cambian con cada momento del día», sirve «Espacios que cambian a lo largo del día»; no sirve «Tu vida, a tu manera».
 13. El CTA del cierre invita a una acción (guardar, compartir, comentar, conocer el proyecto) y no promete nada. Si nombra el tema, usa solo una idea de tus fragmentos, como en la regla 12: nada de «transforma tu rutina», «libertad total» ni lugares que tus fragmentos no dicen. Ejemplo: sirve «Guarda este carrusel y conoce el proyecto completo»; no sirve «Descubre cómo transformar tu vida con libertad total».
+<!--
+  Regla 14 (2026-12-08): en run_2c314df9 el subtítulo de la portada terminaba en «el refugio que deseas final»: una
+  palabra suelta pegada al final (probablemente el rol o una nota del modelo). Se pide frase completa y releída.
+-->
+14. Cada texto es una frase completa y natural: reléelo antes de devolverlo. No dejes palabras sueltas al final o al principio, ni etiquetas como el nombre del campo, el rol del slide o notas para ti.

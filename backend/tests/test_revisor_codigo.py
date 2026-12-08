@@ -394,3 +394,28 @@ def test_titulo_corto_o_pedazo_de_palabra_no_cuenta_como_contenido():
         _texto(4, titulo="Ruidos de la ciudad nocturna"),  # «Ruido» no es «Ruidos»
     ]
     assert comprobar_titulos_repetidos(textos) == []
+
+
+def test_cuerpo_casi_repetido_marca_el_slide_que_repite():
+    from app.agentes.revisor_codigo import comprobar_cuerpos_repetidos
+
+    # Caso de run_2c314df9: el cuerpo del slide 4 casi repite el del 2.
+    textos = [
+        _texto(2, cuerpo="Los espacios modulares cambian de forma según el momento del día y la necesidad."),
+        _texto(3, cuerpo="La terraza verde ofrece sombra natural y vistas abiertas al mar."),
+        _texto(4, cuerpo="Según el momento del día, los espacios modulares cambian de forma."),
+    ]
+    hallazgos = comprobar_cuerpos_repetidos(textos)
+    assert [(h.slide, h.dimension, h.gravedad, h.responsable) for h in hallazgos] == [(4, "variedad", "mayor", "redactor")]
+    assert "slide 2" in hallazgos[0].accion
+
+
+def test_cuerpos_distintos_o_cortos_no_cuentan():
+    from app.agentes.revisor_codigo import comprobar_cuerpos_repetidos
+
+    textos = [
+        _texto(2, cuerpo="Duran un mes."), _texto(3, cuerpo="Duran un mes."),  # menos de 5 palabras con contenido
+        _texto(4, cuerpo="El equipo revisa cada sprint con el cliente para ajustar prioridades."),
+        _texto(5, cuerpo="El tablero muestra tareas pendientes, avances y bloqueos visibles para todos."),
+    ]
+    assert comprobar_cuerpos_repetidos(textos) == []

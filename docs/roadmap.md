@@ -261,7 +261,7 @@ Lo que sigue:
 - [x] El conteo por slide del revisor es `log.info` y la app no configura el registro: en un arranque normal no se ve (tampoco el resumen de tiempos de `_Medidor`) — Hecho: `main._configurar_log` muestra `app.*` desde `LOG_NIVEL`; en `servidor.log` se ven el conteo del revisor y el «Resumen de tiempos» de cada run.
 - [x] Redacción (`run_515f388f`): los slides 2 y 3 terminan con el mismo título — Hecho (2026-12-07): `comprobar_titulos_repetidos` en `revisor_codigo` abre un hallazgo «variedad» mayor sobre el slide que repite y el redactor lo reescribe (visto también en run_79f99369).
 - [ ] Límites del arreglo: si un slide trae solo ALGUNAS de sus afirmaciones, no se detecta; la comparación es por palabras, no por significado
-- [ ] Calidad de texto vista en `run_2c314df9` (revisar con Frank): el subtítulo de la portada termina en «el refugio que deseas final» y el cuerpo del slide 4 casi repite el del 2
+- [x] Calidad de texto vista en `run_2c314df9` (revisar con Frank): el subtítulo de la portada termina en «el refugio que deseas final» y el cuerpo del slide 4 casi repite el del 2 — Hecho (2026-12-08): `comprobar_cuerpos_repetidos` en `revisor_codigo` (≥ 60 % de las palabras con contenido del cuerpo más corto en otro, mínimo 5) abre un hallazgo «variedad» mayor sobre el slide que repite; regla 14 del redactor: frases completas, sin palabras sueltas ni etiquetas.
 - [ ] Opcional: espaciar el arte para que se vea la burbuja de Tipografía (suma segundos al run; consultar antes)
 - [ ] Opcional: probar un run real que cubra la pausa tras la última foto (cubierta por test)
 
