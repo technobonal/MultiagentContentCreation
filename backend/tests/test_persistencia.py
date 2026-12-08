@@ -79,3 +79,67 @@ def test_un_run_que_no_existe_o_con_id_raro_es_none(tmp_path):
 def test_sin_almacen_todo_sigue_en_memoria_como_antes():
     registro = RegistroRuns(3, 20)
     assert asyncio.run(registro.obtener_o_cargar("run_x")) is None
+
+
+def _resolucion():
+    from app.resolution import Resolucion
+
+    return Resolucion(ficha={"slides": []}, plantilla_id="plantilla_prueba", modo_plantilla="fijo", num_slides=6)
+
+
+async def _run_esperando(registro):
+    """Un run que pidió la aprobación y quedó esperando (como al reiniciar el servidor en ese momento)."""
+    ejecucion = registro.crear(ENTRADA, _resolucion(), "real")
+    await ejecucion.emitir("orquestador", "run_iniciada", {"entrada": {}, "fuente": {}})
+    ejecucion.abrir_decision()
+    await ejecucion.emitir("sistema", "aprobacion_solicitada",
+                           {"estado_revision": "aprobada", "hallazgos_abiertos": 0, "sello": {"x": 1}})
+    ejecucion.avisar_cambio()
+    await asyncio.gather(*list(registro._guardados))
+    return ejecucion
+
+
+def test_un_run_que_esperaba_la_aprobacion_se_reanuda_y_acepta_la_decision(tmp_path, monkeypatch):
+    from app.runs.aprobacion import Decision, Rechazo
+    from app.runs.orquestador_real import reanudar_aprobacion
+
+    monkeypatch.setattr("app.runs.registro.comprobar_evento", lambda e: [])
+
+    async def escenario():
+        original = await _run_esperando(RegistroRuns(3, 20, AlmacenLocal(tmp_path)))
+        reiniciado = RegistroRuns(3, 20, AlmacenLocal(tmp_path))
+        reiniciado.al_reanudar = reanudar_aprobacion
+        recuperado = await reiniciado.obtener_o_cargar(original.run_id)
+        estado_al_volver = (recuperado.estado, recuperado.reanudada, recuperado.esperando_decision)
+        assert recuperado.registrar_decision(Decision(rechazo=Rechazo("No sirve el gancho")))  # enseguida, sin 409
+        await asyncio.gather(*list(reiniciado._tareas))
+        return recuperado, estado_al_volver
+
+    recuperado, estado_al_volver = asyncio.run(escenario())
+    assert estado_al_volver == (EstadoRun.EN_CURSO, True, True)
+    assert [e["tipo"] for e in recuperado.eventos][-2:] == ["rechazada", "run_finalizada"]
+    assert recuperado.eventos[-1]["payload"]["estado_final"] == "rechazada"
+    assert recuperado.estado == EstadoRun.TERMINADA
+
+
+def test_sin_resolucion_guardada_o_sin_quien_reanude_vuelve_como_interrumpido(tmp_path, monkeypatch):
+    from app.runs.orquestador_real import reanudar_aprobacion
+
+    monkeypatch.setattr("app.runs.registro.comprobar_evento", lambda e: [])
+
+    async def escenario():
+        original = await _run_esperando(RegistroRuns(3, 20, AlmacenLocal(tmp_path)))
+        sin_hook = await RegistroRuns(3, 20, AlmacenLocal(tmp_path)).obtener_o_cargar(original.run_id)
+        # Un run.json de antes de este cambio: sin la resolución no se arriesga una decisión.
+        clave = persistencia.clave_run(original.run_id)
+        import json
+        datos = json.loads(AlmacenLocal(tmp_path).leer(clave))
+        datos.pop("resolucion")
+        AlmacenLocal(tmp_path).guardar(clave, json.dumps(datos).encode())
+        reiniciado = RegistroRuns(3, 20, AlmacenLocal(tmp_path))
+        reiniciado.al_reanudar = reanudar_aprobacion
+        viejo = await reiniciado.obtener_o_cargar(original.run_id)
+        return sin_hook, viejo
+
+    for recuperado in asyncio.run(escenario()):
+        assert recuperado.estado == EstadoRun.FALLIDA and not recuperado.reanudada

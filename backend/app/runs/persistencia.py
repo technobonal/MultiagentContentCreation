@@ -4,8 +4,9 @@ Un run es un objeto `runs/<run_id>/run.json` (entrada, origen, estado, fallo, ev
 una imagen por objeto (`runs/<run_id>/imagenes/<referencia>`). Se guarda cuando el run espera la decisión de una
 persona y cuando termina, y al apagar el servidor (lo que siga abierto).
 
-Un run recuperado es de SOLO LECTURA: se puede mirar, revisar su informe y descargarlo. Uno que quedó abierto (por
-ejemplo, esperando la aprobación) vuelve como interrumpido: su orquestador no sobrevive al reinicio.
+Un run recuperado es de SOLO LECTURA: se puede mirar, revisar su informe y descargarlo. Uno que quedó abierto vuelve
+como interrumpido (su orquestador no sobrevive al reinicio), salvo el que esperaba la aprobación: se reanuda para que la
+persona apruebe, edite o rechace (`registro.esperaba_aprobacion`; para eso se guarda también la resolución).
 """
 from __future__ import annotations
 
@@ -32,11 +33,11 @@ def clave_imagen(run_id: str, referencia: str) -> str:
 
 
 def serializar(run_id: str, entrada: dict, origen: str, estado: str, fallo: dict | None, eventos: list[dict],
-               imagenes: dict[str, str]) -> bytes:
+               imagenes: dict[str, str], resolucion: dict | None = None) -> bytes:
     """El run.json. Se arma en el hilo del servidor (copia fiel de ese momento); la escritura va en otro hilo."""
     return json.dumps({
         "version": VERSION, "run_id": run_id, "entrada": entrada, "origen": origen, "estado": estado,
-        "fallo": fallo, "eventos": eventos, "imagenes": imagenes,
+        "fallo": fallo, "eventos": eventos, "imagenes": imagenes, "resolucion": resolucion,
     }, ensure_ascii=False).encode("utf-8")
 
 

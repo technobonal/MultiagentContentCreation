@@ -93,7 +93,7 @@ def test_el_informe_es_el_mismo_semaforo_y_un_run_inexistente_es_404(falsos, reg
             return ej, await c.get(f"/api/runs/{ej.run_id}/informe"), await c.get("/api/runs/run_noexiste/informe")
 
     ej, bien, mal = correr(escenario())
-    assert bien.status_code == 200 and bien.json() == {**informe(ej.eventos), "reverificando": False}
+    assert bien.status_code == 200 and bien.json() == {**informe(ej.eventos), "reverificando": False, "reanudada": False}
     assert bien.json()["visto_bueno"]
     assert mal.status_code == 404
 

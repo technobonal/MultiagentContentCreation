@@ -619,6 +619,8 @@ async def _correr(
             "sello": sello,
         },
     )
+    if esperar_aprobacion:
+        ejecucion.avisar_cambio()  # con `aprobacion_solicitada` adentro: así un reinicio puede reanudar la espera
     return _Cierre(estado_final, sello, reverificar if esperar_aprobacion else None)
 
 
@@ -687,6 +689,7 @@ async def _esperar_decision_con_reverificaciones(ejecucion: Ejecucion, cierre: _
                 ejecucion.rondas_reverif += 1
             finally:
                 ejecucion.reverificando = False
+                ejecucion.avisar_cambio()  # el resultado de la re-verificación también sobrevive a un reinicio
             continue  # el run sigue esperando la decisión, ahora con el semáforo actualizado
         if dato.rechazo is not None:
             await _rechazar(ejecucion, dato.rechazo, cierre)
@@ -718,6 +721,28 @@ async def _finalizar(
     )
     _guardar_metricas(ejecucion, estado_final, operativa() if operativa else None)
     await ejecucion.cerrar()
+
+
+async def reanudar_aprobacion(ejecucion: Ejecucion, timeout_seg: float | None = None) -> None:
+    """Retoma la espera de la decisión de un run recuperado después de un reinicio (registro.obtener_o_cargar).
+
+    El estado y el sello salen de su `aprobacion_solicitada`, igual que en el cierre normal. Sin re-verificación ni
+    asesor: su material (fuente, brief, agentes) no sobrevive al reinicio; las rutas responden 409 con el motivo.
+    """
+    pedido = next(e for e in reversed(ejecucion.eventos) if e["tipo"] == "aprobacion_solicitada")["payload"]
+    cierre = _Cierre(pedido["estado_revision"], pedido["sello"], None)
+    espera = config.APROBACION_TIMEOUT_SEG if timeout_seg is None else timeout_seg
+    if not ejecucion.esperando_decision:
+        ejecucion.abrir_decision()
+    try:
+        await _finalizar(ejecucion, cierre, True, espera)
+    except EventoInvalido:
+        log.error("Evento inválido al reanudar %s: la ejecución se cortó", ejecucion.run_id)
+    except asyncio.CancelledError:
+        raise  # otro apagado: sigue abierta y se reanuda de nuevo
+    except Exception as exc:
+        log.exception("Fallo al reanudar %s", ejecucion.run_id)
+        await ejecucion.fallar(f"Error inesperado al reanudar ({type(exc).__name__}); el detalle está en el registro.")
 
 
 def _guardar_metricas(ejecucion: Ejecucion, estado_final: str, operativa: dict | None = None) -> None:
@@ -771,8 +796,10 @@ async def ejecutar_run_real(
         # La Ejecucion ya quedó FALLIDA con los motivos; no hay nada más que hacer.
         log.error("Evento inválido en %s: la ejecución se cortó", ejecucion.run_id)
     except asyncio.CancelledError:
-        # Apagado del servidor: se avisa a los lectores y se deja propagar la cancelación.
-        await ejecucion.fallar("La ejecución se canceló porque el servidor se apagó.")
+        # Apagado del servidor: se avisa a los lectores y se deja propagar la cancelación. Si esperaba la decisión,
+        # queda abierta: el registro la guarda así y, al volver, se reanuda la espera (`reanudar_aprobacion`).
+        if not ejecucion.esperando_decision:
+            await ejecucion.fallar("La ejecución se canceló porque el servidor se apagó.")
         raise
     except (AgenteError, LLMError) as exc:
         # Fallo esperable de un agente o del cliente LLM: se muestra su mensaje, que es apto para el usuario.

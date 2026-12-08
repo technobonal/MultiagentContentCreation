@@ -131,7 +131,7 @@ async def aprobar_run(run_id: str, request: Request, registro: RegistroRuns = De
     llegan por el SSE. 404 si el run no existe, 409 si no está esperando (no lo pidió, ya se decidió o venció el
     tiempo) y 422 con los motivos si la decisión no cumple las reglas.
     """
-    ejecucion = registro.obtener(run_id)
+    ejecucion = await registro.obtener_o_cargar(run_id)  # después de un reinicio, se reanuda la espera
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision:
@@ -165,6 +165,8 @@ async def reverificar_run(run_id: str, request: Request, registro: RegistroRuns 
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision or ejecucion.decision_recibida:
         return _rechazo(409, ["El run no está esperando una decisión (no la pidió, ya se decidió o venció el tiempo)."])
+    if ejecucion.reanudada:
+        return _rechazo(409, [MOTIVO_REANUDADA])
     if ejecucion.reverificando:
         return _rechazo(409, ["Ya hay una re-verificación en curso: esperá a que termine."])
     if ejecucion.rondas_reverif >= config.REVERIF_MAX_RONDAS:
@@ -181,6 +183,12 @@ async def reverificar_run(run_id: str, request: Request, registro: RegistroRuns 
     if not ejecucion.registrar_reverificacion(pedido):
         return _rechazo(409, ["El run ya no acepta re-verificaciones (se decidió o hay otra en curso)."])
     return {"run_id": run_id, "slide": pedido.slide, "modo": pedido.modo}
+
+
+MOTIVO_REANUDADA = (
+    "El servidor se reinició mientras este carrusel esperaba tu decisión: podés aprobarlo, editarlo o rechazarlo, "
+    "pero ya no re-verificarlo ni consultar al asesor."
+)
 
 
 def obtener_cliente_asesor() -> ClienteAsesor:
@@ -203,6 +211,8 @@ async def pedir_consejo(
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision or ejecucion.decision_recibida:
         return _rechazo(409, ["El asesor solo opina mientras el run espera tu decisión."])
+    if ejecucion.reanudada:
+        return _rechazo(409, [MOTIVO_REANUDADA])
     if ejecucion.asesorando:
         return _rechazo(409, ["El asesor ya está revisando: esperá su respuesta."])
     if sum(e["tipo"] == "asesoria" for e in ejecucion.eventos) >= config.ASESOR_MAX_CONSULTAS:
@@ -232,7 +242,9 @@ async def informe_de_run(run_id: str, registro: RegistroRuns = Depends(obtener_r
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     # `reverificando`: la tarjeta del slide sabe cuándo terminó «Corregir con el agente» para mostrar el resultado.
-    return {**informe(ejecucion.eventos), "reverificando": ejecucion.reverificacion_en_curso}
+    # `reanudada`: después de un reinicio la pantalla oculta re-verificar y el asesor (el servidor los rechaza).
+    return {**informe(ejecucion.eventos), "reverificando": ejecucion.reverificacion_en_curso,
+            "reanudada": ejecucion.reanudada}
 
 
 def _leccion_dict(lec: lecc.Leccion) -> dict:

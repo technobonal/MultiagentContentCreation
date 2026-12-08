@@ -35,6 +35,8 @@ export interface Informe {
   }[];
   /** Hay una re-verificación pedida o en marcha (el servidor lo agrega; la grabación local no lo trae). */
   readonly reverificando?: boolean;
+  /** El servidor se reinició mientras esperaba: solo se puede aprobar, editar o rechazar (sin re-verificar ni asesor). */
+  readonly reanudada?: boolean;
 }
 
 /** Hace falta una excepción si el servidor no da el visto bueno o si la persona editó algo (no se re-verifica). */

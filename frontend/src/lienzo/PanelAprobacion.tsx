@@ -168,6 +168,12 @@ export function PanelAprobacion({
           </button>
         </p>
       )}
+      {informe?.reanudada && (
+        <p className="panel-aprobacion-aviso" role="status">
+          El servidor se reinició mientras este carrusel esperaba tu decisión: podés aprobarlo, editarlo o rechazarlo,
+          pero ya no re-verificarlo ni pedir opinión al asesor.
+        </p>
+      )}
       {informe && <InformeSemaforo informe={informe} />}
 
       {/* El resumen del asesor y su confirmación van en el cuerpo; el botón que lo pide vive en la barra de abajo. */}
@@ -258,17 +264,19 @@ export function PanelAprobacion({
             >
               Rechazar carrusel
             </button>
-            <button
-              type="button"
-              className="boton boton--ayuda"
-              aria-busy={consejo === "consultando"}
-              title="Pedir una segunda opinión al asesor (Cloudflare); tarda hasta 2 minutos"
-              disabled={trabajando || consejo === "confirmando"}
-              onClick={() => setConsejo("confirmando")}
-            >
-              <span aria-hidden="true">💬</span>{" "}
-              {consejo === "consultando" ? "Revisando…" : "Pedir opinión"}
-            </button>
+            {!informe?.reanudada && (
+              <button
+                type="button"
+                className="boton boton--ayuda"
+                aria-busy={consejo === "consultando"}
+                title="Pedir una segunda opinión al asesor (Cloudflare); tarda hasta 2 minutos"
+                disabled={trabajando || consejo === "confirmando"}
+                onClick={() => setConsejo("confirmando")}
+              >
+                <span aria-hidden="true">💬</span>{" "}
+                {consejo === "consultando" ? "Revisando…" : "Pedir opinión"}
+              </button>
+            )}
             {/* El único botón verde de toda la pantalla: cierra el carrusel. */}
             <button
               type="button"

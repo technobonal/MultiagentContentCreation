@@ -4,7 +4,7 @@ Cada ejecución guarda sus eventos ya validados, con seq consecutivo desde 1. El
 ese buffer y se despierta con una Condition cuando llega un evento nuevo o la ejecución termina.
 Los runs viven en la memoria del proceso (la app debe correr con UN solo worker) y, desde P2a, se guardan en el
 almacén (`app/almacen`) al esperar la decisión, al terminar y al apagar: después de un reinicio se recuperan bajo demanda
-(`obtener_o_cargar`), de solo lectura.
+(`obtener_o_cargar`), de solo lectura. Excepción: uno que esperaba la aprobación se REANUDA (solo para decidir).
 """
 
 import asyncio
@@ -12,12 +12,14 @@ import logging
 import re
 import secrets
 from collections.abc import Callable, Coroutine
+from dataclasses import asdict, is_dataclass
 from datetime import datetime
 from enum import Enum
 from functools import lru_cache
 
 from app import config
 from app.events.validador import comprobar_evento
+from app.resolution import Resolucion
 from app.runs import persistencia
 
 log = logging.getLogger(__name__)
@@ -80,6 +82,10 @@ class Ejecucion:
         # P2a: el registro pone acá cómo guardar el run (None = sin almacén) y recuerda qué imágenes ya guardó.
         self.al_cambiar: Callable[["Ejecucion"], None] | None = None
         self.imagenes_guardadas: set[str] = set()
+        self.ultimo_guardado: asyncio.Task | None = None  # los guardados de un run se escriben en orden
+        # Reanudado después de un reinicio: solo se puede aprobar, editar o rechazar (sin re-verificar ni asesor,
+        # porque el material de los agentes no sobrevive al reinicio).
+        self.reanudada = False
 
     def avisar_cambio(self) -> None:
         """Pide guardar el run en el almacén (si hay); un fallo al guardar nunca corta el run."""
@@ -91,6 +97,7 @@ class Ejecucion:
         run_json = persistencia.serializar(
             self.run_id, self.entrada, self.origen, self.estado.value, self.fallo, list(self.eventos),
             {r: m for r, (_d, m) in self._imagenes.items()},
+            asdict(self.resolucion) if is_dataclass(self.resolucion) else None,
         )
         nuevas = {r: v for r, v in self._imagenes.items() if r not in self.imagenes_guardadas}
         return run_json, nuevas
@@ -241,6 +248,8 @@ class RegistroRuns:
         self.max_activos = max_activos
         self.max_conservados = max_conservados
         self.almacen = almacen  # P2a: dónde se guardan los runs (None = solo memoria, como en los tests)
+        # Corutina que retoma la espera de la decisión de un run recuperado (None = ninguno se reanuda).
+        self.al_reanudar: Callable[[Ejecucion], Coroutine] | None = None
         self._runs: dict[str, Ejecucion] = {}  # en orden de creación
         self._tareas: set[asyncio.Task] = set()  # referencia fuerte: si no, el recolector las borra
         self._guardados: set[asyncio.Task] = set()  # escrituras en curso: al apagar se esperan, no se cancelan
@@ -290,8 +299,13 @@ class RegistroRuns:
             return None
         ejecucion = self._runs.get(run_id)  # otro pedido pudo cargarlo mientras se leía
         if ejecucion is None:
-            ejecucion = _desde_guardado(datos)
+            ejecucion = _desde_guardado(datos, reanudar=self.al_reanudar is not None)
             self._runs[run_id] = ejecucion
+            if ejecucion.reanudada:
+                ejecucion.al_cambiar = self._programar_guardado
+                ejecucion._esperando_decision = True  # ya, sin esperar a la tarea: una decisión puede llegar enseguida
+                self.lanzar(self.al_reanudar(ejecucion))
+                log.info("Run %s recuperado esperando la aprobación: se reanuda la espera", run_id)
             self._podar()
         return ejecucion
 
@@ -302,8 +316,13 @@ class RegistroRuns:
         run_json, nuevas = ejecucion.foto_para_guardar()
         ejecucion.imagenes_guardadas.update(nuevas)
         almacen = self.almacen
+        anterior = ejecucion.ultimo_guardado
 
         async def escribir() -> None:
+            # En orden: si el guardado anterior sigue escribiendo, se espera; si no, una foto vieja podía terminar
+            # después y pisar a la nueva (se perdía `aprobacion_solicitada` y el run no se podía reanudar).
+            if anterior is not None:
+                await asyncio.gather(anterior, return_exceptions=True)
             try:
                 await asyncio.to_thread(persistencia.guardar, almacen, ejecucion.run_id, run_json, nuevas)
             except Exception as exc:
@@ -315,6 +334,7 @@ class RegistroRuns:
         except RuntimeError:  # sin bucle (uso síncrono en tests): se escribe ya
             asyncio.run(escribir())
             return
+        ejecucion.ultimo_guardado = tarea
         self._guardados.add(tarea)
         tarea.add_done_callback(self._guardados.discard)
 
@@ -342,13 +362,27 @@ class RegistroRuns:
 def obtener_registro_runs() -> RegistroRuns:
     """Dependencia de FastAPI: el registro único del proceso (las pruebas la reemplazan)."""
     from app.almacen import crear_almacen
+    from app.runs.orquestador_real import reanudar_aprobacion  # aquí y no arriba: el orquestador importa este módulo
 
-    return RegistroRuns(config.MAX_RUNS_ACTIVOS, config.MAX_RUNS_CONSERVADOS, crear_almacen())
+    registro = RegistroRuns(config.MAX_RUNS_ACTIVOS, config.MAX_RUNS_CONSERVADOS, crear_almacen())
+    registro.al_reanudar = reanudar_aprobacion
+    return registro
 
 
-def _desde_guardado(datos: dict) -> Ejecucion:
-    """Una ejecución de solo lectura a partir de lo guardado. Si quedó abierta, vuelve como interrumpida."""
-    ejecucion = Ejecucion(datos["run_id"], datos.get("entrada") or {}, None, datos.get("origen", "real"))
+def esperaba_aprobacion(eventos: list[dict]) -> bool:
+    """Pidió la aprobación y todavía nadie decidió ni se cerró (puede haber re-verificaciones después)."""
+    tipos = {e.get("tipo") for e in eventos}
+    return "aprobacion_solicitada" in tipos and not tipos & {"aprobada", "rechazada", "run_finalizada"}
+
+
+def _desde_guardado(datos: dict, reanudar: bool = False) -> Ejecucion:
+    """Una ejecución de solo lectura a partir de lo guardado. Si quedó abierta, vuelve como interrumpida, salvo
+    que esperara la aprobación y se pueda `reanudar`: entonces queda en curso y marcada como `reanudada`."""
+    try:
+        resolucion = Resolucion(**datos["resolucion"]) if datos.get("resolucion") else None
+    except TypeError:  # un run.json de otra forma: no se arriesga una decisión contra límites equivocados
+        resolucion = None
+    ejecucion = Ejecucion(datos["run_id"], datos.get("entrada") or {}, resolucion, datos.get("origen", "real"))
     ejecucion.eventos = list(datos.get("eventos") or [])
     ejecucion._imagenes = dict(datos.get("imagenes_datos") or {})
     ejecucion.imagenes_guardadas = set(ejecucion._imagenes)
@@ -356,7 +390,9 @@ def _desde_guardado(datos: dict) -> Ejecucion:
         estado = EstadoRun(datos.get("estado"))
     except ValueError:
         estado = EstadoRun.FALLIDA
-    if estado == EstadoRun.EN_CURSO:
+    if estado == EstadoRun.EN_CURSO and reanudar and resolucion is not None and esperaba_aprobacion(ejecucion.eventos):
+        ejecucion.reanudada = True  # sigue EN_CURSO: el registro lanza la espera de la decisión
+    elif estado == EstadoRun.EN_CURSO:
         ejecucion.estado = EstadoRun.FALLIDA
         ejecucion.fallo = {"nombre": "run_error", "datos": {"motivos": [persistencia.MOTIVO_INTERRUMPIDO]}}
     else:

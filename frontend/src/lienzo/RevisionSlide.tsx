@@ -104,7 +104,7 @@ export function RevisionSlide({
   );
 
   // Re-verificación (A5): solo con servidor y mientras el run espera la decisión.
-  const puedeReverificar = runId !== undefined && esperaAprobacion(estado);
+  const puedeReverificar = runId !== undefined && esperaAprobacion(estado) && !informe?.reanudada;
   const campos = camposEditables(estado).filter((c) => c.slide === slide);
   const cambios = cambiosDelSlide(estado, borradores, slide);
 
