@@ -48,6 +48,15 @@ Sin estas tres no hay producto para más de una persona. En este orden:
 - [ ] SD2. P2b, OCI: `AlmacenOCI` (ver P2 abajo). Faltan dos decisiones de Frank: bucket nuevo o `nuevamente-storage` con prefijo, y credenciales locales por variables de entorno o `~/.oci/config`.
 - [ ] SD3. Cola de trabajos con un worker: el orquestador y el export (Playwright) salen del proceso de la API; hoy un solo proceso con los runs en memoria hace que dos usuarios a la vez compitan y que un reinicio corte los runs abiertos.
 
+### Sistema de diseño de la interfaz (2026-12-07, 9-10 tandas, intercaladas con SD1-SD3)
+
+Pulido interno: no desbloquea ventas, pero hace que cada ajuste deje de ser a mano. Medido: `style.css` tiene 3903 líneas, 206 espaciados en px escritos a mano y 27 tamaños de letra distintos. En este orden (celular al final, sobre una base limpia):
+
+- [ ] DS1. Tokens de espaciado y letra (2 tandas): escala de espaciado (4·8·12·16·24·32) y unos 6 tamaños de letra. Tanda 1: definir y aplicar al estudio. Tanda 2: Calidad, «Nuevo carrusel» y el resto, con capturas antes/después.
+- [ ] DS2. Partir `style.css` por pantalla o componente (3 tandas, mecánico y sin cambios visuales; se verifica con capturas iguales): 1) base (tokens, reset, botones) + estudio y lienzo; 2) Calidad y aprendizaje; 3) «Nuevo carrusel», aprobación, descarga, impresión y borrar reglas muertas.
+- [ ] DS3. Catálogo de componentes (1 tanda): página `#/catalogo` (solo desarrollo) con botones por rol y estado, tarjetas, chips, avisos y semáforo.
+- [ ] DS4. Celular, el DT3 (3-4 tandas): 1) estudio en una columna (lienzo arriba, revisión y equipo debajo); 2) «Nuevo carrusel» y descarga con botones grandes para el dedo; 3) Calidad con tarjetas y gráficos apilados; 4) si hace falta, aprobación y barra de decisión fija abajo.
+
 ### Prioritario: design thinking (evaluación del 2026-12-07, nota 7/10)
 
 Fuerte en definir, idear y prototipar; flojo en empatizar y testear (todo lo prueba un solo usuario). Para llegar a 9:
