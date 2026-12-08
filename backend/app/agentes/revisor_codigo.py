@@ -488,6 +488,39 @@ def comprobar_cuerpos_repetidos(textos: Iterable[TextoSlide]) -> list[Hallazgo]:
     return hallazgos
 
 
+def _palabras_a_evitar(kit: object) -> list[tuple[str, list[str]]]:
+    """(término tal como está en el kit, sus palabras normalizadas) de `tono.evitar`."""
+    evitar = leer_campo(leer_campo(kit, "tono"), "evitar") or []
+    salida = []
+    for termino in evitar if isinstance(evitar, (list, tuple)) else []:
+        if isinstance(termino, str) and (palabras := _normalizar_titulo(termino).split()):
+            salida.append((termino.strip(), palabras))
+    return salida
+
+
+def comprobar_marca(kit: object, textos: Iterable[TextoSlide]) -> list[Hallazgo]:
+    """A6.4 · Lo comprobable pasa a código: una palabra o giro que la marca evita (`tono.evitar` del kit) es un hallazgo
+    determinista, sin esperar a que el LLM lo note. Compara palabras enteras, sin tildes ni mayúsculas («Mágico» =
+    «magico», pero «el mejor» no salta en «el mejoramiento»). Uno por término y slide; lo reescribe el redactor."""
+    evitar = _palabras_a_evitar(kit)
+    if not evitar:
+        return []
+    hallazgos = []
+    for n, campos in sorted(_textos_por_slide(textos).items()):
+        for nombre, texto in campos.items():
+            if not isinstance(texto, str):
+                continue
+            palabras = _normalizar_titulo(texto).split()
+            for termino, clave in evitar:
+                if _contiene(palabras, clave):
+                    hallazgos.append(crear_hallazgo(
+                        "marca", "mayor", n, f"«{nombre_campo(nombre)}»: usa «{termino}»",
+                        f"La marca evita «{termino}».",
+                        f"Quita «{termino}» del campo «{nombre_campo(nombre)}» y dilo con palabras de la fuente, sin exagerar.",
+                        "redactor"))
+    return hallazgos
+
+
 def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide],
                    entrada: object) -> list[Hallazgo]:
     """Ejecuta todas las comprobaciones deterministas y devuelve los hallazgos ordenados."""
@@ -499,5 +532,6 @@ def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide]
         *comprobar_idioma(resolucion, textos, entrada),
         *comprobar_titulos_repetidos(textos),
         *comprobar_cuerpos_repetidos(textos),
+        *comprobar_marca(kit, textos),
     ]
     return ordenar_hallazgos(hallazgos)

@@ -419,3 +419,25 @@ def test_cuerpos_distintos_o_cortos_no_cuentan():
         _texto(5, cuerpo="El tablero muestra tareas pendientes, avances y bloqueos visibles para todos."),
     ]
     assert comprobar_cuerpos_repetidos(textos) == []
+
+
+def test_palabra_que_la_marca_evita_es_hallazgo_de_marca_para_el_redactor():
+    from app.agentes.revisor_codigo import comprobar_marca
+
+    kit = {"tono": {"evitar": ["revolucionario", "mágico", "el mejor"]}}
+    textos = [
+        _texto(1, titulo="Un método MAGICO para tu equipo", subtitulo="x"),  # sin tilde y en mayúsculas igual cuenta
+        _texto(2, cuerpo="Es el mejor marco ágil del mercado."),
+        _texto(3, cuerpo="El mejoramiento continuo es parte del Sprint."),  # «el mejor» no es «el mejoramiento»
+    ]
+    hallazgos = comprobar_marca(kit, textos)
+    assert [(h.slide, h.dimension, h.gravedad, h.responsable) for h in hallazgos] == [
+        (1, "marca", "mayor", "redactor"), (2, "marca", "mayor", "redactor")]
+    assert "«mágico»" in hallazgos[0].evidencia and "«el mejor»" in hallazgos[1].accion
+
+
+def test_sin_lista_de_la_marca_no_hay_hallazgos():
+    from app.agentes.revisor_codigo import comprobar_marca
+
+    textos = [_texto(1, titulo="Revolucionario")]
+    assert comprobar_marca({}, textos) == [] and comprobar_marca({"tono": {"evitar": []}}, textos) == []
