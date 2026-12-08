@@ -108,6 +108,13 @@
   grid-column: 1 / -1;
 }
 
+/* Una celda del tablero nunca crece con su contenido (por defecto una celda de grilla mide al menos lo que su
+   contenido): sin esto, abrir «Ver los datos» en el celular ensanchaba la página a 678 px y la tarjeta de lecciones
+   tapaba «Mostrar errores». */
+.bento > * {
+  min-width: 0;
+}
+
 .panel-cabecera {
   display: flex;
   flex-wrap: wrap;
@@ -363,6 +370,11 @@
   min-height: 32px;
   display: inline-flex;
   align-items: center;
+}
+
+/* Las tarjetas del tablero no crecen con su contenido: lo ancho (la tabla) se desplaza adentro. */
+.aprendizaje .tarjeta-panel {
+  min-width: 0;
 }
 
 .ver-datos table {

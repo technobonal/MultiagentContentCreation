@@ -167,3 +167,49 @@
     transition: none;
   }
 }
+
+/* DS4 · Celular: cada error es una tarjetita en vez de una fila de 6 columnas (la que importa, «Qué dijo el revisor»,
+   quedaba cortada a la derecha). Arriba los datos cortos con su rótulo (data-etiqueta), debajo el texto entero y el run. */
+@media (max-width: 520px) {
+  .tabla-detalle thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabla-detalle,
+  .tabla-detalle tbody {
+    display: block;
+  }
+
+  .tabla-detalle tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-1) var(--esp-3);
+    padding: var(--esp-3) 0;
+    border-bottom: 1px solid var(--borde);
+  }
+
+  .tabla-detalle td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .tabla-detalle td[data-etiqueta]::before {
+    content: attr(data-etiqueta) " ";
+    color: var(--texto-tenue);
+    font-size: var(--letra-mini);
+  }
+
+  .tabla-detalle td[data-etiqueta="Estado"]::before {
+    content: none;
+  }
+
+  .tabla-detalle .tabla-explicacion,
+  .tabla-detalle .tabla-run {
+    flex-basis: 100%;
+  }
+}

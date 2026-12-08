@@ -136,32 +136,35 @@ export function TendenciaErrores({ tendencia }: { tendencia: PuntoTendencia[] })
       </div>
       <details className="ver-datos">
         <summary>Ver los datos</summary>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Run</th>
-              <th scope="col">Fecha</th>
-              <th scope="col">Fuente</th>
-              <th scope="col">Errores</th>
-              <th scope="col">Abiertos</th>
-              <th scope="col">Citas descartadas</th>
-              <th scope="col">Decisión</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tendencia.map((t) => (
-              <tr key={t.run_id}>
-                <td>{t.run_id}</td>
-                <td>{fechaCorta(t.fecha)}</td>
-                <td>{t.fuente}</td>
-                <td>{t.hallazgos}</td>
-                <td>{t.abiertos}</td>
-                <td>{t.citas_descartadas}</td>
-                <td>{t.decision.replace("_", " ")}</td>
+        {/* Se desplaza dentro de la tarjeta: en el celular la tabla (7 columnas) no ensancha la página. */}
+        <div className="tabla-desplazable">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Run</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Fuente</th>
+                <th scope="col">Errores</th>
+                <th scope="col">Abiertos</th>
+                <th scope="col">Citas descartadas</th>
+                <th scope="col">Decisión</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {tendencia.map((t) => (
+                <tr key={t.run_id}>
+                  <td>{t.run_id}</td>
+                  <td>{fechaCorta(t.fecha)}</td>
+                  <td>{t.fuente}</td>
+                  <td>{t.hallazgos}</td>
+                  <td>{t.abiertos}</td>
+                  <td>{t.citas_descartadas}</td>
+                  <td>{t.decision.replace("_", " ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
     </section>
   );

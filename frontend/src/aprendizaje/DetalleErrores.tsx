@@ -79,15 +79,15 @@ export const DetalleErrores = forwardRef<
             <tbody>
               {visibles.map((h, i) => (
                 <tr key={`${h.run_id}-${i}`}>
-                  <td>
+                  <td data-etiqueta="Estado">
                     <span className={h.estado === "abierto" ? "estado estado-abierto" : "estado"}>
                       <span aria-hidden="true">{h.estado === "abierto" ? "●" : "✓"}</span>{" "}
                       {h.estado === "abierto" ? "Abierto" : "Corregido"}
                     </span>
                   </td>
-                  {verAgente && <td>{nombreAgente(h.responsable)}</td>}
-                  {verTipo && <td>{nombreDimension(h.dimension)}</td>}
-                  <td>{h.slide ?? "—"}</td>
+                  {verAgente && <td data-etiqueta="Agente">{nombreAgente(h.responsable)}</td>}
+                  {verTipo && <td data-etiqueta="Tipo">{nombreDimension(h.dimension)}</td>}
+                  <td data-etiqueta="Slide">{h.slide ?? "—"}</td>
                   <td className="tabla-explicacion">{h.explicacion || "—"}</td>
                   <td className="tabla-run">
                     {fechaCorta(h.fecha)}
