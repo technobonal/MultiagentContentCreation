@@ -42,14 +42,16 @@
   --esp-4: 16px;
   --esp-5: 24px;
   --esp-6: 32px;
-  /* Letra: siete tamaños para toda la interfaz (el lienzo usa los de la plantilla, no estos). */
+  /* Letra: nueve tamaños para toda la interfaz (el lienzo usa los de la plantilla, no estos). */
   --letra-mini: 0.6875rem; /* 11 px: rótulos en mayúscula, chips */
   --letra-chica: 0.75rem; /* 12 px: metadatos, estados */
   --letra-detalle: 0.8125rem; /* 13 px: texto de tarjeta, botón chico */
   --letra-base: 0.875rem; /* 14 px: texto corriente de la interfaz */
   --letra-cuerpo: 1rem; /* 16 px: botón grande, texto destacado */
+  --letra-subtitulo: 1.125rem; /* 18 px: título de sección o de tarjeta grande */
   --letra-titulo: 1.25rem; /* 20 px: título de pantalla */
   --letra-cifra: 1.75rem; /* 28 px: cifras del tablero */
+  --letra-hero: 3.5rem; /* 56 px: la cifra principal de Calidad (una sola por pantalla) */
   color-scheme: dark;
 }
 
@@ -74,26 +76,26 @@ body {
 .app {
   max-width: 520px;
   margin: 0 auto;
-  padding: 16px;
+  padding: var(--esp-4);
 }
 
 h1 {
-  font-size: 1.25rem;
-  margin: 0 0 16px;
+  font-size: var(--letra-titulo);
+  margin: 0 0 var(--esp-4);
 }
 
 /* Selector de grabación / fuente / run. */
 .selector {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-2);
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: var(--esp-4);
 }
 
 /* El texto de la etiqueta y su control van en fila con separación. */
 .selector label {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-2);
   align-items: center;
 }
 
@@ -104,7 +106,7 @@ button {
   background: transparent;
   border: 1px solid var(--borde);
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: var(--esp-2) var(--esp-3);
   cursor: pointer;
 }
 
@@ -1594,15 +1596,15 @@ input[type="range"] {
 
 .pestanas {
   display: flex;
-  gap: 4px;
-  margin-bottom: 16px;
+  gap: var(--esp-1);
+  margin-bottom: var(--esp-4);
   border-bottom: 1px solid var(--borde);
 }
 
 /* Pestaña: blanco de 44 px de alto para tocar fácil; la activa lleva el filo aurora abajo. */
 .pestana {
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--esp-4);
   border: 0;
   border-bottom: 3px solid transparent;
   border-radius: 8px 8px 0 0;
@@ -1631,19 +1633,19 @@ input[type="range"] {
 }
 
 .aprendizaje-cabecera h2 {
-  margin: 0 0 4px;
-  font-size: 1.15rem;
+  margin: 0 0 var(--esp-1);
+  font-size: var(--letra-subtitulo);
 }
 
 .aprendizaje-bajada {
-  margin: 0 0 16px;
+  margin: 0 0 var(--esp-4);
   color: var(--texto-tenue);
   max-width: 70ch;
 }
 
 /* Estados (cargando, vacío, error): un bloque centrado con el porqué y la acción que corresponde. */
 .aprendizaje-estado {
-  padding: 24px;
+  padding: var(--esp-5);
   border: 1px dashed var(--borde);
   border-radius: 12px;
   background: var(--superficie);
@@ -1652,7 +1654,7 @@ input[type="range"] {
 }
 
 .aprendizaje-estado p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--esp-3);
 }
 
 .aprendizaje-estado p:last-child {
@@ -1670,9 +1672,9 @@ input[type="range"] {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px 12px;
-  margin-bottom: 16px;
-  padding: 12px;
+  gap: var(--esp-2) var(--esp-3);
+  margin-bottom: var(--esp-4);
+  padding: var(--esp-3);
   border: 1px solid var(--borde);
   border-radius: 12px;
   background: var(--superficie);
@@ -1682,8 +1684,8 @@ input[type="range"] {
   display: flex;
   flex: 1 1 130px; /* reparten el ancho: todo entra en una fila en escritorio */
   flex-direction: column;
-  gap: 4px;
-  font-size: 0.8rem;
+  gap: var(--esp-1);
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
 
@@ -1691,7 +1693,7 @@ input[type="range"] {
 .filtros input {
   min-height: 36px;
   width: 100%;
-  padding: 0 8px;
+  padding: 0 var(--esp-2);
   border: 1px solid var(--borde);
   border-radius: 8px;
   background: var(--fondo);
@@ -1708,7 +1710,7 @@ input[type="range"] {
 .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
+  gap: var(--esp-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1717,8 +1719,8 @@ input[type="range"] {
 .kpi {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
+  gap: var(--esp-1);
+  padding: var(--esp-4) var(--esp-4);
   border: 1px solid var(--borde);
   border-radius: 12px;
   background: var(--superficie);
@@ -1726,18 +1728,18 @@ input[type="range"] {
 }
 
 .kpi-titulo {
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
 
 .kpi-valor {
-  font-size: 1.75rem;
+  font-size: var(--letra-cifra);
   font-weight: 650;
   line-height: 1.1;
 }
 
 .kpi-detalle {
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
 
@@ -1745,12 +1747,12 @@ input[type="range"] {
 .kpi-cupo {
   --tono: 34 197 94;
   align-self: flex-start;
-  margin-top: 6px;
-  padding: 3px 10px;
+  margin-top: var(--esp-15);
+  padding: var(--esp-1) var(--esp-3);
   border: 1px solid rgb(var(--tono) / 0.55);
   border-radius: 999px;
   background: rgb(var(--tono) / 0.1);
-  font-size: 0.78rem;
+  font-size: var(--letra-chica);
 }
 
 .kpi-cupo > span {
@@ -1792,7 +1794,7 @@ input[type="range"] {
 
 .tarjeta-panel {
   position: relative;
-  padding: 16px;
+  padding: var(--esp-4);
   border: 1px solid var(--borde);
   border-radius: 16px;
   background: var(--superficie);
@@ -1802,19 +1804,19 @@ input[type="range"] {
 .cabecera-tablero {
   display: grid;
   grid-template-columns: minmax(240px, 1fr) 3fr;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-3);
 }
 
 .heroe {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-15);
   cursor: help;
 }
 
 .heroe-valor {
-  font-size: 3.5rem;
+  font-size: var(--letra-hero);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -1831,7 +1833,7 @@ input[type="range"] {
 
 .sparkline {
   display: block;
-  margin-top: 6px;
+  margin-top: var(--esp-15);
   overflow: visible;
 }
 
@@ -1852,7 +1854,7 @@ input[type="range"] {
 /* Variación contra el run anterior: el texto en tinta secundaria; solo la flecha lleva el color de estado,
    y siempre va con la palabra «mejor» / «peor» (el color nunca es la única señal). */
 .cambio {
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   color: var(--texto-tenue);
 }
 
@@ -1867,7 +1869,7 @@ input[type="range"] {
 .bento {
   display: grid;
   grid-template-columns: 3fr 2fr;
-  gap: 12px;
+  gap: var(--esp-3);
 }
 
 .bento-ancho {
@@ -1879,19 +1881,19 @@ input[type="range"] {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 16px;
-  margin-bottom: 12px;
+  gap: var(--esp-1) var(--esp-4);
+  margin-bottom: var(--esp-3);
 }
 
 .panel-cabecera h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--letra-cuerpo);
 }
 
 .panel-nota,
 .panel-vacio {
   color: var(--texto-tenue);
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
 }
 
 .panel-vacio {
@@ -1901,28 +1903,28 @@ input[type="range"] {
 .leyenda {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: var(--esp-1) var(--esp-3);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
 
 .leyenda li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-15);
 }
 
 .leyenda-columna {
   flex-direction: column;
-  margin-top: 12px;
+  margin-top: var(--esp-3);
 }
 
 .leyenda-cifra {
   margin-left: auto;
-  padding-left: 12px;
+  padding-left: var(--esp-3);
   color: var(--texto);
   font-variant-numeric: tabular-nums;
 }
@@ -1960,7 +1962,7 @@ input[type="range"] {
 .medidores {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--esp-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1970,25 +1972,25 @@ input[type="range"] {
   display: grid;
   grid-template-columns: minmax(120px, 34%) 1fr auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--esp-3);
 }
 
 .medidor-nombre {
   display: flex;
   flex-direction: column;
-  font-size: 0.875rem;
+  font-size: var(--letra-base);
   font-weight: 600;
 }
 
 .medidor-sub {
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 400;
   color: var(--texto-tenue);
 }
 
 .medidor-pista {
   display: flex;
-  gap: 2px; /* el hueco de superficie separa los segmentos (nunca un borde) */
+  gap: var(--esp-05); /* el hueco de superficie separa los segmentos (nunca un borde) */
   height: 10px;
 }
 
@@ -2007,7 +2009,7 @@ input[type="range"] {
 /* Barra segmentada alta (citas por causa): 28 px, cada parte su bloque, el % adentro si entra. */
 .segmentada {
   display: flex;
-  gap: 2px;
+  gap: var(--esp-05);
   height: 28px;
 }
 
@@ -2015,9 +2017,9 @@ input[type="range"] {
   display: flex;
   align-items: center;
   min-width: 4px;
-  padding: 0 8px;
+  padding: 0 var(--esp-2);
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 650;
   white-space: nowrap;
   overflow: visible;
@@ -2058,12 +2060,12 @@ input[type="range"] {
 
 .grafico-eje {
   fill: var(--texto-tenue);
-  font-size: 11px;
+  font-size: var(--letra-mini);
 }
 
 .grafico-rotulo {
   fill: var(--texto);
-  font-size: 12px;
+  font-size: var(--letra-chica);
   font-weight: 650;
 }
 
@@ -2096,14 +2098,14 @@ input[type="range"] {
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-05);
   min-width: 180px;
-  padding: 8px 10px;
+  padding: var(--esp-2) var(--esp-3);
   border: 1px solid var(--borde);
   border-radius: 10px;
   background: #1c2033;
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
   transform: translate(-50%, calc(-100% - 14px));
   pointer-events: none;
@@ -2111,16 +2113,16 @@ input[type="range"] {
 
 .tooltip strong {
   color: var(--texto);
-  font-size: 0.95rem;
+  font-size: var(--letra-cuerpo);
 }
 
 .tooltip-sub {
-  font-size: 0.72rem;
+  font-size: var(--letra-chica);
 }
 
 .ver-datos {
-  margin-top: 8px;
-  font-size: 0.8rem;
+  margin-top: var(--esp-2);
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
 
@@ -2133,14 +2135,14 @@ input[type="range"] {
 
 .ver-datos table {
   width: 100%;
-  margin-top: 8px;
+  margin-top: var(--esp-2);
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
 .ver-datos th,
 .ver-datos td {
-  padding: 6px 8px;
+  padding: var(--esp-15) var(--esp-2);
   border-bottom: 1px solid var(--borde);
   text-align: left;
 }
@@ -2267,13 +2269,13 @@ input[type="range"] {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
+  gap: var(--esp-1);
+  padding: var(--esp-05) var(--esp-2);
   border: 1px solid var(--borde);
   border-radius: 999px;
   background: rgb(255 255 255 / 0.04);
   color: var(--texto-tenue);
-  font-size: 0.68rem;
+  font-size: var(--letra-mini);
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -2288,8 +2290,8 @@ input[type="range"] {
 .leyenda-grupos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px 20px;
-  margin: 12px 0 16px;
+  gap: var(--esp-2) var(--esp-4);
+  margin: var(--esp-3) 0 var(--esp-4);
   padding: 0;
   list-style: none;
 }
@@ -2298,12 +2300,12 @@ input[type="range"] {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--esp-1);
 }
 
 .leyenda-grupos-texto {
   color: var(--texto-tenue);
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   line-height: 1.3;
 }
 
@@ -2317,14 +2319,14 @@ input[type="range"] {
 .repetidos {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--esp-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .repetido {
-  padding: 12px 14px;
+  padding: var(--esp-3) var(--esp-4);
   border: 1px solid var(--borde);
   border-radius: 12px;
   background: rgb(0 0 0 / 0.14);
@@ -2335,7 +2337,7 @@ input[type="range"] {
   grid-template-columns: 1fr auto;
   grid-template-areas: "nombre boton" "cifras boton";
   align-items: center;
-  gap: 2px 16px;
+  gap: var(--esp-05) var(--esp-4);
 }
 
 .repetido-nombre {
@@ -2346,7 +2348,7 @@ input[type="range"] {
 .repetido-cifras {
   grid-area: cifras;
   color: var(--texto-tenue);
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
 }
 
 .repetido-cabeza .boton-secundario {
@@ -2354,22 +2356,22 @@ input[type="range"] {
 }
 
 .repetido-ejemplos {
-  margin: 8px 0 0;
-  padding: 0 0 0 12px;
+  margin: var(--esp-2) 0 0;
+  padding: 0 0 0 var(--esp-3);
   border-left: 2px solid var(--borde);
   list-style: none;
   color: var(--texto-tenue);
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   line-height: 1.45;
 }
 
 .chip-seleccion {
   min-height: 36px;
-  padding: 4px 12px;
+  padding: var(--esp-1) var(--esp-3);
   border-radius: 999px;
   border-color: rgb(139 92 246 / 0.5);
   background: rgb(139 92 246 / 0.16);
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   font-weight: 600;
 }
 
@@ -2384,12 +2386,12 @@ input[type="range"] {
 .tabla-detalle {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: var(--letra-detalle);
 }
 
 .tabla-detalle th,
 .tabla-detalle td {
-  padding: 8px 10px;
+  padding: var(--esp-2) var(--esp-3);
   border-bottom: 1px solid var(--borde);
   text-align: left;
   vertical-align: top;
@@ -2417,7 +2419,7 @@ input[type="range"] {
 .tabla-run span {
   display: block;
   color: var(--texto-tenue);
-  font-size: 0.72rem;
+  font-size: var(--letra-chica);
 }
 
 .estado {
@@ -2434,7 +2436,7 @@ input[type="range"] {
 }
 
 .boton-mas {
-  margin-top: 12px;
+  margin-top: var(--esp-3);
 }
 
 .aprendizaje section[tabindex="-1"]:focus {
@@ -2449,7 +2451,7 @@ input[type="range"] {
 
   .repetido-cabeza .boton-secundario {
     justify-self: start;
-    margin-top: 8px;
+    margin-top: var(--esp-2);
   }
 }
 
@@ -2459,9 +2461,9 @@ input[type="range"] {
 .nuevo-carrusel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin: 12px 0 16px;
-  padding: 18px;
+  gap: var(--esp-3);
+  margin: var(--esp-3) 0 var(--esp-4);
+  padding: var(--esp-4);
   border: 1px solid var(--borde);
   border-radius: 16px;
   background:
@@ -2473,13 +2475,13 @@ input[type="range"] {
 
 .nuevo-carrusel h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--letra-subtitulo);
 }
 
 .paso {
   display: grid;
   grid-template-columns: 28px 1fr;
-  gap: 10px;
+  gap: var(--esp-2);
   margin: 0;
   padding: 0;
   border: 0;
@@ -2494,31 +2496,32 @@ input[type="range"] {
   border-radius: 50%;
   background: rgb(139 92 246 / 0.2);
   border: 1px solid rgb(139 92 246 / 0.5);
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   font-weight: 700;
 }
 
 .paso-cuerpo {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-2);
   min-width: 0;
 }
 
 .paso-titulo {
   padding: 0;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--letra-base);
 }
 
 .fila-fuente {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
+/* El selector ocupa su propia fila: los nombres de archivo son largos y no deben cortarse. «Subir» va debajo. */
 .fila-fuente select {
-  flex: 1 1 220px;
+  flex: 1 1 100%;
   min-width: 0;
   min-height: 44px;
 }
@@ -2537,15 +2540,15 @@ input[type="range"] {
 .fila-credito {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
 .fila-credito label {
   display: flex;
   flex: 1 1 180px;
   flex-direction: column;
-  gap: 4px;
-  font-size: 0.8rem;
+  gap: var(--esp-1);
+  font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
 
@@ -2554,14 +2557,14 @@ input[type="range"] {
 }
 
 .ayuda {
-  font-size: 0.72rem;
+  font-size: var(--letra-chica);
   opacity: 0.8;
 }
 
 .plantillas {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
 .plantilla {
@@ -2570,9 +2573,9 @@ input[type="range"] {
   grid-template-columns: 48px 1fr;
   grid-template-areas: "muestra nombre" "muestra desc";
   align-items: center;
-  gap: 0 10px;
+  gap: 0 var(--esp-2);
   min-height: 72px;
-  padding: 6px 10px 6px 6px;
+  padding: var(--esp-15) var(--esp-3) var(--esp-15) var(--esp-15);
   border: 1px solid var(--borde);
   border-radius: 12px;
   background: rgb(0 0 0 / 0.16);
@@ -2627,19 +2630,19 @@ input[type="range"] {
 .plantilla-auto {
   background: var(--acento-grad);
   color: #fff;
-  font-size: 1.1rem;
+  font-size: var(--letra-subtitulo);
 }
 
 .plantilla-nombre {
   grid-area: nombre;
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: var(--letra-base);
 }
 
 .plantilla-desc {
   grid-area: desc;
   color: var(--texto-tenue);
-  font-size: 0.72rem;
+  font-size: var(--letra-chica);
   line-height: 1.3;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -2651,7 +2654,7 @@ input[type="range"] {
 .segmentos {
   display: inline-flex;
   align-self: flex-start;
-  padding: 3px;
+  padding: var(--esp-1);
   border: 1px solid var(--borde);
   border-radius: 12px;
   background: rgb(0 0 0 / 0.2);
@@ -2662,12 +2665,12 @@ input[type="range"] {
   min-height: 40px;
   display: grid;
   place-items: center;
-  padding: 0 16px;
+  padding: 0 var(--esp-4);
   border-radius: 9px;
   cursor: pointer;
   color: var(--texto-tenue);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: var(--letra-base);
 }
 
 .segmento-activo {
@@ -2679,21 +2682,21 @@ input[type="range"] {
 .plantilla-opciones {
   grid-column: 2;
   justify-self: start;
-  margin-top: 4px;
-  padding: 1px 8px;
+  margin-top: var(--esp-1);
+  padding: 1px var(--esp-2);
   border: 1px solid rgb(139 92 246 / 0.45);
   border-radius: 999px;
   color: var(--texto-tenue);
-  font-size: 0.72rem;
+  font-size: var(--letra-chica);
 }
 
 /* Submenú de la plantilla elegida: compacto, debajo de las tarjetas. Cada fila: rótulo chico arriba y chips que
    bajan de línea si no entran (nunca se salen del panel). */
 .submenu-plantilla {
   display: grid;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 10px 12px;
+  gap: var(--esp-2);
+  margin-top: var(--esp-2);
+  padding: var(--esp-3) var(--esp-3);
   border: 1px solid rgb(139 92 246 / 0.3);
   border-radius: 12px;
   background: rgb(139 92 246 / 0.05);
@@ -2702,12 +2705,12 @@ input[type="range"] {
 
 .submenu-fila {
   display: grid;
-  gap: 4px;
+  gap: var(--esp-1);
 }
 
 .submenu-titulo {
   color: var(--texto-tenue);
-  font-size: 0.7rem;
+  font-size: var(--letra-mini);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2716,7 +2719,7 @@ input[type="range"] {
 .submenu-plantilla .segmentos {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--esp-1);
   max-width: 100%;
   padding: 0;
   border: 0;
@@ -2725,10 +2728,10 @@ input[type="range"] {
 
 .submenu-plantilla .segmento {
   min-height: 34px;
-  padding: 0 12px;
+  padding: 0 var(--esp-3);
   border: 1px solid var(--borde);
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   white-space: nowrap;
 }
 
@@ -2744,7 +2747,7 @@ input[type="range"] {
 .submenu-opcion {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-15);
 }
 
 .submenu-muestra {
@@ -2770,7 +2773,7 @@ input[type="range"] {
 .accion-principal {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
 .boton-play {
@@ -2779,7 +2782,7 @@ input[type="range"] {
   border-radius: 14px;
   background: linear-gradient(90deg, #ff4d9d, #8b5cf6 55%, #4c7dff);
   color: #fff;
-  font-size: 1.05rem;
+  font-size: var(--letra-cuerpo);
   font-weight: 700;
   letter-spacing: 0.01em;
   box-shadow: 0 8px 24px rgb(139 92 246 / 0.35);
@@ -2807,7 +2810,7 @@ input[type="range"] {
 .accion-nota {
   margin: 0;
   color: var(--texto-tenue);
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   text-align: center;
 }
 
@@ -2816,15 +2819,15 @@ input[type="range"] {
 }
 
 .run-actual {
-  margin: 0 0 8px;
+  margin: 0 0 var(--esp-2);
   color: var(--texto-tenue);
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
 }
 
 .run-existente {
-  margin-bottom: 12px;
+  margin-bottom: var(--esp-3);
   color: var(--texto-tenue);
-  font-size: 0.85rem;
+  font-size: var(--letra-base);
 }
 
 .run-existente summary {
@@ -2848,7 +2851,7 @@ input[type="range"] {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
 .flecha-retraer {
@@ -2872,10 +2875,10 @@ input[type="range"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 12px;
+  gap: var(--esp-2) var(--esp-3);
+  padding: var(--esp-3) var(--esp-3);
   border-radius: 12px;
-  font-size: 0.85rem;
+  font-size: var(--letra-base);
 }
 
 .permiso-pendiente {
@@ -2906,7 +2909,7 @@ input[type="range"] {
 
 .permiso-botones {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-2);
 }
 
 .permiso-botones .boton {
@@ -2930,7 +2933,7 @@ input[type="range"] {
   display: flex;
   flex: 1 1 220px;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--esp-1);
 }
 
 .permiso-licencia input {
@@ -3358,8 +3361,8 @@ input[type="range"] {
 /* ---------- M3.6b: lecciones para los agentes ----------
    Aprobar es la acción principal (relleno violeta); Descartar/Revocar secundarias. Botones de 44 px. */
 .lecciones-subtitulo {
-  margin: 14px 0 8px;
-  font-size: 0.8rem;
+  margin: var(--esp-3) 0 var(--esp-2);
+  font-size: var(--letra-detalle);
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -3369,7 +3372,7 @@ input[type="range"] {
 .lecciones {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--esp-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3379,48 +3382,48 @@ input[type="range"] {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 8px 16px;
-  padding: 12px 14px;
+  gap: var(--esp-2) var(--esp-4);
+  padding: var(--esp-3) var(--esp-4);
   border: 1px solid var(--borde);
   border-radius: 12px;
   background: rgb(0 0 0 / 0.14);
 }
 
 .leccion-agente {
-  font-size: 0.75rem;
+  font-size: var(--letra-chica);
   font-weight: 650;
   color: var(--texto-tenue);
 }
 
 .leccion-texto {
-  margin: 2px 0 0;
+  margin: var(--esp-05) 0 0;
   font-weight: 600;
   line-height: 1.4;
 }
 
 .leccion-evidencia {
-  margin: 6px 0 0;
-  padding-left: 10px;
+  margin: var(--esp-15) 0 0;
+  padding-left: var(--esp-3);
   border-left: 2px solid var(--borde);
   color: var(--texto-tenue);
-  font-size: 0.8rem;
+  font-size: var(--letra-detalle);
   line-height: 1.4;
 }
 
 .leccion-acciones {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-15);
 }
 
 .leccion-error {
-  margin: 8px 0 0;
+  margin: var(--esp-2) 0 0;
   color: #fca5a5;
-  font-size: 0.85rem;
+  font-size: var(--letra-base);
 }
 
 .lecciones-descartadas {
-  margin-top: 14px;
+  margin-top: var(--esp-3);
 }
 
 .lecciones-descartadas summary {
@@ -3429,7 +3432,7 @@ input[type="range"] {
   align-items: center;
   cursor: pointer;
   color: var(--texto-tenue);
-  font-size: 0.85rem;
+  font-size: var(--letra-base);
 }
 
 @media (max-width: 640px) {
@@ -3445,13 +3448,13 @@ input[type="range"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 10px 0 0;
-  padding: 6px 6px 6px 14px;
+  gap: var(--esp-3);
+  margin: var(--esp-2) 0 0;
+  padding: var(--esp-15) var(--esp-15) var(--esp-15) var(--esp-4);
   border: 1px solid rgb(34 197 94 / 0.5);
   border-radius: 12px;
   background: rgb(34 197 94 / 0.1);
-  font-size: 0.85rem;
+  font-size: var(--letra-base);
 }
 
 /* Resultado de «Corregir con el agente» o «Verificar mi edición»: qué cambió y cómo quedó el slide. */
