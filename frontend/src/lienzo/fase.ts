@@ -57,6 +57,7 @@ const FASE_POR_TIPO: Readonly<Record<string, ClaveFase>> = {
   texto_propuesto: "redactando",
   colocar_fondo: "disenando",
   colocar_imagen: "disenando",
+  critica_visual: "disenando",
   escribir_texto: "disenando",
   verificacion_fidelidad: "verificando",
   hallazgo_abierto: "verificando",
@@ -77,6 +78,7 @@ const NOMBRES_AGENTE: Readonly<Record<string, Readonly<Record<IdiomaFase, string
   director_arte: { es: "Director de arte", "pt-BR": "Diretor de arte" },
   revisor: { es: "Revisor", "pt-BR": "Revisor" },
   asesor: { es: "Asesor", "pt-BR": "Consultor" },
+  critico_visual: { es: "Crítico visual", "pt-BR": "Crítico visual" },
   sistema: { es: "Sistema", "pt-BR": "Sistema" },
   humano: { es: "Humano", "pt-BR": "Humano" },
 };
@@ -86,6 +88,7 @@ export const AGENTES_MESA: readonly string[] = [
   "estratega",
   "redactor",
   "director_arte",
+  "critico_visual",
   "revisor",
   "humano",
 ];

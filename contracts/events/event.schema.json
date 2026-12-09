@@ -72,6 +72,15 @@
       "then": { "$ref": "colocar_imagen.schema.json" }
     },
     {
+      "$comment": "Si el tipo es critica_visual, aplica su esquema (el crítico visual eligió la foto de un slide).",
+      "if": {
+        "$comment": "Detecta el tipo critica_visual.",
+        "required": ["tipo"],
+        "properties": { "tipo": { "const": "critica_visual" } }
+      },
+      "then": { "$ref": "critica_visual.schema.json" }
+    },
+    {
       "$comment": "Si el tipo es escribir_texto, aplica su esquema.",
       "if": {
         "$comment": "Detecta el tipo escribir_texto.",

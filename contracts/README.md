@@ -30,13 +30,13 @@ python contracts/validate.py
 | `seq` | Secuencia creciente dentro de la ejecución (desde 1) |
 | `timestamp` | Momento de emisión (ISO 8601) |
 | `origen` | `real` o `grabado` (el lienzo muestra marca visible si es grabado) |
-| `agente` | `estratega`, `redactor`, `director_arte`, `revisor`, `sistema`, `humano` |
+| `agente` | `estratega`, `redactor`, `director_arte`, `revisor`, `asesor`, `critico_visual`, `sistema`, `humano` |
 | `tipo` | Nombre del evento (catálogo siguiente) |
 | `slide` | Slide afectado (obligatorio en los eventos de slide) |
 | `causa` | `seq` del evento que originó este (obligatorio en correcciones) |
 | `payload` | Datos propios de cada tipo |
 
-## Catálogo 0.1 (18 eventos)
+## Catálogo 0.1 (19 eventos)
 
 | Evento | Emisor | Datos clave | Notas |
 | ------ | ------ | ----------- | ----- |
@@ -47,6 +47,7 @@ python contracts/validate.py
 | `texto_propuesto` | redactor | Slide, campo, texto | Una reescritura lleva `causa` = hallazgo |
 | `colocar_fondo` | director_arte | Slide, color o imagen con licencia | Fondo del slide |
 | `colocar_imagen` | director_arte | Slide, campo de imagen, referencia, licencia, texto alternativo | Imagen en un campo de la plantilla; la sirve el backend por referencia |
+| `critica_visual` | critico_visual | Slide, página de la foto, descripción, motivo, modelo | Elige entre fotos de la fuente; el código valida y aplica |
 | `escribir_texto` | director_arte | Slide, campo, texto | |
 | `verificacion_fidelidad` | revisor | Afirmación, clasificación, veredicto, cita | Base del fact ledger |
 | `hallazgo_abierto` | revisor | Dimensión, gravedad, evidencia, explicación, acción | |

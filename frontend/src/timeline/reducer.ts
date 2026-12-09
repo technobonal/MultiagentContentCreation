@@ -296,6 +296,10 @@ function aplicarTipo(estado: Estado, evento: Evento): Resultado {
         decision: { seq: evento.seq, comentario: evento.payload.comentario, excepcion: evento.payload.excepcion },
       });
 
+    case "critica_visual":
+      if (evento.slide === undefined) return sinSlide(evento.tipo);
+      return resultado({ criticas: { ...(estado.criticas ?? {}), [evento.slide]: evento.payload } });
+
     case "asesoria":
       // Se guarda la asesoría completa; sus alertas se muestran junto a cada slide.
       return resultado({ asesor: { ...evento.payload, seq: evento.seq } });

@@ -13,6 +13,7 @@ export const TIPOS_EVENTO = [
   "texto_propuesto",
   "colocar_fondo",
   "colocar_imagen",
+  "critica_visual",
   "escribir_texto",
   "verificacion_fidelidad",
   "hallazgo_abierto",
@@ -35,6 +36,7 @@ export type Agente =
   | "director_arte"
   | "revisor"
   | "asesor"
+  | "critico_visual"
   | "sistema"
   | "humano";
 export type Origen = "real" | "grabado";
@@ -192,6 +194,14 @@ export interface PayloadAprobacionSolicitada {
   readonly hallazgos_abiertos: number;
   readonly sello: Sello;
 }
+// El crítico visual eligió la foto de un slide: su página, qué ve, por qué y qué modelo (F4).
+export interface PayloadCriticaVisual {
+  readonly pagina: number;
+  readonly descripcion: string;
+  readonly motivo: string;
+  readonly modelo: string;
+}
+
 export interface PayloadAsesoria {
   readonly modelo: string;
   readonly frases_revisadas: number;
@@ -251,6 +261,7 @@ export type Evento =
   | Sobre<"texto_propuesto", PayloadTextoCampo>
   | Sobre<"colocar_fondo", PayloadColocarFondo>
   | Sobre<"colocar_imagen", PayloadColocarImagen>
+  | Sobre<"critica_visual", PayloadCriticaVisual>
   | Sobre<"escribir_texto", PayloadTextoCampo>
   | Sobre<"verificacion_fidelidad", PayloadVerificacionFidelidad>
   | Sobre<"hallazgo_abierto", PayloadHallazgoAbierto>
@@ -368,6 +379,8 @@ export interface Estado {
   readonly final: PayloadRunFinalizada | null;
   // La última asesoría recibida (el asesor opina a pedido; una consulta nueva reemplaza a la anterior).
   readonly asesor: (PayloadAsesoria & { readonly seq: number }) | null;
+  // F4: lo que eligió el crítico visual en cada slide. Opcional en estados viejos.
+  readonly criticas?: Readonly<Record<number, PayloadCriticaVisual>>;
   readonly ediciones: readonly Edicion[];
   readonly agentes: Readonly<Record<string, { readonly tipo: string; readonly seq: number }>>;
   readonly slideActivo: number;

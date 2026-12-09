@@ -28,6 +28,7 @@ log = logging.getLogger(__name__)
 
 DESCRIPCION_MAX = 200
 MOTIVO_MAX = 160
+PUESTOS_MAX = 3  # fotos que ordena el crítico por slide (la mejor primero)
 
 
 @dataclass(frozen=True)
@@ -40,7 +41,7 @@ class FotoCandidata:
 
 @dataclass(frozen=True)
 class Critica:
-    """Lo que decidió el crítico para un slide (lo muestra el lienzo en la tanda 2b)."""
+    """Una foto que el crítico propone para un slide, con su puesto (1 = la mejor). El código reparte."""
 
     slide: int
     sha: str
@@ -48,6 +49,7 @@ class Critica:
     descripcion: str
     motivo: str
     modelo: str
+    puesto: int = 1
 
 
 def _recortar(texto: Any, maximo: int) -> str:
@@ -74,7 +76,8 @@ def ofrecidas(fotos: FotosElegidas) -> tuple[list[FotoCandidata], dict[int, list
 
 
 async def _describir(cliente: ClienteAsesor, foto: FotoCandidata) -> tuple[str, bool] | None:
-    """(descripción, útil) de una foto, o None si el modelo no pudo (esa foto queda afuera de la elección)."""
+    """(descripción, útil) de una foto, o None si el modelo no pudo (esa foto queda afuera de la elección).
+    No es útil un logo suelto, una imagen que no se entiende ni un collage."""
     partes = [
         {"type": "text", "text": "Describe esta foto según tus reglas."},
         {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(foto.datos).decode()}},
@@ -87,7 +90,8 @@ async def _describir(cliente: ClienteAsesor, foto: FotoCandidata) -> tuple[str, 
     except AsesorNoDisponible as exc:
         log.warning("Crítico visual: no se pudo describir la foto %s (página %d): %s", foto.id, foto.pagina, exc.mensaje)
         return None
-    return _recortar(dato["descripcion"], DESCRIPCION_MAX), dato.get("util") is not False
+    # Un collage (dos fotos pegadas) recortado en el hueco parte una escena a la mitad: no se ofrece.
+    return _recortar(dato["descripcion"], DESCRIPCION_MAX), dato.get("util") is not False and dato.get("collage") is not True
 
 
 def mensaje_elegir(textos: Mapping[int, str], por_slide: Mapping[int, list[str]],
@@ -105,25 +109,51 @@ def mensaje_elegir(textos: Mapping[int, str], por_slide: Mapping[int, list[str]]
 
 
 def _elecciones(dato: Mapping[str, Any], por_slide: Mapping[int, list[str]],
-                descripciones: Mapping[str, str]) -> dict[int, tuple[str, str]]:
-    """{slide: (id de foto, motivo)} válidas: slide ofrecido, foto ofrecida para ese slide, sin repetir foto."""
-    salida: dict[int, tuple[str, str]] = {}
-    usadas: set[str] = set()
+                descripciones: Mapping[str, str]) -> dict[int, list[tuple[str, str]]]:
+    """{slide: [(id de foto, motivo), …]} en el orden del crítico, solo con lo válido: slide ofrecido y fotos
+    ofrecidas para ese slide, sin repetir dentro del slide. Entre slides SÍ puede repetir: el código reparte
+    (Llama 4 Scout ponía la misma foto en los 5 slides aunque se le pedía no repetir)."""
+    salida: dict[int, list[tuple[str, str]]] = {}
     for item in dato.get("slides") or []:
         if not isinstance(item, Mapping):
             continue
-        slide, foto = item.get("slide"), item.get("foto")
+        slide = item.get("slide")
         if not isinstance(slide, int) or isinstance(slide, bool) or slide in salida:
             continue
-        if foto not in por_slide.get(slide, []) or foto not in descripciones or foto in usadas:
-            continue
-        usadas.add(foto)
-        salida[slide] = (foto, _recortar(item.get("motivo") or "Es la foto que mejor ilustra el texto.", MOTIVO_MAX))
+        lista: list[tuple[str, str]] = []
+        for opcion in item.get("fotos") or []:
+            if not isinstance(opcion, Mapping):
+                continue
+            foto = opcion.get("foto")
+            if foto not in por_slide.get(slide, []) or foto not in descripciones or foto in (i for i, _ in lista):
+                continue
+            lista.append((foto, _recortar(opcion.get("motivo"), MOTIVO_MAX) or "Es la foto que mejor ilustra el texto."))
+            if len(lista) == PUESTOS_MAX:
+                break
+        if lista:
+            salida[slide] = lista
     return salida
 
 
-async def criticar_fotos(cliente: ClienteAsesor, fotos: Any, textos: Mapping[int, str]) -> list[Critica]:
-    """Las decisiones del crítico, una por slide con foto; [] si no hay nada que decidir o si el modelo no ayudó."""
+class Criticas(list):
+    """Las propuestas del crítico (lista de `Critica`) y, aparte, las imágenes que descartó al mirarlas (un collage
+    o un logo): el reparto por código las deja como último recurso (`reasignar_por_tema(..., descartadas)`)."""
+
+    descartadas: frozenset[str] = frozenset()
+
+
+def preferidas_de(criticas: list[Critica]) -> dict[int, list[str]]:
+    """{slide: [imagen, …]} en el orden del crítico, para `reasignar_por_tema`."""
+    salida: dict[int, list[str]] = {}
+    for c in sorted(criticas, key=lambda c: (c.slide, c.puesto)):
+        salida.setdefault(c.slide, []).append(c.sha)
+    return salida
+
+
+async def criticar_fotos(cliente: ClienteAsesor, fotos: Any, textos: Mapping[int, str],
+                         cliente_elegir: ClienteAsesor | None = None) -> Criticas:
+    """Las propuestas del crítico (hasta 3 por slide con foto, con su puesto); [] si no hay nada que decidir o si el modelo no ayudó.
+    `cliente` ve las fotos (paso 1); `cliente_elegir` (o el mismo) elige con texto solo (paso 2)."""
     if not isinstance(fotos, FotosElegidas) or not fotos:
         return []
     candidatas, por_slide = ofrecidas(fotos)
@@ -131,26 +161,36 @@ async def criticar_fotos(cliente: ClienteAsesor, fotos: Any, textos: Mapping[int
         return []
     descritas = await asyncio.gather(*(_describir(cliente, f) for f in candidatas))
     descripciones = {f.id: d[0] for f, d in zip(candidatas, descritas) if d is not None and d[1]}
+    descartadas = frozenset(f.sha for f, d in zip(candidatas, descritas) if d is not None and not d[1])
     if not descripciones:
-        return []
+        return _criticas([], descartadas)
     usuario = mensaje_elegir(textos, por_slide, descripciones)
     try:
-        dato, modelo = await cliente.pedir(
+        dato, modelo = await (cliente_elegir or cliente).pedir(
             cargar_prompt("critico_elegir"), usuario, lambda d: bool(_elecciones(d, por_slide, descripciones)),
         )
     except AsesorNoDisponible as exc:
         log.warning("Crítico visual: no pudo elegir las fotos (%s); quedan las del reparto por código", exc.mensaje)
-        return []
+        return _criticas([], descartadas)
     por_id = {f.id: f for f in candidatas}
-    criticas = [
-        Critica(slide, por_id[i].sha, por_id[i].pagina, descripciones[i], motivo, modelo)
-        for slide, (i, motivo) in sorted(_elecciones(dato, por_slide, descripciones).items())
-    ]
+    criticas = _criticas([
+        Critica(slide, por_id[i].sha, por_id[i].pagina, descripciones[i], motivo, modelo, puesto)
+        for slide, lista in sorted(_elecciones(dato, por_slide, descripciones).items())
+        for puesto, (i, motivo) in enumerate(lista, start=1)
+    ], descartadas)
     for c in criticas:
-        log.info("Crítico visual: slide %d ← foto de la página %d («%s»): %s", c.slide, c.pagina, c.descripcion, c.motivo)
+        log.info("Crítico visual: slide %d, puesto %d ← página %d («%s»): %s",
+                 c.slide, c.puesto, c.pagina, c.descripcion, c.motivo)
     return criticas
 
 
-async def criticar_fotos_real(fotos: Any, textos: Mapping[int, str]) -> list[Critica]:
+def _criticas(lista: list[Critica], descartadas: frozenset[str]) -> Criticas:
+    salida = Criticas(lista)
+    salida.descartadas = descartadas
+    return salida
+
+
+async def criticar_fotos_real(fotos: Any, textos: Mapping[int, str]) -> Criticas:
     """El crítico con el cliente real de Cloudflare (sus propios modelos, ver config.CRITICO_MODELOS)."""
-    return await criticar_fotos(ClienteAsesor(modelos=config.CRITICO_MODELOS), fotos, textos)
+    return await criticar_fotos(ClienteAsesor(modelos=config.CRITICO_MODELOS), fotos, textos,
+                                ClienteAsesor(modelos=config.CRITICO_MODELOS_ELEGIR))

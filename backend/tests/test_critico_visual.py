@@ -2,7 +2,7 @@
 import asyncio
 
 from app.agentes.cliente_asesor import AsesorNoDisponible
-from app.agentes.critico_visual import criticar_fotos, mensaje_elegir
+from app.agentes.critico_visual import criticar_fotos, mensaje_elegir, preferidas_de
 from app.agentes.foto_de_fuente import FotoPreparada, FotosElegidas, Hueco, reasignar_por_tema
 
 
@@ -43,28 +43,45 @@ class ClienteFalso:
 
 def test_el_critico_elige_por_lo_que_ve_y_el_codigo_lo_aplica():
     fotos = _fotos()
-    cliente = ClienteFalso({"slides": [{"slide": 2, "foto": "f3", "motivo": "Habla del hogar"},
-                                       {"slide": 3, "foto": "f2", "motivo": "Habla de la piscina para chicos"}]})
+    cliente = ClienteFalso({"slides": [{"slide": 2, "fotos": [{"foto": "f3", "motivo": "Habla del hogar"}]},
+                                       {"slide": 3, "fotos": [{"foto": "f2", "motivo": "Habla de la piscina para chicos"}]}]})
     textos = {2: "Un hogar luminoso para vivir", 3: "Piscina para los más chicos"}
     criticas = asyncio.run(criticar_fotos(cliente, fotos, textos))
     assert [(c.slide, c.pagina) for c in criticas] == [(2, 7), (3, 5)]
     assert criticas[1].descripcion == "Niños jugando en una piscina" and criticas[1].motivo.startswith("Habla de")
-    # El logo (no útil) no se ofrece al modelo; las otras dos sí.
+    # El logo (no útil) no se ofrece al modelo; las otras dos sí. Y queda como descartada para el reparto.
     assert "f1" not in cliente.pedidos[-1] and "f2" in cliente.pedidos[-1]
-    nuevas = reasignar_por_tema(fotos, {}, {c.slide: c.sha for c in criticas})
+    assert criticas.descartadas == {"a"}
+    nuevas = reasignar_por_tema(fotos, {}, preferidas_de(criticas), criticas.descartadas)
     assert nuevas["foto_2"].pagina == 7 and nuevas["foto_3"].pagina == 5
 
 
 def test_una_eleccion_invalida_se_ignora_y_sin_nada_valido_no_cambia_nada():
-    # Slide inexistente, foto no ofrecida y foto repetida: nada vale, así que el modelo «no ayudó».
-    malo = {"slides": [{"slide": 9, "foto": "f2"}, {"slide": 2, "foto": "f9"}]}
+    # Slide inexistente y foto no ofrecida: nada vale, así que el modelo «no ayudó».
+    malo = {"slides": [{"slide": 9, "fotos": [{"foto": "f2"}]}, {"slide": 2, "fotos": [{"foto": "f9"}]}]}
     try:
         asyncio.run(criticar_fotos(ClienteFalso(malo), _fotos(), {2: "x", 3: "y"}))
     except AssertionError:
         pass  # el validador rechaza la respuesta (el cliente real probaría con el modelo siguiente)
-    repetida = {"slides": [{"slide": 2, "foto": "f2"}, {"slide": 3, "foto": "f2"}]}
-    criticas = asyncio.run(criticar_fotos(ClienteFalso(repetida), _fotos(), {2: "x", 3: "y"}))
-    assert [(c.slide, c.pagina) for c in criticas] == [(2, 5)]  # la segunda repetía la foto
+
+
+def test_si_el_modelo_repite_la_misma_foto_en_todos_los_slides_el_codigo_reparte_por_puesto():
+    # Llama 4 Scout ponía la misma foto primera en todos los slides: el código no la repite y usa la siguiente.
+    repetida = {"slides": [{"slide": 2, "fotos": [{"foto": "f2", "motivo": " "}, {"foto": "f3"}, {"foto": "f2"}]},
+                           {"slide": 3, "fotos": [{"foto": "f2"}, {"foto": "f3"}]}]}
+    fotos = _fotos()
+    criticas = asyncio.run(criticar_fotos(ClienteFalso(repetida), fotos, {2: "x", 3: "y"}))
+    assert [(c.slide, c.puesto, c.pagina) for c in criticas] == [(2, 1, 5), (2, 2, 7), (3, 1, 5), (3, 2, 7)]
+    assert criticas[0].motivo == "Es la foto que mejor ilustra el texto."  # un motivo vacío no rompe el evento
+    assert preferidas_de(criticas) == {2: ["b", "c"], 3: ["b", "c"]}
+    nuevas = reasignar_por_tema(fotos, {}, preferidas_de(criticas), criticas.descartadas)
+    assert {nuevas["foto_2"].pagina, nuevas["foto_3"].pagina} == {5, 7}  # cada slide con una de sus propuestas
+
+
+def test_una_foto_descartada_por_el_critico_es_el_ultimo_recurso_del_reparto():
+    fotos = _fotos()  # el código había puesto la del logo (a, página 1) en el slide 2
+    nuevas = reasignar_por_tema(fotos, {}, {}, {"a"})
+    assert sorted(f.pagina for f in nuevas.values()) == [5, 7]
 
 
 def test_si_no_puede_describir_ninguna_foto_no_decide_nada():
@@ -76,3 +93,52 @@ def test_si_no_puede_describir_ninguna_foto_no_decide_nada():
 def test_el_pedido_lista_cada_slide_con_sus_fotos():
     texto = mensaje_elegir({2: "Un hogar"}, {2: ["f1", "f2"]}, {"f1": "Una sala", "f2": "Una piscina"})
     assert texto == "Slide 2: Un hogar\nFotos que caben:\n- f1: Una sala\n- f2: Una piscina"
+
+
+# --- 2b: en el run real, un evento `critica_visual` por slide cuya foto quedó como la eligió el crítico ---
+
+def test_en_el_run_se_emite_la_critica_de_cada_foto_que_quedo_y_valida_el_contrato(monkeypatch):
+    import dataclasses
+
+    from app import config
+    from app.agentes.critico_visual import Critica
+    from app.runs.orquestador_real import ejecutar_run_real
+    from app.runs.registro import Ejecucion
+    from tests.test_orquestador_foto import resolucion_con_huecos
+    from tests.test_orquestador_real import ENTRADA, KIT, RUN_ID, de_tipo, fabricar_agentes, fuente, tipos
+
+    monkeypatch.setattr(config, "FOTOS_LICENCIA", "Uso autorizado por el titular")
+    monkeypatch.setattr(config, "CRITICO_VISUAL", True)
+
+    async def preparar(_fuente, huecos, **_):
+        """El código reparte a→slide 1, b→slide 2, c→slide 5 (todas con la misma nota)."""
+        opciones = {(n, sha): (0.9, 900, _foto(p)) for n in range(len(huecos)) for sha, p in (("a", 1), ("b", 2), ("c", 3))}
+        fotos = FotosElegidas({h.campo: opciones[(n, "abc"[n])][2] for n, h in enumerate(huecos)})
+        fotos.huecos, fotos.imagenes, fotos.opciones = list(huecos), ["a", "b", "c"], opciones
+        return fotos
+
+    async def criticar(fotos, textos):
+        assert {1, 2, 5} <= set(textos)  # el texto de cada slide con foto
+        return [Critica(1, "b", 2, "Una piscina", "Habla de la piscina", "@cf/falso"),
+                Critica(2, "b", 2, "Una piscina", "También", "@cf/falso"),  # repetida: el reparto se la da al 1
+                Critica(2, "a", 1, "Una sala", "Habla del hogar", "@cf/falso", puesto=2),
+                Critica(5, "zz", 9, "Otra", "No existe", "@cf/falso")]  # no quedó: no se cuenta
+
+    agentes = dataclasses.replace(fabricar_agentes()[0], preparar_fotos=preparar, criticar_fotos=criticar)
+
+    async def principal():
+        ejecucion = Ejecucion(RUN_ID, ENTRADA, resolucion_con_huecos(), "real")
+        await ejecutar_run_real(ejecucion, fuente(), "cliente", KIT, agentes, esperar_aprobacion=False)
+        return ejecucion
+
+    ej = asyncio.run(principal())
+    criticas = de_tipo(ej, "critica_visual")
+    assert [(e["slide"], e["agente"], e["payload"]["pagina"]) for e in criticas] == [(1, "critico_visual", 2),
+                                                                                  (2, "critico_visual", 1)]
+    assert criticas[0]["payload"] == {"pagina": 2, "descripcion": "Una piscina", "motivo": "Habla de la piscina",
+                                      "modelo": "@cf/falso"}
+    # La foto colocada es la elegida, y la crítica llega antes del arte.
+    alternativos = {e["slide"]: e["payload"]["texto_alternativo"] for e in de_tipo(ej, "colocar_imagen")}
+    assert "página 2" in alternativos[1] and "página 1" in alternativos[2]
+    t = tipos(ej)
+    assert max(i for i, x in enumerate(t) if x == "critica_visual") < t.index("escribir_texto")

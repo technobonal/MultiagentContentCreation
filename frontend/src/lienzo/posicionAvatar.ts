@@ -80,9 +80,22 @@ export function motivoFoto(estado: Estado, slide: number): { pagina: number; tem
 }
 
 // Burbuja de la foto: cuenta de qué página sale y, si es la del texto del slide, que va por su tema.
+/** Lo que cuenta el crítico visual al elegir la foto de un slide: la página y por qué (recortado). */
+export function burbujaCritica(estado: Estado, n: number, f: (es: string, pt: string) => string): string {
+  const critica = estado.criticas?.[n];
+  if (critica === undefined) return f(`Crítico visual: mirando las fotos del slide ${n}…`, `Crítico visual: olhando as fotos do slide ${n}…`);
+  const motivo = critica.motivo.length > 90 ? `${critica.motivo.slice(0, 89).trimEnd()}…` : critica.motivo;
+  return f(`Elegí la foto de la página ${critica.pagina}: ${motivo}`, `Escolhi a foto da página ${critica.pagina}: ${motivo}`);
+}
+
 function burbujaFoto(estado: Estado, n: number, f: (es: string, pt: string) => string): string {
   const motivo = motivoFoto(estado, n);
   if (motivo === null) return f(`Fotografía: colocando la foto del slide ${n}…`, `Fotografia: colocando a foto do slide ${n}…`);
+  if (estado.criticas?.[n]?.pagina === motivo.pagina)
+    return f(
+      `Fotografía: slide ${n} con la foto que eligió el crítico visual (página ${motivo.pagina})…`,
+      `Fotografia: slide ${n} com a foto escolhida pelo crítico visual (página ${motivo.pagina})…`,
+    );
   if (motivo.tema)
     return f(
       `Fotografía: slide ${n} con la foto de la página ${motivo.pagina}, donde está su tema…`,
@@ -143,6 +156,8 @@ export function actividadDeEstado(
       return { ...base, accion: "pintar", destino: "esquina", burbuja: f(`Pintando el fondo del slide ${n}…`, `Pintando o fundo do slide ${n}…`) };
     case "colocar_imagen":
       return { ...base, accion: "pintar", destino: "campo", burbuja: burbujaFoto(estado, n, f) };
+    case "critica_visual":
+      return { ...base, accion: "revisar", destino: "campo", burbuja: burbujaCritica(estado, n, f) };
     case "escribir_texto":
       return { ...base, accion: "escribir", destino: "campo", burbuja: f(`Tipografía: componiendo el slide ${n}…`, `Tipografia: compondo o slide ${n}…`) };
     case "verificacion_fidelidad":

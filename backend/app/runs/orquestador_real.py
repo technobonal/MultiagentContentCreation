@@ -53,7 +53,7 @@ from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.lecciones import bloques_por_agente
 from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
 from app.agentes.foto_de_fuente import reasignar_por_tema as _reasignar_fotos
-from app.agentes.critico_visual import criticar_fotos_real as _criticar_fotos
+from app.agentes.critico_visual import criticar_fotos_real as _criticar_fotos, preferidas_de
 from app.agentes.redactor import TextoSlide, bloque_evitar
 from app.agentes.redactor import redactar_slide as _redactar_slide
 from app.agentes.revisor_codigo import con_ids as _con_ids
@@ -365,10 +365,34 @@ async def _criticar(fotos: Any, textos: dict, agentes: Agentes, medidor: Any) ->
     textos_slide = {n: " ".join(str(v) for v in t.campos.values() if v) for n, t in textos.items()}
     try:
         with medidor.etapa("critico_visual"):
-            return list(await agentes.criticar_fotos(fotos, textos_slide))
+            return await agentes.criticar_fotos(fotos, textos_slide)  # una `Criticas` (lista con `descartadas`)
     except Exception as exc:
         log.warning("Crítico visual: falló (%s): %s; quedan las fotos del reparto por código", type(exc).__name__, exc)
         return []
+
+
+def criticas_aplicadas(fotos: Any, criticas: list) -> list:
+    """Las propuestas del crítico que de verdad quedaron: la foto final del slide es una de las que propuso (como
+    las fotos de un slide no se repiten en su lista, queda a lo sumo una por slide). Si el reparto puso otra, no cuenta."""
+    huecos = getattr(fotos, "huecos", None) or []
+    opciones = getattr(fotos, "opciones", None) or {}
+    quedaron = []
+    for c in criticas:
+        for n, hueco in enumerate(huecos):
+            opcion = opciones.get((n, c.sha))
+            if hueco.slide == c.slide and opcion is not None and fotos.get(hueco.campo) is opcion[2]:
+                quedaron.append(c)
+                break
+    return quedaron
+
+
+async def _emitir_criticas(ejecucion: Ejecucion, fotos: Any, criticas: list) -> None:
+    """Un evento `critica_visual` por slide cuya foto eligió el crítico (el lienzo muestra qué vio y por qué)."""
+    for c in criticas_aplicadas(fotos, criticas):
+        await ejecucion.emitir(
+            agente="critico_visual", tipo="critica_visual", slide=c.slide,
+            payload={"pagina": c.pagina, "descripcion": c.descripcion, "motivo": c.motivo, "modelo": c.modelo},
+        )
 
 
 def _disposicion_de(ficha: dict, slide: int, campo: str, id_: str) -> dict | None:
@@ -592,8 +616,10 @@ async def _correr(
     }
     fotos = agentes.reasignar_fotos(fotos, paginas_citadas)
     criticas = await _criticar(fotos, textos, agentes, medidor)
-    if criticas:
-        fotos = agentes.reasignar_fotos(fotos, paginas_citadas, {c.slide: c.sha for c in criticas})
+    if criticas or getattr(criticas, "descartadas", ()):
+        fotos = agentes.reasignar_fotos(fotos, paginas_citadas, preferidas_de(criticas),
+                                        getattr(criticas, "descartadas", ()))
+        await _emitir_criticas(ejecucion, fotos, criticas)
 
     # El director de arte compone todo el carrusel con los textos ya redactados.
     with medidor.etapa("director_arte"):

@@ -342,6 +342,12 @@ CRITICO_MODELOS = tuple(
         "CRITICO_MODELOS", "@cf/meta/llama-4-scout-17b-16e-instruct,@cf/google/gemma-4-26b-a4b-it"
     ).split(",") if m.strip()
 )
+# Paso 2 (elegir) es solo texto: puede ir con otros modelos. Llama 3.3 70B devolvió un JSON roto en la prueba.
+CRITICO_MODELOS_ELEGIR = tuple(
+    m.strip() for m in os.environ.get(
+        "CRITICO_MODELOS_ELEGIR", "@cf/meta/llama-4-scout-17b-16e-instruct,@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    ).split(",") if m.strip()
+)
 CRITICO_MAX_FOTOS = int(os.environ.get("CRITICO_MAX_FOTOS", "8"))  # fotos que describe (una llamada cada una)
 ASESOR_MAX_CONSULTAS = int(os.environ.get("ASESOR_MAX_CONSULTAS", "3"))  # por run
 OPENROUTER_BASE_URL = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")

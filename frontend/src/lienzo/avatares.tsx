@@ -2,7 +2,7 @@
 // avatares.tsx — Avatares originales de los agentes (SVG propio, sin imágenes).
 // Cada uno es un personaje geométrico con su color y su herramienta:
 // brújula (estratega), pluma (redactor), pincel (director de arte), lupa (revisor),
-// sello de aprobar (humano) y engranaje (sistema).
+// ojo (crítico visual), sello de aprobar (humano) y engranaje (sistema).
 // Las animaciones (flotar, parpadear, mover la herramienta) viven en style.css.
 // ---------------------------------------------------------------------------
 
@@ -11,6 +11,7 @@ export const AGENTES_AVATAR: readonly string[] = [
   "estratega",
   "redactor",
   "director_arte",
+  "critico_visual",
   "revisor",
   "asesor",
   "humano",
@@ -24,6 +25,7 @@ export const COLOR_AGENTE: Readonly<Record<string, string>> = {
   director_arte: "#F472B6",
   revisor: "#FBBF24",
   asesor: "#2DD4BF",
+  critico_visual: "#FB923C",
   humano: "#4ADE80",
   sistema: "#94A3B8",
 };
@@ -82,6 +84,14 @@ function Herramienta({ agente }: { agente: string }) {
           <line x1="34" y1="33" x2="46" y2="33" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           <path d="M34 33 L32 38 L36 38 Z" fill="currentColor" />
           <path d="M46 33 L44 38 L48 38 Z" fill="currentColor" />
+        </g>
+      );
+    case "critico_visual":
+      // Ojo: mira las fotos antes de elegir.
+      return (
+        <g className="herramienta">
+          <path d="M32 38 Q40 30 48 38 Q40 46 32 38 Z" fill="#0F172A" stroke="currentColor" strokeWidth="2" />
+          <circle cx="40" cy="38" r="2.8" fill="currentColor" />
         </g>
       );
     case "sistema":

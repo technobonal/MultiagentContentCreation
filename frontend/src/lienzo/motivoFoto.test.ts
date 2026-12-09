@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Estado } from "../timeline/types.ts";
-import { motivoFoto } from "./posicionAvatar.ts";
+import { burbujaCritica, motivoFoto } from "./posicionAvatar.ts";
 
 // F4: la burbuja del director de arte cuenta por qué eligió la foto, leyendo el texto alternativo que arma el backend.
 function conImagen(slide: number, texto_alternativo: string): Estado {
@@ -21,5 +21,23 @@ describe("motivoFoto", () => {
   it("sin página o sin foto en el slide no hay motivo", () => {
     expect(motivoFoto(conImagen(1, "Foto del equipo"), 1)).toBeNull();
     expect(motivoFoto(conImagen(1, "Imagen de la página 2"), 4)).toBeNull();
+  });
+});
+
+// F4 tanda 2: el crítico visual cuenta qué foto eligió y por qué (el motivo largo se recorta).
+describe("burbujaCritica", () => {
+  const es = (texto: string) => texto;
+  const conCritica = (motivo: string) =>
+    ({ criticas: { 2: { pagina: 5, descripcion: "Niños en una piscina", motivo, modelo: "@cf/m" } } }) as unknown as Estado;
+
+  it("dice la página y el motivo", () => {
+    expect(burbujaCritica(conCritica("Habla de la piscina"), 2, es)).toBe("Elegí la foto de la página 5: Habla de la piscina");
+  });
+
+  it("recorta un motivo largo y sin crítica dice que está mirando", () => {
+    const burbuja = burbujaCritica(conCritica("a".repeat(200)), 2, es);
+    expect(burbuja.endsWith("…")).toBe(true);
+    expect(burbuja.length).toBeLessThan(130);
+    expect(burbujaCritica({} as Estado, 3, es)).toBe("Crítico visual: mirando las fotos del slide 3…");
   });
 });

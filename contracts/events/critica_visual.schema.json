@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://multiagent.local/contracts/events/critica_visual.schema.json",
+  "$comment": "El crítico visual (un modelo que ve imágenes) eligió la foto de la fuente que va con el texto de un slide. Solo elige entre fotos de la fuente; el código valida la elección y la aplica. Se emite uno por slide cuya foto quedó como la eligió el crítico, antes del arte; la foto la coloca después el director de arte con colocar_imagen.",
+  "title": "critica_visual",
+  "required": ["agente", "slide", "payload"],
+  "properties": {
+    "agente": { "const": "critico_visual" },
+    "payload": {
+      "$comment": "Qué foto eligió (su página en la fuente), qué ve en ella, por qué va con el slide y qué modelo opinó.",
+      "type": "object",
+      "required": ["pagina", "descripcion", "motivo", "modelo"],
+      "additionalProperties": false,
+      "properties": {
+        "pagina": { "type": "integer", "minimum": 1 },
+        "descripcion": { "$ref": "../common.schema.json#/$defs/texto" },
+        "motivo": { "$ref": "../common.schema.json#/$defs/texto" },
+        "modelo": { "$ref": "../common.schema.json#/$defs/texto" }
+      }
+    }
+  }
+}
