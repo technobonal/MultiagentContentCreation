@@ -108,6 +108,29 @@ def mensaje_elegir(textos: Mapping[int, str], por_slide: Mapping[int, list[str]]
     return "\n\n".join(bloques)
 
 
+# Palabras que hacen de un motivo una frase y no una lista de palabras sueltas: un verbo de enlace o un conector.
+# «con» no cuenta: también aparece en las listas («edificio con jardines hogar»).
+_ENLACES = frozenset({
+    "muestra", "muestran", "se", "ve", "ven", "es", "son", "esta", "está", "están", "hay", "aparece", "aparecen",
+    "habla", "nombra", "ilustra", "porque", "como", "donde", "que",
+})
+MOTIVO_PALABRAS_MIN = 4
+
+
+def motivo_legible(motivo: Any, descripcion: str) -> str:
+    """El motivo del crítico si es una frase; si no, una frase armada con lo que se ve (la descripción del paso 1).
+    Llama 4 Scout a veces devuelve palabras sueltas («mujer en una puerta control», run_ef2e259e) y la burbuja del
+    lienzo las muestra 2 s: así no se lee como un error."""
+    texto = _recortar(motivo, MOTIVO_MAX)
+    palabras = texto.casefold().replace(",", " ").split()
+    if len(palabras) >= MOTIVO_PALABRAS_MIN and _ENLACES.intersection(palabras):
+        return texto
+    visto = _recortar(descripcion, MOTIVO_MAX - len("Muestra .")).rstrip(".")
+    if not visto:
+        return "Es la foto que mejor ilustra el texto."
+    return f"Muestra {visto[0].lower()}{visto[1:]}."
+
+
 def _elecciones(dato: Mapping[str, Any], por_slide: Mapping[int, list[str]],
                 descripciones: Mapping[str, str]) -> dict[int, list[tuple[str, str]]]:
     """{slide: [(id de foto, motivo), …]} en el orden del crítico, solo con lo válido: slide ofrecido y fotos
@@ -127,7 +150,7 @@ def _elecciones(dato: Mapping[str, Any], por_slide: Mapping[int, list[str]],
             foto = opcion.get("foto")
             if foto not in por_slide.get(slide, []) or foto not in descripciones or foto in (i for i, _ in lista):
                 continue
-            lista.append((foto, _recortar(opcion.get("motivo"), MOTIVO_MAX) or "Es la foto que mejor ilustra el texto."))
+            lista.append((foto, motivo_legible(opcion.get("motivo"), descripciones[foto])))
             if len(lista) == PUESTOS_MAX:
                 break
         if lista:

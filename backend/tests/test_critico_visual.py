@@ -72,7 +72,7 @@ def test_si_el_modelo_repite_la_misma_foto_en_todos_los_slides_el_codigo_reparte
     fotos = _fotos()
     criticas = asyncio.run(criticar_fotos(ClienteFalso(repetida), fotos, {2: "x", 3: "y"}))
     assert [(c.slide, c.puesto, c.pagina) for c in criticas] == [(2, 1, 5), (2, 2, 7), (3, 1, 5), (3, 2, 7)]
-    assert criticas[0].motivo == "Es la foto que mejor ilustra el texto."  # un motivo vacío no rompe el evento
+    assert criticas[0].motivo == "Muestra niños jugando en una piscina."  # un motivo vacío: lo que se ve
     assert preferidas_de(criticas) == {2: ["b", "c"], 3: ["b", "c"]}
     nuevas = reasignar_por_tema(fotos, {}, preferidas_de(criticas), criticas.descartadas)
     assert {nuevas["foto_2"].pagina, nuevas["foto_3"].pagina} == {5, 7}  # cada slide con una de sus propuestas
@@ -143,3 +143,18 @@ def test_en_el_run_se_emite_la_critica_de_cada_foto_que_quedo_y_valida_el_contra
     for c in criticas:
         siguiente = ej.eventos[ej.eventos.index(c) + 1]
         assert (siguiente["tipo"], siguiente["slide"]) == ("colocar_imagen", c["slide"])
+
+
+# --- (b) 2026-12-09: un motivo telegráfico se reemplaza por una frase armada con lo que se ve ---
+
+def test_motivo_telegrafico_se_arma_con_la_descripcion_y_una_frase_queda():
+    from app.agentes.critico_visual import motivo_legible
+
+    desc = "Mujer de noche mirando hacia abajo con la mano en un marco de puerta"
+    # Casos de run_ef2e259e: palabras sueltas, sin verbo ni conector.
+    assert motivo_legible("mujer en una puerta control", desc) == (
+        "Muestra mujer de noche mirando hacia abajo con la mano en un marco de puerta.")
+    assert motivo_legible("entorno urbano tranquilo libertad", "Un edificio alto.") == "Muestra un edificio alto."
+    frase = "Muestra el lobby con plantas, que es la entrada de la que habla el texto."
+    assert motivo_legible(frase, desc) == frase
+    assert motivo_legible("", "") == "Es la foto que mejor ilustra el texto."
