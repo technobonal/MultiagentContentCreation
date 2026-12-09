@@ -253,3 +253,91 @@
   font-size: var(--letra-detalle);
   color: var(--texto-tenue);
 }
+
+/* SD1e · Desplegable del avatar: tarjeta aurora flotante, opciones de 40 px, «Salir» separado al final. */
+.cuenta {
+  position: relative;
+}
+
+.cuenta-flecha {
+  font-size: var(--letra-mini);
+  color: var(--texto-tenue);
+  transition: transform 0.15s ease;
+}
+
+.cuenta-perfil[aria-expanded="true"] .cuenta-flecha {
+  transform: rotate(180deg);
+}
+
+.cuenta-menu {
+  position: absolute;
+  top: calc(100% + var(--esp-2));
+  right: 0;
+  z-index: 50;
+  display: grid;
+  min-width: 240px;
+  padding: var(--esp-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--aurora-magenta), var(--aurora-cian), var(--superficie);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.5);
+}
+
+.cuenta-menu-quien {
+  display: grid;
+  gap: var(--esp-05);
+  padding: var(--esp-2) var(--esp-3) var(--esp-3);
+  margin-bottom: var(--esp-1);
+  border-bottom: 1px solid var(--borde);
+  font-size: var(--letra-detalle);
+}
+
+.cuenta-menu-quien span {
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  overflow-wrap: anywhere;
+}
+
+.cuenta-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: var(--boton-alto);
+  padding: 0 var(--esp-3);
+  border: 0;
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cuenta-menu [role="menuitem"]:hover,
+.cuenta-menu [role="menuitem"]:focus-visible {
+  background: rgb(139 92 246 / 0.16);
+  outline: none;
+}
+
+.cuenta-menu hr {
+  width: 100%;
+  margin: var(--esp-1) 0;
+  border: 0;
+  border-top: 1px solid var(--borde);
+}
+
+.cuenta-menu .cuenta-menu-salir {
+  color: var(--texto-tenue);
+}
+
+/* Celular: en la cabecera solo el avatar (el nombre aparece al abrir el menú). */
+@media (max-width: 520px) {
+  .cuenta-perfil .cuenta-nombre {
+    display: none;
+  }
+
+  .cuenta-perfil {
+    padding-right: var(--esp-2);
+  }
+}

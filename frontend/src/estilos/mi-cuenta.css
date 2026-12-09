@@ -1,0 +1,311 @@
+/* SD1e · «Mi cuenta»: menú de secciones a la izquierda (sticky) y tarjetas aurora a la derecha; en el celular el
+   menú pasa a chips con scroll horizontal. Campos de 44 px, un botón principal por tarjeta, peligro en rojo. */
+.panel-cuenta h2 {
+  margin: 0 0 var(--esp-4);
+  font-size: var(--letra-titulo);
+}
+
+.mi-cuenta {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--esp-5);
+  align-items: start;
+}
+
+.mc-nav {
+  position: sticky;
+  top: var(--esp-4);
+  display: grid;
+  gap: var(--esp-1);
+}
+
+.mc-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: var(--boton-alto);
+  padding: 0 var(--esp-3);
+  border: 1px solid transparent;
+  border-radius: var(--radio-control);
+  background: transparent;
+  color: var(--texto-tenue);
+  font: inherit;
+  font-size: var(--letra-base);
+  font-weight: var(--boton-peso);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-nav-item:hover:not(.mc-nav-activo) {
+  color: var(--texto);
+  background: rgb(148 163 184 / 0.08);
+}
+
+.mc-nav-activo {
+  color: var(--texto);
+  background: rgb(139 92 246 / 0.16);
+  border-color: rgb(139 92 246 / 0.35);
+  box-shadow: inset 3px 0 0 var(--acento);
+}
+
+.mc-contenido {
+  display: grid;
+  gap: var(--esp-4);
+  max-width: 640px;
+}
+
+.mc-cargando {
+  color: var(--texto-tenue);
+}
+
+/* Identidad: avatar grande con anillo aurora, nombre y «miembro desde». */
+.mc-identidad {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+.mc-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  background: linear-gradient(var(--superficie), var(--superficie)) padding-box, var(--acento-grad) border-box;
+  box-shadow: 0 0 28px rgb(139 92 246 / 0.35);
+  font-size: var(--letra-subtitulo);
+  font-weight: 800;
+}
+
+.mc-identidad-nombre {
+  margin: 0;
+  font-size: var(--letra-subtitulo);
+  font-weight: 700;
+}
+
+.mc-identidad-meta {
+  margin: var(--esp-05) 0 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+  overflow-wrap: anywhere;
+}
+
+.mc-tarjeta {
+  padding: var(--esp-5);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--aurora-magenta), var(--aurora-cian), var(--aurora-luz), var(--superficie);
+}
+
+.mc-tarjeta h3 {
+  margin: 0 0 var(--esp-1);
+  font-size: var(--letra-subtitulo);
+}
+
+.mc-bajada {
+  margin: 0 0 var(--esp-4);
+  color: var(--texto-tenue);
+  font-size: var(--letra-base);
+  line-height: 1.5;
+}
+
+.mc-tarjeta-peligro {
+  border-color: rgb(244 85 106 / 0.45);
+  background: linear-gradient(rgb(244 85 106 / 0.06), rgb(244 85 106 / 0.06)), var(--superficie);
+}
+
+.mc-form {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.mc-fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-4);
+}
+
+.mc-campo {
+  display: grid;
+  gap: var(--esp-15);
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.mc-campo strong {
+  color: var(--texto);
+}
+
+.mc-campo input,
+.mc-campo select {
+  min-height: 44px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: rgb(10 13 24 / 0.6);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-cuerpo);
+}
+
+.mc-campo input:focus-visible,
+.mc-campo select:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.mc-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--boton-hueco);
+}
+
+/* Un enlace con aspecto de botón (la descarga): el borde que un <button> trae de fábrica, el <a> no lo tiene. */
+.mc-acciones a.boton {
+  border: 1px solid var(--acento);
+  text-decoration: none;
+}
+
+.mc-nota {
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+.mc-aviso {
+  margin: 0;
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: var(--radio-control);
+  font-size: var(--letra-detalle);
+}
+
+.mc-aviso-ok {
+  border: 1px solid rgb(52 211 153 / 0.45);
+  background: rgb(52 211 153 / 0.1);
+}
+
+.mc-aviso-error {
+  border: 1px solid rgb(244 85 106 / 0.45);
+  background: rgb(244 85 106 / 0.1);
+}
+
+.mc-dato,
+.mc-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.mc-dato-valor {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mc-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--esp-05) var(--esp-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pastilla);
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mc-chip-ok {
+  color: var(--estado-ok);
+  border-color: rgb(52 211 153 / 0.45);
+}
+
+.mc-chip-pendiente {
+  color: #fbbf24;
+  border-color: rgb(251 191 36 / 0.45);
+}
+
+.mc-chip-aurora {
+  color: var(--texto);
+  border: 1px solid transparent;
+  background: linear-gradient(var(--superficie), var(--superficie)) padding-box, var(--acento-grad) border-box;
+}
+
+.mc-metodos {
+  display: grid;
+  gap: var(--esp-3);
+  margin: var(--esp-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-metodos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  padding-bottom: var(--esp-3);
+  border-bottom: 1px solid var(--borde);
+}
+
+.mc-metodos li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.mc-metodo-nombre {
+  font-weight: 600;
+}
+
+.mc-plan-nombre {
+  margin: 0 0 var(--esp-05);
+  font-size: var(--letra-subtitulo);
+  font-weight: 700;
+}
+
+.mc-proximo {
+  margin: 0 0 var(--esp-4);
+  padding-left: var(--esp-5);
+  color: var(--texto-tenue);
+  font-size: var(--letra-base);
+  line-height: 1.7;
+}
+
+@media (max-width: 720px) {
+  .mi-cuenta {
+    grid-template-columns: 1fr;
+    gap: var(--esp-4);
+  }
+
+  .mc-nav {
+    position: static;
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: var(--esp-1);
+  }
+
+  .mc-nav-item {
+    flex: none;
+    border-color: var(--borde);
+    border-radius: var(--radio-pastilla);
+  }
+
+  .mc-nav-activo {
+    box-shadow: none;
+  }
+
+  .mc-fila {
+    grid-template-columns: 1fr;
+  }
+
+  .mc-tarjeta {
+    padding: var(--esp-4);
+  }
+}

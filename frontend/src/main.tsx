@@ -31,7 +31,7 @@ function Raiz() {
       </Suspense>
     );
   }
-  return <Puerta>{(menu) => <App menu={menu} />}</Puerta>;
+  return <Puerta>{(sesion) => <App sesion={sesion} />}</Puerta>;
 }
 
 createRoot(raiz).render(

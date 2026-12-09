@@ -32,7 +32,7 @@ async function motivo(r: Response): Promise<string> {
   return `El servidor respondió ${r.status}.`;
 }
 
-async function pedir<T>(url: string, init?: RequestInit): Promise<Resultado<T>> {
+export async function pedir<T>(url: string, init?: RequestInit): Promise<Resultado<T>> {
   try {
     const r = await fetch(url, { credentials: "same-origin", ...init });
     if (!r.ok) return { ok: false, error: await motivo(r) };
@@ -42,8 +42,8 @@ async function pedir<T>(url: string, init?: RequestInit): Promise<Resultado<T>> 
   }
 }
 
-const json = (cuerpo: unknown): RequestInit => ({
-  method: "POST",
+export const json = (cuerpo: unknown, method = "POST"): RequestInit => ({
+  method,
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(cuerpo),
 });

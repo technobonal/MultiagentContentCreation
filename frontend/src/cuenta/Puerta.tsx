@@ -1,17 +1,22 @@
 /**
  * SD1d · Puerta de la app: pregunta al servidor quién entró. Con CUENTAS apagado (un solo usuario local) deja pasar
- * sin menú. Sin sesión muestra el ingreso; con sesión, la app con el menú de cuenta. Un 401 en cualquier llamada a
- * /api (la sesión venció o la cerraron en otro lado) vuelve al ingreso con un aviso.
+ * sin sesión. Sin sesión muestra el ingreso; con sesión, la app recibe la sesión (usuario, actualizar, salir).
+ * Un 401 en cualquier llamada a /api (la sesión venció o la cerraron en otro lado) vuelve al ingreso con un aviso.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { PantallaIngreso } from "./PantallaIngreso";
-import { iniciales, leerSesion, salir, vigilarSesion, type EstadoSesion, type UsuarioPublico } from "./sesion";
+import { leerSesion, salir, vigilarSesion, type EstadoSesion, type UsuarioPublico } from "./sesion";
 
-/** El menú de cuenta se arma dentro de la app, que sabe abrir el dashboard («Tus métricas») al tocar el nombre. */
-export type ArmarMenu = (abrirDashboard: () => void) => ReactNode;
+export interface SesionApp {
+  usuario: UsuarioPublico;
+  /** Tras editar el perfil: el menú muestra el nombre nuevo sin recargar. */
+  actualizar: (usuario: UsuarioPublico) => void;
+  /** Cierra la sesión en el servidor (salvo `yaCerrada`, p. ej. tras eliminar la cuenta) y vuelve al ingreso. */
+  salir: (aviso?: string, yaCerrada?: boolean) => void;
+}
 
 interface Props {
-  children: (menu: ArmarMenu | null) => ReactNode;
+  children: (sesion: SesionApp | null) => ReactNode;
 }
 
 export function Puerta({ children }: Props) {
@@ -49,33 +54,15 @@ export function Puerta({ children }: Props) {
     );
   }
 
-  async function cerrar() {
-    await salir();
-    setEstado((e) => (e ? { ...e, usuario: null } : e));
-  }
-  const usuario = estado.usuario;
-  return <>{children((abrir) => <MenuCuenta usuario={usuario} alAbrir={abrir} alSalir={cerrar} />)}</>;
-}
-
-interface PropsMenu {
-  usuario: UsuarioPublico;
-  alAbrir: () => void;
-  alSalir: () => void;
-}
-
-function MenuCuenta({ usuario, alAbrir, alSalir }: PropsMenu) {
-  return (
-    <div className="cuenta">
-      {/* Avatar y nombre son un solo botón grande: tocarlo abre tu dashboard. */}
-      <button type="button" className="cuenta-perfil" onClick={alAbrir} title={`${usuario.email} · abrir tu dashboard`}>
-        <span className="cuenta-avatar" aria-hidden="true">
-          {iniciales(usuario.nombre, usuario.email)}
-        </span>
-        <span className="cuenta-nombre">{usuario.nombre || usuario.email}</span>
-      </button>
-      <button type="button" className="boton boton--sutil boton--chico" onClick={alSalir}>
-        Salir
-      </button>
-    </div>
-  );
+  const sesion: SesionApp = {
+    usuario: estado.usuario,
+    actualizar: (usuario) => setEstado((e) => (e ? { ...e, usuario } : e)),
+    salir: (avisoSalida, yaCerrada = false) => {
+      void (yaCerrada ? Promise.resolve() : salir()).then(() => {
+        setAviso(avisoSalida ?? null);
+        setEstado((e) => (e ? { ...e, usuario: null } : e));
+      });
+    },
+  };
+  return <>{children(sesion)}</>;
 }

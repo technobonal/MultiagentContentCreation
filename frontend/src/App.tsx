@@ -15,7 +15,9 @@ import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
 import { hashDeRun, runDeHash, runExiste } from "./generar/navegacion.ts";
 import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
 import { Marca } from "./cuenta/Marca.tsx";
-import type { ArmarMenu } from "./cuenta/Puerta.tsx";
+import type { SesionApp } from "./cuenta/Puerta.tsx";
+import { MenuCuenta } from "./cuenta/MenuCuenta.tsx";
+import { MiCuenta, type Seccion } from "./cuenta/MiCuenta.tsx";
 import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
@@ -522,18 +524,29 @@ function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () =
   );
 }
 
-type Pestana = "lienzo" | "aprendizaje";
+type Pestana = "lienzo" | "aprendizaje" | "cuenta"; // «cuenta» se abre desde el menú del avatar (SD1e)
 
-/** `menu`: arma el menú de cuenta (SD1d) cuando hay cuentas; null con un solo usuario local. */
-export function App({ menu = null }: { menu?: ArmarMenu | null }) {
+/** `sesion`: quién entró (SD1d) cuando hay cuentas; null con un solo usuario local (sin menú ni «Mi cuenta»). */
+export function App({ sesion = null }: { sesion?: SesionApp | null }) {
   const [modo, setModo] = useState<ModoFuente>("servidor"); // P3: se entra directo a generar
   const [pestana, setPestana] = useState<Pestana>("lienzo");
+  const [seccion, setSeccion] = useState<Seccion>("perfil");
   return (
-    <main className={pestana === "aprendizaje" ? "app app-ancha" : "app"}>
+    <main className={pestana === "lienzo" ? "app" : "app app-ancha"}>
       <AvisoVersion />
       <header className="app-cabecera">
         <Marca comoTitulo />
-        {menu?.(() => setPestana("aprendizaje"))}
+        {sesion && (
+          <MenuCuenta
+            usuario={sesion.usuario}
+            alSalir={() => sesion.salir()}
+            alIr={(destino) => {
+              if (destino === "metricas") return setPestana("aprendizaje");
+              setSeccion(destino === "plan" ? "plan" : "perfil");
+              setPestana("cuenta");
+            }}
+          />
+        )}
       </header>
 
       {/* Pestañas (M3.2). El lienzo NO se desmonta al ir a Aprendizaje: queda oculto y conserva el run en curso. */}
@@ -541,7 +554,7 @@ export function App({ menu = null }: { menu?: ArmarMenu | null }) {
         {(
           [
             ["lienzo", "Lienzo"],
-            ["aprendizaje", menu ? "Tus métricas" : "Calidad"],
+            ["aprendizaje", sesion ? "Tus métricas" : "Calidad"],
           ] as const
         ).map(([id, nombre]) => (
           <button
@@ -576,8 +589,16 @@ export function App({ menu = null }: { menu?: ArmarMenu | null }) {
       {/* Se monta solo al abrirla: así pide las métricas frescas cada vez que se entra. */}
       {pestana === "aprendizaje" && (
         <div role="tabpanel" id="panel-aprendizaje" aria-labelledby="pestana-aprendizaje">
-          <PanelAprendizaje personal={menu !== null} alCrear={() => setPestana("lienzo")} />
+          <PanelAprendizaje personal={sesion !== null} alCrear={() => setPestana("lienzo")} />
         </div>
+      )}
+
+      {/* SD1e: «Mi cuenta», fuera de las pestañas (se llega desde el avatar); se monta al abrirla para leer la ficha. */}
+      {sesion && pestana === "cuenta" && (
+        <section className="panel-cuenta" aria-labelledby="titulo-cuenta">
+          <h2 id="titulo-cuenta">Mi cuenta</h2>
+          <MiCuenta sesion={sesion} seccion={seccion} alCambiarSeccion={setSeccion} />
+        </section>
       )}
     </main>
   );
