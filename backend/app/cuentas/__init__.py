@@ -59,6 +59,20 @@ def puede_ver(dueno: str | None, usuario: Usuario) -> bool:
     return dueno == DUENO_LOCAL and bool(legado) and usuario.email == legado
 
 
+def visible_para(dueno_id: str) -> Callable[[str], bool] | None:
+    """`puede_ver` para el dueño de un run (el orquestador tiene su id, no el usuario): qué datos guardados le tocan.
+    None con CUENTAS=0 (todo)."""
+    from app import config
+    from app.almacen import crear_almacen
+
+    if not config.CUENTAS:
+        return None
+    usuario = Cuentas(crear_almacen()).buscar(dueno_id)
+    if usuario is None:  # sin cuenta (p. ej. «local»): solo lo que tenga exactamente ese dueño
+        return lambda dueno: (dueno or DUENO_LOCAL) == dueno_id
+    return lambda dueno: puede_ver(dueno, usuario)
+
+
 def _normalizar_email(email: str) -> str:
     email = (email or "").strip().casefold()
     if not _EMAIL.fullmatch(email):

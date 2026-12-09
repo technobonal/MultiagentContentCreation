@@ -51,6 +51,7 @@ from app.agentes.director_arte import componer_slide as _componer_slide
 from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.lecciones import bloques_por_agente
+from app.cuentas import visible_para
 from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
 from app.agentes.foto_de_fuente import reasignar_por_tema as _reasignar_fotos
 from app.agentes.critico_visual import criticar_fotos_real as _criticar_fotos, preferidas_de
@@ -577,7 +578,8 @@ async def _correr(
     await ejecucion.emitir(agente="sistema", tipo="fuente_indexada", payload=_payload_fuente_indexada(fuente))
 
     # Lecciones aprobadas (plan A6): se leen una vez y viajan en la parte variable del prompt de cada agente.
-    lecciones = bloques_por_agente(config.LECCIONES_ARCHIVO, config.LECCIONES_MAX_POR_AGENTE)
+    lecciones = bloques_por_agente(config.LECCIONES_ARCHIVO, config.LECCIONES_MAX_POR_AGENTE,
+                                   visible_para(ejecucion.dueno))  # SD1c-2: las lecciones del dueño del run
     # A6.4: las palabras que la marca evita se avisan antes de escribir (y el revisor en código las controla después).
     lecciones = {**lecciones, "redactor": bloque_evitar(terminos_a_evitar(kit)) + lecciones["redactor"]}
 
@@ -703,10 +705,10 @@ async def _correr(
 
 def _guardar_decision(ejecucion: Ejecucion, motivo: Rechazo, cierre: _Cierre, tipo: str, semaforo: dict) -> None:
     """Guarda en disco un rechazo o una excepción. Si el disco falla, la decisión vale igual y queda avisado."""
-    registro = armar_registro(
+    registro = {**armar_registro(
         ejecucion.run_id, ejecucion.resolucion.plantilla_id, motivo, ejecucion.eventos,
         cierre.estado_final, cierre.sello, tipo, semaforo,
-    )
+    ), "dueno": ejecucion.dueno}  # SD1c-2: cada cliente ve y aprende de sus propios rechazos
     try:
         guardar_rechazo(config.RECHAZOS_ARCHIVO, registro)
     except OSError as exc:
@@ -830,6 +832,7 @@ def _guardar_metricas(ejecucion: Ejecucion, estado_final: str, operativa: dict |
             ejecucion.run_id, fuente, ejecucion.resolucion.plantilla_id, ejecucion.eventos, estado_final,
             ejecucion.rondas_reverif, operativa,
         )
+        metricas = {**metricas, "dueno": ejecucion.dueno}  # SD1c-2: Calidad muestra a cada uno lo suyo
         guardar_metricas(config.METRICAS_ARCHIVO, metricas)
     except OSError as exc:
         log.error("No se pudieron guardar las métricas del run %s (%s): %s",

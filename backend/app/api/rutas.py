@@ -409,19 +409,27 @@ def plantillas() -> dict:
 
 
 @router.get("/lecciones")
-async def listar_lecciones():
+async def listar_lecciones(request: Request):
     """Lecciones para revisar (plan A6): candidatas pendientes (destiladas de los rechazos), aprobadas y descartadas.
 
     Las aprobadas son las que viajan al prompt de su agente. Solo lectura; decidir va por POST.
     """
-    return _lecciones_para_revisar()
+    return _lecciones_para_revisar(request)
 
 
-def _lecciones_para_revisar(agente: str | None = None) -> dict:
-    """Pendientes, aprobadas y descartadas (con `agente`, solo las suyas); las usan /lecciones y /aprendizaje."""
-    registros = leer_rechazos(config.RECHAZOS_ARCHIVO)
+def _mios(registros, request: Request) -> list:
+    """SD1c-2 · Solo los registros (métricas, rechazos, lecciones) de quien pide; con CUENTAS=0, todos."""
+    usuario = request.state.usuario
+    return [r for r in registros
+            if puede_ver(r.get("dueno") if isinstance(r, dict) else getattr(r, "dueno", None), usuario)]
+
+
+def _lecciones_para_revisar(request: Request, agente: str | None = None) -> dict:
+    """Pendientes, aprobadas y descartadas de quien pide (con `agente`, solo las suyas); /lecciones y /aprendizaje."""
+    registros = _mios(leer_rechazos(config.RECHAZOS_ARCHIVO), request)
     # M3.6: además de los rechazos, los problemas repetidos guardados en las métricas proponen lecciones.
-    estado = lecc.reconciliar(registros, lecc.cargar(config.LECCIONES_ARCHIVO), leer_metricas(config.METRICAS_ARCHIVO))
+    estado = lecc.reconciliar(registros, _mios(lecc.cargar(config.LECCIONES_ARCHIVO), request),
+                              _mios(leer_metricas(config.METRICAS_ARCHIVO), request))
 
     def lista(lecciones):
         return [_leccion_dict(l) for l in lecciones if agente is None or l.agente == agente]
@@ -439,7 +447,7 @@ _DIA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 @router.get("/aprendizaje")
 async def ver_aprendizaje(
-    fuente: str | None = None, plantilla: str | None = None, agente: str | None = None,
+    request: Request, fuente: str | None = None, plantilla: str | None = None, agente: str | None = None,
     desde: str | None = None, hasta: str | None = None,
 ):
     """Datos de la pestaña Aprendizaje (plan M2): dónde erró cada agente, qué se repite y qué lecciones hay.
@@ -454,7 +462,7 @@ async def ver_aprendizaje(
         motivos.append(f"«agente» debe ser uno de: {', '.join(lecc.AGENTES)}.")
     if motivos:
         return _rechazo(422, motivos)
-    metricas = leer_metricas(config.METRICAS_ARCHIVO)
+    metricas = _mios(leer_metricas(config.METRICAS_ARCHIVO), request)  # SD1c-2: el dashboard de cada uno
     filtradas = filtrar(metricas, fuente, plantilla, agente, desde, hasta)
     return {
         "filtros": {
@@ -462,7 +470,7 @@ async def ver_aprendizaje(
             "disponibles": opciones_de_filtro(metricas),
         },
         **agregar(filtradas),
-        "lecciones": _lecciones_para_revisar(agente),
+        "lecciones": _lecciones_para_revisar(request, agente),
     }
 
 
@@ -490,13 +498,16 @@ async def decidir_leccion(request: Request):
     if motivos:
         return _rechazo(422, motivos)
     leccion = lecc.Leccion(agente, texto, str(cuerpo.get("origen") or ""), str(cuerpo.get("fecha") or ""),
-                           evidencia=str(cuerpo.get("evidencia") or "")[:400])
+                           evidencia=str(cuerpo.get("evidencia") or "")[:400], dueno=request.state.usuario.id)
+    # SD1c-2: se decide sobre las lecciones de quien pide (el tope es por usuario); las de los demás no se tocan.
     guardadas = lecc.cargar(config.LECCIONES_ARCHIVO)
+    mias = _mios(guardadas, request)
+    ajenas = [l for l in guardadas if l not in mias]
     try:
-        nuevas = lecc.decidir(guardadas, leccion, estado, config.LECCIONES_MAX_POR_AGENTE)
+        nuevas = lecc.decidir(mias, leccion, estado, config.LECCIONES_MAX_POR_AGENTE)
     except lecc.CupoLleno as exc:
         return _rechazo(409, [str(exc)])
-    lecc.guardar(config.LECCIONES_ARCHIVO, nuevas)
+    lecc.guardar(config.LECCIONES_ARCHIVO, [*ajenas, *nuevas])
     return {"agente": agente, "estado": estado, "aprobadas_del_agente": sum(1 for l in nuevas if l.agente == agente and l.estado == "aprobada")}
 
 

@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -49,6 +49,7 @@ class Leccion:
     fecha: str  # ISO del registro de origen
     estado: str = "candidata"  # candidata | aprobada | descartada
     evidencia: str = ""  # de dónde sale (veces, runs, un ejemplo); se muestra a la persona, no viaja al prompt
+    dueno: str = "local"  # SD1c-2: id del usuario que la decidió; solo viaja a los prompts de sus runs
 
 
 def _norm(texto: str) -> str:
@@ -259,13 +260,13 @@ def decidir(guardadas: Sequence[Leccion], leccion: Leccion, nuevo_estado: str, t
     return [*otras, replace(leccion, estado=nuevo_estado)]
 
 
-def bloques_por_agente(ruta: Path, tope: int) -> dict[str, str]:
+def bloques_por_agente(ruta: Path, tope: int, visible: Callable[[str], bool] | None = None) -> dict[str, str]:
     """Bloque de prompt por agente, listo para pegar al final del user; "" si el agente no tiene aprobadas.
 
     Lee una vez el archivo; si no existe o no hay lecciones aprobadas, todos los bloques quedan vacíos
     y el prompt no cambia (ni el caché). Pensado para llamarse una vez por run en el orquestador.
     """
-    lecs = cargar(ruta)
+    lecs = [l for l in cargar(ruta) if visible is None or visible(l.dueno)]  # SD1c-2: solo las del dueño del run
     return {agente: bloque_prompt(aprobadas_de(lecs, agente, tope)) for agente in AGENTES}
 
 
@@ -286,6 +287,7 @@ def cargar(ruta: Path) -> list[Leccion]:
                 fecha=str(d.get("fecha") or ""),
                 estado=d["estado"] if d.get("estado") in ESTADOS else "candidata",
                 evidencia=str(d.get("evidencia") or ""),
+                dueno=str(d.get("dueno") or "local"),
             )
         )
     return salida
