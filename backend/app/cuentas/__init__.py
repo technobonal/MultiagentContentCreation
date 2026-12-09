@@ -1,0 +1,139 @@
+"""SD1 · Cuentas: usuarios (creados por invitación) y sesiones, guardados en el almacén.
+
+Pensado como Object Storage (igual que los runs): `cuentas/usuarios.json` es un objeto chico con todos los usuarios
+(un piloto de pocas cuentas, creadas a mano con `python -m app.cuentas.crear_usuario`), y cada sesión es su propio
+objeto `cuentas/sesiones/<sha256 del token>.json`. El token solo viaja en la cookie: en el almacén queda su hash, así
+que leer el almacén no alcanza para entrar como otro.
+"""
+from __future__ import annotations
+
+import functools
+import hashlib
+import json
+import re
+import secrets
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+
+from app.almacen import Almacen
+from app.cuentas import claves
+
+CLAVE_USUARIOS = "cuentas/usuarios.json"
+PREFIJO_SESIONES = "cuentas/sesiones/"
+SESION_DURACION_SEG = 14 * 24 * 3600  # dos semanas: un piloto no debería tener que entrar todos los días
+_EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
+class CuentaError(ValueError):
+    """Un dato de la cuenta no es válido (email, contraseña, usuario repetido)."""
+
+
+@dataclass(frozen=True)
+class Usuario:
+    id: str
+    email: str
+    nombre: str
+    hash_clave: str
+    creado: float
+
+    def publico(self) -> dict:
+        """Lo que se puede mostrar o devolver por la API (nunca el hash)."""
+        return {"id": self.id, "email": self.email, "nombre": self.nombre}
+
+
+def _normalizar_email(email: str) -> str:
+    email = (email or "").strip().casefold()
+    if not _EMAIL.fullmatch(email):
+        raise CuentaError("El email no es válido.")
+    return email
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@functools.cache
+def _hash_falso() -> str:
+    return claves.hashear(secrets.token_urlsafe(16))
+
+
+class Cuentas:
+    """Usuarios y sesiones sobre un `Almacen`. `reloj` se inyecta para probar vencimientos sin esperar."""
+
+    def __init__(self, almacen: Almacen, reloj: Callable[[], float] = time.time):
+        self.almacen, self.reloj = almacen, reloj
+
+    # ---- usuarios ----
+
+    def _usuarios(self) -> list[Usuario]:
+        datos = self.almacen.leer(CLAVE_USUARIOS)
+        return [Usuario(**u) for u in json.loads(datos)] if datos else []
+
+    def crear_usuario(self, email: str, nombre: str, clave: str | None = None) -> Usuario:
+        """Invita a una persona. Sin `clave` solo puede entrar con Google (el email es la llave)."""
+        email = _normalizar_email(email)
+        usuarios = self._usuarios()
+        if any(u.email == email for u in usuarios):
+            raise CuentaError(f"Ya existe una cuenta con {email}.")
+        try:
+            hash_clave = claves.hashear(clave) if clave else ""  # "" nunca verifica: sin contraseña
+        except ValueError as exc:
+            raise CuentaError(str(exc)) from exc
+        nuevo = Usuario(f"u_{secrets.token_hex(4)}", email, (nombre or "").strip() or email, hash_clave, self.reloj())
+        self.almacen.guardar(CLAVE_USUARIOS, json.dumps([asdict(u) for u in [*usuarios, nuevo]], indent=1).encode(),
+                             "application/json")
+        return nuevo
+
+    def buscar(self, usuario_id: str) -> Usuario | None:
+        return next((u for u in self._usuarios() if u.id == usuario_id), None)
+
+    def invitado(self, email: str) -> Usuario | None:
+        """El usuario invitado con ese email (para Google: el email ya lo verificó Google), o None."""
+        try:
+            email = _normalizar_email(email)
+        except CuentaError:
+            return None
+        return next((u for u in self._usuarios() if u.email == email), None)
+
+    def autenticar(self, email: str, clave: str) -> Usuario | None:
+        """El usuario si el email y la contraseña coinciden; None si no (sin decir cuál de los dos falló)."""
+        try:
+            email = _normalizar_email(email)
+        except CuentaError:
+            return None
+        usuario = next((u for u in self._usuarios() if u.email == email), None)
+        if usuario is None:
+            claves.verificar(clave, _hash_falso())  # un scrypt igual: el tiempo no revela si el email existe
+            return None
+        return usuario if claves.verificar(clave, usuario.hash_clave) else None
+
+    # ---- sesiones ----
+
+    def abrir_sesion(self, usuario: Usuario) -> str:
+        """Un token nuevo (va en la cookie). En el almacén queda solo su hash y el vencimiento."""
+        token = secrets.token_urlsafe(32)
+        dato = {"usuario": usuario.id, "vence": self.reloj() + SESION_DURACION_SEG}
+        self.almacen.guardar(PREFIJO_SESIONES + _hash_token(token) + ".json", json.dumps(dato).encode(),
+                             "application/json")
+        return token
+
+    def usuario_de_sesion(self, token: str | None) -> Usuario | None:
+        """El dueño de una sesión vigente, o None (sin token, desconocida, vencida o cerrada)."""
+        if not token or len(token) > 200:
+            return None
+        datos = self.almacen.leer(PREFIJO_SESIONES + _hash_token(token) + ".json")
+        if not datos:
+            return None
+        dato = json.loads(datos)
+        if dato.get("cerrada") or dato.get("vence", 0) <= self.reloj():
+            return None
+        return self.buscar(dato.get("usuario", ""))
+
+    def cerrar_sesion(self, token: str | None) -> None:
+        """La sesión deja de valer. Object Storage no necesita «borrar»: se marca cerrada."""
+        if not token or len(token) > 200:
+            return
+        clave = PREFIJO_SESIONES + _hash_token(token) + ".json"
+        if (datos := self.almacen.leer(clave)) is not None:
+            self.almacen.guardar(clave, json.dumps({**json.loads(datos), "cerrada": True}).encode(), "application/json")

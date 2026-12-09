@@ -12,13 +12,14 @@ import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.api.rutas import router
+from app.api.sesion import router_sesion, usuario_actual
 from app.runs.contexto_real import construir_contexto
 from app.runs.registro import obtener_registro_runs
 
@@ -112,9 +113,11 @@ if config.CORS_ORIGENES:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.CORS_ORIGENES,
-        allow_methods=["GET", "POST"],  # POST inicia ejecuciones
+        allow_methods=["GET", "POST", "DELETE"],  # POST inicia ejecuciones; DELETE cierra la sesión
         allow_headers=["Last-Event-ID", "Content-Type"],  # Content-Type: el POST envía JSON
     )
 
-app.include_router(router)
+# SD1b: la sesión queda libre; el resto de /api pide `usuario_actual` (con CUENTAS=0 es el usuario «local»).
+app.include_router(router_sesion)
+app.include_router(router, dependencies=[Depends(usuario_actual)])
 montar_frontend(app, config.FRONTEND_DIST)

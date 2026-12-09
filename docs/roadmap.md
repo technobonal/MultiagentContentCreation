@@ -72,7 +72,12 @@ Los pósters y el video entusiasman, pero no son lo que hoy frena la venta: lo q
 Sin estas tres no hay producto para más de una persona. En este orden:
 
 - [ ] SD1. Cuentas y datos por cliente: login y que cada cliente vea solo lo suyo (runs, métricas, lecciones), con los datos separados por cliente en OCI.
-- [ ] SD2. P2b, OCI: `AlmacenOCI` (ver P2 abajo). Faltan dos decisiones de Frank: bucket nuevo o `nuevamente-storage` con prefijo, y credenciales locales por variables de entorno o `~/.oci/config`.
+  - Decisiones de Frank (2026-12-09): login con email y contraseña, cuentas creadas por invitación (piloto de 3 a 5); OCI en `nuevamente-storage` con prefijo propio; credenciales locales de OCI, a decidir en SD2. Orden: SD1 → SD3 → SD2.
+  - [x] SD1a: `app/cuentas/`: contraseñas con `hashlib.scrypt` (biblioteca estándar, sin dependencias nuevas), usuarios y sesiones en el almacén (`cuentas/usuarios.json`, una sesión por objeto con el hash del token y vencimiento) y un script para crear una cuenta por invitación.
+  - [x] SD1b (2026-12-09): `api/sesion.py` con `GET/POST/DELETE /api/sesion` y entrar con Google (`/api/sesion/google` → callback), adaptado del `oauth.py` de otro proyecto de Frank pero sin authlib ni itsdangerous (`cuentas/google.py`: flujo de código con PKCE y `state` firmado en una cookie de 10 min). Solo entran los invitados (la contraseña es opcional, de respaldo). Cookie de sesión HttpOnly y SameSite=Lax, guardada en el servidor. `usuario_actual` protege todo /api (401). `CUENTAS=0` por defecto: usuario fijo `local`. Variables en el `.env`: `CUENTAS`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET_KEY`, `URL_PUBLICA`. Pendiente para SD1c: la exportación (Playwright abre la página sin cookie) y la captura del crítico necesitan un acceso interno.
+  - [ ] SD1c: cada run, rechazo, métrica y lección con dueño (`usuarios/<id>/` en el almacén); cada uno ve y decide solo lo suyo (404 si no es suyo, para no revelar que existe).
+  - [ ] SD1d: frontend: pantalla de ingreso, «Salir», y un 401 lleva al ingreso.
+- [ ] SD2. P2b, OCI: `AlmacenOCI` (ver P2 abajo). Bucket: `nuevamente-storage` con prefijo propio (Frank, 2026-12-09). Falta una decisión: credenciales locales por variables de entorno o `~/.oci/config`.
 - [ ] SD3. Cola de trabajos con un worker: el orquestador y el export (Playwright) salen del proceso de la API; hoy un solo proceso con los runs en memoria hace que dos usuarios a la vez compitan y que un reinicio corte los runs abiertos.
 
 ### Pósters: estático primero, animado después (idea de Frank, 2026-12-08; antes de la Fase Video)

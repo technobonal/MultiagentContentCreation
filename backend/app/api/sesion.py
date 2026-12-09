@@ -1,0 +1,128 @@
+"""SD1b · Rutas de sesión y la dependencia `usuario_actual` que protege el resto de /api.
+
+- `GET /api/sesion`: quién soy (401 si no hay sesión). El frontend la llama al arrancar.
+- `POST /api/sesion`: entrar con email y contraseña de respaldo.
+- `DELETE /api/sesion`: salir (la sesión queda cerrada en el servidor, no solo se borra la cookie).
+- `GET /api/sesion/google` → Google → `GET /api/sesion/google/callback`: entrar con Google (solo invitados).
+
+Con `CUENTAS=0` (desarrollo local y tests) no se pide nada: todo es del usuario fijo `local`.
+"""
+from __future__ import annotations
+
+import asyncio
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse, Response
+
+from app import config
+from app.almacen import crear_almacen
+from app.cuentas import Cuentas, Usuario
+from app.cuentas import google
+
+router_sesion = APIRouter(prefix="/api/sesion")
+
+USUARIO_LOCAL = Usuario("local", "local@localhost", "Local", "", 0.0)
+COOKIE_ESTADO = "mcc_google"
+DURACION_COOKIE = 14 * 24 * 3600
+
+
+def obtener_cuentas() -> Cuentas:
+    return Cuentas(crear_almacen())
+
+
+async def usuario_actual(request: Request) -> Usuario:
+    """El dueño de la sesión del pedido; 401 si no hay. Con CUENTAS=0, el usuario fijo `local`."""
+    if not config.CUENTAS:
+        return USUARIO_LOCAL
+    token = request.cookies.get(config.SESION_COOKIE)
+    usuario = await asyncio.to_thread(obtener_cuentas().usuario_de_sesion, token)
+    if usuario is None:
+        raise HTTPException(401, "Iniciá sesión para continuar.")
+    return usuario
+
+
+def _poner_cookie(respuesta: Response, request: Request, nombre: str, valor: str, max_age: int) -> None:
+    respuesta.set_cookie(nombre, valor, max_age=max_age, path="/", httponly=True, samesite="lax",
+                         secure=request.url.scheme == "https")
+
+
+def _base(request: Request) -> str:
+    return config.URL_PUBLICA or str(request.base_url).rstrip("/")
+
+
+def _google_listo() -> bool:
+    return bool(config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET and config.SESSION_SECRET_KEY)
+
+
+@router_sesion.get("")
+async def quien_soy(request: Request) -> dict:
+    usuario = await usuario_actual(request)
+    return {"usuario": usuario.publico(), "cuentas": config.CUENTAS, "google": _google_listo()}
+
+
+@router_sesion.post("")
+async def entrar(request: Request) -> JSONResponse:
+    try:
+        cuerpo = await request.json()
+    except ValueError:
+        cuerpo = None
+    if not isinstance(cuerpo, dict) or not isinstance(cuerpo.get("email"), str) or not isinstance(cuerpo.get("clave"), str):
+        raise HTTPException(422, "Faltan el email o la contraseña.")
+    cuentas = obtener_cuentas()
+    usuario = await asyncio.to_thread(cuentas.autenticar, cuerpo["email"], cuerpo["clave"])
+    if usuario is None:
+        raise HTTPException(401, "El email o la contraseña no son correctos.")
+    token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)
+    respuesta = JSONResponse({"usuario": usuario.publico()})
+    _poner_cookie(respuesta, request, config.SESION_COOKIE, token, DURACION_COOKIE)
+    return respuesta
+
+
+@router_sesion.delete("")
+async def salir(request: Request) -> JSONResponse:
+    await asyncio.to_thread(obtener_cuentas().cerrar_sesion, request.cookies.get(config.SESION_COOKIE))
+    respuesta = JSONResponse({"ok": True})
+    respuesta.delete_cookie(config.SESION_COOKIE, path="/")
+    return respuesta
+
+
+@router_sesion.get("/google")
+async def google_iniciar(request: Request) -> RedirectResponse:
+    if not _google_listo():
+        raise HTTPException(503, "El ingreso con Google no está configurado (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET y "
+                                 "SESSION_SECRET_KEY en el .env).")
+    state, verificador, cookie = google.nuevo_estado(config.SESSION_SECRET_KEY)
+    url = google.url_autorizacion(config.GOOGLE_CLIENT_ID, _base(request) + "/api/sesion/google/callback", state,
+                                  verificador)
+    respuesta = RedirectResponse(url, status_code=302)
+    _poner_cookie(respuesta, request, COOKIE_ESTADO, cookie, google.ESTADO_DURACION_SEG)
+    return respuesta
+
+
+@router_sesion.get("/google/callback")
+async def google_volver(request: Request, code: str = "", state: str = "", error: str = "") -> RedirectResponse:
+    """Vuelve de Google: comprueba el state, canjea el código y abre la sesión si el email está invitado.
+    Siempre redirige a la app; un problema va como `?ingreso=<motivo>` para que la pantalla lo explique."""
+    def a_la_app(motivo: str | None = None) -> RedirectResponse:
+        respuesta = RedirectResponse("/" + (f"?ingreso={motivo}" if motivo else ""), status_code=302)
+        respuesta.delete_cookie(COOKIE_ESTADO, path="/")
+        return respuesta
+
+    if error or not code or not _google_listo():
+        return a_la_app("cancelado")
+    try:
+        verificador = google.leer_estado(config.SESSION_SECRET_KEY, request.cookies.get(COOKIE_ESTADO), state)
+        email, _nombre = await google.email_de_codigo(
+            code, verificador, _base(request) + "/api/sesion/google/callback",
+            config.GOOGLE_CLIENT_ID, config.GOOGLE_CLIENT_SECRET, http=getattr(request.app.state, "http_google", None),
+        )
+    except google.GoogleError:
+        return a_la_app("fallo")
+    cuentas = obtener_cuentas()
+    usuario = await asyncio.to_thread(cuentas.invitado, email)
+    if usuario is None:
+        return a_la_app("no_habilitado")
+    token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)
+    respuesta = a_la_app()
+    _poner_cookie(respuesta, request, config.SESION_COOKIE, token, DURACION_COOKIE)
+    return respuesta

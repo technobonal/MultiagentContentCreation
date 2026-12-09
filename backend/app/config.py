@@ -406,3 +406,15 @@ EXPORTAR_URL_BASE = os.environ.get("EXPORTAR_URL_BASE", "").strip()
 # P2 · Almacén de los datos de la plataforma (runs, fotos…): «local» (carpeta, por defecto) u «oci» (Object Storage, P2c).
 ALMACEN = os.environ.get("ALMACEN", "local").strip().lower() or "local"
 ALMACEN_DIR = Path(os.environ.get("ALMACEN_DIR") or Path(__file__).resolve().parents[1] / "datos" / "almacen")
+
+# SD1 · Cuentas. Con CUENTAS=0 (por defecto, desarrollo local y tests) no se pide ingreso: todo es del usuario «local».
+# Con CUENTAS=1 cada ruta de /api pide una sesión (cookie HttpOnly) y cada cliente ve solo lo suyo.
+CUENTAS = os.environ.get("CUENTAS", "0").strip().lower() in ("1", "true", "si", "sí")
+SESION_COOKIE = "mcc_sesion"
+# Entrar con Google (mismos nombres que en el otro proyecto de Frank). Los valores van SOLO en el .env de la raíz.
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+# Firma la cookie corta del ingreso con Google (state + PKCE). Obligatoria con CUENTAS=1 y Google configurado.
+SESSION_SECRET_KEY = os.environ.get("SESSION_SECRET_KEY", "").strip()
+# Dirección pública para armar la vuelta de Google (…/api/sesion/google/callback). Vacía = la del pedido.
+URL_PUBLICA = os.environ.get("URL_PUBLICA", "").strip().rstrip("/")
