@@ -246,8 +246,9 @@ def reasignar_por_tema(
     ya escribió con esos límites) y uno sin foto sigue sin foto. Si no hay con qué mejorar, devuelve las mismas.
     `preferidas` (F4 tanda 2): {slide: imagen o [imágenes en orden]} del crítico visual; suman `BONO_CRITICO`
     por `FACTOR_PUESTO` (la primera más). La asignación de abajo reparte sin repetir.
-    `descartadas`: imágenes que el crítico vio inservibles (un collage, un logo); restan `CASTIGO_DESCARTADA`, así
-    solo se usan si no queda otra para llenar un hueco que ya tenía foto.
+    `descartadas`: imágenes que el crítico vio inservibles (un collage, un logo); no se colocan NUNCA. Si un hueco no
+    tiene otra foto de su disposición, queda sin foto (texto centrado, `sin_foto`): el texto ya escrito entra, porque
+    sin foto hay más espacio (run_ef2e259e: el slide 4 solo admitía el collage de la página 7 y quedó con él).
     """
     paginas_por_slide = {s: p for s, p in paginas_por_slide.items() if p}  # un slide sin citas no opina
     preferidas = {s: [p] if isinstance(p, str) else list(p) for s, p in (preferidas or {}).items()}
@@ -258,21 +259,28 @@ def reasignar_por_tema(
     elegida = {n: fotos.get(h.campo) for n, h in enumerate(huecos)}
     permitidas = {
         (n, sha): op for (n, sha), op in fotos.opciones.items()
-        if elegida[n] is not None and op[2].disposicion == elegida[n].disposicion
+        if elegida[n] is not None and op[2].disposicion == elegida[n].disposicion and sha not in descartadas
     }
-    obligatorios = {n for n, foto in elegida.items() if foto is not None}
+    # Hay que llenar lo mismo que antes, salvo los huecos que solo admitían imágenes descartadas.
+    obligatorios = {n for n, foto in elegida.items() if foto is not None and any(k[0] == n for k in permitidas)}
     con_tema = _con_tema(permitidas, huecos, paginas_por_slide)
     con_tema = {
-        (n, sha): (nota + _peso(huecos[n]) * (BONO_CRITICO * _factor_puesto(preferidas.get(huecos[n].slide, []), sha)
-                                          - (CASTIGO_DESCARTADA if sha in descartadas else 0.0)), px, foto)
+        (n, sha): (nota + _peso(huecos[n]) * BONO_CRITICO * _factor_puesto(preferidas.get(huecos[n].slide, []), sha),
+                   px, foto)
         for (n, sha), (nota, px, foto) in con_tema.items()
     }
     asignacion = _mejor_asignacion(len(huecos), fotos.imagenes, con_tema, obligatorios)
     if set(asignacion) != obligatorios:
-        return fotos  # no se pudo llenar lo mismo que antes: se queda como estaba
+        if not descartadas:
+            return fotos  # no se pudo llenar lo mismo que antes: se queda como estaba
+        asignacion = _mejor_asignacion(len(huecos), fotos.imagenes, con_tema)  # sin descartadas, lo mejor posible
     nuevas = FotosElegidas({huecos[n].campo: permitidas[(n, sha)][2] for n, sha in asignacion.items()})
     nuevas.huecos, nuevas.imagenes, nuevas.opciones = huecos, fotos.imagenes, fotos.opciones
-    for n in sorted(obligatorios):
+    for n in sorted(n for n, foto in elegida.items() if foto is not None):
+        if n not in asignacion:
+            log.info("Fotos por tema: el slide %d queda sin foto (solo admitía imágenes que el crítico descartó)",
+                     huecos[n].slide)
+            continue
         antes, despues = elegida[n].pagina, nuevas[huecos[n].campo].pagina
         if antes != despues:
             log.info("Fotos por tema: el slide %d pasa de la foto de la página %d a la de la página %d (cita p. %s)",
@@ -289,7 +297,6 @@ BONO_TEMA = 0.5
 BONO_TEMA_VECINA = 0.15
 # F4 tanda 2: la foto que eligió el crítico visual (que la VIO) gana sobre la página y el encuadre.
 BONO_CRITICO = 1.0
-CASTIGO_DESCARTADA = 2.0  # más que cualquier bono: una foto descartada es el último recurso
 FACTOR_PUESTO = (1.0, 0.6, 0.3)  # la 1.ª del crítico suma todo el bono; la 2.ª y la 3.ª, menos
 
 

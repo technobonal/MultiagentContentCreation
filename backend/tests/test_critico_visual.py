@@ -158,3 +158,19 @@ def test_motivo_telegrafico_se_arma_con_la_descripcion_y_una_frase_queda():
     frase = "Muestra el lobby con plantas, que es la entrada de la que habla el texto."
     assert motivo_legible(frase, desc) == frase
     assert motivo_legible("", "") == "Es la foto que mejor ilustra el texto."
+
+
+# --- (c) 2026-12-09: una imagen descartada (collage, logo) no se coloca nunca ---
+
+def test_hueco_que_solo_admite_una_descartada_queda_sin_foto_y_los_demas_siguen():
+    # Caso de run_ef2e259e: el slide 4 (disposición base) solo admitía el collage de la página 7; las otras fotos
+    # solo entraban en «alta». El slide 2 tiene otra opción base.
+    huecos = [Hueco(2, "foto_2", 1080, 600), Hueco(4, "foto_4", 1080, 600)]
+    opciones = {(0, "a"): (0.9, 900, _foto(1)), (0, "c"): (1.0, 900, _foto(7)),
+                (1, "a"): (0.7, 900, _foto(1, "alta")), (1, "c"): (1.0, 900, _foto(7))}
+    fotos = FotosElegidas({"foto_2": opciones[(0, "a")][2], "foto_4": opciones[(1, "c")][2]})
+    fotos.huecos, fotos.imagenes, fotos.opciones = huecos, ["a", "c"], opciones
+    nuevas = reasignar_por_tema(fotos, {}, {}, {"c"})
+    assert nuevas["foto_2"].pagina == 1 and "foto_4" not in nuevas
+    # Sin descartadas no cambia nada.
+    assert reasignar_por_tema(fotos, {}, {}, ()) is fotos
