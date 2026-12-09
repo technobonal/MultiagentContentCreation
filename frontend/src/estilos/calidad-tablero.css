@@ -420,10 +420,11 @@
   position: relative;
   isolation: isolate; /* el halo (z-index -1) queda debajo del contenido pero dentro de la tarjeta */
   /* Fondo: magenta difuso muy leve desde la esquina superior derecha y cian difuso en la inferior izquierda,
-     sobre un negro suave; da calidez sin competir con los datos (el texto conserva contraste AA). */
+     sobre un negro suave; da calidez sin competir con los datos (el texto conserva contraste AA).
+     2026-12-09 (Frank): más cian, más intenso (0,11 → 0,18) y más amplio (llega a la mitad de la tarjeta). */
   background:
     radial-gradient(130% 100% at 100% 0%, rgb(240 80 154 / 0.08), transparent 60%),
-    radial-gradient(125% 100% at 0% 100%, rgb(34 211 238 / 0.11), transparent 65%),
+    radial-gradient(150% 120% at 0% 100%, rgb(34 211 238 / 0.18), transparent 72%),
     linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(0 0 0 / 0.16)),
     var(--superficie);
   transition:
