@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 import secrets
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
@@ -124,6 +125,21 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+# Un solo candado para todo cambio de `usuarios.json` (leer → cambiar → guardar): sin él, dos registros al mismo
+# tiempo (cada pedido corre en su hilo) leen la misma lista y el segundo en guardar borra al primero. Reentrante
+# porque `entrar_con_google` crea la cuenta dentro de su propio cambio. Vale dentro de un proceso: con varias
+# réplicas las cuentas pasan a Postgres (SD4).
+_CANDADO_USUARIOS = threading.RLock()
+
+
+def _con_candado(metodo):
+    @functools.wraps(metodo)
+    def envuelto(*args, **kwargs):
+        with _CANDADO_USUARIOS:
+            return metodo(*args, **kwargs)
+    return envuelto
+
+
 @functools.cache
 def _hash_falso() -> str:
     return claves.hashear(secrets.token_urlsafe(16))
@@ -145,6 +161,7 @@ class Cuentas:
         self.almacen.guardar(CLAVE_USUARIOS, json.dumps([asdict(u) for u in usuarios], indent=1).encode(),
                              "application/json")
 
+    @_con_candado
     def crear_usuario(self, email: str, nombre: str, clave: str | None = None, verificado: bool = True) -> Usuario:
         """Crea una cuenta. Sin `clave` solo puede entrar con Google (el email es la llave). Invitada por una persona
         o creada por Google: `verificado`; registrada sola con contraseña: `verificado=False`."""
@@ -161,6 +178,7 @@ class Cuentas:
         self._guardar([*usuarios, nuevo])
         return nuevo
 
+    @_con_candado
     def entrar_con_google(self, email: str, nombre: str, registro_abierto: bool) -> Usuario | None:
         """El usuario para un email que Google ya verificó. Sin cuenta: se crea (verificada) si el registro está
         abierto; si no, None. Con una cuenta SIN verificar (creada con contraseña por cualquiera): Google prueba que
@@ -177,6 +195,7 @@ class Cuentas:
         self._guardar([confirmado if u is existente else u for u in usuarios])
         return confirmado
 
+    @_con_candado
     def _reemplazar(self, usuario_id: str, cambiar: Callable[[Usuario], Usuario]) -> Usuario:
         usuarios = self._usuarios()
         actual = next((u for u in usuarios if u.id == usuario_id), None)
@@ -218,6 +237,7 @@ class Cuentas:
                 raise CuentaError(str(exc)) from exc
         return self._reemplazar(usuario_id, cambiar)
 
+    @_con_candado
     def eliminar(self, usuario_id: str) -> Usuario:
         """SD1e · Borra la cuenta y cierra todas sus sesiones. Lo que creó (runs, métricas) queda sin dueño que lo
         pueda abrir; las fuentes subidas las borra la ruta (están en disco, fuera del almacén)."""
@@ -232,6 +252,7 @@ class Cuentas:
     def buscar(self, usuario_id: str) -> Usuario | None:
         return next((u for u in self._usuarios() if u.id == usuario_id), None)
 
+    @_con_candado
     def quitar_usuario(self, email: str) -> Usuario:
         """Saca a un invitado (ya no puede entrar: sus sesiones dejan de valer porque su usuario no existe).
         Sus datos (runs, métricas) no se borran."""

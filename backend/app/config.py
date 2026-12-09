@@ -425,3 +425,7 @@ CUENTAS_DUENO_LEGADO = os.environ.get("CUENTAS_DUENO_LEGADO", "").strip().casefo
 # SD1d · Registro abierto: cualquiera crea su cuenta (email y contraseña, o entrando con Google). Apagado (0), solo
 # entran los invitados con `python -m app.cuentas.crear_usuario`. Antes de publicar: límite de runs por día.
 REGISTRO_ABIERTO = os.environ.get("REGISTRO_ABIERTO", "1").strip().lower() in ("1", "true", "si", "sí")
+# SD3b · Cupo de carruseles por usuario en las últimas 24 h (solo con CUENTAS=1; 0 = sin límite). Beta: 5 (Frank).
+CUPO_DIARIO = int(os.environ.get("CUPO_DIARIO", "5"))
+# Emails sin cupo (p. ej. el dueño que prueba), separados por comas.
+CUPO_EXENTOS = {e.strip().casefold() for e in os.environ.get("CUPO_EXENTOS", "").split(",") if e.strip()}

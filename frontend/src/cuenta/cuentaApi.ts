@@ -17,10 +17,26 @@ export interface Ficha {
   plan: string;
 }
 
+/** SD3b · Carruseles usados en las últimas 24 h. `cupo` 0 = sin límite; `libera`: cuándo vuelve uno (s). */
+export interface Uso {
+  usados: number;
+  cupo: number;
+  libera: number | null;
+}
+
+/** «3 de 5 carruseles en las últimas 24 h» y cuándo se libera el próximo (null si no hace falta decirlo). */
+export function textoUso(uso: Uso): { titulo: string; detalle: string | null } {
+  if (uso.cupo === 0) return { titulo: `${uso.usados} carruseles en las últimas 24 h · sin límite`, detalle: null };
+  const titulo = `${uso.usados} de ${uso.cupo} carruseles en las últimas 24 h`;
+  if (uso.usados < uso.cupo || uso.libera === null) return { titulo, detalle: null };
+  const hora = new Date(uso.libera * 1000).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+  return { titulo, detalle: `Llegaste al límite de la beta. El próximo se libera a las ${hora}.` };
+}
+
 export interface Cuenta {
   usuario: Ficha;
   editable: boolean;
-  cobro: { disponible: boolean; plan: string };
+  cobro: { disponible: boolean; plan: string; uso: Uso | null };
 }
 
 export const verCuenta = () => pedir<Cuenta>("/api/cuenta");

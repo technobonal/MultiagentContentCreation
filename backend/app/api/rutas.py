@@ -6,6 +6,7 @@ POST /api/runs lanza el orquestador real; si es None, el de relleno (simulado).
 
 import asyncio
 import re
+import time
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -24,6 +25,7 @@ from app.agentes import lecciones as lecc
 from app.cuentas import carpeta_fuentes, puede_ver
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
+from app.cuentas.cupo import CupoAgotado, aplica_cupo, es_exento, obtener_cupos
 from app.runs.metricas import leer_metricas
 from app.runs.rechazos import leer_rechazos
 from app.runs.reverificacion import validar_reverificacion
@@ -127,9 +129,22 @@ async def iniciar_run(
             return _rechazo(422, [exc.mensaje])
 
     origen = ORIGEN_REAL if contexto is not None else ORIGEN_RELLENO
+    usuario = request.state.usuario
+    # SD3b: el cupo se reserva antes de crear (validación y fuente ya pasaron: un 422 no gasta cupo).
+    reserva = None
+    if aplica_cupo():
+        cupos = obtener_cupos()
+        try:
+            reserva = await asyncio.to_thread(cupos.reservar, usuario.id, es_exento(usuario.email))
+        except CupoAgotado as exc:
+            libera = time.strftime("%H:%M", time.localtime(exc.libera))
+            return _rechazo(429, [f"{exc} El próximo se libera a las {libera}."],
+                            {"Retry-After": str(max(1, int(exc.libera - time.time())))})
     try:
-        ejecucion = registro.crear(entrada, resolucion, origen, dueno=request.state.usuario.id)
+        ejecucion = registro.crear(entrada, resolucion, origen, dueno=usuario.id)
     except LimiteDeRuns as exc:  # fila llena o ya tiene uno generándose: que reintente más tarde
+        if reserva is not None:  # no entró: el cupo se devuelve
+            await asyncio.to_thread(cupos.devolver, usuario.id, reserva)
         return _rechazo(429, [str(exc)], {"Retry-After": "10"})
 
     # Cada modo encola su orquestador (SD3a: arranca cuando haya turno); el real recibe su copia del kit de marca.

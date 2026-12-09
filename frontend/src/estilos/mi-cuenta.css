@@ -309,3 +309,37 @@
     padding: var(--esp-4);
   }
 }
+
+/* SD3b · Medidor del cupo: barra fina con el gradiente aurora; al tope, rojo suave (no alarma: es un límite). */
+.mc-uso {
+  display: grid;
+  gap: var(--esp-2);
+  margin-top: var(--esp-4);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--borde);
+}
+
+.mc-uso-titulo {
+  margin: 0;
+  font-size: var(--letra-base);
+  font-weight: 600;
+}
+
+.mc-uso-barra {
+  height: 8px;
+  border-radius: var(--radio-pastilla);
+  background: rgb(148 163 184 / 0.15);
+  overflow: hidden;
+}
+
+.mc-uso-barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acento-grad);
+  transition: width 0.4s ease;
+}
+
+.mc-uso-lleno span {
+  background: var(--error);
+}

@@ -84,3 +84,16 @@ def test_quitar_un_invitado_le_cierra_la_puerta(cuentas):
     assert c.invitado("ana@ejemplo.com") is None and c.usuario_de_sesion(token) is None
     with pytest.raises(CuentaError):
         c.quitar_usuario("ana@ejemplo.com")
+
+
+def test_registros_simultaneos_no_se_pisan(tmp_path):
+    """Muchos hilos creando cuentas a la vez: todas quedan guardadas (el candado serializa leer → guardar)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.almacen.local import AlmacenLocal
+    from app.cuentas import Cuentas
+
+    cuentas = Cuentas(AlmacenLocal(tmp_path))
+    with ThreadPoolExecutor(max_workers=8) as hilos:
+        list(hilos.map(lambda i: cuentas.crear_usuario(f"persona{i}@ejemplo.com", f"P{i}"), range(24)))
+    assert len({u.email for u in cuentas._usuarios()}) == 24

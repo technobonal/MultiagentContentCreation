@@ -17,6 +17,8 @@ import {
   type Cuenta,
   type Ficha,
   type Idioma,
+  type Uso,
+  textoUso,
 } from "./cuentaApi";
 import type { SesionApp } from "./Puerta";
 import { CLAVE_MIN, iniciales } from "./sesion";
@@ -293,6 +295,7 @@ function Plan({ cuenta }: { cuenta: Cuenta }) {
           </div>
           <span className="mc-chip mc-chip-aurora">Activo</span>
         </div>
+        {cuenta.cobro.uso && <MedidorUso uso={cuenta.cobro.uso} />}
       </Tarjeta>
 
       <Tarjeta titulo="Facturación" bajada="Pronto vas a poder elegir un plan y pagar desde aquí.">
@@ -309,6 +312,30 @@ function Plan({ cuenta }: { cuenta: Cuenta }) {
         </div>
       </Tarjeta>
     </>
+  );
+}
+
+/** Barra de uso del cupo: aurora mientras queda, rojo suave al llegar al tope. */
+function MedidorUso({ uso }: { uso: Uso }) {
+  const { titulo, detalle } = textoUso(uso);
+  const lleno = uso.cupo > 0 && uso.usados >= uso.cupo;
+  return (
+    <div className="mc-uso">
+      <p className="mc-uso-titulo">{titulo}</p>
+      {uso.cupo > 0 && (
+        <div
+          className={lleno ? "mc-uso-barra mc-uso-lleno" : "mc-uso-barra"}
+          role="meter"
+          aria-valuemin={0}
+          aria-valuemax={uso.cupo}
+          aria-valuenow={uso.usados}
+          aria-label="Carruseles usados en las últimas 24 horas"
+        >
+          <span style={{ width: `${Math.min(100, (uso.usados / uso.cupo) * 100)}%` }} />
+        </div>
+      )}
+      {detalle && <p className="mc-nota">{detalle}</p>}
+    </div>
   );
 }
 

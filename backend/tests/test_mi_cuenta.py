@@ -28,7 +28,8 @@ def _entrar(email="ana@ejemplo.com", clave=CLAVE):
 def test_ficha_y_editar_perfil(ana):
     ficha = ana.get("/api/cuenta").json()
     assert ficha["usuario"]["nombre"] == "Ana" and ficha["usuario"]["tiene_clave"] is True
-    assert ficha["usuario"]["idioma"] == "es" and ficha["cobro"] == {"disponible": False, "plan": "beta"}
+    assert ficha["usuario"]["idioma"] == "es" and ficha["cobro"]["plan"] == "beta"
+    assert ficha["cobro"]["uso"] == {"usados": 0, "cupo": config.CUPO_DIARIO, "libera": None}
     assert "hash_clave" not in ficha["usuario"] and "cliente_cobro" not in ficha["usuario"]
     r = ana.patch("/api/cuenta", json={"nombre": "  Ana   Paz ", "idioma": "pt-BR", "pais": "br"})
     u = r.json()["usuario"]

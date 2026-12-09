@@ -23,6 +23,7 @@ from app import config
 from app.api.rutas import _mios
 from app.api.sesion import obtener_cuentas, usuario_actual
 from app.cuentas import DUENO_LOCAL, CuentaError, Usuario, carpeta_fuentes
+from app.cuentas.cupo import aplica_cupo, es_exento, obtener_cupos
 from app.runs.metricas import leer_metricas
 from app.runs.rechazos import leer_rechazos
 
@@ -57,8 +58,12 @@ def _texto(cuerpo: dict, campo: str) -> str | None:
 async def ver_cuenta(request: Request) -> dict:
     usuario: Usuario = request.state.usuario
     # El cobro todavía no existe: la sección se muestra como «Próximamente» con el plan actual.
+    cobro = {"disponible": False, "plan": usuario.plan, "uso": None}
+    if aplica_cupo():  # SD3b: «N de 5 en las últimas 24 h»
+        uso = await asyncio.to_thread(obtener_cupos().uso, usuario.id, es_exento(usuario.email))
+        cobro["uso"] = uso.publico()
     return {"usuario": usuario.perfil(), "editable": bool(config.CUENTAS) and usuario.id != DUENO_LOCAL,
-            "cobro": {"disponible": False, "plan": usuario.plan}}
+            "cobro": cobro}
 
 
 @router_cuenta.patch("")
