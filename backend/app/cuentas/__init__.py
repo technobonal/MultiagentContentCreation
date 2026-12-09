@@ -24,6 +24,9 @@ CLAVE_USUARIOS = "cuentas/usuarios.json"
 PREFIJO_SESIONES = "cuentas/sesiones/"
 SESION_DURACION_SEG = 14 * 24 * 3600  # dos semanas: un piloto no debería tener que entrar todos los días
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+IDIOMAS = ("es", "pt-BR")
+NOMBRE_MAX = 80
+_PAIS = re.compile(r"[A-Z]{2}")
 
 
 class CuentaError(ValueError):
@@ -40,10 +43,22 @@ class Usuario:
     # SD1d: True si el email está probado (lo confirmó Google o lo invitó una persona). Una cuenta creada sola con
     # contraseña queda en False hasta que alguien entra con Google con ese email (ver `entrar_con_google`).
     verificado: bool = True
+    # SD1e · Perfil: idioma de la interfaz y país (ISO 3166-1 alfa-2; lo pedirán los impuestos al cobrar).
+    idioma: str = "es"
+    pais: str = ""
+    # SD1e · Cobro (campo abierto): el plan y el id de cliente en el procesador de pagos (Stripe o MercadoPago).
+    # La tarjeta y los datos fiscales nunca se guardan aquí: los guarda el procesador.
+    plan: str = "beta"
+    cliente_cobro: str = ""
 
     def publico(self) -> dict:
-        """Lo que se puede mostrar o devolver por la API (nunca el hash)."""
+        """Lo que se puede mostrar o devolver por la API (nunca el hash ni el id de cobro)."""
         return {"id": self.id, "email": self.email, "nombre": self.nombre}
+
+    def perfil(self) -> dict:
+        """La ficha completa para «Mi cuenta» (su dueño): `publico` más perfil, ingreso y plan."""
+        return {**self.publico(), "idioma": self.idioma, "pais": self.pais, "verificado": self.verificado,
+                "tiene_clave": bool(self.hash_clave), "creado": self.creado, "plan": self.plan}
 
 
 DUENO_LOCAL = "local"  # dueño de lo creado con CUENTAS=0 y de los datos anteriores a SD1
@@ -162,6 +177,58 @@ class Cuentas:
         self._guardar([confirmado if u is existente else u for u in usuarios])
         return confirmado
 
+    def _reemplazar(self, usuario_id: str, cambiar: Callable[[Usuario], Usuario]) -> Usuario:
+        usuarios = self._usuarios()
+        actual = next((u for u in usuarios if u.id == usuario_id), None)
+        if actual is None:
+            raise CuentaError("La cuenta no existe.")
+        nuevo = cambiar(actual)
+        self._guardar([nuevo if u is actual else u for u in usuarios])
+        return nuevo
+
+    def actualizar_perfil(self, usuario_id: str, nombre: str | None = None, idioma: str | None = None,
+                          pais: str | None = None) -> Usuario:
+        """SD1e · Cambia lo que venga (None = no tocar). El email no se cambia aquí: es la llave de Google."""
+        cambios: dict = {}
+        if nombre is not None:
+            nombre = " ".join(nombre.split())
+            if not nombre or len(nombre) > NOMBRE_MAX:
+                raise CuentaError(f"El nombre debe tener entre 1 y {NOMBRE_MAX} caracteres.")
+            cambios["nombre"] = nombre
+        if idioma is not None:
+            if idioma not in IDIOMAS:
+                raise CuentaError(f"Idioma no disponible (opciones: {', '.join(IDIOMAS)}).")
+            cambios["idioma"] = idioma
+        if pais is not None:
+            pais = pais.strip().upper()
+            if pais and not _PAIS.fullmatch(pais):
+                raise CuentaError("El país va como código de dos letras (AR, BR, UY…).")
+            cambios["pais"] = pais
+        return self._reemplazar(usuario_id, lambda u: replace(u, **cambios))
+
+    def cambiar_clave(self, usuario_id: str, actual: str, nueva: str) -> Usuario:
+        """SD1e · Con contraseña, pide la actual. Sin contraseña (entró solo con Google), la crea sin pedir nada:
+        la sesión abierta con Google ya prueba quién es."""
+        def cambiar(u: Usuario) -> Usuario:
+            if u.hash_clave and not claves.verificar(actual or "", u.hash_clave):
+                raise CuentaError("La contraseña actual no coincide.")
+            try:
+                return replace(u, hash_clave=claves.hashear(nueva))
+            except ValueError as exc:
+                raise CuentaError(str(exc)) from exc
+        return self._reemplazar(usuario_id, cambiar)
+
+    def eliminar(self, usuario_id: str) -> Usuario:
+        """SD1e · Borra la cuenta y cierra todas sus sesiones. Lo que creó (runs, métricas) queda sin dueño que lo
+        pueda abrir; las fuentes subidas las borra la ruta (están en disco, fuera del almacén)."""
+        usuarios = self._usuarios()
+        quitado = next((u for u in usuarios if u.id == usuario_id), None)
+        if quitado is None:
+            raise CuentaError("La cuenta no existe.")
+        self._guardar([u for u in usuarios if u is not quitado])
+        self.cerrar_otras_sesiones(usuario_id, None)
+        return quitado
+
     def buscar(self, usuario_id: str) -> Usuario | None:
         return next((u for u in self._usuarios() if u.id == usuario_id), None)
 
@@ -217,6 +284,19 @@ class Cuentas:
         if dato.get("cerrada") or dato.get("vence", 0) <= self.reloj():
             return None
         return self.buscar(dato.get("usuario", ""))
+
+    def cerrar_otras_sesiones(self, usuario_id: str, token_actual: str | None) -> int:
+        """SD1e · Cierra todas las sesiones del usuario menos la de `token_actual` (None: todas). Cuántas cerró."""
+        propia = PREFIJO_SESIONES + _hash_token(token_actual) + ".json" if token_actual else None
+        cerradas = 0
+        for clave in self.almacen.listar(PREFIJO_SESIONES):
+            if clave == propia or (datos := self.almacen.leer(clave)) is None:
+                continue
+            dato = json.loads(datos)
+            if dato.get("usuario") == usuario_id and not dato.get("cerrada"):
+                self.almacen.guardar(clave, json.dumps({**dato, "cerrada": True}).encode(), "application/json")
+                cerradas += 1
+        return cerradas
 
     def cerrar_sesion(self, token: str | None) -> None:
         """La sesión deja de valer. Object Storage no necesita «borrar»: se marca cerrada."""

@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.api.rutas import router
+from app.api.cuenta import router_cuenta
 from app.api.sesion import router_sesion, usuario_actual
 from app.runs.contexto_real import construir_contexto
 from app.runs.registro import obtener_registro_runs
@@ -113,11 +114,12 @@ if config.CORS_ORIGENES:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.CORS_ORIGENES,
-        allow_methods=["GET", "POST", "DELETE"],  # POST inicia ejecuciones; DELETE cierra la sesión
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],  # POST inicia ejecuciones; PATCH edita el perfil; DELETE cierra la sesión
         allow_headers=["Last-Event-ID", "Content-Type"],  # Content-Type: el POST envía JSON
     )
 
 # SD1b: la sesión queda libre; el resto de /api pide `usuario_actual` (con CUENTAS=0 es el usuario «local»).
 app.include_router(router_sesion)
+app.include_router(router_cuenta)  # SD1e: «Mi cuenta» (protegida por su propia dependencia)
 app.include_router(router, dependencies=[Depends(usuario_actual)])
 montar_frontend(app, config.FRONTEND_DIST)

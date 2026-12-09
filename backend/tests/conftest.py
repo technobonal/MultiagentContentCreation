@@ -39,3 +39,12 @@ def _sin_escribir_en_el_registro_real(tmp_path, monkeypatch):
 def _almacen_temporal(tmp_path, monkeypatch):
     """P2a: los runs que guarde un test van a una carpeta temporal, nunca a backend/datos/almacen."""
     monkeypatch.setattr(config, "ALMACEN_DIR", tmp_path / "almacen")
+
+
+@pytest.fixture(autouse=True)
+def _cuentas_apagadas(monkeypatch):
+    """SD1: la suite no hereda el `.env` de quien la corre (CUENTAS=1, dueño legado). Cada test que prueba cuentas
+    las enciende con monkeypatch."""
+    monkeypatch.setattr(config, "CUENTAS", False)
+    monkeypatch.setattr(config, "CUENTAS_DUENO_LEGADO", "")
+    monkeypatch.setattr(config, "REGISTRO_ABIERTO", True)
