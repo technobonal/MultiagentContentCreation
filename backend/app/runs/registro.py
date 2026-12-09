@@ -77,6 +77,7 @@ class Ejecucion:
         # Asesor: los fragmentos de la fuente de cada slide (los pone el orquestador) y si hay una consulta en curso.
         self.material_asesor: dict[int, tuple[str, ...]] = {}
         self.asesorando = False
+        self.revisando_visual = False  # F4 tanda 3: el crítico visual mira los slides armados
         # Imágenes del run (recortes de la fuente) que el navegador pide por URL: referencia -> (bytes, tipo MIME).
         self._imagenes: dict[str, tuple[bytes, str]] = {}
         # P2a: el registro pone acá cómo guardar el run (None = sin almacén) y recuerda qué imágenes ya guardó.

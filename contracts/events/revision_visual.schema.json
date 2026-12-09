@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://multiagent.local/contracts/events/revision_visual.schema.json",
+  "$comment": "El crítico visual miró los slides YA ARMADOS (una captura de cada slide con foto) mientras el run esperaba la decisión, solo cuando la persona lo pidió. Sus alertas solo pueden poner un slide en rojo, nunca en verde, y no cambian nada: decide la persona.",
+  "title": "revision_visual",
+  "required": ["agente", "payload"],
+  "properties": {
+    "agente": { "const": "critico_visual" },
+    "payload": {
+      "$comment": "Quién revisó, cuántos slides miró y qué marcó. Sin alertas no significa aprobado.",
+      "type": "object",
+      "required": ["modelo", "slides_revisados", "alertas"],
+      "additionalProperties": false,
+      "properties": {
+        "modelo": { "$ref": "../common.schema.json#/$defs/texto" },
+        "slides_revisados": { "type": "integer", "minimum": 0 },
+        "alertas": {
+          "$comment": "Problemas que se ven en el slide armado.",
+          "type": "array",
+          "items": {
+            "$comment": "Una alerta: qué slide, qué clase de problema y qué se ve.",
+            "type": "object",
+            "required": ["slide", "tipo", "explicacion"],
+            "additionalProperties": false,
+            "properties": {
+              "slide": { "$ref": "../common.schema.json#/$defs/slide_num" },
+              "tipo": {
+                "$comment": "recorte: corta una cara o el tema de la foto; texto_tapa: el texto tapa lo importante; desentona: la foto no va con el texto o el resto; calidad: borrosa, pixelada o deformada.",
+                "type": "string",
+                "enum": ["recorte", "texto_tapa", "desentona", "calidad"]
+              },
+              "explicacion": { "$ref": "../common.schema.json#/$defs/texto" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

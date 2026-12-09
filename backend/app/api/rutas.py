@@ -19,6 +19,7 @@ from app.fuentes.cargador_fuente import FuenteError, cargar_fuente
 from app.resolution import cargar_fichas, resolver
 from app.agentes.asesor import asesorar, frases_a_revisar
 from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
+from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
@@ -232,6 +233,56 @@ async def pedir_consejo(
         return _rechazo(503, [exc.mensaje])
     finally:
         ejecucion.asesorando = False
+    return informe(ejecucion.eventos)
+
+
+def obtener_cliente_critico() -> ClienteAsesor:
+    """Dependencia aparte para que las pruebas pongan un crítico falso (sin red ni claves)."""
+    return cliente_revision()
+
+
+@router.post("/runs/{run_id}/critico_visual")
+async def pedir_revision_visual(
+    run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs),
+    cliente: ClienteAsesor = Depends(obtener_cliente_critico),
+):
+    """F4 tanda 3 · La persona pide que el crítico visual mire los slides armados. Fotografía cada slide con foto y
+    los envía a Cloudflare. Emite `revision_visual` (sus alertas solo ponen en rojo) y devuelve el semáforo.
+
+    404 sin run; 409 si no espera decisión, ya hay una revisión en curso, se agotaron o se decidió mientras tanto;
+    422 si no hay fotos; 502 si no se pudo fotografiar; 503 si el modelo no está disponible.
+    """
+    ejecucion = registro.obtener(run_id)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    if not ejecucion.esperando_decision or ejecucion.decision_recibida:
+        return _rechazo(409, ["El crítico visual solo revisa mientras el run espera tu decisión."])
+    if ejecucion.reanudada:
+        return _rechazo(409, [MOTIVO_REANUDADA])
+    if ejecucion.revisando_visual:
+        return _rechazo(409, ["El crítico visual ya está mirando los slides: esperá su respuesta."])
+    if sum(e["tipo"] == "revision_visual" for e in ejecucion.eventos) >= config.CRITICO_REVISION_MAX:
+        return _rechazo(409, [f"Ya usaste las {config.CRITICO_REVISION_MAX} revisiones visuales de este run."])
+    con_foto = sorted({e["slide"] for e in ejecucion.eventos if e["tipo"] == "colocar_imagen"})
+    if not con_foto:
+        return _rechazo(422, ["Este carrusel no tiene fotos para revisar."])
+    # Entre las comprobaciones y esta marca no hay ningún await: dos pedidos a la vez no pasan los dos.
+    ejecucion.revisando_visual = True
+    try:
+        url_base = config.EXPORTAR_URL_BASE or str(request.base_url)
+        try:
+            pngs = await asyncio.to_thread(capturar_slides, url_base, run_id, revision=True)
+        except ExportarError as exc:
+            return _rechazo(502, [str(exc)])
+        capturas = {n: pngs[n - 1] for n in con_foto if n <= len(pngs)}
+        payload = await revisar_slides(cliente, capturas)
+        if not ejecucion.esperando_decision or ejecucion.decision_recibida:
+            return _rechazo(409, ["El run ya se decidió mientras el crítico miraba: su revisión no se registró."])
+        await ejecucion.emitir(agente="critico_visual", tipo="revision_visual", payload=payload)
+    except AsesorNoDisponible as exc:
+        return _rechazo(503, [exc.mensaje])
+    finally:
+        ejecucion.revisando_visual = False
     return informe(ejecucion.eventos)
 
 

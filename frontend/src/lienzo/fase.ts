@@ -65,6 +65,7 @@ const FASE_POR_TIPO: Readonly<Record<string, ClaveFase>> = {
   corregir: "corrigiendo",
   aprobacion_solicitada: "aprobacion",
   asesoria: "asesorando",
+  revision_visual: "asesorando",
   aprobada: "aprobada",
   rechazada: "rechazada",
   editada: "editando",

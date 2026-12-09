@@ -50,8 +50,10 @@ export function VistaExportar({ runId }: { runId: string }) {
     estado.plantilla?.composicion,
   );
 
-  // Se exporta solo un run terminado (todos sus eventos aplicados).
-  const terminado = estado.final !== null && vivo.conexion === "cerrada";
+  // Se exporta solo un run terminado (todos sus eventos aplicados). Con `?revision=1` (F4 tanda 3) el crítico visual
+  // fotografía un run que espera la decisión: alcanza con que se haya pedido la aprobación.
+  const revision = new URLSearchParams(window.location.search).has("revision");
+  const terminado = revision ? estado.revision !== null : estado.final !== null && vivo.conexion === "cerrada";
   useEffect(() => {
     if (vivo.conexion === "error") marcar("error", vivo.mensaje ?? "Se cortó la conexión con el servidor.");
     else if (error) marcar("error", `No se pudo cargar la plantilla: ${error}`);

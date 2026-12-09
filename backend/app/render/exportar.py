@@ -42,8 +42,11 @@ def motivo_no_exportable(eventos: Sequence[Mapping[str, Any]]) -> str | None:
     return None
 
 
-def capturar_slides(url_base: str, run_id: str, espera_ms: int = ESPERA_MS) -> list[bytes]:
-    """Un PNG por slide, en orden, fotografiando la vista de exportación de la página."""
+def capturar_slides(url_base: str, run_id: str, espera_ms: int = ESPERA_MS, revision: bool = False) -> list[bytes]:
+    """Un PNG por slide, en orden, fotografiando la vista de exportación de la página.
+
+    `revision` (F4 tanda 3): fotografía el carrusel mientras espera la decisión (para el crítico visual), no solo uno
+    terminado. La ruta de exportar nunca lo usa: solo se descarga un carrusel aprobado."""
     from playwright.sync_api import Error as ErrorPlaywright, sync_playwright
 
     try:
@@ -51,7 +54,8 @@ def capturar_slides(url_base: str, run_id: str, espera_ms: int = ESPERA_MS) -> l
             navegador = p.chromium.launch()
             try:
                 pagina = navegador.new_page(viewport={"width": ANCHO, "height": ALTO}, device_scale_factor=1)
-                pagina.goto(f"{url_base.rstrip('/')}/#/exportar/{run_id}")
+                consulta = "?revision=1" if revision else ""
+                pagina.goto(f"{url_base.rstrip('/')}/{consulta}#/exportar/{run_id}")
                 pagina.wait_for_function("document.documentElement.dataset.export !== undefined", timeout=espera_ms)
                 marca = pagina.evaluate("[document.documentElement.dataset.export, document.documentElement.dataset.exportError]")
                 if marca[0] != "listo":

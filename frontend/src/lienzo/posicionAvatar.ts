@@ -80,6 +80,19 @@ export function motivoFoto(estado: Estado, slide: number): { pagina: number; tem
 }
 
 // Burbuja de la foto: cuenta de qué página sale y, si es la del texto del slide, que va por su tema.
+/** Lo que cuenta el crítico visual después de mirar los slides armados (F4 tanda 3). */
+export function burbujaRevisionVisual(estado: Estado, f: (es: string, pt: string) => string): string {
+  const r = estado.revisionVisual;
+  if (r === undefined) return f("Crítico visual: mirando los slides…", "Crítico visual: olhando os slides…");
+  const n = r.alertas.length;
+  if (n === 0)
+    return f(`Miré ${r.slides_revisados} slides con foto: no vi problemas.`, `Olhei ${r.slides_revisados} slides com foto: não vi problemas.`);
+  return f(
+    `Miré ${r.slides_revisados} slides con foto: ${n === 1 ? "1 alerta" : `${n} alertas`} en el semáforo.`,
+    `Olhei ${r.slides_revisados} slides com foto: ${n === 1 ? "1 alerta" : `${n} alertas`} no semáforo.`,
+  );
+}
+
 /** Lo que cuenta el crítico visual al elegir la foto de un slide: la página y por qué (recortado). */
 export function burbujaCritica(estado: Estado, n: number, f: (es: string, pt: string) => string): string {
   const critica = estado.criticas?.[n];
@@ -170,6 +183,8 @@ export function actividadDeEstado(
       return { ...base, accion: "escribir", destino: "campo", burbuja: f(`Corrigiendo slide ${n}…`, `Corrigindo slide ${n}…`) };
     case "aprobacion_solicitada":
       return { ...base, accion: "procesar", destino: "centro", burbuja: f("Pidiendo aprobación…", "Pedindo aprovação…") };
+    case "revision_visual":
+      return { ...base, accion: "revisar", destino: "centro", burbuja: burbujaRevisionVisual(estado, f) };
     case "asesoria":
       return { ...base, accion: "revisar", destino: "centro", burbuja: f("Asesor: segunda opinión…", "Consultor: segunda opinião…") };
     case "aprobada":

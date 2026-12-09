@@ -2,7 +2,7 @@
 
 Un slide está en rojo si tiene un hallazgo mayor o bloqueante abierto, una frase «no verificada» (sin cita
 literal), texto del redactor sin ningún veredicto sobre su versión actual, una edición a mano todavía sin
-re-verificar o una alerta del asesor sobre su texto actual. Las alertas se acumulan: volver a preguntarle y que
+re-verificar, una alerta del asesor sobre su texto actual o una del crítico visual sobre el slide armado (F4). Las alertas se acumulan: volver a preguntarle y que
 no repita una no la quita (si no, bastaría con insistir). Solo hay visto bueno si todo está en verde. Verde significa que pasó estos controles, no que el
 texto sea verdad: el revisor puede equivocarse.
 
@@ -15,6 +15,10 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.runs.sello import GRAVEDADES_QUE_BLOQUEAN, hallazgos_abiertos
+
+
+NOMBRE_PROBLEMA = {"recorte": "recorte", "texto_tapa": "el texto tapa la foto", "desentona": "la foto desentona",
+                   "calidad": "calidad de la foto"}
 
 
 def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ()) -> dict:
@@ -34,6 +38,7 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
     editados: list[tuple[int, str]] = [(e.slide, e.campo) for e in ediciones]
     generales: list[str] = []
     consultas: list[Mapping[str, Any]] = []
+    revisiones: list[Mapping[str, Any]] = []  # del crítico visual (F4 tanda 3)
     # Por campo: último cambio y texto vigente. Sirven para que una alerta caduque solo si se reescribió SU campo.
     cambio_campo: dict[tuple[int, str], int] = {}
     texto_campo: dict[tuple[int, str], str] = {}
@@ -58,6 +63,8 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
             verificaciones.append(e)
         elif tipo == "hallazgo_abierto":
             abiertos_por_id[payload["hallazgo_id"]] = e
+        elif tipo == "revision_visual":
+            revisiones.append(e)
         elif tipo == "asesoria":
             consultas.append(e)
             for i, alerta in enumerate(payload.get("alertas", [])):
@@ -110,6 +117,15 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
             if consulta["seq"] > cambio and motivo not in motivos.setdefault(n, []):
                 motivos[n].append(motivo)
 
+    # Alertas del crítico visual sobre el slide armado: dejan de valer si después se reescribió o editó ese slide
+    # (el texto que tapaba pudo cambiar); la foto no cambia, así que un recorte se queda hasta decidir.
+    for revision in revisiones:
+        for alerta in revision["payload"]["alertas"]:
+            n = alerta["slide"]
+            motivo = f"Alerta del crítico visual ({NOMBRE_PROBLEMA.get(alerta['tipo'], alerta['tipo'])}): {alerta['explicacion']}"
+            if revision["seq"] > ultimo_cambio.get(n, 0) and motivo not in motivos.setdefault(n, []):
+                motivos[n].append(motivo)
+
     for slide, campo in editados:
         motivos.setdefault(slide, []).append(f"Editaste «{campo}» a mano: no se vuelve a verificar contra la fuente.")
 
@@ -125,5 +141,9 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
         "asesor": None if not consultas else {
             "consultas": len(consultas),
             **{k: consultas[-1]["payload"][k] for k in ("modelo", "frases_revisadas", "frases_totales")},
+        },
+        "critico_visual": None if not revisiones else {
+            "revisiones": len(revisiones),
+            **{k: revisiones[-1]["payload"][k] for k in ("modelo", "slides_revisados")},
         },
     }

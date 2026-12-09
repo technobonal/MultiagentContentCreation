@@ -300,6 +300,10 @@ function aplicarTipo(estado: Estado, evento: Evento): Resultado {
       if (evento.slide === undefined) return sinSlide(evento.tipo);
       return resultado({ criticas: { ...(estado.criticas ?? {}), [evento.slide]: evento.payload } });
 
+    case "revision_visual":
+      // Se guarda la última revisión; sus alertas las muestra el semáforo de cada slide.
+      return resultado({ revisionVisual: { ...evento.payload, seq: evento.seq } });
+
     case "asesoria":
       // Se guarda la asesoría completa; sus alertas se muestran junto a cada slide.
       return resultado({ asesor: { ...evento.payload, seq: evento.seq } });

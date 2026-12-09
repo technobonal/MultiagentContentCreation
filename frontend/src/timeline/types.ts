@@ -21,6 +21,7 @@ export const TIPOS_EVENTO = [
   "corregir",
   "aprobacion_solicitada",
   "asesoria",
+  "revision_visual",
   "aprobada",
   "rechazada",
   "editada",
@@ -202,6 +203,14 @@ export interface PayloadCriticaVisual {
   readonly modelo: string;
 }
 
+// El crítico visual miró los slides armados a pedido (F4 tanda 3): sus alertas solo ponen en rojo.
+export type TipoProblemaVisual = "recorte" | "texto_tapa" | "desentona" | "calidad";
+export interface PayloadRevisionVisual {
+  readonly modelo: string;
+  readonly slides_revisados: number;
+  readonly alertas: readonly { readonly slide: number; readonly tipo: TipoProblemaVisual; readonly explicacion: string }[];
+}
+
 export interface PayloadAsesoria {
   readonly modelo: string;
   readonly frases_revisadas: number;
@@ -269,6 +278,7 @@ export type Evento =
   | Sobre<"corregir", PayloadCorregir>
   | Sobre<"aprobacion_solicitada", PayloadAprobacionSolicitada>
   | Sobre<"asesoria", PayloadAsesoria>
+  | Sobre<"revision_visual", PayloadRevisionVisual>
   | Sobre<"aprobada", PayloadAprobada>
   | Sobre<"rechazada", PayloadRechazada>
   | Sobre<"editada", PayloadEditada>
@@ -381,6 +391,8 @@ export interface Estado {
   readonly asesor: (PayloadAsesoria & { readonly seq: number }) | null;
   // F4: lo que eligió el crítico visual en cada slide. Opcional en estados viejos.
   readonly criticas?: Readonly<Record<number, PayloadCriticaVisual>>;
+  // F4 tanda 3: la última revisión del carrusel armado. Opcional en estados viejos.
+  readonly revisionVisual?: PayloadRevisionVisual & { readonly seq: number };
   readonly ediciones: readonly Edicion[];
   readonly agentes: Readonly<Record<string, { readonly tipo: string; readonly seq: number }>>;
   readonly slideActivo: number;

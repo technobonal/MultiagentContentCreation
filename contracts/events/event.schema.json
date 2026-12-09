@@ -153,6 +153,15 @@
       "then": { "$ref": "asesoria.schema.json" }
     },
     {
+      "$comment": "Si el tipo es revision_visual, aplica su esquema (el crítico visual miró los slides armados, a pedido).",
+      "if": {
+        "$comment": "Detecta el tipo revision_visual.",
+        "required": ["tipo"],
+        "properties": { "tipo": { "const": "revision_visual" } }
+      },
+      "then": { "$ref": "revision_visual.schema.json" }
+    },
+    {
       "$comment": "Si el tipo es rechazada, aplica su esquema (el motivo sirve para aprender después).",
       "if": {
         "$comment": "Detecta el tipo rechazada.",

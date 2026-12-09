@@ -36,7 +36,7 @@ python contracts/validate.py
 | `causa` | `seq` del evento que originó este (obligatorio en correcciones) |
 | `payload` | Datos propios de cada tipo |
 
-## Catálogo 0.1 (19 eventos)
+## Catálogo 0.1 (20 eventos)
 
 | Evento | Emisor | Datos clave | Notas |
 | ------ | ------ | ----------- | ----- |
@@ -55,6 +55,7 @@ python contracts/validate.py
 | `corregir` | redactor / director_arte | Motivo, operación nueva | `causa` = seq del evento sustituido |
 | `aprobacion_solicitada` | sistema | Estado de revisión, abiertos, sello | |
 | `asesoria` | asesor | Modelo, frases revisadas y alertas | Solo a pedido; las alertas solo ponen en rojo |
+| `revision_visual` | critico_visual | Modelo, slides revisados y alertas (recorte, texto que tapa, desentona, calidad) | Solo a pedido, sobre los slides armados; las alertas solo ponen en rojo |
 | `aprobada` | humano | Decisión | |
 | `rechazada` | humano | Decisión, motivo, quién falló y qué debía hacer (opcionales) | Cierra el run como `rechazada` |
 | `editada` | humano | Campo, texto antes, texto después | Diff para aprender (Fase 6) |

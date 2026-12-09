@@ -270,7 +270,7 @@ describe("reductor: inmutabilidad", () => {
   });
 });
 
-// --- Tabla por tipo (los 19 tipos) -------------------------------------------
+// --- Tabla por tipo (los 20 tipos) -------------------------------------------
 interface CasoTipo {
   tipo: string;
   eventos: Borrador[];
@@ -322,6 +322,11 @@ const CASOS: CasoTipo[] = [
       expect(e.asesor?.frases_revisadas).toBe(2);
       expect(e.asesor?.alertas[0]?.slide).toBe(1);
     } },
+  { tipo: "revision_visual", eventos: [d("critico_visual", "revision_visual", { modelo: "@cf/m", slides_revisados: 2, alertas: [{ slide: 3, tipo: "recorte", explicacion: "Corta la cara" }] })],
+    verificar: (e) => {
+      expect(e.revisionVisual?.alertas[0]?.tipo).toBe("recorte"); // F4 tanda 3: las alertas las muestra el semáforo
+      expect(e.decision).toBeNull();
+    } },
   { tipo: "rechazada", eventos: [d("humano", "rechazada", { decision: "rechazada", motivo: "No es lo que dice la fuente", responsable: "revisor" }, { slide: 3 })],
     verificar: (e) => {
       expect(e.decision?.rechazo).toEqual({ decision: "rechazada", motivo: "No es lo que dice la fuente", responsable: "revisor", slide: 3 });
@@ -334,7 +339,7 @@ const CASOS: CasoTipo[] = [
 ];
 
 describe("reductor: un caso mínimo por tipo", () => {
-  it("la tabla cubre exactamente los 19 tipos del catálogo", () => {
+  it("la tabla cubre exactamente los 20 tipos del catálogo", () => {
     expect(CASOS.map((c) => c.tipo).sort()).toEqual([...TIPOS_EVENTO].sort());
   });
 
