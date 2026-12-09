@@ -1,0 +1,234 @@
+/* SD1d · Pantalla de ingreso y menú de cuenta. Tarjeta aurora centrada, Google primero (un toque), campos y botones de
+   48 px (fáciles de tocar). Tokens de base.css; los únicos colores sueltos son los del logo de Google. */
+.ingreso {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--esp-5) var(--esp-4);
+  box-sizing: border-box;
+}
+
+.ingreso-tarjeta {
+  position: relative;
+  width: min(100%, 400px);
+  padding: var(--esp-6) var(--esp-5) var(--esp-5);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--aurora-magenta), var(--aurora-cian), var(--aurora-luz), var(--superficie);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+}
+
+/* Filo aurora arriba: la misma firma que las pestañas activas. */
+.ingreso-tarjeta::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+  background: var(--acento-grad);
+}
+
+.ingreso-marca {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-mini);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--acento-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ingreso h1 {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-titulo);
+}
+
+.ingreso-bajada {
+  margin: 0 0 var(--esp-5);
+  color: var(--texto-tenue);
+  font-size: var(--letra-base);
+  line-height: 1.5;
+}
+
+.ingreso-aviso,
+.ingreso-error {
+  margin: 0 0 var(--esp-4);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: var(--radio-control);
+  font-size: var(--letra-detalle);
+}
+
+.ingreso-aviso {
+  border: 1px solid rgb(34 211 238 / 0.35);
+  background: rgb(34 211 238 / 0.08);
+}
+
+.ingreso-error {
+  border: 1px solid rgb(244 85 106 / 0.45);
+  background: rgb(244 85 106 / 0.1);
+}
+
+/* Google: superficie clara y su logo de colores, como pide su guía de marca; ancho completo. */
+.ingreso-google {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: var(--esp-3);
+  box-sizing: border-box;
+  background: var(--texto);
+  color: #1f1f1f;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+
+.ingreso-google:hover {
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgb(139 92 246 / 0.35);
+}
+
+.ingreso-separador {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: var(--esp-5) 0 var(--esp-4);
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+.ingreso-separador::before,
+.ingreso-separador::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--borde);
+}
+
+/* Entrar / Crear cuenta: segmento de dos mitades iguales, el activo con relleno suave y filo aurora. */
+.ingreso-modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-1);
+  padding: var(--esp-1);
+  margin-bottom: var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+}
+
+.ingreso-modo {
+  min-height: var(--boton-alto);
+  border: 0;
+  border-radius: calc(var(--radio-control) - 2px);
+  background: transparent;
+  color: var(--texto-tenue);
+  font: inherit;
+  font-weight: var(--boton-peso);
+  cursor: pointer;
+}
+
+.ingreso-modo:hover:not(.ingreso-modo-activo) {
+  color: var(--texto);
+  background: rgb(148 163 184 / 0.08);
+}
+
+.ingreso-modo-activo {
+  color: var(--texto);
+  background: rgb(139 92 246 / 0.18);
+  box-shadow: inset 0 -2px 0 var(--acento);
+}
+
+.ingreso-form {
+  display: grid;
+  gap: var(--esp-4);
+}
+
+.ingreso-campo {
+  display: grid;
+  gap: var(--esp-15);
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}
+
+.ingreso-campo input {
+  width: 100%;
+  min-height: var(--boton-alto-grande);
+  box-sizing: border-box;
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  background: rgb(10 13 24 / 0.6);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-cuerpo); /* 16 px: el móvil no hace zoom al enfocar */
+}
+
+.ingreso-campo input:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.ingreso-clave {
+  position: relative;
+  display: block;
+}
+
+.ingreso-clave input {
+  padding-right: 88px;
+}
+
+.ingreso-clave .boton {
+  position: absolute;
+  top: 50%;
+  right: var(--esp-1);
+  transform: translateY(-50%);
+}
+
+.ingreso-ayuda {
+  font-size: var(--letra-chica);
+}
+
+.ingreso-enviar {
+  width: 100%;
+  margin-top: var(--esp-1);
+}
+
+.ingreso-pie {
+  margin: var(--esp-4) 0 0;
+  text-align: center;
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+/* ---------- Menú de cuenta (arriba a la derecha): avatar con anillo aurora, nombre y «Salir». ---------- */
+.cuenta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-3);
+}
+
+.cuenta-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: var(--letra-mini);
+  font-weight: 700;
+  color: var(--texto);
+  background: linear-gradient(var(--superficie), var(--superficie)) padding-box, var(--acento-grad) border-box;
+  border: 2px solid transparent;
+}
+
+.cuenta-nombre {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}

@@ -522,12 +522,14 @@ function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () =
 
 type Pestana = "lienzo" | "aprendizaje";
 
-export function App() {
+/** `cabecera`: el menú de cuenta (SD1d) cuando hay cuentas; null con un solo usuario local. */
+export function App({ cabecera = null }: { cabecera?: ReactNode }) {
   const [modo, setModo] = useState<ModoFuente>("servidor"); // P3: se entra directo a generar
   const [pestana, setPestana] = useState<Pestana>("lienzo");
   return (
     <main className={pestana === "aprendizaje" ? "app app-ancha" : "app"}>
       <AvisoVersion />
+      {cabecera}
       <h1>Lienzo de carruseles</h1>
 
       {/* Pestañas (M3.2). El lienzo NO se desmonta al ir a Aprendizaje: queda oculto y conserva el run en curso. */}

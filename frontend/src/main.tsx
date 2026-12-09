@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import "./style.css";
 import { App } from "./App.tsx";
 import { VistaExportar } from "./lienzo/VistaExportar.tsx";
+import { Puerta } from "./cuenta/Puerta.tsx";
 import { esCatalogo, runDeExportar } from "./generar/navegacion.ts";
 
 // DS3: el catálogo se carga aparte; la app no lo descarga si nadie lo abre.
@@ -30,7 +31,7 @@ function Raiz() {
       </Suspense>
     );
   }
-  return <App />;
+  return <Puerta>{(menu) => <App cabecera={menu} />}</Puerta>;
 }
 
 createRoot(raiz).render(
