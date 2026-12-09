@@ -58,6 +58,22 @@
   gap: var(--esp-15);
 }
 
+/* Aviso por código: el texto no parece una lección (hallazgo copiado, opinión, muy corto). Ámbar, no rojo: no bloquea. */
+.leccion-aviso {
+  margin: var(--esp-15) 0 0;
+  color: #fcd34d;
+  font-size: var(--letra-detalle);
+  line-height: 1.4;
+}
+
+/* Ejemplo de una buena lección, arriba de la lista. */
+.leccion-ejemplo {
+  margin: 0 0 var(--esp-3);
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+  line-height: 1.5;
+}
+
 .leccion-error {
   margin: var(--esp-2) 0 0;
   color: #fca5a5;

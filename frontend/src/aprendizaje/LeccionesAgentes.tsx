@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
+import { avisoLeccion, EJEMPLO_LECCION } from "./calidadLeccion.ts";
 import { decidirLeccion } from "./api.ts";
 import type { Aprendizaje, DecisionLeccion, Leccion } from "./api.ts";
 import { nombreAgente } from "./numeros.ts";
@@ -19,18 +20,21 @@ const DESHACER_SEG = 10;
 const HECHO: Record<DecisionLeccion, string> = { aprobada: "Aprobada", descartada: "Descartada", candidata: "Vuelve a «Por decidir»" };
 
 function Fila({
-  leccion, ocupada, acciones,
+  leccion, ocupada, acciones, revisar = false,
 }: {
   leccion: Leccion;
   ocupada: boolean;
+  revisar?: boolean; // muestra el aviso si el texto no parece una lección (por decidir y aprobadas)
   // Rol del sistema de botones (SPEC §11): aprobar es la acción siguiente; descartar y revocar quitan algo.
   acciones: { etiqueta: string; estado: DecisionLeccion; rol: "principal" | "secundaria" | "peligro" }[];
 }) {
+  const aviso = revisar ? avisoLeccion(leccion.texto) : null;
   return (
     <li className="leccion">
       <div className="leccion-cuerpo">
         <span className="leccion-agente">{nombreAgente(leccion.agente)}</span>
         <p className="leccion-texto">{leccion.texto}</p>
+        {aviso && <p className="leccion-aviso">⚠ {aviso}</p>}
         {leccion.evidencia && <p className="leccion-evidencia">{leccion.evidencia}</p>}
       </div>
       <div className="leccion-acciones">
@@ -88,8 +92,8 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
     else setError(r.error);
   }
 
-  const fila = (l: Leccion, acciones: Parameters<typeof Fila>[0]["acciones"]) => (
-    <Fila key={clave(l)} leccion={l} ocupada={ocupada === clave(l)} acciones={acciones} />
+  const fila = (l: Leccion, acciones: Parameters<typeof Fila>[0]["acciones"], revisar = false) => (
+    <Fila key={clave(l)} leccion={l} ocupada={ocupada === clave(l)} acciones={acciones} revisar={revisar} />
   );
 
   return (
@@ -102,6 +106,11 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
           {lecciones.tope_por_agente} por agente)
         </span>
       </header>
+
+      <p className="leccion-ejemplo">
+        <strong>Una buena lección</strong> dice qué hacer distinto y sirve para cualquier carrusel, por ejemplo:{" "}
+        «{EJEMPLO_LECCION}». Un problema copiado de un run o una opinión («me parece bien») no le enseñan nada al agente.
+      </p>
 
       {ultima && (
         <p className="leccion-hecho" role="status">
@@ -129,7 +138,7 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
             fila(l, [
               { etiqueta: "✓ Aprobar", estado: "aprobada", rol: "principal" },
               { etiqueta: "Descartar", estado: "descartada", rol: "peligro" },
-            ]),
+            ], true),
           )}
         </ul>
       )}
@@ -138,7 +147,7 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
       {lecciones.aprobadas.length === 0 ? (
         <p className="panel-vacio">Todavía ninguna: los agentes trabajan solo con su prompt.</p>
       ) : (
-        <ul className="lecciones">{lecciones.aprobadas.map((l) => fila(l, [{ etiqueta: "Revocar", estado: "candidata", rol: "peligro" }]))}</ul>
+        <ul className="lecciones">{lecciones.aprobadas.map((l) => fila(l, [{ etiqueta: "Revocar", estado: "candidata", rol: "peligro" }], true))}</ul>
       )}
 
       {lecciones.descartadas.length > 0 && (
