@@ -15,6 +15,8 @@ from __future__ import annotations
 import asyncio
 import base64
 import logging
+import re
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -131,11 +133,46 @@ def motivo_legible(motivo: Any, descripcion: str) -> str:
     return f"Muestra {visto[0].lower()}{visto[1:]}."
 
 
+# Ideas abstractas: una foto no las MUESTRA, solo las simboliza (run_ef2e259e: «una llave… que es alguien
+# controlando su vida»). Sin tildes y en minúscula. Por RAÍZ, para cubrir las formas del verbo («controla»,
+# «moldees», «diseñadas»); las de «vivir» van enteras porque la raíz «viv» se llevaría «vivienda», que sí se ve.
+ABSTRACTAS = frozenset({"vida", "vidas", "vive", "vives", "vivir", "vivas", "viva", "vivo", "vivimos", "paz", "dar"})
+RAICES_ABSTRACTAS = (
+    "libert", "libre", "control", "moment", "tiempo", "ritmo", "calma", "tranquil", "bienestar", "equilibr",
+    "esencia", "experiencia", "sensacion", "manera", "forma", "estilo", "intencion", "cuidado", "ruido", "silencio",
+    "espacio", "futuro", "sueno", "confianza", "segur", "comodidad", "elegi", "elige", "moldea", "moldee", "modo",
+    "conex", "conect", "disen", "pensad", "decid", "disfrut",
+)
+# Conectores: no nombran nada que se vea («controlar cómo vives» sigue siendo abstracta).
+VACIAS = frozenset({"como", "para", "cada", "desde", "entre", "sobre", "donde", "cuando", "todo", "toda", "todos",
+                    "todas", "tu", "tus", "su", "sus", "mas", "muy", "este", "esta", "estos", "estas"})
+_PALABRA_NOMBRA = re.compile(r"[^\W\d_]+")
+
+
+def _normalizar(texto: str) -> list[str]:
+    sin_tildes = unicodedata.normalize("NFKD", str(texto).casefold())
+    return _PALABRA_NOMBRA.findall("".join(c for c in sin_tildes if not unicodedata.combining(c)))
+
+
+def vinculo_concreto(nombra: Any, texto_slide: str) -> bool:
+    """El crítico juzga, el código comprueba: lo que la foto muestra tiene que estar NOMBRADO en el texto del slide
+    (palabras seguidas, sin tildes ni mayúsculas) y no ser solo ideas abstractas. Si no, la propuesta no cuenta."""
+    palabras = _normalizar(nombra or "")
+    if not any(len(p) >= 3 and p not in ABSTRACTAS and p not in VACIAS and not p.startswith(RAICES_ABSTRACTAS)
+               for p in palabras):
+        return False
+    texto = _normalizar(texto_slide)
+    n = len(palabras)
+    return any(texto[i:i + n] == palabras for i in range(len(texto) - n + 1))
+
+
 def _elecciones(dato: Mapping[str, Any], por_slide: Mapping[int, list[str]],
-                descripciones: Mapping[str, str]) -> dict[int, list[tuple[str, str]]]:
+                descripciones: Mapping[str, str],
+                textos: Mapping[int, str] | None = None) -> dict[int, list[tuple[str, str]]]:
     """{slide: [(id de foto, motivo), …]} en el orden del crítico, solo con lo válido: slide ofrecido y fotos
     ofrecidas para ese slide, sin repetir dentro del slide. Entre slides SÍ puede repetir: el código reparte
-    (Llama 4 Scout ponía la misma foto en los 5 slides aunque se le pedía no repetir)."""
+    (Llama 4 Scout ponía la misma foto en los 5 slides aunque se le pedía no repetir).
+    Con `textos`, además, cada foto tiene que traer un vínculo concreto (`vinculo_concreto`)."""
     salida: dict[int, list[tuple[str, str]]] = {}
     for item in dato.get("slides") or []:
         if not isinstance(item, Mapping):
@@ -149,6 +186,10 @@ def _elecciones(dato: Mapping[str, Any], por_slide: Mapping[int, list[str]],
                 continue
             foto = opcion.get("foto")
             if foto not in por_slide.get(slide, []) or foto not in descripciones or foto in (i for i, _ in lista):
+                continue
+            if textos is not None and not vinculo_concreto(opcion.get("palabra_del_texto"), textos.get(slide, "")):
+                log.info("Crítico visual: slide %d, %s no cuenta (vínculo no concreto: «%s»)",
+                         slide, foto, opcion.get("palabra_del_texto"))
                 continue
             lista.append((foto, motivo_legible(opcion.get("motivo"), descripciones[foto])))
             if len(lista) == PUESTOS_MAX:
@@ -198,7 +239,7 @@ async def criticar_fotos(cliente: ClienteAsesor, fotos: Any, textos: Mapping[int
     por_id = {f.id: f for f in candidatas}
     criticas = _criticas([
         Critica(slide, por_id[i].sha, por_id[i].pagina, descripciones[i], motivo, modelo, puesto)
-        for slide, lista in sorted(_elecciones(dato, por_slide, descripciones).items())
+        for slide, lista in sorted(_elecciones(dato, por_slide, descripciones, textos).items())
         for puesto, (i, motivo) in enumerate(lista, start=1)
     ], descartadas)
     for c in criticas:

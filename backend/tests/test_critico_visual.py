@@ -43,8 +43,8 @@ class ClienteFalso:
 
 def test_el_critico_elige_por_lo_que_ve_y_el_codigo_lo_aplica():
     fotos = _fotos()
-    cliente = ClienteFalso({"slides": [{"slide": 2, "fotos": [{"foto": "f3", "motivo": "Habla del hogar"}]},
-                                       {"slide": 3, "fotos": [{"foto": "f2", "motivo": "Habla de la piscina para chicos"}]}]})
+    cliente = ClienteFalso({"slides": [{"slide": 2, "fotos": [{"foto": "f3", "palabra_del_texto": "hogar", "motivo": "Habla del hogar"}]},
+                                       {"slide": 3, "fotos": [{"foto": "f2", "palabra_del_texto": "Piscina", "motivo": "Habla de la piscina para chicos"}]}]})
     textos = {2: "Un hogar luminoso para vivir", 3: "Piscina para los más chicos"}
     criticas = asyncio.run(criticar_fotos(cliente, fotos, textos))
     assert [(c.slide, c.pagina) for c in criticas] == [(2, 7), (3, 5)]
@@ -67,10 +67,11 @@ def test_una_eleccion_invalida_se_ignora_y_sin_nada_valido_no_cambia_nada():
 
 def test_si_el_modelo_repite_la_misma_foto_en_todos_los_slides_el_codigo_reparte_por_puesto():
     # Llama 4 Scout ponía la misma foto primera en todos los slides: el código no la repite y usa la siguiente.
-    repetida = {"slides": [{"slide": 2, "fotos": [{"foto": "f2", "motivo": " "}, {"foto": "f3"}, {"foto": "f2"}]},
-                           {"slide": 3, "fotos": [{"foto": "f2"}, {"foto": "f3"}]}]}
+    p, s = {"palabra_del_texto": "piscina"}, {"palabra_del_texto": "sala"}
+    repetida = {"slides": [{"slide": 2, "fotos": [{"foto": "f2", "motivo": " ", **p}, {"foto": "f3", **s}, {"foto": "f2", **p}]},
+                           {"slide": 3, "fotos": [{"foto": "f2", **p}, {"foto": "f3", **s}]}]}
     fotos = _fotos()
-    criticas = asyncio.run(criticar_fotos(ClienteFalso(repetida), fotos, {2: "x", 3: "y"}))
+    criticas = asyncio.run(criticar_fotos(ClienteFalso(repetida), fotos, {2: "La piscina y la sala", 3: "Una sala con piscina"}))
     assert [(c.slide, c.puesto, c.pagina) for c in criticas] == [(2, 1, 5), (2, 2, 7), (3, 1, 5), (3, 2, 7)]
     assert criticas[0].motivo == "Muestra niños jugando en una piscina."  # un motivo vacío: lo que se ve
     assert preferidas_de(criticas) == {2: ["b", "c"], 3: ["b", "c"]}
@@ -174,3 +175,32 @@ def test_hueco_que_solo_admite_una_descartada_queda_sin_foto_y_los_demas_siguen(
     assert nuevas["foto_2"].pagina == 1 and "foto_4" not in nuevas
     # Sin descartadas no cambia nada.
     assert reasignar_por_tema(fotos, {}, {}, ()) is fotos
+
+
+# --- 2026-12-09: el vínculo tiene que ser concreto (lo que se ve, nombrado en el texto), no simbólico ---
+
+def test_vinculo_concreto_exige_la_palabra_literal_del_texto_y_no_una_idea_abstracta():
+    from app.agentes.critico_visual import vinculo_concreto
+
+    texto = "Un lobby con plantas te recibe: la libertad de controlar cómo vives empieza en la Recepción."
+    assert vinculo_concreto("lobby", texto)
+    assert vinculo_concreto("recepcion", texto)                   # sin tildes ni mayúsculas
+    assert not vinculo_concreto("libertad", texto)                # está en el texto, pero es abstracta
+    assert not vinculo_concreto("controlar cómo vives", texto)    # solo abstractas (y «como» de 4 letras no basta)
+    assert not vinculo_concreto("llave", texto)                   # no está en el texto
+    assert not vinculo_concreto("lob", texto)                     # pedazo de palabra: no cuenta
+    # Raíces: cualquier forma del verbo abstracto cae; «vivienda» (que sí se ve) no.
+    otro = "Vive a tu ritmo y moldea cada momento: viviendas diseñadas con conexión a escuelas."
+    assert not vinculo_concreto("Vive", otro) and not vinculo_concreto("moldea", otro)
+    assert not vinculo_concreto("diseñadas", otro) and not vinculo_concreto("conexión", otro)
+    assert vinculo_concreto("viviendas", otro) and vinculo_concreto("escuelas", otro)
+    assert not vinculo_concreto(None, texto)
+
+
+def test_una_propuesta_simbolica_no_cuenta_y_decide_el_codigo():
+    # Caso de run_ef2e259e: la llave para «controlar su vida». Sin vínculo concreto, el slide queda sin propuesta.
+    eleccion = {"slides": [{"slide": 2, "fotos": [{"foto": "f3", "palabra_del_texto": "controlar su vida", "motivo": "x"}]},
+                           {"slide": 3, "fotos": [{"foto": "f2", "palabra_del_texto": "piscina", "motivo": "y"}]}]}
+    textos = {2: "Controlar su vida desde casa", 3: "Una piscina para los más chicos"}
+    criticas = asyncio.run(criticar_fotos(ClienteFalso(eleccion), _fotos(), textos))
+    assert [(c.slide, c.pagina) for c in criticas] == [(3, 5)]
