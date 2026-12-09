@@ -17,6 +17,7 @@ SECRETO = "secreto-de-prueba"
 @pytest.fixture
 def con_cuentas(monkeypatch):
     monkeypatch.setattr(config, "CUENTAS", True)
+    monkeypatch.setattr(config, "REGISTRO_ABIERTO", False)  # solo invitados; el registro abierto: test_registro.py
     monkeypatch.setattr(config, "GOOGLE_CLIENT_ID", "cliente.apps.googleusercontent.com")
     monkeypatch.setattr(config, "GOOGLE_CLIENT_SECRET", "x")
     monkeypatch.setattr(config, "SESSION_SECRET_KEY", SECRETO)
@@ -59,7 +60,7 @@ def test_sin_cuentas_todo_sigue_abierto_como_usuario_local():
 def test_con_cuentas_api_pide_sesion_y_la_contrasena_la_abre_y_salir_la_cierra(con_cuentas):
     cliente = con_cuentas
     assert cliente.get("/api/fuentes").status_code == 401
-    assert cliente.get("/api/sesion").status_code == 401
+    assert cliente.get("/api/sesion").json()["usuario"] is None  # sin sesión: 200 con las opciones del ingreso
     assert cliente.post("/api/sesion", json={"email": "ana@ejemplo.com", "clave": "mala clave 123"}).status_code == 401
     assert cliente.post("/api/sesion", json={"email": "beto@ejemplo.com", "clave": ""}).status_code == 401  # sin clave
     assert cliente.post("/api/sesion", json={"email": 1}).status_code == 422

@@ -51,7 +51,7 @@ from app.agentes.director_arte import componer_slide as _componer_slide
 from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.lecciones import bloques_por_agente
-from app.cuentas import visible_para
+from app.cuentas import carpeta_fuentes_de, visible_para
 from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
 from app.agentes.foto_de_fuente import reasignar_por_tema as _reasignar_fotos
 from app.agentes.critico_visual import criticar_fotos_real as _criticar_fotos, preferidas_de
@@ -352,7 +352,8 @@ async def _preparar_fotos(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: 
         # F4: de qué páginas sale el texto de cada slide (según el estratega), para preferir la foto de esa página.
         por_slide = getattr(brief, "fragmentos_por_slide", None) or {}
         paginas = {n: fuente.paginas_de_fragmentos(indices) for n, indices in por_slide.items()}
-        return await agentes.preparar_fotos(fuente, huecos, paginas_por_slide={n: p for n, p in paginas.items() if p})
+        return await agentes.preparar_fotos(fuente, huecos, carpeta=carpeta_fuentes_de(ejecucion.dueno),  # SD1c-3
+                                            paginas_por_slide={n: p for n, p in paginas.items() if p})
     except Exception as exc:  # las fotos son opcionales: se registra y se sigue sin ellas
         log.warning("No se pudieron preparar las fotos de la fuente (%s): %s", type(exc).__name__, exc)
         return {}

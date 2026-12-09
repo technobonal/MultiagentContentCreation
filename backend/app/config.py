@@ -420,3 +420,6 @@ SESSION_SECRET_KEY = os.environ.get("SESSION_SECRET_KEY", "").strip()
 URL_PUBLICA = os.environ.get("URL_PUBLICA", "").strip().rstrip("/")
 # SD1c · Los datos de antes de las cuentas (sin dueño) son de este email (el de Frank). Vacío = de nadie con CUENTAS=1.
 CUENTAS_DUENO_LEGADO = os.environ.get("CUENTAS_DUENO_LEGADO", "").strip().casefold()
+# SD1d · Registro abierto: cualquiera crea su cuenta (email y contraseña, o entrando con Google). Apagado (0), solo
+# entran los invitados con `python -m app.cuentas.crear_usuario`. Antes de publicar: límite de runs por día.
+REGISTRO_ABIERTO = os.environ.get("REGISTRO_ABIERTO", "1").strip().lower() in ("1", "true", "si", "sí")

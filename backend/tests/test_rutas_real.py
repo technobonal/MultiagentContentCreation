@@ -55,7 +55,7 @@ def entorno(monkeypatch):
 
     fuente_falsa = object()  # basta con reconocerla por identidad
 
-    def cargar_falso(referencia):
+    def cargar_falso(referencia, carpeta=None):
         """Falso de cargar_fuente: anota la referencia y devuelve la fuente falsa."""
         llamadas["fuente"].append(referencia)
         return fuente_falsa
@@ -123,7 +123,7 @@ def test_fuente_invalida_responde_422_sin_crear_la_ejecucion(entorno):
     """Si la fuente no carga, 422 con su mensaje; no se consume un cupo ni se lanza nada."""
     _con_contexto(ContextoReal(cliente=object(), kit={"k": 1}))
 
-    def falla(referencia):
+    def falla(referencia, carpeta=None):
         """Falso de cargar_fuente que rechaza la referencia."""
         raise FuenteError("no_encontrada", "No existe la fuente «guia.txt» en la carpeta del servidor.")
 

@@ -21,7 +21,7 @@ from app.agentes.asesor import asesorar, frases_a_revisar
 from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
 from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
-from app.cuentas import puede_ver
+from app.cuentas import carpeta_fuentes, puede_ver
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
 from app.runs.metricas import leer_metricas
@@ -121,7 +121,8 @@ async def iniciar_run(
     if contexto is not None:
         try:
             # Va en un hilo aparte: leer y fragmentar un archivo grande no debe bloquear el bucle de asyncio.
-            fuente = await asyncio.to_thread(cargar_fuente, entrada["fuente"]["referencia"])
+            fuente = await asyncio.to_thread(cargar_fuente, entrada["fuente"]["referencia"],
+                                           carpeta_fuentes(request.state.usuario))  # SD1c-3: las suyas
         except FuenteError as exc:  # referencia inválida, PDF sin texto o protegido, archivo inexistente, vacío, etc.
             return _rechazo(422, [exc.mensaje])
 
@@ -358,9 +359,9 @@ def version(respuesta: Response) -> dict:
 
 
 @router.get("/fuentes")
-def fuentes() -> dict:
-    """Las fuentes de la carpeta (P2), la más reciente primero: para elegirlas en «Nuevo carrusel»."""
-    return {"fuentes": listar_fuentes()}
+def fuentes(request: Request) -> dict:
+    """Las fuentes de quien pide (P2, SD1c-3), la más reciente primero: para elegirlas en «Nuevo carrusel»."""
+    return {"fuentes": listar_fuentes(carpeta_fuentes(request.state.usuario))}
 
 
 @router.post("/fuentes", status_code=201)
@@ -381,7 +382,7 @@ async def subir_fuente(request: Request, nombre: str = Query(..., max_length=255
             return _rechazo(413, [f"El archivo supera el máximo de {tope // 1024} KB."])
         partes.append(trozo)
     try:
-        final = await asyncio.to_thread(guardar_fuente, nombre, b"".join(partes))
+        final = await asyncio.to_thread(guardar_fuente, nombre, b"".join(partes), carpeta_fuentes(request.state.usuario))
     except FuenteError as exc:
         return _rechazo(422, [exc.mensaje])
     return {"nombre": final}

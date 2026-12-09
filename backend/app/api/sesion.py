@@ -3,7 +3,9 @@
 - `GET /api/sesion`: quién soy (401 si no hay sesión). El frontend la llama al arrancar.
 - `POST /api/sesion`: entrar con email y contraseña de respaldo.
 - `DELETE /api/sesion`: salir (la sesión queda cerrada en el servidor, no solo se borra la cookie).
-- `GET /api/sesion/google` → Google → `GET /api/sesion/google/callback`: entrar con Google (solo invitados).
+- `POST /api/sesion/registro`: crear la cuenta con email, nombre y contraseña (si `REGISTRO_ABIERTO`).
+- `GET /api/sesion/google` → Google → `GET /api/sesion/google/callback`: entrar con Google; sin cuenta, la crea
+  (si `REGISTRO_ABIERTO`), y una cuenta sin verificar con ese email pasa a ser del dueño real del email.
 
 Con `CUENTAS=0` (desarrollo local y tests) no se pide nada: todo es del usuario fijo `local`.
 """
@@ -16,7 +18,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from app import config
 from app.almacen import crear_almacen
-from app.cuentas import DUENO_LOCAL, Cuentas, Usuario
+from app.cuentas import DUENO_LOCAL, CuentaError, Cuentas, Usuario
 from app.cuentas import google
 
 router_sesion = APIRouter(prefix="/api/sesion")
@@ -58,8 +60,17 @@ def _google_listo() -> bool:
 
 @router_sesion.get("")
 async def quien_soy(request: Request) -> dict:
-    usuario = await usuario_actual(request)
-    return {"usuario": usuario.publico(), "cuentas": config.CUENTAS, "google": _google_listo()}
+    """Quién entró y qué ofrece la pantalla de ingreso. Sin sesión responde 200 con `usuario: null`."""
+    try:
+        usuario = (await usuario_actual(request)).publico()
+    except HTTPException:
+        usuario = None
+    return {"usuario": usuario, **_opciones()}
+
+
+def _opciones() -> dict:
+    """Qué ofrece la pantalla de ingreso (también sin sesión)."""
+    return {"cuentas": config.CUENTAS, "google": _google_listo(), "registro": config.REGISTRO_ABIERTO}
 
 
 @router_sesion.post("")
@@ -76,6 +87,30 @@ async def entrar(request: Request) -> JSONResponse:
         raise HTTPException(401, "El email o la contraseña no son correctos.")
     token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)
     respuesta = JSONResponse({"usuario": usuario.publico()})
+    _poner_cookie(respuesta, request, config.SESION_COOKIE, token, DURACION_COOKIE)
+    return respuesta
+
+
+@router_sesion.post("/registro", status_code=201)
+async def registrarse(request: Request) -> JSONResponse:
+    """Crea la cuenta y deja la sesión abierta. 403 si el registro está cerrado; 409 si el email ya tiene cuenta;
+    422 si falta un dato o la contraseña es corta. La cuenta queda sin verificar hasta entrar con Google."""
+    if not config.REGISTRO_ABIERTO:
+        raise HTTPException(403, "El registro está cerrado: pedí una invitación.")
+    try:
+        cuerpo = await request.json()
+    except ValueError:
+        cuerpo = None
+    if not isinstance(cuerpo, dict) or not all(isinstance(cuerpo.get(k), str) for k in ("email", "clave")):
+        raise HTTPException(422, "Faltan el email o la contraseña.")
+    cuentas = obtener_cuentas()
+    try:
+        usuario = await asyncio.to_thread(cuentas.crear_usuario, cuerpo["email"], str(cuerpo.get("nombre") or ""),
+                                          cuerpo["clave"], False)
+    except CuentaError as exc:
+        raise HTTPException(409 if "Ya existe" in str(exc) else 422, str(exc)) from exc
+    token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)
+    respuesta = JSONResponse({"usuario": usuario.publico()}, status_code=201)
     _poner_cookie(respuesta, request, config.SESION_COOKIE, token, DURACION_COOKIE)
     return respuesta
 
@@ -121,7 +156,7 @@ async def google_volver(request: Request, code: str = "", state: str = "", error
     except google.GoogleError:
         return a_la_app("fallo")
     cuentas = obtener_cuentas()
-    usuario = await asyncio.to_thread(cuentas.invitado, email)
+    usuario = await asyncio.to_thread(cuentas.entrar_con_google, email, _nombre, config.REGISTRO_ABIERTO)
     if usuario is None:
         return a_la_app("no_habilitado")
     token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)

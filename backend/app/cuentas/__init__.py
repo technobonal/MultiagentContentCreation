@@ -14,7 +14,8 @@ import re
 import secrets
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
 
 from app.almacen import Almacen
 from app.cuentas import claves
@@ -36,6 +37,9 @@ class Usuario:
     nombre: str
     hash_clave: str
     creado: float
+    # SD1d: True si el email está probado (lo confirmó Google o lo invitó una persona). Una cuenta creada sola con
+    # contraseña queda en False hasta que alguien entra con Google con ese email (ver `entrar_con_google`).
+    verificado: bool = True
 
     def publico(self) -> dict:
         """Lo que se puede mostrar o devolver por la API (nunca el hash)."""
@@ -73,6 +77,27 @@ def visible_para(dueno_id: str) -> Callable[[str], bool] | None:
     return lambda dueno: puede_ver(dueno, usuario)
 
 
+def carpeta_fuentes(usuario: Usuario) -> Path:
+    """SD1c-3 · Dónde están las fuentes de un usuario. La carpeta de siempre para CUENTAS=0 y para el dueño legado
+    (sus fuentes de antes siguen ahí); para los demás, `usuarios/<id>/` adentro: nadie ve los archivos de otro."""
+    from app import config
+
+    if puede_ver(DUENO_LOCAL, usuario):
+        return config.FUENTES_DIR
+    return config.FUENTES_DIR / "usuarios" / usuario.id
+
+
+def carpeta_fuentes_de(dueno_id: str) -> Path:
+    """`carpeta_fuentes` a partir del id del dueño de un run (lo que tiene el orquestador)."""
+    from app import config
+    from app.almacen import crear_almacen
+
+    if not config.CUENTAS:
+        return config.FUENTES_DIR
+    usuario = Cuentas(crear_almacen()).buscar(dueno_id)
+    return carpeta_fuentes(usuario) if usuario else config.FUENTES_DIR / "usuarios" / dueno_id
+
+
 def _normalizar_email(email: str) -> str:
     email = (email or "").strip().casefold()
     if not _EMAIL.fullmatch(email):
@@ -101,8 +126,13 @@ class Cuentas:
         datos = self.almacen.leer(CLAVE_USUARIOS)
         return [Usuario(**u) for u in json.loads(datos)] if datos else []
 
-    def crear_usuario(self, email: str, nombre: str, clave: str | None = None) -> Usuario:
-        """Invita a una persona. Sin `clave` solo puede entrar con Google (el email es la llave)."""
+    def _guardar(self, usuarios: list[Usuario]) -> None:
+        self.almacen.guardar(CLAVE_USUARIOS, json.dumps([asdict(u) for u in usuarios], indent=1).encode(),
+                             "application/json")
+
+    def crear_usuario(self, email: str, nombre: str, clave: str | None = None, verificado: bool = True) -> Usuario:
+        """Crea una cuenta. Sin `clave` solo puede entrar con Google (el email es la llave). Invitada por una persona
+        o creada por Google: `verificado`; registrada sola con contraseña: `verificado=False`."""
         email = _normalizar_email(email)
         usuarios = self._usuarios()
         if any(u.email == email for u in usuarios):
@@ -111,10 +141,26 @@ class Cuentas:
             hash_clave = claves.hashear(clave) if clave else ""  # "" nunca verifica: sin contraseña
         except ValueError as exc:
             raise CuentaError(str(exc)) from exc
-        nuevo = Usuario(f"u_{secrets.token_hex(4)}", email, (nombre or "").strip() or email, hash_clave, self.reloj())
-        self.almacen.guardar(CLAVE_USUARIOS, json.dumps([asdict(u) for u in [*usuarios, nuevo]], indent=1).encode(),
-                             "application/json")
+        nuevo = Usuario(f"u_{secrets.token_hex(4)}", email, (nombre or "").strip() or email.split("@")[0], hash_clave,
+                        self.reloj(), verificado)
+        self._guardar([*usuarios, nuevo])
         return nuevo
+
+    def entrar_con_google(self, email: str, nombre: str, registro_abierto: bool) -> Usuario | None:
+        """El usuario para un email que Google ya verificó. Sin cuenta: se crea (verificada) si el registro está
+        abierto; si no, None. Con una cuenta SIN verificar (creada con contraseña por cualquiera): Google prueba que
+        este es el dueño, así que la cuenta queda verificada y la contraseña se anula (si la puso un impostor, ya no
+        le sirve)."""
+        usuarios = self._usuarios()
+        email = _normalizar_email(email)
+        existente = next((u for u in usuarios if u.email == email), None)
+        if existente is None:
+            return self.crear_usuario(email, nombre, verificado=True) if registro_abierto else None
+        if existente.verificado:
+            return existente
+        confirmado = replace(existente, verificado=True, hash_clave="")
+        self._guardar([confirmado if u is existente else u for u in usuarios])
+        return confirmado
 
     def buscar(self, usuario_id: str) -> Usuario | None:
         return next((u for u in self._usuarios() if u.id == usuario_id), None)
@@ -127,8 +173,7 @@ class Cuentas:
         quitado = next((u for u in usuarios if u.email == email), None)
         if quitado is None:
             raise CuentaError(f"No hay ninguna cuenta con {email}.")
-        restantes = [asdict(u) for u in usuarios if u is not quitado]
-        self.almacen.guardar(CLAVE_USUARIOS, json.dumps(restantes, indent=1).encode(), "application/json")
+        self._guardar([u for u in usuarios if u is not quitado])
         return quitado
 
     def invitado(self, email: str) -> Usuario | None:
