@@ -369,6 +369,9 @@ FOTOS_LICENCIA = os.environ.get("FOTOS_LICENCIA", "").strip()
 # la pausa tiene que ser mayor que lo que dura la coreografía de una foto en el lienzo (~3,15 s a 1x, ver
 # frontend/src/lienzo/colocarImagenEnVivo.ts). Con 1,5 s se veía cada foto a medias. 0 las emite todas seguidas.
 FOTOS_PAUSA_SEG = float(os.environ.get("FOTOS_PAUSA_SEG", "3.5"))
+# F4 tanda 4: pausa (s) entre la `critica_visual` de un slide y su `colocar_imagen`, solo si el crítico eligió esa foto.
+# Como un evento nuevo corta la escena en curso, la burbuja del crítico necesita su propio momento para leerse. 0 la quita.
+CRITICO_PAUSA_SEG = float(os.environ.get("CRITICO_PAUSA_SEG", "2"))
 # Pausa (s) del director de arte al pasar de un slide al siguiente: sin ella emitía todo el carrusel de golpe y la burbuja
 # «Tipografía: componiendo el slide N…» no llegaba a leerse. Solo en la composición inicial (no en las reescrituras);
 # suma ~ARTE_PAUSA_SEG × 5 al run. 0 vuelve a emitir todo seguido.

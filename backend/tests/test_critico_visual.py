@@ -137,8 +137,9 @@ def test_en_el_run_se_emite_la_critica_de_cada_foto_que_quedo_y_valida_el_contra
                                                                                   (2, "critico_visual", 1)]
     assert criticas[0]["payload"] == {"pagina": 2, "descripcion": "Una piscina", "motivo": "Habla de la piscina",
                                       "modelo": "@cf/falso"}
-    # La foto colocada es la elegida, y la crítica llega antes del arte.
+    # La foto colocada es la elegida, y cada crítica llega justo antes de colocar la foto de su slide (tanda 4).
     alternativos = {e["slide"]: e["payload"]["texto_alternativo"] for e in de_tipo(ej, "colocar_imagen")}
     assert "página 2" in alternativos[1] and "página 1" in alternativos[2]
-    t = tipos(ej)
-    assert max(i for i, x in enumerate(t) if x == "critica_visual") < t.index("escribir_texto")
+    for c in criticas:
+        siguiente = ej.eventos[ej.eventos.index(c) + 1]
+        assert (siguiente["tipo"], siguiente["slide"]) == ("colocar_imagen", c["slide"])

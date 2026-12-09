@@ -386,13 +386,12 @@ def criticas_aplicadas(fotos: Any, criticas: list) -> list:
     return quedaron
 
 
-async def _emitir_criticas(ejecucion: Ejecucion, fotos: Any, criticas: list) -> None:
-    """Un evento `critica_visual` por slide cuya foto eligió el crítico (el lienzo muestra qué vio y por qué)."""
-    for c in criticas_aplicadas(fotos, criticas):
-        await ejecucion.emitir(
-            agente="critico_visual", tipo="critica_visual", slide=c.slide,
-            payload={"pagina": c.pagina, "descripcion": c.descripcion, "motivo": c.motivo, "modelo": c.modelo},
-        )
+async def _emitir_critica(ejecucion: Ejecucion, c: Any) -> None:
+    """El evento `critica_visual` de un slide cuya foto eligió el crítico (el lienzo muestra qué vio y por qué)."""
+    await ejecucion.emitir(
+        agente="critico_visual", tipo="critica_visual", slide=c.slide,
+        payload={"pagina": c.pagina, "descripcion": c.descripcion, "motivo": c.motivo, "modelo": c.modelo},
+    )
 
 
 def _disposicion_de(ficha: dict, slide: int, campo: str, id_: str) -> dict | None:
@@ -456,9 +455,13 @@ SUFIJO_FOTO_TEMA = ", junto al texto que cita este slide"
 
 async def _colocar_fotos(
     ejecucion: Ejecucion, fotos: dict, agentes: Agentes, ficha_plantilla: dict,
-    paginas_citadas: dict[int, set[int]] | None = None,
+    paginas_citadas: dict[int, set[int]] | None = None, criticas: list | None = None,
 ) -> None:
-    """Coloca las fotos ya elegidas, una por hueco y en orden de slide, con la disposición de cada slide (F3)."""
+    """Coloca las fotos ya elegidas, una por hueco y en orden de slide, con la disposición de cada slide (F3).
+
+    F4 tanda 4: si el crítico eligió la foto del slide (`criticas`, ya filtradas con `criticas_aplicadas`), su
+    `critica_visual` sale justo antes de colocarla, con `CRITICO_PAUSA_SEG` para que su burbuja se lea."""
+    por_slide = {c.slide: c for c in criticas or []}
     licencia = _licencia_de_fotos(ejecucion)
     if not fotos or not licencia:
         return
@@ -484,6 +487,10 @@ async def _colocar_fotos(
             disposicion = _payload_disposicion(ficha_plantilla, hueco.slide, hueco.campo, foto.disposicion)
         if disposicion:
             payload["disposicion"] = disposicion
+        if (critica := por_slide.get(hueco.slide)) is not None:
+            await _emitir_critica(ejecucion, critica)
+            if config.CRITICO_PAUSA_SEG > 0:
+                await agentes.dormir(config.CRITICO_PAUSA_SEG)
         await ejecucion.emitir(agente="director_arte", tipo="colocar_imagen", slide=hueco.slide, payload=payload)
         colocadas += 1
     # También después de la última: el revisor puede responder en menos de lo que dura la escena y la cortaría.
@@ -619,7 +626,7 @@ async def _correr(
     if criticas or getattr(criticas, "descartadas", ()):
         fotos = agentes.reasignar_fotos(fotos, paginas_citadas, preferidas_de(criticas),
                                         getattr(criticas, "descartadas", ()))
-        await _emitir_criticas(ejecucion, fotos, criticas)
+    aplicadas = criticas_aplicadas(fotos, criticas)  # se emiten al colocar cada foto (F4 tanda 4)
 
     # El director de arte compone todo el carrusel con los textos ya redactados.
     with medidor.etapa("director_arte"):
@@ -629,7 +636,7 @@ async def _correr(
             ejecucion, agentes.componer_carrusel(pintada, kit, textos), sin_foto=disposiciones_sin_foto(ficha_plantilla, fotos),
             dormir=agentes.dormir,
         )
-    await _colocar_fotos(ejecucion, fotos, agentes, ficha_plantilla, paginas_citadas)
+    await _colocar_fotos(ejecucion, fotos, agentes, ficha_plantilla, paginas_citadas, aplicadas)
 
     # Ciclo de corrección con el revisor real (código + fidelidad) y el corrector envuelto.
     revisor = RevisorCarrusel(
