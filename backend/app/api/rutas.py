@@ -21,6 +21,7 @@ from app.agentes.asesor import asesorar, frases_a_revisar
 from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
 from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
+from app.cuentas import puede_ver
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
 from app.runs.metricas import leer_metricas
@@ -69,6 +70,21 @@ def obtener_contexto(request: Request) -> ContextoReal | None:
     return getattr(request.app.state, "contexto", None)
 
 
+def _del_usuario(ejecucion, request: Request):
+    """SD1c · La ejecución si es de quien pide (o si CUENTAS=0); si no, None, y la ruta responde 404 como si no
+    existiera (no revela que hay un run de otro con ese id)."""
+    usuario = getattr(request.state, "usuario", None)
+    if ejecucion is None or usuario is None or not puede_ver(getattr(ejecucion, "dueno", None), usuario):
+        return None
+    return ejecucion
+
+
+def _sesion(request: Request) -> dict[str, str] | None:
+    """La cookie de sesión de quien pide, para que el navegador de la exportación entre como esa persona (SD1c)."""
+    token = request.cookies.get(config.SESION_COOKIE)
+    return {config.SESION_COOKIE: token} if config.CUENTAS and token else None
+
+
 def _rechazo(codigo: int, motivos: list[str], cabeceras: dict | None = None) -> JSONResponse:
     """Respuesta de error con la lista de motivos (mismo formato que evento_invalido)."""
     return JSONResponse(status_code=codigo, content={"motivos": motivos}, headers=cabeceras)
@@ -111,7 +127,7 @@ async def iniciar_run(
 
     origen = ORIGEN_REAL if contexto is not None else ORIGEN_RELLENO
     try:
-        ejecucion = registro.crear(entrada, resolucion, origen)
+        ejecucion = registro.crear(entrada, resolucion, origen, dueno=request.state.usuario.id)
     except LimiteDeRuns as exc:  # demasiadas ejecuciones en curso: que reintente en unos segundos
         return _rechazo(429, [str(exc)], {"Retry-After": "10"})
 
@@ -132,7 +148,7 @@ async def aprobar_run(run_id: str, request: Request, registro: RegistroRuns = De
     llegan por el SSE. 404 si el run no existe, 409 si no está esperando (no lo pidió, ya se decidió o venció el
     tiempo) y 422 con los motivos si la decisión no cumple las reglas.
     """
-    ejecucion = await registro.obtener_o_cargar(run_id)  # después de un reinicio, se reanuda la espera
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)  # tras un reinicio, se reanuda la espera
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision:
@@ -161,7 +177,7 @@ async def reverificar_run(run_id: str, request: Request, registro: RegistroRuns 
     409 si no espera decisión, ya se decidió, hay una re-verificación en curso o se agotó el tope; 422 si el pedido
     no cumple las reglas.
     """
-    ejecucion = registro.obtener(run_id)
+    ejecucion = _del_usuario(registro.obtener(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision or ejecucion.decision_recibida:
@@ -199,7 +215,7 @@ def obtener_cliente_asesor() -> ClienteAsesor:
 
 @router.post("/runs/{run_id}/asesor")
 async def pedir_consejo(
-    run_id: str, registro: RegistroRuns = Depends(obtener_registro_runs),
+    run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs),
     cliente: ClienteAsesor = Depends(obtener_cliente_asesor),
 ):
     """La persona pide una segunda opinión. Envía las frases y sus fragmentos de la fuente a Cloudflare.
@@ -207,7 +223,7 @@ async def pedir_consejo(
     Emite `asesoria` y devuelve el semáforo actualizado. 404 sin run; 409 si no espera decisión, ya hay una consulta
     en curso, se agotaron las consultas o se decidió mientras tanto; 422 si no hay textos; 503 si no está disponible.
     """
-    ejecucion = registro.obtener(run_id)
+    ejecucion = _del_usuario(registro.obtener(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision or ejecucion.decision_recibida:
@@ -252,7 +268,7 @@ async def pedir_revision_visual(
     404 sin run; 409 si no espera decisión, ya hay una revisión en curso, se agotaron o se decidió mientras tanto;
     422 si no hay fotos; 502 si no se pudo fotografiar; 503 si el modelo no está disponible.
     """
-    ejecucion = registro.obtener(run_id)
+    ejecucion = _del_usuario(registro.obtener(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision or ejecucion.decision_recibida:
@@ -271,7 +287,7 @@ async def pedir_revision_visual(
     try:
         url_base = config.EXPORTAR_URL_BASE or str(request.base_url)
         try:
-            pngs = await asyncio.to_thread(capturar_slides, url_base, run_id, revision=True)
+            pngs = await asyncio.to_thread(capturar_slides, url_base, run_id, revision=True, cookies=_sesion(request))
         except ExportarError as exc:
             return _rechazo(502, [str(exc)])
         capturas = {n: pngs[n - 1] for n in con_foto if n <= len(pngs)}
@@ -287,9 +303,9 @@ async def pedir_revision_visual(
 
 
 @router.get("/runs/{run_id}/informe")
-async def informe_de_run(run_id: str, registro: RegistroRuns = Depends(obtener_registro_runs)):
+async def informe_de_run(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
     """Semáforo del run (verde o rojo por slide, con sus motivos). Es el mismo que decide si se puede aprobar."""
-    ejecucion = await registro.obtener_o_cargar(run_id)
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     # `reverificando`: la tarjeta del slide sabe cuándo terminó «Corregir con el agente» para mostrar el resultado.
@@ -314,7 +330,7 @@ async def exportar_run(
     """P1 · Descarga el carrusel aprobado: ZIP con un PNG de 1080×1350 por slide, o PDF de una página por slide."""
     if formato not in FORMATOS_EXPORTAR:
         raise HTTPException(status_code=422, detail="El formato tiene que ser «zip» o «pdf».")
-    ejecucion = await registro.obtener_o_cargar(run_id)
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     motivo = motivo_no_exportable(ejecucion.eventos)
@@ -322,7 +338,7 @@ async def exportar_run(
         raise HTTPException(status_code=409, detail=motivo)
     url_base = config.EXPORTAR_URL_BASE or str(request.base_url)
     try:
-        pngs = await asyncio.to_thread(capturar_slides, url_base, run_id)
+        pngs = await asyncio.to_thread(capturar_slides, url_base, run_id, cookies=_sesion(request))
         comprobar_slides(pngs)  # que Instagram y LinkedIn lo acepten sin fallas
     except ExportarError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -485,13 +501,13 @@ async def decidir_leccion(request: Request):
 
 
 @router.get("/runs/{run_id}/imagenes/{referencia}")
-async def imagen_de_run(run_id: str, referencia: str, registro: RegistroRuns = Depends(obtener_registro_runs)):
+async def imagen_de_run(run_id: str, referencia: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
     """Sirve una imagen del run (un recorte de la fuente) para que el lienzo la dibuje; 404 si no existe.
 
     `nosniff` impide que el navegador reinterprete los bytes, y el caché es privado: la imagen puede venir de una
     fuente con licencia sin confirmar.
     """
-    ejecucion = await registro.obtener_o_cargar(run_id)
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     imagen = ejecucion.obtener_imagen(referencia)
@@ -505,6 +521,7 @@ async def imagen_de_run(run_id: str, referencia: str, registro: RegistroRuns = D
 @router.get("/runs/{run_id}/eventos")
 async def eventos_de_run(
     run_id: str,
+    request: Request,
     last_event_id: str | None = Header(default=None),  # llega como cabecera Last-Event-ID
     # EventSource no permite fijar cabeceras a mano: el cliente usa ?desde=N para pedir de nuevo lo que falta.
     desde: int | None = Query(default=None, ge=0),
@@ -535,7 +552,7 @@ async def eventos_de_run(
         desde_seq = desde
 
     # Primero se busca entre las ejecuciones vivas; si no está, entre las grabaciones.
-    ejecucion = await registro.obtener_o_cargar(run_id)
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is not None:
         # Reconexión sin nada pendiente: 204 solo si la ejecución TERMINÓ; en curso hay que esperar
         # y una fallida debe volver a entregar su error (no lleva id y pudo perderse).

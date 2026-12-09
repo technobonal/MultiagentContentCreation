@@ -74,3 +74,13 @@ def test_sesion_abre_vence_y_se_cierra(cuentas):
     c.cerrar_sesion(otro)
     assert c.usuario_de_sesion(otro) is None
     c.cerrar_sesion("no-existe")  # no lanza
+
+
+def test_quitar_un_invitado_le_cierra_la_puerta(cuentas):
+    c, _, _ = cuentas
+    u = c.crear_usuario("ana@ejemplo.com", "Ana")
+    token = c.abrir_sesion(u)
+    assert c.quitar_usuario("ANA@ejemplo.com") == u
+    assert c.invitado("ana@ejemplo.com") is None and c.usuario_de_sesion(token) is None
+    with pytest.raises(CuentaError):
+        c.quitar_usuario("ana@ejemplo.com")

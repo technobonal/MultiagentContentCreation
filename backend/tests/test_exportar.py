@@ -95,7 +95,7 @@ def test_la_ruta_rechaza_formato_run_inexistente_y_run_sin_aprobar():
 
 
 def test_la_ruta_devuelve_el_zip_o_el_pdf_y_un_error_claro_si_la_pagina_falla(monkeypatch):
-    monkeypatch.setattr(rutas, "capturar_slides", lambda url, run_id: [_png("red")] * 6)
+    monkeypatch.setattr(rutas, "capturar_slides", lambda url, run_id, cookies=None: [_png("red")] * 6)
     try:
         c = _cliente({"run_a": _Ejecucion(_final("aprobada"))})
         r = c.get("/api/runs/run_a/exportar?formato=zip")
@@ -104,7 +104,7 @@ def test_la_ruta_devuelve_el_zip_o_el_pdf_y_un_error_claro_si_la_pagina_falla(mo
         assert len(zipfile.ZipFile(io.BytesIO(r.content)).namelist()) == 6
         assert c.get("/api/runs/run_a/exportar?formato=pdf").content.startswith(b"%PDF")
 
-        def falla(url, run_id):
+        def falla(url, run_id, cookies=None):
             raise ExportarError("Una foto del carrusel no se pudo cargar.")
 
         monkeypatch.setattr(rutas, "capturar_slides", falla)

@@ -42,18 +42,23 @@ def motivo_no_exportable(eventos: Sequence[Mapping[str, Any]]) -> str | None:
     return None
 
 
-def capturar_slides(url_base: str, run_id: str, espera_ms: int = ESPERA_MS, revision: bool = False) -> list[bytes]:
+def capturar_slides(url_base: str, run_id: str, espera_ms: int = ESPERA_MS, revision: bool = False,
+                    cookies: dict[str, str] | None = None) -> list[bytes]:
     """Un PNG por slide, en orden, fotografiando la vista de exportación de la página.
 
     `revision` (F4 tanda 3): fotografía el carrusel mientras espera la decisión (para el crítico visual), no solo uno
-    terminado. La ruta de exportar nunca lo usa: solo se descarga un carrusel aprobado."""
+    terminado. La ruta de exportar nunca lo usa: solo se descarga un carrusel aprobado.
+    `cookies` (SD1c): la sesión de quien pide. El navegador sin ventana entra como esa persona y ve solo lo suyo."""
     from playwright.sync_api import Error as ErrorPlaywright, sync_playwright
 
     try:
         with sync_playwright() as p:
             navegador = p.chromium.launch()
             try:
-                pagina = navegador.new_page(viewport={"width": ANCHO, "height": ALTO}, device_scale_factor=1)
+                contexto = navegador.new_context(viewport={"width": ANCHO, "height": ALTO}, device_scale_factor=1)
+                if cookies:
+                    contexto.add_cookies([{"name": k, "value": v, "url": url_base} for k, v in cookies.items()])
+                pagina = contexto.new_page()
                 consulta = "?revision=1" if revision else ""
                 pagina.goto(f"{url_base.rstrip('/')}/{consulta}#/exportar/{run_id}")
                 pagina.wait_for_function("document.documentElement.dataset.export !== undefined", timeout=espera_ms)

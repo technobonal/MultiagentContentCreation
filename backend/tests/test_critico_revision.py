@@ -98,7 +98,7 @@ def test_una_alerta_pone_el_slide_en_rojo_hasta_que_se_cambia_su_texto():
 
 def _revisar(registro, critico, monkeypatch, capturar=None, con_foto=True, esperando=True):
     app.dependency_overrides[rutas.obtener_cliente_critico] = lambda: critico
-    monkeypatch.setattr(rutas, "capturar_slides", capturar or (lambda url, run_id, revision: [_png(10)] * 6))
+    monkeypatch.setattr(rutas, "capturar_slides", capturar or (lambda url, run_id, revision, cookies=None: [_png(10)] * 6))
 
     async def escenario():
         ej = await _run_esperando(registro, esperando)
@@ -122,7 +122,7 @@ def test_la_revision_queda_como_evento_valido_y_bloquea_la_aprobacion_normal(fal
     assert not ej.revisando_visual and correr(_post(ej.run_id, json={})).status_code == 422
 
 
-def _falla(url, run_id, revision):
+def _falla(url, run_id, revision, cookies=None):
     raise ExportarError("La página no pudo dibujar el carrusel.")
 
 

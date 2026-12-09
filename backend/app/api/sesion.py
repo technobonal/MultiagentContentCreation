@@ -16,12 +16,12 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from app import config
 from app.almacen import crear_almacen
-from app.cuentas import Cuentas, Usuario
+from app.cuentas import DUENO_LOCAL, Cuentas, Usuario
 from app.cuentas import google
 
 router_sesion = APIRouter(prefix="/api/sesion")
 
-USUARIO_LOCAL = Usuario("local", "local@localhost", "Local", "", 0.0)
+USUARIO_LOCAL = Usuario(DUENO_LOCAL, "local@localhost", "Local", "", 0.0)
 COOKIE_ESTADO = "mcc_google"
 DURACION_COOKIE = 14 * 24 * 3600
 
@@ -33,11 +33,13 @@ def obtener_cuentas() -> Cuentas:
 async def usuario_actual(request: Request) -> Usuario:
     """El dueño de la sesión del pedido; 401 si no hay. Con CUENTAS=0, el usuario fijo `local`."""
     if not config.CUENTAS:
-        return USUARIO_LOCAL
-    token = request.cookies.get(config.SESION_COOKIE)
-    usuario = await asyncio.to_thread(obtener_cuentas().usuario_de_sesion, token)
-    if usuario is None:
-        raise HTTPException(401, "Iniciá sesión para continuar.")
+        usuario = USUARIO_LOCAL
+    else:
+        token = request.cookies.get(config.SESION_COOKIE)
+        usuario = await asyncio.to_thread(obtener_cuentas().usuario_de_sesion, token)
+        if usuario is None:
+            raise HTTPException(401, "Iniciá sesión para continuar.")
+    request.state.usuario = usuario  # SD1c: las rutas lo leen para filtrar lo que es de cada uno
     return usuario
 
 

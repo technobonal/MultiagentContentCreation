@@ -60,6 +60,7 @@ class Ejecucion:
         self.entrada = entrada  # entrada ya validada contra el esquema
         self.resolucion = resolucion  # plantilla y número de slides ya decididos
         self.origen = origen  # "real" o "grabado"; el servidor no lo reescribe después
+        self.dueno = "local"  # SD1c: id del usuario que lo creó (lo fija `RegistroRuns.crear` o lo guardado)
         self.estado = EstadoRun.EN_CURSO
         self.eventos: list[dict] = []  # eventos válidos; el evento de seq N está en el índice N-1
         # Si falla: {"nombre": "evento_invalido" | "run_error", "datos": {...}} para el SSE.
@@ -98,7 +99,7 @@ class Ejecucion:
         run_json = persistencia.serializar(
             self.run_id, self.entrada, self.origen, self.estado.value, self.fallo, list(self.eventos),
             {r: m for r, (_d, m) in self._imagenes.items()},
-            asdict(self.resolucion) if is_dataclass(self.resolucion) else None,
+            asdict(self.resolucion) if is_dataclass(self.resolucion) else None, self.dueno,
         )
         nuevas = {r: v for r, v in self._imagenes.items() if r not in self.imagenes_guardadas}
         return run_json, nuevas
@@ -262,12 +263,13 @@ class RegistroRuns:
             if run_id not in self._runs:
                 return run_id
 
-    def crear(self, entrada: dict, resolucion, origen: str) -> Ejecucion:
-        """Registra una ejecución nueva. Lanza LimiteDeRuns si ya hay el máximo en curso."""
+    def crear(self, entrada: dict, resolucion, origen: str, dueno: str = "local") -> Ejecucion:
+        """Registra una ejecución nueva de `dueno` (SD1c). Lanza LimiteDeRuns si ya hay el máximo en curso."""
         activos = sum(1 for r in self._runs.values() if r.estado == EstadoRun.EN_CURSO)
         if activos >= self.max_activos:  # protege la cuota (más adelante cada run gasta LLM)
             raise LimiteDeRuns(f"ya hay {activos} ejecuciones en curso (máximo {self.max_activos})")
         ejecucion = Ejecucion(self._nuevo_id(), entrada, resolucion, origen)
+        ejecucion.dueno = dueno
         if self.almacen is not None:
             ejecucion.al_cambiar = self._programar_guardado
         self._runs[ejecucion.run_id] = ejecucion
@@ -385,6 +387,7 @@ def _desde_guardado(datos: dict, reanudar: bool = False) -> Ejecucion:
         resolucion = None
     ejecucion = Ejecucion(datos["run_id"], datos.get("entrada") or {}, resolucion, datos.get("origen", "real"))
     ejecucion.eventos = list(datos.get("eventos") or [])
+    ejecucion.dueno = datos.get("dueno") or "local"  # SD1c: los de antes de las cuentas no lo guardaban
     ejecucion._imagenes = dict(datos.get("imagenes_datos") or {})
     ejecucion.imagenes_guardadas = set(ejecucion._imagenes)
     try:

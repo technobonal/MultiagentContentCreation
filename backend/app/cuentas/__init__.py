@@ -42,6 +42,23 @@ class Usuario:
         return {"id": self.id, "email": self.email, "nombre": self.nombre}
 
 
+DUENO_LOCAL = "local"  # dueño de lo creado con CUENTAS=0 y de los datos anteriores a SD1
+
+
+def puede_ver(dueno: str | None, usuario: Usuario) -> bool:
+    """SD1c · La única regla de acceso: con CUENTAS=0 todo es de todos; con CUENTAS=1, cada uno lo suyo, y lo que
+    no tiene dueño (anterior a las cuentas) es del email de `CUENTAS_DUENO_LEGADO`."""
+    from app import config
+
+    if not config.CUENTAS:
+        return True
+    dueno = dueno or DUENO_LOCAL
+    if dueno == usuario.id:
+        return True
+    legado = config.CUENTAS_DUENO_LEGADO
+    return dueno == DUENO_LOCAL and bool(legado) and usuario.email == legado
+
+
 def _normalizar_email(email: str) -> str:
     email = (email or "").strip().casefold()
     if not _EMAIL.fullmatch(email):
@@ -87,6 +104,18 @@ class Cuentas:
 
     def buscar(self, usuario_id: str) -> Usuario | None:
         return next((u for u in self._usuarios() if u.id == usuario_id), None)
+
+    def quitar_usuario(self, email: str) -> Usuario:
+        """Saca a un invitado (ya no puede entrar: sus sesiones dejan de valer porque su usuario no existe).
+        Sus datos (runs, métricas) no se borran."""
+        email = _normalizar_email(email)
+        usuarios = self._usuarios()
+        quitado = next((u for u in usuarios if u.email == email), None)
+        if quitado is None:
+            raise CuentaError(f"No hay ninguna cuenta con {email}.")
+        restantes = [asdict(u) for u in usuarios if u is not quitado]
+        self.almacen.guardar(CLAVE_USUARIOS, json.dumps(restantes, indent=1).encode(), "application/json")
+        return quitado
 
     def invitado(self, email: str) -> Usuario | None:
         """El usuario invitado con ese email (para Google: el email ya lo verificó Google), o None."""

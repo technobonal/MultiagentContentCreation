@@ -29,7 +29,7 @@ class RegistroFalso:
         self.creadas: list[tuple] = []  # (entrada, resolucion, origen)
         self.lanzadas = 0
 
-    def crear(self, entrada, resolucion, origen):
+    def crear(self, entrada, resolucion, origen, dueno="local"):
         """Simula la creación: falla si se pidió un error (tope de runs), si no devuelve una ejecución mínima."""
         if self.error_al_crear is not None:
             raise self.error_al_crear

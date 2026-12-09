@@ -33,11 +33,12 @@ def clave_imagen(run_id: str, referencia: str) -> str:
 
 
 def serializar(run_id: str, entrada: dict, origen: str, estado: str, fallo: dict | None, eventos: list[dict],
-               imagenes: dict[str, str], resolucion: dict | None = None) -> bytes:
-    """El run.json. Se arma en el hilo del servidor (copia fiel de ese momento); la escritura va en otro hilo."""
+               imagenes: dict[str, str], resolucion: dict | None = None, dueno: str = "local") -> bytes:
+    """El run.json. Se arma en el hilo del servidor (copia fiel de ese momento); la escritura va en otro hilo.
+    `dueno` (SD1c): el id del usuario que lo creó; los guardados antes de las cuentas no lo tienen («local»)."""
     return json.dumps({
         "version": VERSION, "run_id": run_id, "entrada": entrada, "origen": origen, "estado": estado,
-        "fallo": fallo, "eventos": eventos, "imagenes": imagenes, "resolucion": resolucion,
+        "fallo": fallo, "eventos": eventos, "imagenes": imagenes, "resolucion": resolucion, "dueno": dueno,
     }, ensure_ascii=False).encode("utf-8")
 
 
