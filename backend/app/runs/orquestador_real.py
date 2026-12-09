@@ -53,6 +53,7 @@ from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.lecciones import bloques_por_agente
 from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
 from app.agentes.foto_de_fuente import reasignar_por_tema as _reasignar_fotos
+from app.agentes.critico_visual import criticar_fotos_real as _criticar_fotos
 from app.agentes.redactor import TextoSlide, bloque_evitar
 from app.agentes.redactor import redactar_slide as _redactar_slide
 from app.agentes.revisor_codigo import con_ids as _con_ids
@@ -86,6 +87,7 @@ class Agentes:
     componer_slide: Callable[..., Any] = _componer_slide
     preparar_fotos: Callable[..., Any] = _preparar_fotos
     reasignar_fotos: Callable[..., Any] = _reasignar_fotos
+    criticar_fotos: Callable[..., Any] = _criticar_fotos
     dormir: Callable[..., Any] = asyncio.sleep  # inyectable: las pruebas no esperan de verdad
     ciclo: Callable[..., Any] = _ejecutar_ciclo
 
@@ -355,6 +357,20 @@ async def _preparar_fotos(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: 
         return {}
 
 
+async def _criticar(fotos: Any, textos: dict, agentes: Agentes, medidor: Any) -> list:
+    """F4 tanda 2 · El crítico visual elige la foto de cada slide mirándolas. Opcional y nunca tumba el run: apagado
+    (CRITICO_VISUAL=0), sin fotos o ante cualquier falla devuelve [] y quedan las fotos del reparto por código."""
+    if not config.CRITICO_VISUAL or not fotos:
+        return []
+    textos_slide = {n: " ".join(str(v) for v in t.campos.values() if v) for n, t in textos.items()}
+    try:
+        with medidor.etapa("critico_visual"):
+            return list(await agentes.criticar_fotos(fotos, textos_slide))
+    except Exception as exc:
+        log.warning("Crítico visual: falló (%s): %s; quedan las fotos del reparto por código", type(exc).__name__, exc)
+        return []
+
+
 def _disposicion_de(ficha: dict, slide: int, campo: str, id_: str) -> dict | None:
     """La disposición `id_` declarada en el campo de imagen de la ficha, o None (la base no se declara)."""
     for s in ficha["slides"]:
@@ -575,6 +591,9 @@ async def _correr(
         n: {p for h in t.hechos if (p := fuente.pagina_de(h.inicio)) is not None} for n, t in textos.items()
     }
     fotos = agentes.reasignar_fotos(fotos, paginas_citadas)
+    criticas = await _criticar(fotos, textos, agentes, medidor)
+    if criticas:
+        fotos = agentes.reasignar_fotos(fotos, paginas_citadas, {c.slide: c.sha for c in criticas})
 
     # El director de arte compone todo el carrusel con los textos ya redactados.
     with medidor.etapa("director_arte"):

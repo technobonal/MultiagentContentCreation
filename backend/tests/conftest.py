@@ -23,6 +23,12 @@ def _sin_pausa_entre_fotos(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _sin_critico_visual(monkeypatch):
+    """El crítico visual llama a Cloudflare: apagado salvo en los tests que lo prueban con un cliente falso."""
+    monkeypatch.setattr(config, "CRITICO_VISUAL", False)
+
+
+@pytest.fixture(autouse=True)
 def _sin_escribir_en_el_registro_real(tmp_path, monkeypatch):
     """Ningún test toca el registro de rechazos de la persona: de ahí van a aprender los agentes."""
     monkeypatch.setattr(config, "RECHAZOS_ARCHIVO", tmp_path / "rechazos.jsonl")

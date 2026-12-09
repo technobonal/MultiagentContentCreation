@@ -234,16 +234,20 @@ def _con_tema(opciones: dict, huecos: list[Hueco], paginas_por_slide: dict[int, 
     }
 
 
-def reasignar_por_tema(fotos: dict, paginas_por_slide: dict[int, set[int]]) -> dict:
+def reasignar_por_tema(
+    fotos: dict, paginas_por_slide: dict[int, set[int]], preferidas: dict[int, str] | None = None,
+) -> dict:
     """F4 · Vuelve a repartir las fotos ya preparadas según las páginas de las CITAS de cada slide (más precisas que
     los fragmentos del estratega, que en un folleto abarcan varias páginas: run_843635e2 puso en el slide 3, que cita
     las páginas 7 y 8, la foto de la página 1).
 
     No cambia el diseño ya decidido: cada hueco que tenía foto sigue con una foto de la MISMA disposición (el redactor
     ya escribió con esos límites) y uno sin foto sigue sin foto. Si no hay con qué mejorar, devuelve las mismas.
+    `preferidas` (F4 tanda 2): {slide: imagen} que eligió el crítico visual; suman `BONO_CRITICO`.
     """
     paginas_por_slide = {s: p for s, p in paginas_por_slide.items() if p}  # un slide sin citas no opina
-    if not isinstance(fotos, FotosElegidas) or not paginas_por_slide or not fotos:
+    preferidas = preferidas or {}
+    if not isinstance(fotos, FotosElegidas) or not (paginas_por_slide or preferidas) or not fotos:
         return fotos
     huecos = fotos.huecos
     elegida = {n: fotos.get(h.campo) for n, h in enumerate(huecos)}
@@ -252,8 +256,12 @@ def reasignar_por_tema(fotos: dict, paginas_por_slide: dict[int, set[int]]) -> d
         if elegida[n] is not None and op[2].disposicion == elegida[n].disposicion
     }
     obligatorios = {n for n, foto in elegida.items() if foto is not None}
-    asignacion = _mejor_asignacion(len(huecos), fotos.imagenes, _con_tema(permitidas, huecos, paginas_por_slide),
-                                   obligatorios)
+    con_tema = _con_tema(permitidas, huecos, paginas_por_slide)
+    con_tema = {
+        (n, sha): (nota + (BONO_CRITICO * _peso(huecos[n]) if preferidas.get(huecos[n].slide) == sha else 0.0), px, foto)
+        for (n, sha), (nota, px, foto) in con_tema.items()
+    }
+    asignacion = _mejor_asignacion(len(huecos), fotos.imagenes, con_tema, obligatorios)
     if set(asignacion) != obligatorios:
         return fotos  # no se pudo llenar lo mismo que antes: se queda como estaba
     nuevas = FotosElegidas({huecos[n].campo: permitidas[(n, sha)][2] for n, sha in asignacion.items()})
@@ -273,6 +281,8 @@ BONO_CARA_GANCHO = 0.2
 # mejor (la nota del encuadre va de ~0,5 a 1); la vecina suma poco, para desempatar.
 BONO_TEMA = 0.5
 BONO_TEMA_VECINA = 0.15
+# F4 tanda 2: la foto que eligió el crítico visual (que la VIO) gana sobre la página y el encuadre.
+BONO_CRITICO = 1.0
 
 
 def _peso(hueco: Hueco) -> float:

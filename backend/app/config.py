@@ -332,6 +332,17 @@ ASESOR_MODELOS = tuple(
 ASESOR_MAX_TOKENS = int(os.environ.get("ASESOR_MAX_TOKENS", "8000"))
 # Tope por modelo: si el primero no contesta en 1 minuto se pasa al siguiente (antes 180 s: la persona esperaba 3 min).
 ASESOR_TIMEOUT_SEG = float(os.environ.get("ASESOR_TIMEOUT_SEG", "60"))
+# F4 tanda 2 · Crítico visual: un modelo de Cloudflare que VE las fotos elige cuál va con cada slide (mismo cliente
+# y mismas claves que el asesor; solo modelos «@cf/»). Probados el 2026-12-08: Gemma 4 26B y Llama 4 Scout ven
+# imágenes (Scout primero: 10 s contra 88 s de Gemma, que se colgó al elegir); gemma-3-12b y llama-3.2-11b-vision
+# responden 403. CRITICO_VISUAL=0 lo apaga (queda el reparto por código).
+CRITICO_VISUAL = os.environ.get("CRITICO_VISUAL", "1").strip() not in ("0", "false", "no", "")
+CRITICO_MODELOS = tuple(
+    m.strip() for m in os.environ.get(
+        "CRITICO_MODELOS", "@cf/meta/llama-4-scout-17b-16e-instruct,@cf/google/gemma-4-26b-a4b-it"
+    ).split(",") if m.strip()
+)
+CRITICO_MAX_FOTOS = int(os.environ.get("CRITICO_MAX_FOTOS", "8"))  # fotos que describe (una llamada cada una)
 ASESOR_MAX_CONSULTAS = int(os.environ.get("ASESOR_MAX_CONSULTAS", "3"))  # por run
 OPENROUTER_BASE_URL = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 OPENROUTER_MODELOS_VISION = tuple(

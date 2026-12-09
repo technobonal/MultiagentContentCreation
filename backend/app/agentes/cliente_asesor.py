@@ -81,8 +81,13 @@ class ClienteAsesor:
         self.modelos = config.ASESOR_MODELOS if modelos is None else modelos
         self._enviar = enviar or _enviar_httpx
 
-    async def pedir(self, sistema: str, usuario: str, validar: Callable[[dict], bool]) -> tuple[dict, str]:
-        """(respuesta válida, modelo que la dio) del primer modelo de la lista que conteste algo utilizable."""
+    async def pedir(
+        self, sistema: str, usuario: str | list[dict[str, Any]], validar: Callable[[dict], bool],
+    ) -> tuple[dict, str]:
+        """(respuesta válida, modelo que la dio) del primer modelo de la lista que conteste algo utilizable.
+
+        `usuario` es texto o, para un modelo que ve imágenes (crítico visual, F4), una lista de partes
+        («text» e «image_url» con la imagen en base64), como en la API de chat compatible con OpenAI."""
         if not self._api_key:
             raise AsesorNoDisponible("Falta CLOUDFLARE_API_KEY_TOKEN en el .env.")
         # Va dentro de la dirección: solo se acepta con su forma exacta.
