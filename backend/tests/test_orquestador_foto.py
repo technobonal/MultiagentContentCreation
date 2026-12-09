@@ -188,3 +188,21 @@ def test_el_director_de_arte_pausa_entre_slide_y_slide_para_que_se_lea_la_burbuj
     slides_arte = {e["slide"] for e in ej.eventos if e["tipo"] in ("colocar_fondo", "escribir_texto")}
     # Una pausa por cada cambio de slide en la composición inicial (las reescrituras no pausan).
     assert pausas.count(0.7) >= len(slides_arte) - 1 > 0
+
+
+def test_la_foto_de_la_pagina_citada_lo_dice_en_su_texto_alternativo(licencia):
+    # F4: la burbuja del lienzo lee este sufijo para contar que la foto va por el tema del slide.
+    from app.runs.orquestador_real import SUFIJO_FOTO_TEMA, _colocar_fotos
+
+    agentes = fabricar_agentes()[0]
+    res = resolucion_con_huecos()
+
+    async def principal():
+        ejecucion = Ejecucion(RUN_ID, ENTRADA, res, "real")
+        fotos = {"imagen_portada": foto(2), "imagen_producto": foto(9)}
+        await _colocar_fotos(ejecucion, fotos, agentes, res.ficha, {1: {2}, 2: {3}})
+        return ejecucion
+
+    alternativos = {e["slide"]: e["payload"]["texto_alternativo"] for e in de_tipo(asyncio.run(principal()), "colocar_imagen")}
+    assert alternativos[1].endswith(SUFIJO_FOTO_TEMA)
+    assert not alternativos[2].endswith(SUFIJO_FOTO_TEMA)  # la página 9 no es la que cita el slide 2

@@ -409,7 +409,15 @@ def _payload_disposicion(ficha: dict, slide: int, campo: str, id_: str) -> dict 
     return {"id": id_, "elementos": elementos}
 
 
-async def _colocar_fotos(ejecucion: Ejecucion, fotos: dict, agentes: Agentes, ficha_plantilla: dict) -> None:
+# F4: se suma al texto alternativo cuando la foto sale de la página que cita el slide. Lo lee también la burbuja del
+# director de arte en el lienzo («…donde está su tema»), sin cambiar el contrato.
+SUFIJO_FOTO_TEMA = ", junto al texto que cita este slide"
+
+
+async def _colocar_fotos(
+    ejecucion: Ejecucion, fotos: dict, agentes: Agentes, ficha_plantilla: dict,
+    paginas_citadas: dict[int, set[int]] | None = None,
+) -> None:
     """Coloca las fotos ya elegidas, una por hueco y en orden de slide, con la disposición de cada slide (F3)."""
     licencia = _licencia_de_fotos(ejecucion)
     if not fotos or not licencia:
@@ -427,7 +435,10 @@ async def _colocar_fotos(ejecucion: Ejecucion, fotos: dict, agentes: Agentes, fi
         except ValueError as exc:  # una imagen que el run no acepta no impide las demás
             log.warning("No se guardó la foto del slide %s: %s", hueco.slide, exc)
             continue
-        payload = {"campo": hueco.campo, "referencia": referencia, "licencia": licencia, "texto_alternativo": foto.texto_alternativo}
+        alternativo = foto.texto_alternativo
+        if getattr(foto, "pagina", None) in (paginas_citadas or {}).get(hueco.slide, set()):
+            alternativo += SUFIJO_FOTO_TEMA
+        payload = {"campo": hueco.campo, "referencia": referencia, "licencia": licencia, "texto_alternativo": alternativo}
         disposicion = None
         if getattr(foto, "disposicion", "base") != "base":
             disposicion = _payload_disposicion(ficha_plantilla, hueco.slide, hueco.campo, foto.disposicion)
@@ -560,9 +571,10 @@ async def _correr(
         await _emitir_textos_propuestos(ejecucion, texto)
 
     # F4: con los textos escritos se sabe de qué páginas habla cada slide (sus citas): cada foto va al slide de su tema.
-    fotos = agentes.reasignar_fotos(fotos, {
+    paginas_citadas = {
         n: {p for h in t.hechos if (p := fuente.pagina_de(h.inicio)) is not None} for n, t in textos.items()
-    })
+    }
+    fotos = agentes.reasignar_fotos(fotos, paginas_citadas)
 
     # El director de arte compone todo el carrusel con los textos ya redactados.
     with medidor.etapa("director_arte"):
@@ -572,7 +584,7 @@ async def _correr(
             ejecucion, agentes.componer_carrusel(pintada, kit, textos), sin_foto=disposiciones_sin_foto(ficha_plantilla, fotos),
             dormir=agentes.dormir,
         )
-    await _colocar_fotos(ejecucion, fotos, agentes, ficha_plantilla)
+    await _colocar_fotos(ejecucion, fotos, agentes, ficha_plantilla, paginas_citadas)
 
     # Ciclo de corrección con el revisor real (código + fidelidad) y el corrector envuelto.
     revisor = RevisorCarrusel(

@@ -69,6 +69,31 @@ function idHallazgoReevaluado(estado: Estado): string {
   return "";
 }
 
+// F4: por qué el director de arte eligió la foto del slide, leído de su texto alternativo (lo arma el backend:
+// «Imagen de la página N de la fuente[, junto al texto que cita este slide]»). Sin página, null.
+export function motivoFoto(estado: Estado, slide: number): { pagina: number; tema: boolean } | null {
+  for (const imagen of Object.values(estado.lienzo.imagenes[slide] ?? {})) {
+    const pagina = /p[áa]gina (\d+)/i.exec(imagen.texto_alternativo);
+    if (pagina) return { pagina: Number(pagina[1]), tema: /cita este slide/i.test(imagen.texto_alternativo) };
+  }
+  return null;
+}
+
+// Burbuja de la foto: cuenta de qué página sale y, si es la del texto del slide, que va por su tema.
+function burbujaFoto(estado: Estado, n: number, f: (es: string, pt: string) => string): string {
+  const motivo = motivoFoto(estado, n);
+  if (motivo === null) return f(`Fotografía: colocando la foto del slide ${n}…`, `Fotografia: colocando a foto do slide ${n}…`);
+  if (motivo.tema)
+    return f(
+      `Fotografía: slide ${n} con la foto de la página ${motivo.pagina}, donde está su tema…`,
+      `Fotografia: slide ${n} com a foto da página ${motivo.pagina}, onde está o seu tema…`,
+    );
+  return f(
+    `Fotografía: slide ${n} con la foto de la página ${motivo.pagina} de la fuente…`,
+    `Fotografia: slide ${n} com a foto da página ${motivo.pagina} da fonte…`,
+  );
+}
+
 // Actividad del avatar para el último evento aplicado (null si aún no hay eventos).
 // `runFallido` (opcional, false por defecto): el run falló o se cortó sin run_finalizada.
 export function actividadDeEstado(
@@ -117,7 +142,7 @@ export function actividadDeEstado(
     case "colocar_fondo":
       return { ...base, accion: "pintar", destino: "esquina", burbuja: f(`Pintando el fondo del slide ${n}…`, `Pintando o fundo do slide ${n}…`) };
     case "colocar_imagen":
-      return { ...base, accion: "pintar", destino: "campo", burbuja: f(`Fotografía: colocando la foto del slide ${n}…`, `Fotografia: colocando a foto do slide ${n}…`) };
+      return { ...base, accion: "pintar", destino: "campo", burbuja: burbujaFoto(estado, n, f) };
     case "escribir_texto":
       return { ...base, accion: "escribir", destino: "campo", burbuja: f(`Tipografía: componiendo el slide ${n}…`, `Tipografia: compondo o slide ${n}…`) };
     case "verificacion_fidelidad":
