@@ -3,6 +3,7 @@
  * «Entrar» y «Crear cuenta». Lo que se ofrece lo dice el servidor (`google`, `registro`); nada se muestra si no anda.
  */
 import { useState, type FormEvent } from "react";
+import { Marca } from "./Marca";
 import {
   CLAVE_MIN,
   crearCuenta,
@@ -53,7 +54,7 @@ export function PantallaIngreso({ opciones, alEntrar, aviso }: Props) {
   return (
     <main className="ingreso">
       <section className="ingreso-tarjeta" aria-labelledby="ingreso-titulo">
-        <p className="ingreso-marca">Lienzo de carruseles</p>
+        <Marca grande />
         <h1 id="ingreso-titulo">{modo === "crear" ? "Creá tu cuenta" : "Entrá a tu estudio"}</h1>
         <p className="ingreso-bajada">De una fuente técnica a un carrusel verificado, con tus métricas y tus fuentes.</p>
 

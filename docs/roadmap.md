@@ -82,7 +82,7 @@ Sin estas tres no hay producto para más de una persona. En este orden:
     - Datos de antes (sin dueño): pasan a ser del email de `CUENTAS_DUENO_LEGADO` (el de Frank), sin mover archivos.
   - [x] SD1d-1: registro abierto (`REGISTRO_ABIERTO`, 1 por defecto): `POST /api/sesion/registro` crea la cuenta con email, nombre y contraseña (sin verificar); Google crea la cuenta si no existe y, si había una sin verificar con ese email, la toma y le anula la contraseña (nadie se queda con un email ajeno). `GET /api/sesion` sin sesión: 200 con `usuario: null` y las opciones del ingreso. Pendiente antes de publicar: límite de runs por día por usuario.
   - [x] SD1d-2: frontend (`src/cuenta/`): `Puerta` pregunta a /api/sesion; pantalla de ingreso aurora con «Entrar con Google» arriba, «Entrar» / «Crear cuenta» con email y contraseña, avisos de `?ingreso=`; menú arriba a la derecha con avatar de iniciales (anillo aurora), nombre y «Salir»; un 401 vuelve al ingreso.
-  - [ ] SD1d-3: Calidad como «Tus métricas», con un estado vacío que invita al primer carrusel.
+  - [x] SD1d-3: con cuentas, Calidad pasa a «Tus métricas»; sin runs muestra solo una invitación («Crear mi primer carrusel» lleva al Lienzo), sin filtros, leyenda ni imprimir.
 - [ ] SD2. P2b, OCI: `AlmacenOCI` (ver P2 abajo). Bucket: `nuevamente-storage` con prefijo propio (Frank, 2026-12-09). Falta una decisión: credenciales locales por variables de entorno o `~/.oci/config`.
 - [ ] SD3. Cola de trabajos con un worker: el orquestador y el export (Playwright) salen del proceso de la API; hoy un solo proceso con los runs en memoria hace que dos usuarios a la vez compitan y que un reinicio corte los runs abiertos.
 

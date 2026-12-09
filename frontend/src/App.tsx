@@ -14,6 +14,8 @@ import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
 import { hashDeRun, runDeHash, runExiste } from "./generar/navegacion.ts";
 import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
+import { Marca } from "./cuenta/Marca.tsx";
+import type { ArmarMenu } from "./cuenta/Puerta.tsx";
 import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
@@ -522,22 +524,24 @@ function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () =
 
 type Pestana = "lienzo" | "aprendizaje";
 
-/** `cabecera`: el menú de cuenta (SD1d) cuando hay cuentas; null con un solo usuario local. */
-export function App({ cabecera = null }: { cabecera?: ReactNode }) {
+/** `menu`: arma el menú de cuenta (SD1d) cuando hay cuentas; null con un solo usuario local. */
+export function App({ menu = null }: { menu?: ArmarMenu | null }) {
   const [modo, setModo] = useState<ModoFuente>("servidor"); // P3: se entra directo a generar
   const [pestana, setPestana] = useState<Pestana>("lienzo");
   return (
     <main className={pestana === "aprendizaje" ? "app app-ancha" : "app"}>
       <AvisoVersion />
-      {cabecera}
-      <h1>Lienzo de carruseles</h1>
+      <header className="app-cabecera">
+        <Marca comoTitulo />
+        {menu?.(() => setPestana("aprendizaje"))}
+      </header>
 
       {/* Pestañas (M3.2). El lienzo NO se desmonta al ir a Aprendizaje: queda oculto y conserva el run en curso. */}
       <div className="pestanas" role="tablist" aria-label="Secciones">
         {(
           [
             ["lienzo", "Lienzo"],
-            ["aprendizaje", "Calidad"],
+            ["aprendizaje", menu ? "Tus métricas" : "Calidad"],
           ] as const
         ).map(([id, nombre]) => (
           <button
@@ -572,7 +576,7 @@ export function App({ cabecera = null }: { cabecera?: ReactNode }) {
       {/* Se monta solo al abrirla: así pide las métricas frescas cada vez que se entra. */}
       {pestana === "aprendizaje" && (
         <div role="tabpanel" id="panel-aprendizaje" aria-labelledby="pestana-aprendizaje">
-          <PanelAprendizaje />
+          <PanelAprendizaje personal={menu !== null} alCrear={() => setPestana("lienzo")} />
         </div>
       )}
     </main>

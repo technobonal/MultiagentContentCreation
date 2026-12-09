@@ -73,6 +73,39 @@
   margin-bottom: 0;
 }
 
+/* SD1d · Estado vacío: invita al primer carrusel. Halo aurora detrás del icono; un solo botón principal. */
+.aprendizaje-vacio {
+  display: grid;
+  justify-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-5) var(--esp-4);
+}
+
+.aprendizaje-vacio-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: var(--letra-titulo);
+  color: var(--texto);
+  background: linear-gradient(var(--superficie), var(--superficie)) padding-box, var(--acento-grad) border-box;
+  border: 2px solid transparent;
+  box-shadow: 0 0 32px rgb(139 92 246 / 0.35);
+}
+
+.aprendizaje-vacio h3 {
+  margin: 0;
+  font-size: var(--letra-subtitulo);
+  color: var(--texto);
+}
+
+.aprendizaje-vacio p {
+  max-width: 46ch;
+  margin: 0;
+  line-height: 1.5;
+}
+
 .aprendizaje-error {
   border-style: solid;
   border-color: var(--error);

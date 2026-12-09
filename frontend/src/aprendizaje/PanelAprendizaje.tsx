@@ -20,7 +20,12 @@ import { LeyendaGrupos } from "./EtiquetaGrupo.tsx";
 import { LeccionesAgentes } from "./LeccionesAgentes.tsx";
 import { TendenciaErrores } from "./TendenciaErrores.tsx";
 
-export function PanelAprendizaje() {
+interface Props {
+  personal?: boolean; // SD1d: con cuentas, las métricas son solo de quien entró («Tus métricas»)
+  alCrear?: () => void; // el estado vacío invita al primer carrusel (lleva al Lienzo)
+}
+
+export function PanelAprendizaje({ personal = false, alCrear }: Props) {
   const [filtros, setFiltros] = useState<Filtros>({});
   const [resultado, setResultado] = useState<Resultado | null>(null); // null = pidiendo
   const [ultimo, setUltimo] = useState<Aprendizaje | null>(null); // última respuesta buena (se muestra al recargar)
@@ -53,38 +58,60 @@ export function PanelAprendizaje() {
   const cargando = resultado === null;
   const datos = resultado?.ok ? resultado.datos : cargando ? ultimo : null;
   const hayFiltros = Object.values(filtros).some(Boolean);
+  // Sin ningún run (y sin filtros puestos) no hay nada que filtrar, leer ni imprimir: solo la invitación.
+  const vacio = !hayFiltros && ultimo?.resumen.runs === 0;
 
   return (
     <section className="aprendizaje" aria-labelledby="titulo-aprendizaje">
       <header className="aprendizaje-cabecera">
         {/* Arriba a la derecha, como «Imprimir reporte» en el run: mismo lugar, cada uno imprime su pantalla. */}
-        <button
-          type="button"
-          className="boton boton--secundaria boton--chico boton-imprimir"
-          disabled={!datos}
-          onClick={() => imprimir("calidad")}
-        >
-          🖨 Imprimir métricas
-        </button>
-        <h2 id="titulo-aprendizaje">Métricas de calidad</h2>
+        {!vacio && (
+          <button
+            type="button"
+            className="boton boton--secundaria boton--chico boton-imprimir"
+            disabled={!datos}
+            onClick={() => imprimir("calidad")}
+          >
+            🖨 Imprimir métricas
+          </button>
+        )}
+        <h2 id="titulo-aprendizaje">
+          {personal ? "Tus métricas" : "Métricas de calidad"}
+        </h2>
         <p className="aprendizaje-bajada">
-          Dónde se equivocó cada agente, qué se repite y cuánto de lo que dicen los carruseles está respaldado por la
-          fuente. Todo sale de lo que pasó en los runs, calculado por código.
+          {personal ? "De tus carruseles: d" : "D"}ónde se equivocó cada agente,
+          qué se repite y cuánto de lo que dicen los carruseles está respaldado
+          por la fuente. Todo sale de lo que pasó en los runs, calculado por
+          código.
         </p>
-        <LeyendaGrupos />
+        {!vacio && <LeyendaGrupos />}
       </header>
 
-      {ultimo !== null && (
-        <FiltrosAprendizaje filtros={filtros} disponibles={ultimo.filtros.disponibles} onCambiar={setFiltros} />
+      {ultimo !== null && !vacio && (
+        <FiltrosAprendizaje
+          filtros={filtros}
+          disponibles={ultimo.filtros.disponibles}
+          onCambiar={setFiltros}
+        />
       )}
 
-      <div aria-live="polite" aria-busy={cargando} className={cargando && datos ? "tablero recargando" : "tablero"}>
-        {cargando && datos === null && <p className="aprendizaje-estado">Cargando métricas…</p>}
+      <div
+        aria-live="polite"
+        aria-busy={cargando}
+        className={cargando && datos ? "tablero recargando" : "tablero"}
+      >
+        {cargando && datos === null && (
+          <p className="aprendizaje-estado">Cargando métricas…</p>
+        )}
 
         {resultado !== null && !resultado.ok && (
           <div className="aprendizaje-estado aprendizaje-error" role="alert">
             <p>No se pudieron cargar las métricas: {resultado.error}</p>
-            <button type="button" className="boton boton--secundaria" onClick={() => setIntento((n) => n + 1)}>
+            <button
+              type="button"
+              className="boton boton--secundaria"
+              onClick={() => setIntento((n) => n + 1)}
+            >
               Reintentar
             </button>
           </div>
@@ -95,15 +122,39 @@ export function PanelAprendizaje() {
             {hayFiltros ? (
               <>
                 <p>Ningún run coincide con estos filtros.</p>
-                <button type="button" className="boton boton--secundaria" onClick={() => setFiltros({})}>
+                <button
+                  type="button"
+                  className="boton boton--secundaria"
+                  onClick={() => setFiltros({})}
+                >
                   Limpiar filtros
                 </button>
               </>
             ) : (
-              <p>
-                Todavía no hay runs guardados. Cada run real que termine (aprobado, rechazado o sin decisión) suma sus
-                métricas aquí.
-              </p>
+              <div className="aprendizaje-vacio">
+                <span className="aprendizaje-vacio-icono" aria-hidden="true">
+                  ✦
+                </span>
+                <h3>
+                  {personal
+                    ? "Tu tablero arranca con tu primer carrusel"
+                    : "Todavía no hay runs guardados"}
+                </h3>
+                <p>
+                  Cada carrusel que termine (aprobado, rechazado o sin decisión)
+                  suma aquí qué tan respaldado está por la fuente y dónde se
+                  equivocó cada agente.
+                </p>
+                {alCrear && (
+                  <button
+                    type="button"
+                    className="boton boton--principal"
+                    onClick={alCrear}
+                  >
+                    Crear mi primer carrusel
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -118,10 +169,16 @@ export function PanelAprendizaje() {
               <ErroresPorAgente filas={datos.por_agente} />
               <CitasPorCausa resumen={datos.resumen} />
               <div className="bento-ancho">
-                <ErroresRepetidos repetidos={datos.repetidos} onElegir={verDetalle} />
+                <ErroresRepetidos
+                  repetidos={datos.repetidos}
+                  onElegir={verDetalle}
+                />
               </div>
               <div className="bento-ancho">
-                <LeccionesAgentes lecciones={datos.lecciones} onCambio={() => setIntento((n) => n + 1)} />
+                <LeccionesAgentes
+                  lecciones={datos.lecciones}
+                  onCambio={() => setIntento((n) => n + 1)}
+                />
               </div>
               <div className="bento-ancho">
                 <DetalleErrores

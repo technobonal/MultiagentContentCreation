@@ -7,8 +7,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { PantallaIngreso } from "./PantallaIngreso";
 import { iniciales, leerSesion, salir, vigilarSesion, type EstadoSesion, type UsuarioPublico } from "./sesion";
 
+/** El menú de cuenta se arma dentro de la app, que sabe abrir el dashboard («Tus métricas») al tocar el nombre. */
+export type ArmarMenu = (abrirDashboard: () => void) => ReactNode;
+
 interface Props {
-  children: (menu: ReactNode) => ReactNode;
+  children: (menu: ArmarMenu | null) => ReactNode;
 }
 
 export function Puerta({ children }: Props) {
@@ -50,18 +53,26 @@ export function Puerta({ children }: Props) {
     await salir();
     setEstado((e) => (e ? { ...e, usuario: null } : e));
   }
-  return <>{children(<MenuCuenta usuario={estado.usuario} alSalir={cerrar} />)}</>;
+  const usuario = estado.usuario;
+  return <>{children((abrir) => <MenuCuenta usuario={usuario} alAbrir={abrir} alSalir={cerrar} />)}</>;
 }
 
-function MenuCuenta({ usuario, alSalir }: { usuario: UsuarioPublico; alSalir: () => void }) {
+interface PropsMenu {
+  usuario: UsuarioPublico;
+  alAbrir: () => void;
+  alSalir: () => void;
+}
+
+function MenuCuenta({ usuario, alAbrir, alSalir }: PropsMenu) {
   return (
     <div className="cuenta">
-      <span className="cuenta-avatar" aria-hidden="true">
-        {iniciales(usuario.nombre, usuario.email)}
-      </span>
-      <span className="cuenta-nombre" title={usuario.email}>
-        {usuario.nombre || usuario.email}
-      </span>
+      {/* Avatar y nombre son un solo botón grande: tocarlo abre tu dashboard. */}
+      <button type="button" className="cuenta-perfil" onClick={alAbrir} title={`${usuario.email} · abrir tu dashboard`}>
+        <span className="cuenta-avatar" aria-hidden="true">
+          {iniciales(usuario.nombre, usuario.email)}
+        </span>
+        <span className="cuenta-nombre">{usuario.nombre || usuario.email}</span>
+      </button>
       <button type="button" className="boton boton--sutil boton--chico" onClick={alSalir}>
         Salir
       </button>

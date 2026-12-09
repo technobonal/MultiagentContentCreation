@@ -1,0 +1,116 @@
+/* Marca Fidalia: Inter variable a 800, gradiente aurora que recorre las letras despacio y un halo difuso detrás
+   (una copia desenfocada del texto, `::after`), sin imágenes. Con «reducir movimiento» el brillo queda quieto. */
+@font-face {
+  font-family: "Inter Marca";
+  src: url("/plantillas/typography/inter/Inter-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.marca {
+  display: grid;
+  gap: var(--esp-05);
+}
+
+.marca-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: 0;
+  font-family: "Inter Marca", "Inter", "Segoe UI", sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  isolation: isolate; /* el halo (z-index -1) queda detrás de las letras, no detrás de la tarjeta */
+}
+
+.marca--grande .marca-logo {
+  font-size: 2.25rem;
+}
+
+.marca-nombre {
+  position: relative;
+  background: linear-gradient(100deg, #ff4d9d 0%, #c084fc 22%, #8b5cf6 40%, #4c7dff 60%, #22d3ee 78%, #ff4d9d 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: marca-brillo 9s ease-in-out infinite alternate;
+}
+
+/* Halo: la misma palabra, desenfocada y detrás, que hace «brillar» el logotipo sobre la tinta aurora. */
+.marca-nombre::after {
+  content: attr(data-texto);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: inherit;
+  background-size: inherit;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: blur(14px);
+  opacity: 0.75;
+  animation: inherit;
+}
+
+.marca-chispa {
+  font-size: 0.7em;
+  color: #f4f6fb;
+  text-shadow:
+    0 0 8px rgb(34 211 238 / 0.9),
+    0 0 18px rgb(139 92 246 / 0.7);
+  animation: marca-chispa 3.2s ease-in-out infinite;
+}
+
+.marca-bajada {
+  margin: 0;
+  font-size: var(--letra-chica);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+
+@keyframes marca-brillo {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes marca-chispa {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marca-nombre,
+  .marca-nombre::after,
+  .marca-chispa {
+    animation: none;
+  }
+}
+
+/* Cabecera de la app: la marca a la izquierda y la cuenta a la derecha, en una sola fila. */
+.app-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-5);
+}
+
+.app-cabecera .cuenta {
+  margin-bottom: 0;
+}

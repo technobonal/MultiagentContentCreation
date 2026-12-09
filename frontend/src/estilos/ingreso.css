@@ -28,16 +28,8 @@
   background: var(--acento-grad);
 }
 
-.ingreso-marca {
-  margin: 0 0 var(--esp-2);
-  font-size: var(--letra-mini);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  background: var(--acento-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.ingreso-tarjeta .marca {
+  margin-bottom: var(--esp-5);
 }
 
 .ingreso h1 {
@@ -209,6 +201,35 @@
   justify-content: flex-end;
   gap: var(--esp-2);
   margin-bottom: var(--esp-3);
+}
+
+/* Avatar + nombre: un botón tipo pastilla que abre el dashboard; el área táctil cubre los dos. */
+.cuenta-perfil {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: var(--boton-alto);
+  padding: var(--esp-1) var(--esp-3) var(--esp-1) var(--esp-1);
+  border: 1px solid transparent;
+  border-radius: var(--radio-pastilla);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cuenta-perfil:hover {
+  border-color: var(--borde);
+  background: rgb(139 92 246 / 0.12);
+}
+
+.cuenta-perfil:hover .cuenta-nombre {
+  color: var(--texto);
+}
+
+.cuenta-perfil:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
 }
 
 .cuenta-avatar {
