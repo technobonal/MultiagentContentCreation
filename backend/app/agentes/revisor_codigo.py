@@ -488,6 +488,32 @@ def comprobar_cuerpos_repetidos(textos: Iterable[TextoSlide]) -> list[Hallazgo]:
     return hallazgos
 
 
+MIN_PALABRAS_TITULO_ECO = 4     # un título corto («Control total») coincide con su cuerpo sin que sea eco
+UMBRAL_CUERPO_ECO = 0.8         # parte de las palabras con contenido del título que el cuerpo vuelve a decir
+
+
+def comprobar_cuerpo_repite_titulo(textos: Iterable[TextoSlide]) -> list[Hallazgo]:
+    """El cuerpo que repite el título de su propio slide en vez de desarrollarlo (run_ef2e259e, slide 4: «El ruido se
+    desvanece: libertad para moldear cada momento» / «El ruido se desvanece, dejándote la libertad de moldear cada
+    momento…»). El slide no suma nada. Se compara por palabras con contenido; lo reescribe el redactor."""
+    hallazgos = []
+    for n, campos in sorted(_textos_por_slide(textos).items()):
+        titulo, cuerpo = campos.get("titulo"), campos.get("cuerpo")
+        if not isinstance(titulo, str) or not isinstance(cuerpo, str):
+            continue
+        clave = _palabras_cuerpo(titulo)
+        if len(clave) < MIN_PALABRAS_TITULO_ECO:
+            continue
+        if len(clave & _palabras_cuerpo(cuerpo)) / len(clave) >= UMBRAL_CUERPO_ECO:
+            hallazgos.append(crear_hallazgo(
+                "variedad", "mayor", n, f"«{titulo.strip()}» / «{recortar_texto(cuerpo.strip(), 120)}»",
+                "El cuerpo repite el título en vez de desarrollarlo: el slide no suma información.",
+                f"Reescribe el cuerpo del slide {n} con un dato concreto de sus fragmentos que explique el título; "
+                "no repitas sus palabras.",
+                "redactor"))
+    return hallazgos
+
+
 def _palabras_a_evitar(kit: object) -> list[tuple[str, list[str]]]:
     """(término tal como está en el kit, sus palabras normalizadas) de `tono.evitar`."""
     evitar = leer_campo(leer_campo(kit, "tono"), "evitar") or []
@@ -537,6 +563,7 @@ def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide]
         *comprobar_idioma(resolucion, textos, entrada),
         *comprobar_titulos_repetidos(textos),
         *comprobar_cuerpos_repetidos(textos),
+        *comprobar_cuerpo_repite_titulo(textos),
         *comprobar_marca(kit, textos),
     ]
     return ordenar_hallazgos(hallazgos)

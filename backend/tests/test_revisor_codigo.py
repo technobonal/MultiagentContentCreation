@@ -421,6 +421,22 @@ def test_cuerpos_distintos_o_cortos_no_cuentan():
     assert comprobar_cuerpos_repetidos(textos) == []
 
 
+def test_cuerpo_que_repite_su_titulo_es_hallazgo_de_variedad_para_el_redactor():
+    from app.agentes.revisor_codigo import comprobar_cuerpo_repite_titulo
+
+    # Caso de run_ef2e259e (slide 4) y dos que no cuentan: un cuerpo que desarrolla el título y un título corto.
+    textos = [
+        _texto(2, titulo="Espacios que cambian con tu día",
+               cuerpo="Los paneles corredizos convierten el living en oficina en menos de un minuto."),
+        _texto(3, titulo="Control total", cuerpo="Con el control total de la app regulás luces y clima."),
+        _texto(4, titulo="El ruido se desvanece: libertad para moldear cada momento",
+               cuerpo="El ruido se desvanece, dejándote la libertad de moldear cada momento a tu manera, pensado con cuidado."),
+    ]
+    hallazgos = comprobar_cuerpo_repite_titulo(textos)
+    assert [(h.slide, h.dimension, h.gravedad, h.responsable) for h in hallazgos] == [(4, "variedad", "mayor", "redactor")]
+    assert "slide 4" in hallazgos[0].accion
+
+
 def test_palabra_que_la_marca_evita_es_hallazgo_de_marca_para_el_redactor():
     from app.agentes.revisor_codigo import comprobar_marca
 
