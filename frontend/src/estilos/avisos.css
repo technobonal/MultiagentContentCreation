@@ -17,3 +17,29 @@
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
   max-width: min(92vw, 640px);
 }
+
+/* SD3a · Aviso de fila: tarjeta violeta suave con el número de lugar en una pastilla aurora (se lee de un vistazo). */
+.aviso-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  margin: var(--esp-2) 0;
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid rgb(139 92 246 / 0.35);
+  border-radius: var(--radio-control);
+  background: rgb(139 92 246 / 0.1);
+  font-size: var(--letra-detalle);
+  line-height: 1.4;
+}
+
+.aviso-fila-numero {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: linear-gradient(var(--superficie), var(--superficie)) padding-box, var(--acento-grad) border-box;
+  font-weight: 800;
+}

@@ -32,3 +32,14 @@ export function textoEspera(segundosSinEventos: number, agente: string | null = 
   if (agente === "revisor") return `Revisor verificando… ${seg} s (esperando cupo del modelo).`;
   return `Esperando al servidor… ${seg} s sin eventos (puede ser espera de cupo del modelo).`;
 }
+
+/**
+ * SD3a · Texto del aviso de fila: con `posicion` ≥ 1 el run espera turno detrás de otros carruseles.
+ * 0 (ya genera) o null (no compite por turno) no muestran nada.
+ */
+export function textoFila(posicion: number | null): string | null {
+  if (posicion === null || posicion < 1) return null;
+  // 1 = el próximo en arrancar (los turnos están ocupados generando); N = hay N-1 esperando delante.
+  const delante = posicion === 1 ? "Sos el próximo" : `Hay ${posicion - 1} ${posicion === 2 ? "carrusel" : "carruseles"} esperando antes`;
+  return `Estás ${posicion}.º en la fila. ${delante}: arranca solo apenas se libere un lugar.`;
+}

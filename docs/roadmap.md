@@ -89,6 +89,14 @@ Sin estas tres no hay producto para más de una persona. En este orden:
   - Pendiente: borrar también runs y métricas al eliminar la cuenta (hoy quedan sin dueño que los abra).
 - [ ] SD2. P2b, OCI: `AlmacenOCI` (ver P2 abajo). Bucket: `nuevamente-storage` con prefijo propio (Frank, 2026-12-09). Falta una decisión: credenciales locales por variables de entorno o `~/.oci/config`.
 - [ ] SD3. Cola de trabajos con un worker: el orquestador y el export (Playwright) salen del proceso de la API; hoy un solo proceso con los runs en memoria hace que dos usuarios a la vez compitan y que un reinicio corte los runs abiertos.
+  - Decisión de Frank (2026-12-09): SD3a + SD3b ahora; el worker fuera del proceso (SD3c) va con el despliegue y SD2. Cupo de la beta: 5 carruseles por día.
+  - [x] SD3a: cola justa en `RegistroRuns`: `MAX_RUNS_ACTIVOS` turnos generan a la vez y el resto espera en una fila FIFO (`MAX_RUNS_EN_FILA`, 20; llena → 429). El turno se suelta al emitir `aprobacion_solicitada` (esperar a una persona no gasta LLM) y al terminar. Con CUENTAS=1, un solo carrusel por usuario en la fila o generando. `POST /api/runs` devuelve `posicion` y `GET /api/runs/{id}/cola` la consulta; el lienzo muestra «Estás N.º en la fila» (`AvisoFila`). Sin cambios de contrato. Límite: los que esperan en la fila se pierden con un reinicio (no emitieron eventos).
+  - [ ] SD3b: cupo diario por usuario (`CUPO_DIARIO`, 5): 429 claro al llegar al tope y «N de 5 hoy» en Mi cuenta → Plan.
+  - [ ] SD3c: worker en otro proceso (con el despliegue y SD2).
+- [ ] SD4. Camino a Kubernetes (decisión de Frank, 2026-12-09): se hace cuando crezcan las suscripciones (más de ~50 personas trabajando a la vez); hasta entonces, despliegue en una sola máquina con Docker Compose y los mismos contenedores. Regla desde ya: todo lo nuevo se diseña para escalar (sin estado dentro del proceso; configuración por variables de entorno; almacenamiento por la interfaz `Almacen`).
+  - Antes de tener réplicas, sacar el estado del proceso: SD2 (runs, fuentes y métricas en OCI Object Storage); cuentas en Postgres en lugar de `usuarios.json`; Redis para la fila y los eventos en vivo (SSE desde cualquier réplica); SD3c (API y workers separados).
+  - Destino: OKE (Kubernetes administrado de OCI, plano de control básico gratis, nodos ARM Always Free). Ingress con HTTPS; API con 2 a 4 réplicas; workers (agentes, Playwright, OCR) escalados según la fila con KEDA; actualizaciones sin corte (rolling o canary).
+  - Recordatorio: Kubernetes multiplica servidores, no la cuota del LLM. Medir los tokens por carrusel y subir el plan de Groq o sumar proveedores al mismo ritmo que los workers.
 
 ### Pósters: estático primero, animado después (idea de Frank, 2026-12-08; antes de la Fase Video)
 

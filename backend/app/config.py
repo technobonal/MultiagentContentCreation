@@ -66,6 +66,8 @@ MAX_RUNS_ACTIVOS = int(os.environ.get("MAX_RUNS_ACTIVOS", "2" if MODO_RUN == "re
 
 # Ejecuciones terminadas que se conservan en memoria; las más viejas se descartan.
 MAX_RUNS_CONSERVADOS = int(os.environ.get("MAX_RUNS_CONSERVADOS", "20"))
+# SD3a · Cuántos carruseles pueden esperar turno (MAX_RUNS_ACTIVOS generan a la vez). Con la fila llena: 429.
+MAX_RUNS_EN_FILA = int(os.environ.get("MAX_RUNS_EN_FILA", "20"))
 
 # Pausa, en segundos, entre eventos del relleno (para que el lienzo se vea avanzar).
 RITMO_RELLENO_SEG = float(os.environ.get("RITMO_RELLENO_SEG", "0.6"))

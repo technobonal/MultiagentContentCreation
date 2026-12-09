@@ -129,15 +129,26 @@ async def iniciar_run(
     origen = ORIGEN_REAL if contexto is not None else ORIGEN_RELLENO
     try:
         ejecucion = registro.crear(entrada, resolucion, origen, dueno=request.state.usuario.id)
-    except LimiteDeRuns as exc:  # demasiadas ejecuciones en curso: que reintente en unos segundos
+    except LimiteDeRuns as exc:  # fila llena o ya tiene uno generándose: que reintente más tarde
         return _rechazo(429, [str(exc)], {"Retry-After": "10"})
 
-    # Cada modo lanza su orquestador; el real recibe su propia copia del kit de marca.
+    # Cada modo encola su orquestador (SD3a: arranca cuando haya turno); el real recibe su copia del kit de marca.
     if contexto is not None:
-        registro.lanzar(ejecutar_run_real(ejecucion, fuente, contexto.cliente, contexto.kit_para_run()))
+        registro.encolar(ejecucion, ejecutar_run_real(ejecucion, fuente, contexto.cliente, contexto.kit_para_run()))
     else:
-        registro.lanzar(ejecutar_run(ejecucion, ritmo_relleno))
-    return {"run_id": ejecucion.run_id, "url_eventos": f"/api/runs/{ejecucion.run_id}/eventos"}
+        registro.encolar(ejecucion, ejecutar_run(ejecucion, ritmo_relleno))
+    return {"run_id": ejecucion.run_id, "url_eventos": f"/api/runs/{ejecucion.run_id}/eventos",
+            "posicion": registro.posicion(ejecucion.run_id)}
+
+
+@router.get("/runs/{run_id}/cola")
+async def ver_cola(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)) -> dict:
+    """SD3a · Dónde está el run: `posicion` 0 = generando, 1… = lugar en la fila, null = ya no compite por turno
+    (espera aprobación o terminó). El lienzo lo consulta mientras todavía no llegó ningún evento."""
+    ejecucion = _del_usuario(registro.obtener(run_id), request)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    return {"posicion": registro.posicion(run_id), "turnos": registro.max_activos}
 
 
 @router.post("/runs/{run_id}/aprobacion", status_code=202)

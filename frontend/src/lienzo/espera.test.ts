@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { crearEstadoInicial } from "../timeline/reducer.ts";
 import type { Estado } from "../timeline/types.ts";
-import { agenteEnSilencio, puedeEstarEsperando, SILENCIO_MIN_SEG, textoEspera } from "./espera.ts";
+import { agenteEnSilencio, puedeEstarEsperando, SILENCIO_MIN_SEG, textoEspera, textoFila } from "./espera.ts";
 
 function estado(cambios: Partial<Estado> = {}): Estado {
   return { ...crearEstadoInicial(), ...cambios };
@@ -47,5 +47,15 @@ describe("agenteEnSilencio", () => {
   });
   it("el aviso nombra al revisor", () => {
     expect(textoEspera(40.2, "revisor")).toBe("Revisor verificando… 40 s (esperando cupo del modelo).");
+  });
+});
+
+describe("textoFila", () => {
+  it("solo habla cuando el run espera turno", () => {
+    expect(textoFila(null)).toBeNull();
+    expect(textoFila(0)).toBeNull();
+    expect(textoFila(1)).toMatch(/^Estás 1\.º en la fila\. Sos el próximo:/);
+    expect(textoFila(2)).toMatch(/Hay 1 carrusel esperando antes/);
+    expect(textoFila(4)).toMatch(/Hay 3 carruseles esperando antes/);
   });
 });

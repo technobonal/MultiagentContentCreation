@@ -41,6 +41,13 @@ class RegistroFalso:
         self.lanzadas += 1
         corutina.close()
 
+    def encolar(self, ejecucion, corutina):
+        """SD3a: encolar con turno libre es lanzar ya."""
+        self.lanzar(corutina)
+
+    def posicion(self, run_id):
+        return 0
+
 
 @pytest.fixture
 def entorno(monkeypatch):
@@ -91,7 +98,7 @@ def test_sin_contexto_lanza_el_relleno(entorno):
     respuesta = entorno.cliente.post("/api/runs", json=ENTRADA)
 
     assert respuesta.status_code == 201
-    assert respuesta.json() == {"run_id": "run_prueba", "url_eventos": "/api/runs/run_prueba/eventos"}
+    assert respuesta.json() == {"run_id": "run_prueba", "url_eventos": "/api/runs/run_prueba/eventos", "posicion": 0}
     assert entorno.registro.creadas[0][2] == ORIGEN_RELLENO
     assert len(entorno.llamadas["relleno"]) == 1
     assert entorno.llamadas["real"] == []

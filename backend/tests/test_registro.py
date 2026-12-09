@@ -303,14 +303,20 @@ def test_el_run_id_nunca_repite_uno_en_uso(monkeypatch):
 # RegistroRuns: límite de ejecuciones en curso
 # --------------------------------------------------------------------------------------
 
-def test_superar_el_maximo_de_activos_lanza_limite_de_runs():
-    """Con 2 en curso y máximo 2, la tercera se rechaza con un mensaje que dice cuántas hay."""
-    registro = RegistroRuns(max_activos=2, max_conservados=20)
-    registro.crear({}, None, "real")
-    registro.crear({}, None, "real")
-    with pytest.raises(LimiteDeRuns) as info:
-        registro.crear({}, None, "real")
-    assert "2" in str(info.value)
+def test_con_la_fila_llena_se_rechaza_con_limite_de_runs():
+    """SD3a: crear ya no se rechaza por los turnos (se espera en la fila); solo con la fila llena."""
+    async def escenario():
+        registro = RegistroRuns(max_activos=1, max_conservados=20, max_en_fila=1)
+        a = registro.crear({}, None, "real")
+        registro.encolar(a, asyncio.sleep(30))  # toma el único turno
+        b = registro.crear({}, None, "real")
+        registro.encolar(b, asyncio.sleep(30))  # espera en la fila (1 de 1)
+        with pytest.raises(LimiteDeRuns) as info:
+            registro.crear({}, None, "real")
+        await registro.cancelar_todo()
+        return str(info.value)
+
+    assert "fila está llena" in asyncio.run(escenario())
 
 
 def test_una_ejecucion_terminada_o_fallida_libera_su_lugar():

@@ -242,7 +242,7 @@ def test_post_valido_responde_201_con_run_id_y_url_de_eventos(falsos, registro):
     respuesta = correr(escenario())
     assert respuesta.status_code == 201
     cuerpo = respuesta.json()
-    assert set(cuerpo) == {"run_id", "url_eventos"}
+    assert set(cuerpo) == {"run_id", "url_eventos", "posicion"}  # SD3a: lugar en la cola (0 = genera)
     assert PATRON_RUN_ID.match(cuerpo["run_id"])
     assert cuerpo["url_eventos"] == f"/api/runs/{cuerpo['run_id']}/eventos"
 
@@ -405,24 +405,27 @@ def test_la_ruta_de_runs_solo_acepta_post(falsos, registro):
 # POST /api/runs: límite de ejecuciones (429)
 # --------------------------------------------------------------------------------------
 
-def test_post_por_encima_del_maximo_de_activos_devuelve_429_con_retry_after(falsos, registro, ajustes):
-    """Con 2 en curso y máximo 2, la tercera recibe 429, Retry-After: 10 y el motivo del registro; no se crea."""
-    registro.max_activos = 2
-    ajustes["ritmo"] = 30.0  # las dos primeras siguen en curso durante toda la prueba
+def test_post_por_encima_de_los_turnos_espera_en_la_fila_y_con_la_fila_llena_da_429(falsos, registro, ajustes):
+    """SD3a: con 2 turnos ocupados la tercera entra a la fila (201, posición 1); con la fila llena, 429."""
+    registro.max_activos, registro.max_en_fila = 2, 1
+    ajustes["ritmo"] = 30.0  # las dos primeras siguen generando durante toda la prueba
 
     async def escenario():
         async with cliente_http() as c:
-            primeras = [await c.post("/api/runs", json=hacer_entrada()) for _ in range(2)]  # caben las dos
+            primeras = [await c.post("/api/runs", json=hacer_entrada()) for _ in range(2)]  # toman los turnos
             tercera = await c.post("/api/runs", json=hacer_entrada())
+            cola = await c.get(f"/api/runs/{tercera.json()['run_id']}/cola")
+            cuarta = await c.post("/api/runs", json=hacer_entrada())
         await registro.cancelar_todo()  # no dejar tareas dormidas al cerrar el bucle
-        return primeras, tercera
+        return primeras, tercera, cola, cuarta
 
-    primeras, tercera = correr(escenario())
-    assert [p.status_code for p in primeras] == [201, 201]
-    assert tercera.status_code == 429
-    assert tercera.headers["retry-after"] == "10"
-    assert tercera.json() == {"motivos": ["ya hay 2 ejecuciones en curso (máximo 2)"]}
-    assert len(registro._runs) == 2  # la rechazada no dejó rastro
+    primeras, tercera, cola, cuarta = correr(escenario())
+    assert [p.json()["posicion"] for p in primeras] == [0, 0]
+    assert tercera.status_code == 201 and tercera.json()["posicion"] == 1
+    assert cola.json() == {"posicion": 1, "turnos": 2}
+    assert cuarta.status_code == 429 and cuarta.headers["retry-after"] == "10"
+    assert "fila está llena" in cuarta.json()["motivos"][0]
+    assert len(registro._runs) == 3  # la rechazada no dejó rastro
 
 
 def test_una_ejecucion_terminada_libera_su_cupo_para_el_siguiente_post(falsos, registro):

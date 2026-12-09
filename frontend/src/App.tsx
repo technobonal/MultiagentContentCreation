@@ -24,6 +24,7 @@ import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
 import { Lienzo } from "./lienzo/Lienzo.tsx";
 import { MesaAgentes } from "./lienzo/MesaAgentes.tsx";
 import { AvisoEspera, useSilencioLargo } from "./lienzo/AvisoEspera.tsx";
+import { AvisoFila } from "./lienzo/AvisoFila.tsx";
 import { agenteEnSilencio } from "./lienzo/espera.ts";
 import { PanelAprobacion } from "./lienzo/PanelAprobacion.tsx";
 // NUEVO: reglas del slide elegido a mano.
@@ -424,6 +425,8 @@ function PantallaServidor({
           )}
           {/* Silencio largo con el run abierto (p. ej. espera de cupo de Groq): que no parezca congelado. */}
           <AvisoEspera estado={estado} />
+          {/* SD3a: si el servidor tiene todos los turnos ocupados, el run espera en la fila: que se vea el lugar. */}
+          <AvisoFila estado={estado} runId={runId} />
         </>
       }
       lateral={

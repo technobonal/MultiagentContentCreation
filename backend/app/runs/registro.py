@@ -11,6 +11,7 @@ import asyncio
 import logging
 import re
 import secrets
+from collections import deque
 from collections.abc import Callable, Coroutine
 from dataclasses import asdict, is_dataclass
 from datetime import datetime
@@ -88,6 +89,15 @@ class Ejecucion:
         # Reanudado después de un reinicio: solo se puede aprobar, editar o rechazar (sin re-verificar ni asesor,
         # porque el material de los agentes no sobrevive al reinicio).
         self.reanudada = False
+        # SD3a: el registro pone acá cómo devolver el turno de generación (None = no tiene turno). Se llama al pedir
+        # la aprobación (esperar a una persona no ocupa un turno) y al terminar; llamarlo de más no hace nada.
+        self.liberar_turno: Callable[[], None] | None = None
+
+    def soltar_turno(self) -> None:
+        """Devuelve el turno de generación (si lo tenía) para que arranque el siguiente de la fila."""
+        liberar, self.liberar_turno = self.liberar_turno, None
+        if liberar is not None:
+            liberar()
 
     def avisar_cambio(self) -> None:
         """Pide guardar el run en el almacén (si hay); un fallo al guardar nunca corta el run."""
@@ -207,6 +217,8 @@ class Ejecucion:
         async with self._cond:
             self.eventos.append(evento)
             self._cond.notify_all()  # avisa a los lectores que hay un evento nuevo
+        if tipo == "aprobacion_solicitada":  # SD3a: ahora espera a una persona; el turno es para el siguiente
+            self.soltar_turno()
         return evento
 
     async def terminar(self, estado: EstadoRun, fallo: dict | None = None) -> None:
@@ -217,6 +229,7 @@ class Ejecucion:
             self.estado = estado
             self.fallo = fallo
             self._cond.notify_all()
+        self.soltar_turno()
         self.avisar_cambio()
 
     async def cerrar(self) -> None:
@@ -244,11 +257,19 @@ class Ejecucion:
 
 
 class RegistroRuns:
-    """Todas las ejecuciones del proceso, con límites de ejecuciones simultáneas y conservadas."""
+    """Todas las ejecuciones del proceso, con una cola de generación y un tope de ejecuciones conservadas.
 
-    def __init__(self, max_activos: int, max_conservados: int, almacen=None):
+    SD3a · Cola justa: `max_activos` es cuántos runs generan a la vez (turnos); los demás esperan en una fila FIFO
+    (`max_en_fila`; con la fila llena, LimiteDeRuns → 429). Un run devuelve su turno al pedir la aprobación (esperar a
+    una persona no gasta LLM) y al terminar. Con CUENTAS=1, cada usuario tiene a lo sumo un run en la fila o generando.
+    """
+
+    def __init__(self, max_activos: int, max_conservados: int, almacen=None, max_en_fila: int = 20):
         self.max_activos = max_activos
+        self.max_en_fila = max_en_fila
         self.max_conservados = max_conservados
+        self._fila: deque[tuple[Ejecucion, Coroutine]] = deque()  # esperan turno, en orden de llegada
+        self._generando: set[str] = set()  # run_id con turno
         self.almacen = almacen  # P2a: dónde se guardan los runs (None = solo memoria, como en los tests)
         # Corutina que retoma la espera de la decisión de un run recuperado (None = ninguno se reanuda).
         self.al_reanudar: Callable[[Ejecucion], Coroutine] | None = None
@@ -264,10 +285,12 @@ class RegistroRuns:
                 return run_id
 
     def crear(self, entrada: dict, resolucion, origen: str, dueno: str = "local") -> Ejecucion:
-        """Registra una ejecución nueva de `dueno` (SD1c). Lanza LimiteDeRuns si ya hay el máximo en curso."""
-        activos = sum(1 for r in self._runs.values() if r.estado == EstadoRun.EN_CURSO)
-        if activos >= self.max_activos:  # protege la cuota (más adelante cada run gasta LLM)
-            raise LimiteDeRuns(f"ya hay {activos} ejecuciones en curso (máximo {self.max_activos})")
+        """Registra una ejecución nueva de `dueno` (SD1c). Lanza LimiteDeRuns si la fila está llena o (con cuentas)
+        si ese usuario ya tiene un carrusel en la fila o generándose."""
+        if config.CUENTAS and any(r.dueno == dueno for r in self._en_camino()):
+            raise LimiteDeRuns("Ya tenés un carrusel generándose. Cuando llegue a la aprobación podés empezar otro.")
+        if len(self._fila) >= self.max_en_fila:
+            raise LimiteDeRuns(f"La fila está llena ({self.max_en_fila} carruseles esperando). Probá en un rato.")
         ejecucion = Ejecucion(self._nuevo_id(), entrada, resolucion, origen)
         ejecucion.dueno = dueno
         if self.almacen is not None:
@@ -341,8 +364,39 @@ class RegistroRuns:
         self._guardados.add(tarea)
         tarea.add_done_callback(self._guardados.discard)
 
+    def _en_camino(self) -> list[Ejecucion]:
+        """Los que esperan turno o generan (no los que esperan a una persona)."""
+        return [e for e, _ in self._fila] + [self._runs[i] for i in self._generando if i in self._runs]
+
+    def posicion(self, run_id: str) -> int | None:
+        """SD3a · 0 = generando; 1, 2… = lugar en la fila; None = ni en la fila ni generando."""
+        if run_id in self._generando:
+            return 0
+        return next((i for i, (e, _) in enumerate(self._fila, 1) if e.run_id == run_id), None)
+
+    def encolar(self, ejecucion: Ejecucion, corutina: Coroutine) -> None:
+        """SD3a · Pone el run en la fila; arranca en cuanto haya un turno libre (puede ser ahora mismo)."""
+        self._fila.append((ejecucion, corutina))
+        self._despachar()
+
+    def _despachar(self) -> None:
+        while self._fila and len(self._generando) < self.max_activos:
+            ejecucion, corutina = self._fila.popleft()
+            if ejecucion.estado != EstadoRun.EN_CURSO:  # se cerró mientras esperaba: no gasta un turno
+                corutina.close()
+                continue
+            run_id = ejecucion.run_id
+            self._generando.add(run_id)
+            ejecucion.liberar_turno = lambda rid=run_id: self._liberar(rid)
+            self.lanzar(corutina).add_done_callback(lambda _t, e=ejecucion: e.soltar_turno())
+
+    def _liberar(self, run_id: str) -> None:
+        if run_id in self._generando:
+            self._generando.discard(run_id)
+            self._despachar()
+
     def lanzar(self, corutina: Coroutine) -> asyncio.Task:
-        """Lanza la corutina del orquestador y guarda la tarea hasta que termine."""
+        """Lanza la corutina ya (sin turno: reanudaciones y pruebas) y guarda la tarea hasta que termine."""
         tarea = asyncio.create_task(corutina)
         self._tareas.add(tarea)
         tarea.add_done_callback(self._tareas.discard)  # se suelta sola al terminar
@@ -350,6 +404,8 @@ class RegistroRuns:
 
     async def cancelar_todo(self) -> None:
         """Cancela las tareas pendientes (apagado de la app) y espera a que acaben."""
+        while self._fila:  # los que esperaban turno nunca arrancaron: sin eventos, no hay nada que guardar
+            self._fila.popleft()[1].close()
         tareas = list(self._tareas)
         for tarea in tareas:  # cada tarea pendiente recibe la cancelación
             tarea.cancel()
@@ -367,7 +423,8 @@ def obtener_registro_runs() -> RegistroRuns:
     from app.almacen import crear_almacen
     from app.runs.orquestador_real import reanudar_aprobacion  # aquí y no arriba: el orquestador importa este módulo
 
-    registro = RegistroRuns(config.MAX_RUNS_ACTIVOS, config.MAX_RUNS_CONSERVADOS, crear_almacen())
+    registro = RegistroRuns(config.MAX_RUNS_ACTIVOS, config.MAX_RUNS_CONSERVADOS, crear_almacen(),
+                            config.MAX_RUNS_EN_FILA)
     registro.al_reanudar = reanudar_aprobacion
     return registro
 
