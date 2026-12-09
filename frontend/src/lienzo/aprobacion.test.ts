@@ -15,6 +15,7 @@ import {
   motivosSinHallazgo,
   necesitaExcepcion,
   pedirConsejo,
+  pedirRevisionVisual,
   pedirInforme,
   textoActual,
 } from "./aprobacion.ts";
@@ -184,6 +185,18 @@ describe("semáforo y excepción", () => {
     ["sin conexión", async () => Promise.reject(new Error("red"))],
   ])("con %s no inventa un informe", async (_, llamar) => {
     await expect(pedirInforme("run_1", llamar as typeof fetch)).resolves.toBeNull();
+  });
+
+  it("pedirRevisionVisual hace POST al crítico y devuelve el informe o los motivos", async () => {
+    const llamar = vi.fn(async () => new Response(JSON.stringify(VERDE), { status: 200 }));
+    await expect(pedirRevisionVisual("run_1", llamar)).resolves.toEqual({ ok: true, informe: VERDE });
+    expect(llamar).toHaveBeenCalledWith("/api/runs/run_1/critico_visual", { method: "POST" });
+    const caido = vi.fn(async () => {
+      throw new Error("red");
+    });
+    await expect(pedirRevisionVisual("run_1", caido)).resolves.toEqual({
+      ok: false, motivos: ["No se pudo conectar con el crítico visual."],
+    });
   });
 
   it("pedirConsejo hace POST y devuelve el informe actualizado", async () => {

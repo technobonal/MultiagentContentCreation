@@ -17,6 +17,7 @@ import {
   esperaAprobacion,
   necesitaExcepcion,
   pedirConsejo,
+  pedirRevisionVisual,
   pedirInforme,
   RECHAZO_VACIO,
 } from "./aprobacion.ts";
@@ -49,6 +50,8 @@ export function PanelAprobacion({
   const [intento, setIntento] = useState(0);
   // Asesor: null = sin pedir; "confirmando" = mostrando el aviso; "consultando" = esperando a Cloudflare.
   const [consejo, setConsejo] = useState<null | "confirmando" | "consultando">(null);
+  // Crítico visual (F4 tanda 3): true mientras mira los slides armados.
+  const [mirando, setMirando] = useState(false);
   const esperando = esperaAprobacion(estado);
 
   useEffect(() => {
@@ -134,9 +137,21 @@ export function PanelAprobacion({
     else setMotivos(r.motivos);
   }
 
+  async function revisarFotos() {
+    setMirando(true);
+    setMotivos([]);
+    const r = await pedirRevisionVisual(runId);
+    setMirando(false);
+    if (r.ok) setInforme(r.informe);
+    else setMotivos(r.motivos);
+  }
+
   // Resumen de la última asesoría: cuántas alertas y, si no hubo, el recordatorio de que eso no aprueba nada.
   const asesor = estado.asesor;
-  const trabajando = enviando || consejo === "consultando";
+  const revisionVisual = estado.revisionVisual;
+  // Solo se ofrece si el carrusel tiene alguna foto (si no, no hay nada que mirar).
+  const conFotos = Object.values(estado.lienzo.imagenes).some((campos) => Object.keys(campos ?? {}).length > 0);
+  const trabajando = enviando || consejo === "consultando" || mirando;
 
   return (
     <aside className="panel-aprobacion" aria-label="Aprobación">
@@ -171,14 +186,21 @@ export function PanelAprobacion({
       {informe?.reanudada && (
         <p className="panel-aprobacion-aviso" role="status">
           El servidor se reinició mientras este carrusel esperaba tu decisión: podés aprobarlo, editarlo o rechazarlo,
-          pero ya no re-verificarlo ni pedir opinión al asesor.
+          pero ya no re-verificarlo, pedir opinión al asesor ni revisar las fotos.
         </p>
       )}
       {informe && <InformeSemaforo informe={informe} />}
 
       {/* El resumen del asesor y su confirmación van en el cuerpo; el botón que lo pide vive en la barra de abajo. */}
-      {rechazo === null && (asesor || consejo === "confirmando") && (
+      {rechazo === null && (asesor || revisionVisual || consejo === "confirmando") && (
         <div className="panel-asesor">
+          {revisionVisual && (
+            <p className={`panel-asesor-resumen ${revisionVisual.alertas.length > 0 ? "panel-asesor-con-alertas" : ""}`}>
+              {revisionVisual.alertas.length === 0
+                ? `El crítico visual miró ${revisionVisual.slides_revisados} slide(s) con foto y no vio problemas. Eso no es una aprobación.`
+                : `El crítico visual marcó ${revisionVisual.alertas.length} problema(s) en las fotos: mirá cada slide en rojo.`}
+            </p>
+          )}
           {asesor && (
             <p className={`panel-asesor-resumen ${asesor.alertas.length > 0 ? "panel-asesor-con-alertas" : ""}`}>
               {asesor.alertas.length === 0
@@ -275,6 +297,18 @@ export function PanelAprobacion({
               >
                 <span aria-hidden="true">💬</span>{" "}
                 {consejo === "consultando" ? "Revisando…" : "Pedir opinión"}
+              </button>
+            )}
+            {!informe?.reanudada && conFotos && (
+              <button
+                type="button"
+                className="boton boton--ayuda"
+                aria-busy={mirando}
+                title="El crítico visual mira cada slide armado: recortes, texto que tapa la foto, fotos que desentonan"
+                disabled={trabajando || consejo === "confirmando"}
+                onClick={() => void revisarFotos()}
+              >
+                <span aria-hidden="true">👁</span> {mirando ? "Mirando…" : "Revisar fotos"}
               </button>
             )}
             {/* El único botón verde de toda la pantalla: cierra el carrusel. */}

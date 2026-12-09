@@ -87,11 +87,25 @@ export type ResultadoConsejo =
  * Nunca lanza: devuelve el informe actualizado o los motivos del error. Las alertas llegan además por el SSE.
  */
 export async function pedirConsejo(runId: string, llamar: typeof fetch = fetch): Promise<ResultadoConsejo> {
+  return pedirAyuda(`/api/runs/${encodeURIComponent(runId)}/asesor`, "No se pudo conectar con el asesor.", llamar);
+}
+
+/**
+ * F4 tanda 3 · Pide al crítico visual que mire los slides armados (Cloudflare, unos segundos). Mismo contrato que
+ * `pedirConsejo`: el informe actualizado o los motivos del error; sus alertas llegan además por el SSE.
+ */
+export async function pedirRevisionVisual(runId: string, llamar: typeof fetch = fetch): Promise<ResultadoConsejo> {
+  return pedirAyuda(
+    `/api/runs/${encodeURIComponent(runId)}/critico_visual`, "No se pudo conectar con el crítico visual.", llamar,
+  );
+}
+
+async function pedirAyuda(url: string, sinConexion: string, llamar: typeof fetch): Promise<ResultadoConsejo> {
   let respuesta: Response;
   try {
-    respuesta = await llamar(`/api/runs/${encodeURIComponent(runId)}/asesor`, { method: "POST" });
+    respuesta = await llamar(url, { method: "POST" });
   } catch {
-    return { ok: false, motivos: ["No se pudo conectar con el asesor."] };
+    return { ok: false, motivos: [sinConexion] };
   }
   let json: unknown = null;
   try {

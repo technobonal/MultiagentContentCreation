@@ -213,6 +213,24 @@
   white-space: nowrap; /* «Aprobar sin visto bueno» en una línea, nunca partido en cuatro */
 }
 
+/* F4 tanda 3: con los botones de ayuda (Pedir opinión, Revisar fotos) ya no entran en una fila. Aprobar arriba a todo
+   el ancho y, debajo, una fila con Rechazar y las ayudas (cada una con su columna; el texto puede bajar de línea). */
+.barra-botones:has(.boton--ayuda) {
+  flex-wrap: wrap;
+}
+
+.barra-botones:has(.boton--ayuda) button {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+}
+
+.barra-botones:has(.boton--ayuda) .boton--decision {
+  flex-basis: 100%;
+  order: -1;
+}
+
 /* El dato que habilita la acción, justo encima de los botones. */
 .barra-campo {
   flex-basis: 100%;

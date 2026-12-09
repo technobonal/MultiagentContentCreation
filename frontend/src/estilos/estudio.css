@@ -266,6 +266,21 @@
   order: -1; /* tamaño y peso salen de .boton--grande y .boton--decision */
 }
 
+/* Panel angosto: las dos ayudas juntas en una fila y Rechazar al final, a todo el ancho (lejos de Aprobar). Con una
+   sola ayuda (carrusel sin fotos), esa ocupa la fila entera. */
+.pantalla-estudio .barra-botones:has(.boton--ayuda) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pantalla-estudio .barra-botones:has(.boton--ayuda) .boton--peligro {
+  grid-column: 1 / -1;
+  order: 1;
+}
+
+.pantalla-estudio .barra-botones:not(:has(.boton--ayuda + .boton--ayuda)) .boton--ayuda {
+  grid-column: 1 / -1;
+}
+
 .pantalla-estudio .barra-botones button {
   min-height: var(--boton-alto);
   white-space: normal; /* si no entra en su mitad, baja a dos líneas en vez de salirse */
