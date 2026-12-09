@@ -38,6 +38,25 @@ Cada hueco es una o dos tandas chicas, igual que el resto del roadmap.
 Criterio: proyecto escalable pero vendible desde temprano. Hito «se puede vender» = F5 + P1 + P2 + P4 mínimo, con un
 piloto de 3–5 clientes de un rubro (Instagram solo). LinkedIn y video entran como planes superiores, sin frenar la venta.
 
+## Visión de producto (2026-12-08, pedido de Frank: «como ingeniero de producto, ¿cuál es tu approach?»)
+
+**Lo sólido:** el diferencial (cada afirmación verificada contra la fuente con cita literal; el sello y el semáforo los calcula el código, no el LLM), la experiencia (lienzo en vivo, semáforo con el porqué, descarga para IG y LinkedIn), la persona siempre decide (los rechazos quedan para aprender) y la base técnica (más de 1400 tests, contratos validados, inyección de dependencias).
+
+**Lo que falta para vender:**
+1. Validación: nadie además de Frank hizo un carrusel de punta a punta. No se sabe dónde se traban ni si pagarían.
+2. Base multiusuario: sin cuentas ni datos por cliente; runs en un solo proceso (un reinicio a mitad de un run lo pierde); sin despliegue (SD1-SD3).
+3. Costos y dependencias: no se sabe cuánto cuesta un carrusel; dependemos de los niveles gratuitos de Groq y Cloudflare (riesgo de margen y disponibilidad).
+4. Primer uso: alguien nuevo no sabe qué es una fuente, un run o el semáforo (DT2).
+5. El último paso: hoy se descarga un ZIP; falta publicar o programar directo en Instagram y LinkedIn.
+6. Lo legal: derechos de las fuentes, licencias de las fotos y términos de uso.
+
+**Enfoque: dejar de sumar funciones y validar.**
+- [ ] Fase A · Validar (1-2 semanas): DT1 con 3-5 personas reales sin ayuda; medir tiempo hasta publicar y costo por carrusel; definir el cliente ideal. Apuesta: agencias chicas o equipos de marketing con material técnico o regulado (salud, finanzas, inmobiliarias), donde inventar un dato es un riesgo real.
+- [ ] Fase B · Base para cobrar: SD1 cuentas, SD2 OCI (faltan las 2 decisiones de Frank), SD3 cola de trabajos, despliegue y cobro simple.
+- [ ] Fase C · Crecer: publicación directa en IG y LinkedIn, kit de marca que arme el cliente solo y, después, Pósters (PO1-PO3) y Video (V0-V3).
+
+Los pósters y el video entusiasman, pero no son lo que hoy frena la venta: lo que la frena es no tener usuarios validados ni la base para cobrar. Orden propuesto para el 2026-12-09: F4 tanda 4 (chica) → ordenar casillas → DT1 o las decisiones de OCI.
+
 ## Qué sigue (actualizado el 2026-12-07)
 
 ### Prioritario: system design para vender (evaluación del 2026-12-07: arquitectura 7.5/10, sistema de diseño 6.5/10)
