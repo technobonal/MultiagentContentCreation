@@ -20,6 +20,44 @@ export interface ResumenTokens {
   promedio: number; // tokens por carrusel, todos los agentes
   fraccionCache: number | null; // null si ningún run midió el caché
   filas: FilaTokens[];
+  reparto: Reparto | null; // null si ningún run guardó la primera revisión aparte
+}
+
+/** Primera pasada (estratega, redactor, primera revisión) contra correcciones (corrector y re-revisiones). */
+export interface Reparto {
+  runs: number;
+  primera: number; // tokens por carrusel
+  correcciones: number;
+  fraccionCorrecciones: number;
+}
+
+// Etapas que solo existen por las correcciones; del revisor cuenta lo que excede su primera revisión.
+const DE_CORRECCION = new Set(["corrector"]);
+
+export function repartoTokens(tendencia: PuntoTendencia[]): Reparto | null {
+  const conPrimera = tendencia.filter((p) => typeof p.etapas?.revisor?.tokens_primera === "number");
+  if (conPrimera.length === 0) return null;
+  let primera = 0;
+  let correcciones = 0;
+  for (const p of conPrimera) {
+    for (const [etapa, e] of Object.entries(p.etapas)) {
+      const tokens = e.tokens ?? 0;
+      if (DE_CORRECCION.has(etapa)) correcciones += tokens;
+      else if (etapa === "revisor") {
+        const base = Math.min(e.tokens_primera ?? 0, tokens);
+        primera += base;
+        correcciones += tokens - base;
+      } else primera += tokens;
+    }
+  }
+  const total = primera + correcciones;
+  const n = conPrimera.length;
+  return {
+    runs: n,
+    primera: Math.round(primera / n),
+    correcciones: Math.round(correcciones / n),
+    fraccionCorrecciones: total ? correcciones / total : 0,
+  };
 }
 
 const NOMBRES: Record<string, string> = {
@@ -75,5 +113,6 @@ export function tokensPorAgente(tendencia: PuntoTendencia[]): ResumenTokens {
       anchoNuevos: maximo ? (f.promedio - f.cache) / maximo : 0,
       anchoCache: maximo ? f.cache / maximo : 0,
     })),
+    reparto: repartoTokens(tendencia),
   };
 }

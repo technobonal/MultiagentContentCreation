@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Etapa, PuntoTendencia } from "./api.ts";
-import { nombreEtapa, tokensPorAgente } from "./tokens.ts";
+import { nombreEtapa, repartoTokens, tokensPorAgente } from "./tokens.ts";
 
 function etapa(tokens: number, tokens_cache?: number): Etapa {
   return { seg: 1, tokens, llamadas: 1, espera_cupo_seg: 0, ...(tokens_cache === undefined ? {} : { tokens_cache }) };
@@ -31,11 +31,26 @@ describe("tokensPorAgente", () => {
   });
 
   it("sin runs medidos queda vacío", () => {
-    expect(tokensPorAgente([])).toEqual({ runs: 0, promedio: 0, fraccionCache: null, filas: [] });
+    expect(tokensPorAgente([])).toEqual({ runs: 0, promedio: 0, fraccionCache: null, filas: [], reparto: null });
   });
 
   it("nombra las etapas conocidas y las nuevas", () => {
     expect(nombreEtapa("director_arte")).toBe("Director de arte");
     expect(nombreEtapa("otra_cosa")).toBe("Otra cosa");
+  });
+});
+
+describe("repartoTokens", () => {
+  it("separa la primera pasada de las correcciones y salta los runs viejos", () => {
+    const revisor: Etapa = { ...etapa(5000), tokens_primera: 3000 };
+    const r = repartoTokens([
+      run({ estratega: etapa(500), redactor: etapa(1500), revisor, corrector: etapa(1000) }),
+      run({ redactor: etapa(9999) }), // sin tokens_primera: no entra
+    ]);
+    expect(r).toEqual({ runs: 1, primera: 5000, correcciones: 3000, fraccionCorrecciones: 3000 / 8000 });
+  });
+
+  it("sin runs con la primera revisión aparte devuelve null", () => {
+    expect(repartoTokens([run({ revisor: etapa(100) })])).toBeNull();
   });
 });

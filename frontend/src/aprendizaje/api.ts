@@ -56,6 +56,7 @@ export interface Etapa {
   seg: number;
   tokens: number;
   tokens_cache?: number; // de Groq; falta en runs guardados antes de medirlo
+  tokens_primera?: number; // solo «revisor»: la primera revisión (lo demás es costo de corregir)
   llamadas: number;
   espera_cupo_seg: number;
 }

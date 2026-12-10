@@ -229,6 +229,9 @@ class _Medidor:
             g["llamadas"] += e.llamadas
             g["espera_cupo_seg"] += e.espera_cupo_seg
             g["respaldo"] += e.respaldo
+            # La primera revisión aparte: el resto del revisor (y todo el corrector) es costo de las correcciones.
+            if e.nombre == "revisor_1":
+                g["tokens_primera"] = e.tokens
         for g in grupos.values():
             g["seg"], g["espera_cupo_seg"] = round(g["seg"], 1), round(g["espera_cupo_seg"], 1)
         return {

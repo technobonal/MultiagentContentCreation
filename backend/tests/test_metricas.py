@@ -98,6 +98,9 @@ def test_operativa_agrupa_las_etapas_por_tipo():
     # Modelo de respaldo y cortes por el límite diario: la señal de parar del tablero.
     assert (o["respaldo"], o["cortes_diarios"], o["etapas"]["revisor"]["respaldo"]) == (3, 1, 3)
     assert set(o["etapas"]) == {"estratega", "redactor", "revisor"}
+    # La primera revisión queda aparte: lo demás del revisor es costo de las correcciones.
+    assert o["etapas"]["revisor"]["tokens_primera"] == 2800
+    assert "tokens_primera" not in o["etapas"]["redactor"]
 
 
 def test_la_linea_de_un_run_real_trae_las_metricas_operativas():

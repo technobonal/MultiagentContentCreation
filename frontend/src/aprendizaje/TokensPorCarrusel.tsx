@@ -7,8 +7,45 @@
 import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
 import type { PuntoTendencia } from "./api.ts";
 import { tokensPorAgente } from "./tokens.ts";
+import type { Reparto as DatosReparto } from "./tokens.ts";
 
 const numero = (n: number) => n.toLocaleString("es-AR");
+
+/** Primera pasada contra correcciones: si las lecciones mejoran el primer borrador, la parte de correcciones baja. */
+function Reparto({ reparto }: { reparto: DatosReparto | null }) {
+  if (reparto === null) {
+    return (
+      <p className="tokens-reparto-vacio">
+        Primera pasada contra correcciones: se mide desde el próximo carrusel.
+      </p>
+    );
+  }
+  const pct = Math.round(reparto.fraccionCorrecciones * 100);
+  const descripcion =
+    `Primera pasada ~${numero(reparto.primera)} tokens; correcciones ~${numero(reparto.correcciones)} (${pct} %)`;
+  return (
+    <div className="tokens-reparto">
+      <p className="tokens-reparto-titulo">
+        Primera pasada contra correcciones
+        <span className="tokens-base"> ({reparto.runs} carrusel{reparto.runs === 1 ? "" : "es"})</span>
+      </p>
+      <span className="medidor-pista" role="img" aria-label={descripcion} title={descripcion}>
+        <span className="segmento serie-3" style={{ width: `${100 - pct}%` }} />
+        <span className="segmento segmento-abiertos" style={{ width: `${pct}%` }} />
+      </span>
+      <ul className="leyenda">
+        <li>
+          <span className="muestra serie-3" aria-hidden="true" /> Primera pasada
+          <span className="leyenda-cifra">~{numero(reparto.primera)}</span>
+        </li>
+        <li>
+          <span className="muestra muestra-abiertos" aria-hidden="true" /> Correcciones
+          <span className="leyenda-cifra">~{numero(reparto.correcciones)} · {pct} %</span>
+        </li>
+      </ul>
+    </div>
+  );
+}
 
 export function TokensPorCarrusel({ tendencia }: { tendencia: PuntoTendencia[] }) {
   const t = tokensPorAgente(tendencia);
@@ -55,6 +92,7 @@ export function TokensPorCarrusel({ tendencia }: { tendencia: PuntoTendencia[] }
               );
             })}
           </ol>
+          <Reparto reparto={t.reparto} />
         </>
       )}
     </section>
