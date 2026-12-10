@@ -19,6 +19,7 @@ import { NumerosClave } from "./NumerosClave.tsx";
 import { LeyendaGrupos } from "./EtiquetaGrupo.tsx";
 import { LeccionesAgentes } from "./LeccionesAgentes.tsx";
 import { TendenciaErrores } from "./TendenciaErrores.tsx";
+import { TokensPorCarrusel } from "./TokensPorCarrusel.tsx";
 
 interface Props {
   personal?: boolean; // SD1d: con cuentas, las métricas son solo de quien entró («Tus métricas»)
@@ -168,6 +169,9 @@ export function PanelAprendizaje({ personal = false, alCrear }: Props) {
               </div>
               <ErroresPorAgente filas={datos.por_agente} />
               <CitasPorCausa resumen={datos.resumen} />
+              <div className="bento-ancho">
+                <TokensPorCarrusel tendencia={datos.tendencia} />
+              </div>
               <div className="bento-ancho">
                 <ErroresRepetidos
                   repetidos={datos.repetidos}

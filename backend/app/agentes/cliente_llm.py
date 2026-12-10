@@ -81,6 +81,7 @@ import logging
 import re
 import time
 from collections import deque
+from contextvars import ContextVar
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -88,6 +89,17 @@ from typing import Any, Protocol
 import groq
 
 from app import config
+
+# Consumo del run en curso (SD-tokens): cada run abre su propio contador en su tarea de asyncio y las subtareas
+# (gather) lo heredan. Así dos runs simultáneos no se mezclan, aunque compartan el mismo cliente.
+_CONSUMO_RUN: ContextVar[dict[str, float] | None] = ContextVar("consumo_run", default=None)
+
+
+def _al_run(clave: str, valor: float) -> None:
+    """Suma `valor` al contador del run en curso, si hay uno abierto en este contexto."""
+    consumo = _CONSUMO_RUN.get()
+    if consumo is not None:
+        consumo[clave] = consumo.get(clave, 0) + valor
 
 log = logging.getLogger(__name__)
 
@@ -512,6 +524,17 @@ class ClienteGroq:
             "tokens_cache": self._m_tokens_cache,
         }
 
+    def abrir_medicion_run(self) -> None:
+        """Abre un contador de consumo propio para el run que corre en este contexto (y sus subtareas)."""
+        _CONSUMO_RUN.set({})
+
+    def metricas_run(self) -> dict[str, float] | None:
+        """Los mismos contadores que `metricas()`, pero solo del run en curso; None si no se abrió ninguno."""
+        consumo = _CONSUMO_RUN.get()
+        if consumo is None:
+            return None
+        return {k: round(v, 2) if isinstance(v, float) else v for k, v in consumo.items()}
+
     def metricas_modelos(self) -> dict[str, dict[str, float]]:
         """Contadores acumulados por modelo (M6): `ok`, `seg_ok` y fallas por causa (`falla_429`, ...).
 
@@ -699,6 +722,7 @@ class ClienteGroq:
                 # Se anota lo dormido en la llamada y en el contador global del cliente.
                 espera_cupo += espera + 0.05
                 self._m_espera_cupo += espera + 0.05
+                _al_run("espera_cupo_seg", espera + 0.05)
                 continue
 
             modelo = con_cupo[0]
@@ -717,6 +741,7 @@ class ClienteGroq:
             reserva = self.limitador.reservar(modelo, estimado)
             intentos_red += 1  # una petición real a Groq (la cuenta incluye las que fallen)
             self._m_llamadas_red += 1
+            _al_run("llamadas_red", 1)
             t0 = self.reloj()
             try:
                 resp = await asyncio.wait_for(
@@ -761,6 +786,7 @@ class ClienteGroq:
                     # «... on tokens per day (TPD)»: el cupo del día se acabó; el tablero lo muestra como señal de parar.
                     if "per day" in str(e).lower():
                         self._m_cortes_diarios += 1
+                        _al_run("cortes_diarios", 1)
                 # 413 sin fallback: no hay otro modelo al que pasar.
                 if estado == 413 and not permitir_fallback:
                     raise LLMError("pedido_demasiado_grande", f"El pedido excede el límite de {modelo}.") from e
@@ -800,12 +826,14 @@ class ClienteGroq:
             salida_real = getattr(usage, "completion_tokens", None)
             cache = _tokens_cacheados(usage)
             self._m_tokens_cache += cache
+            _al_run("tokens_cache", cache)
             # Si Groq reporta tokens, se usan; si no, queda la estimación. Los tokens servidos desde el caché de
             # Groq NO cuentan para su límite por minuto: descontarlos evita esperar cupo que Groq no exige.
             if isinstance(total, int):
                 self.limitador.ajustar(reserva, total - cache)
             # Contador global de tokens: el real si existe, y si no la estimación reservada.
             self._m_tokens += total if isinstance(total, int) else estimado
+            _al_run("tokens", total if isinstance(total, int) else estimado)
             seg = round(self.reloj() - t0, 2)
             respuesta = RespuestaLLM(
                 texto=texto, modelo=modelo, pedido=pedido, fallback=(modelo != pedido),
@@ -816,6 +844,7 @@ class ClienteGroq:
             )
             if respuesta.fallback:
                 self._m_respaldo += 1
+                _al_run("respaldo", 1)
             self._contar_modelo(modelo, "ok", seg)
             # La calibración aprende de esta respuesta (una salida cortada o vacía no cuenta como gasto normal).
             # Solo si contestó el modelo pedido: el respaldo (otro tokenizador, salidas más largas) falsearía las muestras.

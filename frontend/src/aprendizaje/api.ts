@@ -55,6 +55,7 @@ export interface ErrorRepetido {
 export interface Etapa {
   seg: number;
   tokens: number;
+  tokens_cache?: number; // de Groq; falta en runs guardados antes de medirlo
   llamadas: number;
   espera_cupo_seg: number;
 }

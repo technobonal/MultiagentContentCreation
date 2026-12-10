@@ -126,15 +126,26 @@ class _Medidor:
         self.etapas: list[_Etapa] = []  # etapas terminadas, en orden de cierre
         self._inicio = reloj()  # instante en que empezó el run (para el total)
         self._modelos_inicio = self._foto_modelos()  # M6: contadores por modelo al empezar el run
+        # Contador propio del run: con runs simultáneos, los contadores globales del cliente se mezclarían.
+        abrir = getattr(cliente, "abrir_medicion_run", None)
+        self._por_run = callable(abrir)
+        if self._por_run:
+            try:
+                abrir()
+            except Exception:  # noqa: BLE001 - medir no puede tumbar el run
+                self._por_run = False
 
     def _foto(self) -> dict:
-        """Foto de los contadores del cliente LLM; vacía si el cliente no tiene `metricas()` o falla."""
-        leer = getattr(self.cliente, "metricas", None)
+        """Foto de los contadores del cliente LLM; vacía si el cliente no tiene `metricas()` o falla.
+
+        Si el cliente lleva la cuenta por run (`metricas_run`), se usa esa: no incluye a los otros runs.
+        """
+        leer = getattr(self.cliente, "metricas_run" if self._por_run else "metricas", None)
         # Los clientes falsos de las pruebas no miden: sin `metricas()` no hay nada que atribuir.
         if not callable(leer):
             return {}
         try:
-            return dict(leer())
+            return dict(leer() or {})
         except Exception:  # noqa: BLE001 - medir no puede tumbar el run
             return {}
 

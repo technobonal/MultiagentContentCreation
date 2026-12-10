@@ -186,8 +186,24 @@
   background: var(--viz-gris);
 }
 
-.serie-1 {
+.serie-1,
+.segmento-tokens {
   background: var(--viz-1);
+}
+
+/* «Tokens por carrusel»: el total arriba de los medidores, la base (n) atenuada. */
+.tokens-total {
+  margin: 0 0 var(--esp-4);
+  color: var(--texto-tenue);
+}
+
+.tokens-total strong {
+  color: var(--texto);
+  font-size: 1.25rem;
+}
+
+.tokens-base {
+  font-size: var(--letra-chica);
 }
 
 .serie-2 {
@@ -228,15 +244,25 @@
   color: var(--texto-tenue);
 }
 
+/* Barra horizontal estándar: fina (8 px), sobre un riel tenue que marca la escala común de todas las filas. */
 .medidor-pista {
   display: flex;
-  gap: var(--esp-05); /* el hueco de superficie separa los segmentos (nunca un borde) */
-  height: 10px;
+  gap: 2px; /* el hueco de superficie separa los segmentos (nunca un borde) */
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.05);
+  overflow: hidden;
 }
 
-.segmento {
+/* Acotado a la pista: `.segmento` también existe en el formulario (chips de 40 px) y no debe filtrarse aquí. */
+.medidor-pista .segmento {
+  position: static;
+  display: block;
+  min-height: 0;
   height: 100%;
-  border-radius: 999px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
 }
 
 .medidor-cifra {

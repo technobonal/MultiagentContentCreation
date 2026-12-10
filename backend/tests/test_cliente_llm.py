@@ -381,6 +381,27 @@ def test_tokens_cacheados_no_cuentan_para_el_cupo():
     assert c.metricas()["tokens"] == 1010 and c.metricas()["tokens_cache"] == 700
 
 
+def test_metricas_run_separa_runs_simultaneos():
+    """Dos runs que comparten el cliente: cada uno ve solo sus tokens; el total global los suma."""
+    reloj = RelojFalso()
+    lim = LimitadorTokens(tpm_defecto=100000, rpm_defecto=1000, reloj=reloj)
+    c = _cliente(SDKFalso(_resp(tokens=100), _resp(tokens=7), _resp(tokens=20)), reloj, limitador=lim)
+    assert c.metricas_run() is None  # sin abrir, no hay cuenta por run
+
+    async def run(veces: int) -> dict:
+        c.abrir_medicion_run()
+        for _ in range(veces):
+            await c.completar("redactor", MSGS)
+        return c.metricas_run()
+
+    async def ambos():
+        return await asyncio.gather(run(1), run(2))
+
+    a, b = correr(ambos())
+    assert a["tokens"] + b["tokens"] == c.metricas()["tokens"] == 127
+    assert (a["llamadas_red"], b["llamadas_red"]) == (1, 2)
+
+
 def test_tokens_cacheados_acepta_dict_y_valores_raros():
     from app.agentes.cliente_llm import _tokens_cacheados
     assert _tokens_cacheados({"prompt_tokens_details": {"cached_tokens": 5}}) == 5
