@@ -44,3 +44,9 @@ export function medidaFoto(ancho: number, alto: number): string {
   const forma = Math.abs(ancho - alto) / Math.max(ancho, alto) < 0.05 ? "cuadrada" : alto > ancho ? "vertical" : "horizontal";
   return `${ancho} × ${alto} · ${forma}`;
 }
+
+/** SD1f-5 · Marca o desmarca una foto; el orden de las elegidas es el de los slides. Lleno el tope, no agrega. */
+export function alternarFoto(elegidas: readonly string[], nombre: string, tope: number): string[] {
+  if (elegidas.includes(nombre)) return elegidas.filter((n) => n !== nombre);
+  return elegidas.length >= tope ? [...elegidas] : [...elegidas, nombre];
+}

@@ -61,6 +61,7 @@ export function prepararPagina(
   numero: number,
   idioma: Idioma,
   credito: { atribucion?: string; licencia?: string } = {},
+  fotos: readonly string[] = [],
 ): string {
   const ejemplos: Record<string, string> = {
     ...EJEMPLOS[idioma],
@@ -71,10 +72,32 @@ export function prepararPagina(
   const conTexto = svg.replace(/>(\s*)\{\{([a-z_0-9]+)\}\}/g, (_, espacio: string, campo: string) =>
     campo.startsWith("imagen_") ? `>${espacio}` : `>${espacio}${escapar(ejemplos[campo] ?? "")}`,
   );
-  return conTexto
+  return conFotos(conTexto, fotos)
     // Sin los @font-face del SVG: la app ya declara esas tipografías una vez (base.css). Reinyectarlos en cada cambio
     // hacía recargar la letra de TODA la página, que «saltaba» al tocar un color.
     .replace(/@font-face\s*\{[^}]*\}/g, "")
     .replace(/(<g\b[^>]*\bclass="slide)\s+activo"/g, '$1"')
     .replace(new RegExp(`(<g\\b[^>]*\\bid="slide-${numero}"[^>]*\\bclass="slide)"`), '$1 activo"');
+}
+
+/** SD1f-5 · Los campos de imagen del SVG en orden de aparición (= orden de slide), sin repetir. */
+export function huecosDeImagen(svg: string): string[] {
+  const campos = [...svg.matchAll(/data-campo="\{\{(imagen_[a-z_0-9]+)\}\}"/g)].map((m) => m[1] ?? "");
+  return [...new Set(campos)];
+}
+
+/**
+ * SD1f-5 · Pone cada URL en el <image> de su hueco, en orden de slide (la 1.ª en la portada), como hará el director
+ * de arte. El <image> ya trae `preserveAspectRatio="… slice"`: el navegador recorta la foto al hueco.
+ */
+export function conFotos(svg: string, urls: readonly string[]): string {
+  let salida = svg;
+  huecosDeImagen(svg).slice(0, urls.length).forEach((campo, i) => {
+    const grupo = salida.indexOf(`data-campo="{{${campo}}}"`);
+    const imagen = salida.indexOf("<image", grupo);
+    if (grupo < 0 || imagen < 0) return;
+    const fin = imagen + "<image".length;
+    salida = `${salida.slice(0, fin)} href="${escapar(urls[i] ?? "")}"${salida.slice(fin)}`;
+  });
+  return salida;
 }

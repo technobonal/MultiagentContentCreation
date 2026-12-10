@@ -151,7 +151,7 @@ def test_idioma_no_probado_en_la_plantilla_es_un_error():
 def test_imagen_con_rol_no_declarado_es_un_error():
     """Una foto cuyo rol no es un campo de imagen de la plantilla se rechaza (regla 7)."""
     entrada = hacer_entrada(imagenes=[{"archivo": "foto.png", "rol": "imagen_producto"}])
-    errores = errores_de_plantilla(entrada, hacer_ficha("p_6slides"))
+    errores = errores_de_plantilla(entrada, hacer_ficha("p_6slides", campos_imagen=("imagen_portada",)))
     assert errores == ["la imagen foto.png apunta al rol 'imagen_producto', que la plantilla no declara"]
 
 
@@ -170,7 +170,7 @@ def test_los_errores_se_acumulan():
         imagenes=[{"archivo": "a.png", "rol": "uno"}, {"archivo": "b.png", "rol": "dos"}],
     )
     ficha = hacer_ficha("p_6slides", idiomas=("es",))
-    assert len(errores_de_plantilla(entrada, ficha)) == 4  # slides + idioma + 2 imágenes
+    assert len(errores_de_plantilla(entrada, ficha)) == 5  # slides + idioma + 2 roles + más fotos que huecos (SD1f-5)
 
 
 # --------------------------------------------------------------------------------------

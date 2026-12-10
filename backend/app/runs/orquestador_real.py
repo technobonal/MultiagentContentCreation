@@ -50,6 +50,8 @@ from app.agentes.director_arte import componer_carrusel as _componer_carrusel
 from app.agentes.director_arte import componer_slide as _componer_slide
 from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
+from app.agentes.fotos_propias import preparar_fotos_propias
+from app.fuentes.fotos import carpeta_fotos
 from app.agentes.lecciones import bloques_por_agente
 from app.cuentas import carpeta_fuentes_de, visible_para
 from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
@@ -352,14 +354,29 @@ def _licencia_de_fotos(ejecucion: Ejecucion) -> str:
     return licencia
 
 
-async def _preparar_fotos(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: Agentes, brief: Any = None) -> dict:
+def _fotos_propias(ejecucion: Ejecucion) -> dict:
+    """SD1f-5 · Las fotos de `recursos.imagenes`, recortadas a su hueco. Nunca tumba el run: ante una falla, sin ellas."""
+    imagenes = ejecucion.entrada.get("recursos", {}).get("imagenes", [])
+    if not imagenes:
+        return {}
+    try:
+        carpeta = carpeta_fotos(carpeta_fuentes_de(ejecucion.dueno))
+        return preparar_fotos_propias(imagenes, huecos_de_ficha(ejecucion.resolucion.ficha), carpeta)
+    except Exception as exc:
+        log.warning("No se pudieron preparar las fotos propias (%s): %s", type(exc).__name__, exc)
+        return {}
+
+
+async def _preparar_fotos(
+    ejecucion: Ejecucion, fuente: FuenteCargada, agentes: Agentes, brief: Any = None, ocupados: frozenset = frozenset(),
+) -> dict:
     """F3 · Elige las fotos (y la disposición de cada slide) ANTES de redactar: así el redactor ya escribe con los
     límites de texto de la disposición elegida. Opcional y nunca tumba el run: sin permiso, sin huecos, sin fotos que
     sirvan o ante cualquier falla local, devuelve {} y el carrusel sale solo con texto. Sin permiso ni siquiera recorta.
     """
     if not _licencia_de_fotos(ejecucion):
         return {}
-    huecos = huecos_de_ficha(ejecucion.resolucion.ficha)
+    huecos = [h for h in huecos_de_ficha(ejecucion.resolucion.ficha) if h.campo not in ocupados]  # SD1f-5
     if not huecos:
         return {}
     try:
@@ -478,13 +495,14 @@ async def _colocar_fotos(
     F4 tanda 4: si el crítico eligió la foto del slide (`criticas`, ya filtradas con `criticas_aplicadas`), su
     `critica_visual` sale justo antes de colocarla, con `CRITICO_PAUSA_SEG` para que su burbuja se lea."""
     por_slide = {c.slide: c for c in criticas or []}
-    licencia = _licencia_de_fotos(ejecucion)
-    if not fotos or not licencia:
+    licencia_pdf = _licencia_de_fotos(ejecucion)
+    if not fotos:
         return
     colocadas = 0
     for hueco in huecos_de_ficha(ficha_plantilla):  # en orden de slide, así el lienzo las ve colocarse de la primera a la última
         foto = fotos.get(hueco.campo)
-        if foto is None:
+        licencia = getattr(foto, "licencia", None) or licencia_pdf  # SD1f-5: la propia trae la suya
+        if foto is None or not licencia:
             continue
         if config.FOTOS_PAUSA_SEG > 0:
             await agentes.dormir(config.FOTOS_PAUSA_SEG)  # cada foto con su momento: el lienzo anima de a un evento
@@ -619,9 +637,11 @@ async def _correr(
     # F3: las fotos (y la disposición de cada slide) se eligen ANTES de redactar; se colocan después, con el arte.
     ficha_plantilla = resolucion.ficha
     with medidor.etapa("fotos"):
-        fotos = await _preparar_fotos(ejecucion, fuente, agentes, brief)
-    if any(getattr(f, "disposicion", "base") != "base" for f in fotos.values()):
-        resolucion = replace(resolucion, ficha=ficha_con_disposiciones(ficha_plantilla, huecos_de_ficha(ficha_plantilla), fotos))
+        propias = await asyncio.to_thread(_fotos_propias, ejecucion)  # SD1f-5: primero las de la persona; las del PDF llenan lo que queda
+        fotos = await _preparar_fotos(ejecucion, fuente, agentes, brief, frozenset(propias))
+    if any(getattr(f, "disposicion", "base") != "base" for f in [*fotos.values(), *propias.values()]):
+        resolucion = replace(resolucion, ficha=ficha_con_disposiciones(
+            ficha_plantilla, huecos_de_ficha(ficha_plantilla), {**fotos, **propias}))
         ejecucion.resolucion = resolucion  # revisor, corrector, semáforo y reverificación miden contra el mismo espacio
 
     # El redactor trabaja los slides EN SECUENCIA para reutilizar el prefijo fijo del prompt (caché de Groq).
@@ -644,6 +664,7 @@ async def _correr(
         fotos = agentes.reasignar_fotos(fotos, paginas_citadas, preferidas_de(criticas),
                                         getattr(criticas, "descartadas", ()))
     aplicadas = criticas_aplicadas(fotos, criticas)  # se emiten al colocar cada foto (F4 tanda 4)
+    fotos = {**fotos, **propias}  # las propias no pasan por el reparto por tema ni por el crítico: las eligió la persona
 
     # El director de arte compone todo el carrusel con los textos ya redactados.
     with medidor.etapa("director_arte"):

@@ -1,0 +1,20 @@
+{
+  "$comment": "SD1f-5: fotos propias sin rol. El director de arte las pone en los huecos de imagen libres en orden de slide (la primera en la portada).",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "red": "instagram",
+    "formato": "carrusel_1080x1350"
+  },
+  "recursos": {
+    "imagenes": [
+      { "archivo": "equipo.jpg", "licencia": "usuario" },
+      { "archivo": "producto.png" }
+    ]
+  }
+}

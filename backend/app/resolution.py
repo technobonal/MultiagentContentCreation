@@ -57,8 +57,11 @@ def errores_de_plantilla(entrada: dict, ficha: dict) -> list[str]:
         c["nombre"].strip("{}") for s in ficha["slides"] for c in s["campos"] if c["tipo"] == "imagen"
     }
     for imagen in entrada.get("recursos", {}).get("imagenes", []):
-        if imagen["rol"] not in campos_imagen:  # regla 7: la foto entra solo por un campo declarado
+        if imagen.get("rol") is not None and imagen["rol"] not in campos_imagen:  # regla 7: la foto entra solo por un campo declarado
             errores.append(f"la imagen {imagen['archivo']} apunta al rol '{imagen['rol']}', que la plantilla no declara")
+    imagenes = entrada.get("recursos", {}).get("imagenes", [])
+    if len(imagenes) > len(campos_imagen):  # SD1f-5: cada foto necesita su hueco
+        errores.append(f"hay {len(imagenes)} imágenes y la plantilla {ficha['id']} tiene {len(campos_imagen)} huecos de imagen")
     return errores
 
 

@@ -154,6 +154,16 @@ def registro(ajustes):
 
 
 @pytest.fixture
+def fotos_de_ejemplos(tmp_path, monkeypatch):
+    """SD1f-5: las fotos propias que piden los ejemplos válidos existen en la carpeta de quien pide."""
+    monkeypatch.setattr(config, "FUENTES_DIR", tmp_path)
+    (tmp_path / "fotos").mkdir()
+    for nombre in ("equipo.jpg", "producto.png"):
+        (tmp_path / "fotos" / nombre).write_bytes(b"")  # para crear el run basta con que exista
+    return tmp_path
+
+
+@pytest.fixture
 def kit_de_prueba(tmp_path, monkeypatch):
     """Apunta la configuración a un kit temporal con fondo #112233 (así no se toca el kit real)."""
     (tmp_path / "kit_prueba.json").write_text(json.dumps({"paleta": {"fondo": "#112233"}}), encoding="utf-8")
@@ -921,7 +931,7 @@ def ejemplos_reales() -> list[Path]:
 
 
 @pytest.mark.parametrize("ruta", ejemplos_reales(), ids=lambda r: r.name)
-def test_real_post_de_cada_ejemplo_coincide_con_su_nombre(registro, ruta):
+def test_real_post_de_cada_ejemplo_coincide_con_su_nombre(registro, fotos_de_ejemplos, ruta):
     """valido_* responde 201 e invalido_* responde 422 con motivos (a lo sumo 6, como limita el validador)."""
     entrada = cargar_ejemplo(ruta.name)
 
@@ -976,7 +986,7 @@ def test_real_post_y_sse_de_punta_a_punta_con_la_entrada_minima(registro):
     assert mensajes[-1]["data"]["payload"]["estado_final"] == "requiere_humano"
 
 
-def test_real_post_con_plantilla_fija_resuelve_en_modo_fijo(registro):
+def test_real_post_con_plantilla_fija_resuelve_en_modo_fijo(registro, fotos_de_ejemplos):
     """valido_url_con_fijos: el POST da 201 y la ejecución guarda la plantilla fija del MVP."""
 
     async def escenario():

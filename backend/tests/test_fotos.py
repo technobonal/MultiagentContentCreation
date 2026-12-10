@@ -76,3 +76,11 @@ def test_ruta_subir_rechaza_con_motivos(carpeta, monkeypatch):
     assert r.status_code == 422 and ".jpg" in r.json()["motivos"][0]
     monkeypatch.setattr(config, "FOTO_MAX_BYTES", 3)
     assert cliente.post("/api/fotos", params={"nombre": "x.png"}, content=b"12345").status_code == 413
+
+
+def test_ruta_borrar_foto(carpeta):
+    cliente.post("/api/fotos", params={"nombre": "equipo.jpg"}, content=_imagen("JPEG"))
+    assert cliente.delete("/api/fotos/equipo.jpg").status_code == 204
+    assert cliente.get("/api/fotos").json()["fotos"] == []
+    assert cliente.delete("/api/fotos/equipo.jpg").status_code == 404
+    assert cliente.delete("/api/fotos/..%2Fsalud.pdf").status_code == 404

@@ -57,7 +57,13 @@ export interface Pedido {
   licencia: string;
   fotos: PermisoFotos;
   licenciaFotos: string; // con qué licencia se usan las fotos (va en cada foto y en el slide de fuentes)
+  fotosPropias?: string[]; // SD1f-5: tus fotos elegidas, en orden (la 1.ª va a la portada)
 }
+
+/** SD1f-5 · Tope de fotos propias por carrusel (el contrato admite 5; las plantillas tienen 5 huecos). */
+export const MAX_FOTOS_PROPIAS = 5;
+/** Licencia de las fotos propias: la persona declara que son suyas (sale en el crédito de cada foto). */
+export const LICENCIA_FOTOS_PROPIAS = "Fotos propias";
 
 export const esPdf = (nombre: string) => nombre.toLowerCase().endsWith(".pdf");
 
@@ -117,6 +123,16 @@ export async function pedirFotos(llamar: Llamar = fetch): Promise<Respuesta<Foto
   return r.ok ? { ok: true, datos: r.datos.fotos } : r;
 }
 
+/** SD1f-5 · Borra una foto propia (204 sin cuerpo). */
+export async function borrarFoto(nombre: string, llamar: Llamar = fetch): Promise<Respuesta<null>> {
+  try {
+    const r = await llamar(`/api/fotos/${encodeURIComponent(nombre)}`, { method: "DELETE" });
+    return r.ok ? { ok: true, datos: null } : { ok: false, error: await motivo(r) };
+  } catch {
+    return { ok: false, error: "No hay conexión con el backend (¿está corriendo en el puerto 8000?)." };
+  }
+}
+
 /** Sube la foto tal cual (como las fuentes); devuelve su ficha con el nombre final y el tamaño en píxeles. */
 export async function subirFoto(archivo: File, llamar: Llamar = fetch): Promise<Respuesta<Foto>> {
   return pedir<Foto>(
@@ -141,6 +157,11 @@ export function armarEntrada(p: Pedido): Record<string, unknown> {
   // Solo un PDF trae fotos, y solo con el permiso explícito de la persona.
   if (esPdf(p.fuente) && p.fotos === "si") {
     (entrada.fuente as Record<string, unknown>).licencia_fotos = p.licenciaFotos.trim();
+  }
+  const propias = (p.fotosPropias ?? []).slice(0, MAX_FOTOS_PROPIAS);
+  if (propias.length > 0) {
+    // Sin rol: el director de arte las pone en los huecos en orden de slide (la 1.ª en la portada).
+    entrada.recursos = { imagenes: propias.map((archivo) => ({ archivo, licencia: LICENCIA_FOTOS_PROPIAS })) };
   }
   if (p.plantilla !== "auto") {
     const diseno: Record<string, unknown> = { plantilla: { modo: "fijo", valor: p.plantilla } };

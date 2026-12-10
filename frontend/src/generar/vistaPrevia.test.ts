@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nombreRol, paginasDe, prepararPagina } from "./vistaPrevia.ts";
+import { conFotos, huecosDeImagen, nombreRol, paginasDe, prepararPagina } from "./vistaPrevia.ts";
 
 const SVG =
   '<svg><g id="slide-N" class="slide"></g>' +
@@ -42,5 +42,17 @@ describe("vistaPrevia", () => {
     const html = prepararPagina(conFuentes, 1, "es");
     expect(html).not.toContain("@font-face");
     expect(html).toContain(".t{}");
+  });
+
+  it("SD1f-5: pone tus fotos en los huecos en orden de slide", () => {
+    const svg =
+      '<g data-campo="{{imagen_portada}}"><rect/><g><image x="0"/></g></g>' +
+      '<g data-campo="{{imagen_producto}}"><image x="1"/></g><g data-campo="{{imagen_cierre}}"><image x="2"/></g>';
+    expect(huecosDeImagen(svg)).toEqual(["imagen_portada", "imagen_producto", "imagen_cierre"]);
+    const html = conFotos(svg, ["/api/fotos/a.jpg", "/api/fotos/b%20c.png"]);
+    expect(html).toContain('<image href="/api/fotos/a.jpg" x="0"/>');
+    expect(html).toContain('<image href="/api/fotos/b%20c.png" x="1"/>');
+    expect(html).toContain('<image x="2"/>'); // sin tercera foto, el hueco queda como está
+    expect(prepararPagina(svg, 1, "es", {}, ["/api/fotos/a.jpg"])).toContain('href="/api/fotos/a.jpg"');
   });
 });

@@ -12,6 +12,8 @@ import { usePlantilla } from "../lienzo/usePlantilla.ts";
 import type { Idioma, Plantilla } from "./api.ts";
 import { nombreRol, paginasDe, prepararPagina } from "./vistaPrevia.ts";
 
+const SIN_FOTOS: string[] = [];
+
 interface Props {
   plantilla: Plantilla | undefined; // undefined = «Automática»
   variante: string;
@@ -19,9 +21,10 @@ interface Props {
   idioma: Idioma;
   atribucion: string;
   licencia: string;
+  fotos?: string[]; // SD1f-5: URLs de tus fotos elegidas, en orden de slide
 }
 
-export function VistaPrevia({ plantilla, variante, composicion, idioma, atribucion, licencia }: Props) {
+export function VistaPrevia({ plantilla, variante, composicion, idioma, atribucion, licencia, fotos = SIN_FOTOS }: Props) {
   const [pagina, setPagina] = useState(1);
   const [abiertaMovil, setAbiertaMovil] = useState(false);
   const reemplazos = plantilla?.variantes?.find((v) => v.id === variante)?.reemplazos;
@@ -33,8 +36,8 @@ export function VistaPrevia({ plantilla, variante, composicion, idioma, atribuci
   const total = paginas.length;
   const actual = Math.min(pagina, Math.max(total, 1));
   const html = useMemo(
-    () => (svg && plantilla ? prepararPagina(svg, actual, idioma, { atribucion, licencia }) : null),
-    [svg, plantilla, actual, idioma, atribucion, licencia],
+    () => (svg && plantilla ? prepararPagina(svg, actual, idioma, { atribucion, licencia }, fotos) : null),
+    [svg, plantilla, actual, idioma, atribucion, licencia, fotos],
   );
   const proporcion = useMemo(() => {
     const vb = svg ? /viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(svg) : null;

@@ -146,6 +146,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             ocupado={ocupado === "iniciando"}
             onElegir={(nombre) => cambiar({ fuente: nombre, atribucion: sugerirAutor(nombre), fotos: permisoDe(nombre) })}
             onSubirFuente={subir}
+            elegidas={pedido.fotosPropias ?? []}
+            onElegidas={(fotosPropias) => cambiar({ fotosPropias })}
           />
           <Credito atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
           {esPdf(pedido.fuente) && (
@@ -174,6 +176,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             idioma={pedido.idioma}
             atribucion={pedido.atribucion}
             licencia={pedido.licencia}
+            fotos={(pedido.fotosPropias ?? []).map((n) => `/api/fotos/${encodeURIComponent(n)}`)}
           />
           <div className="plantillas">
             {[{ id: "auto", descripcion: "La elige el estratega según la fuente", fondos: [] as string[] }, ...plantillas].map(

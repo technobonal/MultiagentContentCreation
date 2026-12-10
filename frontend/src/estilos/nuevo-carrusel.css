@@ -178,13 +178,98 @@
   list-style: none;
 }
 
+/* SD1f-5: cada foto es un botón para elegirla (64 px: blanco táctil cómodo); el número = slide donde va. */
+.tus-fotos-item {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  transition: border-color 0.15s, opacity 0.15s;
+}
+
+.tus-fotos-item:hover:not(:disabled) {
+  border-color: var(--bloque-borde);
+}
+
+.tus-fotos-item:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.tus-fotos-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.tus-fotos-elegida,
+.tus-fotos-elegida:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
 .tus-fotos-lista img {
   display: block;
-  width: 56px;
-  height: 56px;
-  border: 1px solid var(--bloque-borde);
+  width: 64px;
+  height: 64px;
   border-radius: 8px;
   object-fit: cover;
+}
+
+.tus-fotos-deshacer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  overflow-wrap: anywhere;
+}
+
+.tus-fotos-lista li {
+  position: relative;
+}
+
+/* × para borrar: arriba a la izquierda (el número va a la derecha); 28 px y con borde para verse sobre cualquier foto. */
+.tus-fotos-borrar {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--bloque-borde);
+  border-radius: 50%;
+  background: var(--bloque-fondo, #1a1530);
+  color: var(--texto-tenue);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tus-fotos-borrar:hover:not(:disabled),
+.tus-fotos-borrar:focus-visible {
+  border-color: var(--acento);
+  color: var(--texto);
+}
+
+.tus-fotos-puesto {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--acento-grad, var(--acento));
+  color: var(--texto-sobre-acento);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -17,6 +17,7 @@ from app.events.emisor import filtrar_desde, flujo_sse, flujo_vivo
 from app.events.validador import comprobar_entrada
 from app.fuentes.biblioteca import guardar_fuente, listar_fuentes, tope_bytes
 from app.fuentes.cargador_fuente import FuenteError, cargar_fuente
+from app.agentes.fotos_propias import faltantes
 from app.fuentes.fotos import carpeta_fotos, guardar_foto, listar_fotos, ruta_foto
 from app.resolution import cargar_fichas, resolver
 from app.agentes.asesor import asesorar, frases_a_revisar
@@ -127,6 +128,11 @@ async def iniciar_run(
     resolucion, motivos = resolver(entrada, cargar_fichas())  # reglas que cruzan archivos
     if motivos:
         return _rechazo(422, motivos)
+
+    # SD1f-5: cada foto propia pedida tiene que existir en la carpeta de quien pide.
+    pedidas = entrada.get("recursos", {}).get("imagenes", [])
+    if pedidas and (perdidas := faltantes(pedidas, _carpeta_fotos(request))):
+        return _rechazo(422, [f"no está la foto «{n}» en tus fotos" for n in perdidas])
 
     fuente = None
     # Modo real: la fuente se carga ANTES de crear la ejecución, así un error 422 no consume un cupo.
@@ -449,6 +455,16 @@ async def subir_foto(request: Request, nombre: str = Query(..., max_length=255))
     except FuenteError as exc:
         return _rechazo(422, [exc.mensaje])
     return ficha
+
+
+@router.delete("/fotos/{nombre}", status_code=204)
+def borrar_foto(nombre: str, request: Request) -> Response:
+    """SD1f-5 · Borra una foto propia de quien pide; 404 si no es suya o no existe. Los runs ya hechos guardan su copia."""
+    hallada = ruta_foto(_carpeta_fotos(request), nombre)
+    if hallada is None:
+        raise HTTPException(status_code=404, detail="No existe esa foto.")
+    hallada[0].unlink()
+    return Response(status_code=204)
 
 
 @router.get("/fotos/{nombre}")

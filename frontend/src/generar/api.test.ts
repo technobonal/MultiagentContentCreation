@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { armarEntrada, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
+import { describe, expect, it, vi } from "vitest";
+import { armarEntrada, borrarFoto, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
 import type { Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -30,6 +30,14 @@ const json = (status: number, cuerpo: unknown) =>
   (async () => new Response(JSON.stringify(cuerpo), { status })) as unknown as typeof fetch;
 
 describe("armarEntrada", () => {
+  it("SD1f-5: tus fotos van en recursos.imagenes, en orden y sin rol (tope 5)", () => {
+    const fotos = ["a.jpg", "b.png", "c.jpg", "d.jpg", "e.jpg", "f.jpg"];
+    const e = armarEntrada({ ...PEDIDO, fotosPropias: fotos });
+    expect(e.recursos).toEqual({ imagenes: fotos.slice(0, 5).map((archivo) => ({ archivo, licencia: "Fotos propias" })) });
+    expect(comprobarEntrada(e)).toEqual([]);
+    expect(armarEntrada({ ...PEDIDO, fotosPropias: [] }).recursos).toBeUndefined();
+  });
+
   it("con plantilla automática no manda diseño y limpia los espacios", () => {
     const e = armarEntrada(PEDIDO);
     expect(e).toEqual({
@@ -126,5 +134,13 @@ describe("nombrePlantilla", () => {
   it("toma el estilo del id", () => {
     expect(nombrePlantilla("ig_carrusel_pasos_capsula_6slides")).toBe("Cápsula");
     expect(nombrePlantilla("ig_carrusel_pasos_neon_6slides")).toBe("Neon");
+  });
+});
+
+describe("borrarFoto", () => {
+  it("manda DELETE con el nombre codificado y acepta 204 sin cuerpo", async () => {
+    const llamar = vi.fn(async () => new Response(null, { status: 204 }));
+    expect(await borrarFoto("mi foto.jpg", llamar as unknown as typeof fetch)).toEqual({ ok: true, datos: null });
+    expect(llamar).toHaveBeenCalledWith("/api/fotos/mi%20foto.jpg", { method: "DELETE" });
   });
 });

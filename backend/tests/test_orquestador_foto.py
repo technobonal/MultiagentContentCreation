@@ -206,3 +206,22 @@ def test_la_foto_de_la_pagina_citada_lo_dice_en_su_texto_alternativo(licencia):
     alternativos = {e["slide"]: e["payload"]["texto_alternativo"] for e in de_tipo(asyncio.run(principal()), "colocar_imagen")}
     assert alternativos[1].endswith(SUFIJO_FOTO_TEMA)
     assert not alternativos[2].endswith(SUFIJO_FOTO_TEMA)  # la página 9 no es la que cita el slide 2
+
+
+def test_la_foto_propia_se_coloca_con_su_licencia_aunque_el_pdf_no_tenga_permiso(monkeypatch):
+    # SD1f-5: la persona eligió su foto; no depende del permiso de fotos del PDF (`licencia_fotos`).
+    from app.agentes.fotos_propias import FotoPropia
+    from app.runs.orquestador_real import _colocar_fotos
+
+    monkeypatch.setattr(config, "FOTOS_LICENCIA", "")
+    agentes = fabricar_agentes()[0]
+    res = resolucion_con_huecos()
+    propia = FotoPropia(datos=foto(1).datos, mime="image/jpeg", texto_alternativo="Foto propia: equipo", licencia="Fotos propias")
+
+    async def principal():
+        ejecucion = Ejecucion(RUN_ID, ENTRADA, res, "real")
+        await _colocar_fotos(ejecucion, {"imagen_portada": propia, "imagen_producto": foto(3)}, agentes, res.ficha)
+        return ejecucion
+
+    colocadas = de_tipo(asyncio.run(principal()), "colocar_imagen")
+    assert [(e["slide"], e["payload"]["licencia"]) for e in colocadas] == [(1, "Fotos propias")]  # la del PDF, sin permiso, no
