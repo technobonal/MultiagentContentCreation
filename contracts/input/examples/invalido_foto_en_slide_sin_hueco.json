@@ -1,0 +1,28 @@
+{
+  "$comment": "Inválido (SD1f-6): la foto pide el slide 6 (fuentes), que no tiene hueco de imagen.",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "red": "instagram",
+    "formato": "carrusel_1080x1350"
+  },
+  "recursos": {
+    "imagenes": [
+      {
+        "archivo": "equipo.jpg",
+        "slide": 6
+      }
+    ]
+  },
+  "diseno": {
+    "plantilla": {
+      "modo": "fijo",
+      "valor": "ig_carrusel_pasos_oscuro_6slides"
+    }
+  }
+}

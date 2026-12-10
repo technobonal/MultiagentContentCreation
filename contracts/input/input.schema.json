@@ -145,7 +145,7 @@
           "type": "array",
           "maxItems": 5,
           "items": {
-            "$comment": "Una imagen con su archivo, el campo destino y su licencia (por defecto 'usuario': declara tener los derechos). SD1f-5: el rol es opcional; sin rol, la foto va al siguiente hueco de imagen libre en orden de slide (la portada primero).",
+            "$comment": "Una imagen con su archivo, el campo destino y su licencia (por defecto 'usuario': declara tener los derechos). SD1f-5: el rol es opcional; sin rol, la foto va al siguiente hueco de imagen libre en orden de slide (la portada primero). SD1f-6: con `slide`, al hueco de ese slide (el rol, si viene, manda).",
             "type": "object",
             "required": ["archivo"],
             "additionalProperties": false,
@@ -157,6 +157,12 @@
               },
               "rol": {
                 "$ref": "../common.schema.json#/$defs/nombre_campo"
+              },
+              "slide": {
+                "$comment": "SD1f-6: el slide cuyo hueco de imagen ocupa (1 = portada). Sirve igual en cualquier plantilla, aunque el nombre del campo cambie; sin rol ni slide, va al siguiente hueco libre.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
               },
               "licencia": {
                 "type": "string",

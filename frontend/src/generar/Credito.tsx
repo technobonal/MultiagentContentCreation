@@ -24,7 +24,7 @@ export function Credito({ atribucion, licencia, onCambiar }: Props) {
       <div className="credito-resumen">
         <span className="credito-texto">
           <span className="credito-rotulo">Crédito</span> {resumenCredito(atribucion, licencia)}
-          <span className="ayuda"> · va en el último slide</span>
+          <span className="credito-ayuda">Va en el último slide</span>
         </span>
         <button
           type="button"

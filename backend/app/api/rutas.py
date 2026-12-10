@@ -17,8 +17,10 @@ from app.events.emisor import filtrar_desde, flujo_sse, flujo_vivo
 from app.events.validador import comprobar_entrada
 from app.fuentes.biblioteca import guardar_fuente, listar_fuentes, tope_bytes
 from app.fuentes.cargador_fuente import FuenteError, cargar_fuente
+from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.fotos_propias import faltantes
-from app.fuentes.fotos import carpeta_fotos, guardar_foto, listar_fotos, ruta_foto
+from app.fuentes.fotos import borrar_foto as borrar_foto_guardada
+from app.fuentes.fotos import carpeta_fotos, guardar_foto, listar_fotos, miniatura, ruta_foto
 from app.resolution import cargar_fichas, resolver
 from app.agentes.asesor import asesorar, frases_a_revisar
 from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
@@ -460,16 +462,20 @@ async def subir_foto(request: Request, nombre: str = Query(..., max_length=255))
 @router.delete("/fotos/{nombre}", status_code=204)
 def borrar_foto(nombre: str, request: Request) -> Response:
     """SD1f-5 · Borra una foto propia de quien pide; 404 si no es suya o no existe. Los runs ya hechos guardan su copia."""
-    hallada = ruta_foto(_carpeta_fotos(request), nombre)
-    if hallada is None:
+    if not borrar_foto_guardada(_carpeta_fotos(request), nombre):
         raise HTTPException(status_code=404, detail="No existe esa foto.")
-    hallada[0].unlink()
     return Response(status_code=204)
 
 
 @router.get("/fotos/{nombre}")
-def ver_foto(nombre: str, request: Request):
-    """SD1f-3 · La foto para la miniatura; 404 si no es de quien pide o no existe."""
+def ver_foto(nombre: str, request: Request, ancho: int | None = None):
+    """SD1f-3 · La foto; con `?ancho=160|320|640` (SD1f-6), su miniatura. 404 si no es de quien pide o no existe."""
+    if ancho is not None:
+        datos = miniatura(_carpeta_fotos(request), nombre, ancho)
+        if datos is None:
+            raise HTTPException(status_code=404, detail="No existe esa foto o ese tamaño.")
+        return Response(content=datos, media_type="image/jpeg", headers={
+            "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"})
     hallada = ruta_foto(_carpeta_fotos(request), nombre)
     if hallada is None:
         raise HTTPException(status_code=404, detail="No existe esa foto.")
@@ -488,6 +494,7 @@ def plantillas() -> dict:
         variantes = ficha.get("variantes") or []
         # Los colores base son los que reemplazan las variantes: la de la plantilla («aurora») los deja igual.
         base = list(dict.fromkeys(c.upper() for v in variantes for c in v.get("reemplazos", {})))
+        roles = {sl["numero"]: sl.get("rol", "") for sl in ficha.get("slides", [])}
         salida.append({
             "id": id_, "descripcion": ficha.get("descripcion", ""), "fondos": fondos[:2],
             "num_slides": len(ficha.get("slides", [])),
@@ -497,6 +504,8 @@ def plantillas() -> dict:
                            "reemplazos": dict(v.get("reemplazos", {}))}
                           for v in variantes],
             "composiciones": [{"id": c["id"], "nombre": c["nombre"]} for c in ficha.get("composiciones") or []],
+            # SD1f-6: los huecos de imagen (slide y rol del slide) para la tira «Fotos del carrusel».
+            "huecos": [{"slide": h.slide, "rol": roles.get(h.slide, "")} for h in huecos_de_ficha(ficha)],
         })
     return {"plantillas": salida}
 

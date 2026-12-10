@@ -1,5 +1,5 @@
 {
-  "$comment": "SD1f-5: fotos propias sin rol. El director de arte las pone en los huecos de imagen libres en orden de slide (la primera en la portada).",
+  "$comment": "SD1f-5: fotos propias sin rol. El director de arte las pone en los huecos de imagen libres en orden de slide (la primera en la portada). SD1f-6: producto.png pide el hueco del slide 3 (el 2 queda libre para una foto del PDF).",
   "fuente": {
     "tipo": "documento",
     "referencia": "guia_scrum_resumida.md",
@@ -13,8 +13,14 @@
   },
   "recursos": {
     "imagenes": [
-      { "archivo": "equipo.jpg", "licencia": "usuario" },
-      { "archivo": "producto.png" }
+      {
+        "archivo": "equipo.jpg",
+        "licencia": "usuario"
+      },
+      {
+        "archivo": "producto.png",
+        "slide": 3
+      }
     ]
   }
 }

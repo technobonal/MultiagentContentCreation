@@ -15,7 +15,7 @@ import os
 import re
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app import config
 from app.fuentes.biblioteca import NOMBRE_MAX_CHARS, _libre
@@ -105,3 +105,52 @@ def ruta_foto(carpeta: Path, nombre: str) -> tuple[Path, str] | None:
     if limpio != nombre or not ruta.is_file():
         return None
     return ruta, EXTENSIONES_FOTO[ruta.suffix.lower()]
+
+
+# SD1f-6 · Miniaturas: la tira y el selector mostraban la foto ORIGINAL (varios MB cada una) y la pantalla se
+# trababa. Se generan una vez, se guardan junto a las fotos (carpeta oculta) y se rehacen si la foto cambia.
+ANCHOS_MINIATURA = (160, 320, 640)
+_CARPETA_MINIATURAS = ".miniaturas"
+
+
+def _ruta_miniatura(carpeta: Path, nombre: str, ancho: int) -> Path:
+    return carpeta / _CARPETA_MINIATURAS / str(ancho) / f"{nombre}.jpg"
+
+
+def miniatura(carpeta: Path, nombre: str, ancho: int) -> bytes | None:
+    """JPEG de `ancho` px como mucho (sin agrandar), girado según EXIF. None si la foto no existe o el ancho no
+    es uno de ANCHOS_MINIATURA (así nadie llena el disco pidiendo tamaños arbitrarios)."""
+    hallada = ruta_foto(carpeta, nombre)
+    if hallada is None or ancho not in ANCHOS_MINIATURA:
+        return None
+    origen = hallada[0]
+    destino = _ruta_miniatura(carpeta, nombre, ancho)
+    if destino.is_file() and destino.stat().st_mtime >= origen.stat().st_mtime:
+        return destino.read_bytes()
+    with Image.open(origen) as abierta:
+        img = ImageOps.exif_transpose(abierta)
+        img.thumbnail((ancho, ancho * 4), Image.Resampling.LANCZOS)
+        if img.mode in ("RGBA", "LA", "P"):
+            img = img.convert("RGBA")
+            fondo = Image.new("RGB", img.size, "white")
+            fondo.paste(img, mask=img.getchannel("A"))
+            img = fondo
+        salida = io.BytesIO()
+        img.convert("RGB").save(salida, "JPEG", quality=82, optimize=True)
+    datos = salida.getvalue()
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    temporal = destino.with_name(f".{destino.name}.tmp")
+    temporal.write_bytes(datos)
+    os.replace(temporal, destino)
+    return datos
+
+
+def borrar_foto(carpeta: Path, nombre: str) -> bool:
+    """Borra la foto y sus miniaturas; False si no existe."""
+    hallada = ruta_foto(carpeta, nombre)
+    if hallada is None:
+        return False
+    hallada[0].unlink()
+    for ancho in ANCHOS_MINIATURA:
+        _ruta_miniatura(carpeta, nombre, ancho).unlink(missing_ok=True)
+    return True

@@ -137,86 +137,6 @@
   font-size: var(--letra-detalle);
 }
 
-/* Tus fotos: miniaturas cuadradas de 56 px; la medida exacta va en el tooltip. */
-.tus-fotos {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-2);
-}
-
-.tus-fotos-titulo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--esp-2);
-  margin: 0;
-  font-weight: 600;
-}
-
-.tus-fotos-cuenta {
-  padding: 0 var(--esp-2);
-  border: 1px solid var(--bloque-borde);
-  border-radius: 999px;
-  color: var(--texto-tenue);
-  font-size: var(--letra-chica);
-  font-weight: 400;
-}
-
-.tus-fotos-nota {
-  flex-basis: 100%;
-  color: var(--texto-tenue);
-  font-size: var(--letra-chica);
-  font-weight: 400;
-}
-
-.tus-fotos-lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* SD1f-5: cada foto es un botón para elegirla (64 px: blanco táctil cómodo); el número = slide donde va. */
-.tus-fotos-item {
-  position: relative;
-  display: block;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  background: none;
-  cursor: pointer;
-  transition: border-color 0.15s, opacity 0.15s;
-}
-
-.tus-fotos-item:hover:not(:disabled) {
-  border-color: var(--bloque-borde);
-}
-
-.tus-fotos-item:focus-visible {
-  outline: 2px solid var(--acento);
-  outline-offset: 2px;
-}
-
-.tus-fotos-item:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.tus-fotos-elegida,
-.tus-fotos-elegida:hover:not(:disabled) {
-  border-color: var(--acento);
-}
-
-.tus-fotos-lista img {
-  display: block;
-  width: 64px;
-  height: 64px;
-  border-radius: 8px;
-  object-fit: cover;
-}
-
 .tus-fotos-deshacer {
   display: flex;
   flex-wrap: wrap;
@@ -226,50 +146,6 @@
   color: var(--texto-tenue);
   font-size: var(--letra-chica);
   overflow-wrap: anywhere;
-}
-
-.tus-fotos-lista li {
-  position: relative;
-}
-
-/* × para borrar: arriba a la izquierda (el número va a la derecha); 28 px y con borde para verse sobre cualquier foto. */
-.tus-fotos-borrar {
-  position: absolute;
-  top: -8px;
-  left: -8px;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--bloque-borde);
-  border-radius: 50%;
-  background: var(--bloque-fondo, #1a1530);
-  color: var(--texto-tenue);
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.tus-fotos-borrar:hover:not(:disabled),
-.tus-fotos-borrar:focus-visible {
-  border-color: var(--acento);
-  color: var(--texto);
-}
-
-.tus-fotos-puesto {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--acento-grad, var(--acento));
-  color: var(--texto-sobre-acento);
-  font-size: 13px;
-  font-weight: 700;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -913,10 +789,16 @@
   .nuevo-carrusel {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    /* SD1f-6: izquierda el contenido (fuente, fotos, idioma) y derecha la plantilla con su vista previa. La fila
+       de relleno (1fr) se lleva el alto que sobra de la plantilla: sin ella, ese alto se repartía como huecos
+       vacíos entre los pasos de la izquierda (y las fotos caían debajo de ▶). */
+    grid-template-rows: auto auto auto auto 1fr auto;
     grid-template-areas:
       "titulo titulo"
       "fuente plantilla"
+      "fotos plantilla"
       "idioma plantilla"
+      ". plantilla"
       "accion accion";
     align-items: start;
     gap: var(--esp-6) var(--esp-6);
@@ -936,6 +818,10 @@
 
   .paso-idioma {
     grid-area: idioma;
+  }
+
+  .paso-fotos {
+    grid-area: fotos;
   }
 
   .accion-principal {
@@ -1107,5 +993,370 @@
 @media (prefers-reduced-motion: reduce) {
   .vista-previa-punto::after {
     transition: none;
+  }
+}
+
+/* ── SD1f-6 · «De esta fuente»: crédito y permiso de fotos del PDF en UNA tarjeta (separados por una línea) ── */
+.paso-cuerpo > p.paso-titulo {
+  margin: 0;
+}
+
+.de-esta-fuente {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--bloque-borde);
+  border-radius: 12px;
+  background: var(--bloque-fondo);
+}
+
+.de-esta-fuente-titulo {
+  margin: 0;
+  padding: var(--esp-3) var(--esp-4) 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Adentro de la tarjeta, sus partes ya no son tarjetas: sin borde ni fondo propios. */
+.de-esta-fuente > .credito-resumen,
+.de-esta-fuente > .credito-abierto,
+.de-esta-fuente > .permiso-decidido {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.de-esta-fuente > .credito-abierto {
+  padding: var(--esp-3) var(--esp-4);
+}
+
+.de-esta-fuente > .permiso-fotos {
+  margin: 0 var(--esp-2) var(--esp-2);
+}
+
+.de-esta-fuente > * + .permiso-decidido {
+  margin: 0;
+  border-top: 1px solid var(--bloque-borde);
+}
+
+/* Lo que ya no hace falta repetir: el rótulo «Crédito» vive en el título de la tarjeta. */
+.de-esta-fuente .credito-rotulo {
+  font-size: var(--letra-chica);
+}
+
+/* ── SD1f-6 · Tira «Fotos del carrusel» ── */
+.fotos-carrusel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.tira-huecos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: var(--esp-3);
+  max-width: 520px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tira-hueco {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Cada hueco con la proporción del slide (4:5): se lee como una miniatura del carrusel. */
+.tira-marco {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px dashed var(--bloque-borde);
+  border-radius: 10px;
+  background: var(--bloque-fondo);
+  color: var(--texto-tenue);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.tira-marco img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tira-con-foto {
+  border-style: solid;
+  border-color: var(--acento);
+}
+
+.tira-pdf {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, 0.04) 6px 12px), var(--bloque-fondo);
+}
+
+.tira-marco:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+
+.tira-marco:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.tira-mas {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.tira-quitar {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--bloque-borde);
+  border-radius: 50%;
+  background: var(--bloque-fondo);
+  color: var(--texto-tenue);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tira-quitar:hover:not(:disabled),
+.tira-quitar:focus-visible {
+  border-color: var(--acento);
+  color: var(--texto);
+}
+
+.tira-rotulo {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--letra-chica);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tira-origen {
+  color: var(--texto-tenue);
+  font-size: 12px;
+}
+
+.tira-ayuda {
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+/* El crédito dentro de «De esta fuente»: autor · licencia en una línea, «va en el último slide» debajo y Editar a
+   la derecha (antes la ayuda se cortaba en dos renglones de distinto tamaño). */
+.credito-ayuda {
+  display: block;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+/* La regla global `button[aria-pressed="true"]` (botones de velocidad) pintaba el hueco activo y la foto elegida
+   de violeta sólido: acá «elegido» es un borde y un halo, no un relleno. */
+.tira-marco[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--acento) 14%, var(--bloque-fondo));
+  color: var(--texto);
+}
+
+
+/* Hueco con tu foto: «Cambiar» aparece encima (hover o foco), como en los editores de diseño. */
+.tira-con-foto {
+  position: relative;
+}
+
+/* Arrastre sobre un hueco: se ilumina donde va a caer (affordance de soltar). */
+.tira-sobre {
+  border-style: solid;
+  border-color: var(--acento);
+  background: color-mix(in srgb, var(--acento) 22%, var(--bloque-fondo));
+  transform: scale(1.04);
+}
+
+.tira-marco {
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+}
+
+.tira-con-foto {
+  cursor: grab;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tira-sobre {
+    transform: none;
+  }
+}
+
+/* ── SD1f-6 · Cursor de llenado: el hueco marcado es «Siguiente»; la biblioteca, siempre a la vista debajo ── */
+.tira-cursor {
+  border-style: solid;
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 35%, transparent);
+}
+
+.tira-origen-cursor {
+  color: var(--texto);
+  font-weight: 650;
+}
+
+.biblioteca {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.biblioteca-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+}
+
+.biblioteca-ayuda {
+  margin: 0;
+  color: var(--texto);
+  font-size: var(--letra-chica);
+  font-weight: 600;
+}
+
+.biblioteca-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.biblioteca-item {
+  position: relative;
+}
+
+.biblioteca-subir,
+.biblioteca-foto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.biblioteca-subir {
+  align-content: center;
+  gap: 2px;
+  border: 1.5px dashed var(--bloque-borde);
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  font-weight: 600;
+}
+
+.biblioteca-subir span {
+  font-size: 18px;
+}
+
+.biblioteca-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* La global `button[aria-pressed="true"]` pinta de violeta sólido: acá «usada» es un borde, no un relleno. */
+.biblioteca-foto[aria-pressed="true"] {
+  background: none;
+}
+
+.biblioteca-usada {
+  border-color: color-mix(in srgb, var(--acento) 55%, transparent);
+}
+
+.biblioteca-en-cursor {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 35%, transparent);
+}
+
+.biblioteca-subir:hover:not(:disabled),
+.biblioteca-foto:hover:not(:disabled) {
+  border-color: var(--acento);
+  color: var(--texto);
+}
+
+.biblioteca-foto:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* El número del slide donde ya está esa foto: se ve de un vistazo qué va y dónde. */
+.biblioteca-numero {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--acento-grad, var(--acento));
+  color: var(--texto-sobre-acento);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.biblioteca-borrar {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(10, 8, 24, 0.75);
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.biblioteca-item:hover .biblioteca-borrar,
+.biblioteca-borrar:focus-visible {
+  opacity: 1;
+}
+
+.biblioteca-vacia {
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+@media (hover: none) {
+  .biblioteca-borrar {
+    opacity: 1; /* en el celular no hay hover */
   }
 }

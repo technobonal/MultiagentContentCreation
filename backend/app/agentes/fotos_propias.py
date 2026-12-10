@@ -37,18 +37,25 @@ class FotoPropia:
 
 
 def asignar_huecos(imagenes: list[dict], huecos: list[Hueco]) -> list[tuple[Hueco, dict]]:
-    """[(hueco, imagen)]: primero las que piden `rol`, después las demás en el siguiente hueco libre (orden de slide).
-
-    Las que no encuentran hueco quedan afuera (la entrada ya valida que no haya más fotos que huecos)."""
+    """[(hueco, imagen)]: primero las que piden `rol`, después las que piden `slide` (SD1f-6) y al final las demás,
+    en el siguiente hueco libre en orden de slide. Un hueco pedido dos veces se lo queda la primera; las que no
+    encuentran hueco quedan afuera (la entrada ya valida que no haya más fotos que huecos)."""
     por_campo = {h.campo: h for h in huecos}
+    por_slide: dict[int, Hueco] = {}
+    for h in huecos:
+        por_slide.setdefault(h.slide, h)
     ocupados: dict[str, dict] = {}
     for imagen in imagenes:
         rol = imagen.get("rol")
         if rol in por_campo and rol not in ocupados:
             ocupados[rol] = imagen
+    for imagen in imagenes:
+        hueco = por_slide.get(imagen.get("slide")) if imagen.get("rol") is None else None
+        if hueco is not None and hueco.campo not in ocupados:
+            ocupados[hueco.campo] = imagen
     libres = (h for h in huecos if h.campo not in ocupados)
     for imagen in imagenes:
-        if imagen.get("rol") is None:
+        if imagen.get("rol") is None and imagen.get("slide") is None:
             hueco = next(libres, None)
             if hueco is None:
                 break

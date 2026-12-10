@@ -84,3 +84,17 @@ def test_ruta_borrar_foto(carpeta):
     assert cliente.get("/api/fotos").json()["fotos"] == []
     assert cliente.delete("/api/fotos/equipo.jpg").status_code == 404
     assert cliente.delete("/api/fotos/..%2Fsalud.pdf").status_code == 404
+
+
+def test_miniatura_achica_cachea_y_se_borra_con_la_foto(carpeta):
+    cliente.post("/api/fotos", params={"nombre": "grande.png"}, content=_imagen("PNG", (1000, 500)))
+    r = cliente.get("/api/fotos/grande.png", params={"ancho": 320})
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    with Image.open(io.BytesIO(r.content)) as img:
+        assert img.size == (320, 160)
+    cache = carpeta / "fotos" / ".miniaturas" / "320" / "grande.png.jpg"
+    assert cache.is_file()
+    assert cliente.get("/api/fotos/grande.png", params={"ancho": 999}).status_code == 404  # tamaño no permitido
+    assert [f["nombre"] for f in cliente.get("/api/fotos").json()["fotos"]] == ["grande.png"]  # la caché no se lista
+    assert cliente.delete("/api/fotos/grande.png").status_code == 204
+    assert not cache.exists()

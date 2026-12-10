@@ -12,7 +12,7 @@ import { usePlantilla } from "../lienzo/usePlantilla.ts";
 import type { Idioma, Plantilla } from "./api.ts";
 import { nombreRol, paginasDe, prepararPagina } from "./vistaPrevia.ts";
 
-const SIN_FOTOS: string[] = [];
+const SIN_FOTOS: (string | null)[] = [];
 
 interface Props {
   plantilla: Plantilla | undefined; // undefined = «Automática»
@@ -21,7 +21,7 @@ interface Props {
   idioma: Idioma;
   atribucion: string;
   licencia: string;
-  fotos?: string[]; // SD1f-5: URLs de tus fotos elegidas, en orden de slide
+  fotos?: (string | null)[]; // SD1f-6: URL de tu foto en cada hueco, en orden de la plantilla (null = sin foto tuya)
 }
 
 export function VistaPrevia({ plantilla, variante, composicion, idioma, atribucion, licencia, fotos = SIN_FOTOS }: Props) {

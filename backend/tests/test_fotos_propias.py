@@ -35,6 +35,13 @@ def test_asigna_por_rol_y_despues_en_orden_de_slide():
     assert asignadas == [("imagen_portada", "b.jpg"), ("imagen_producto", "a.jpg"), ("imagen_apoyo_3", "c.jpg")]
 
 
+def test_slide_pide_su_hueco_y_deja_libre_el_anterior():
+    # SD1f-6: la tira deja el slide 2 para el PDF; la sin slide toma el primer hueco libre (portada).
+    imagenes = [{"archivo": "a.jpg", "slide": 3}, {"archivo": "b.jpg"}, {"archivo": "c.jpg", "slide": 3}]
+    asignadas = [(h.slide, i["archivo"]) for h, i in asignar_huecos(imagenes, HUECOS)]
+    assert asignadas == [(1, "b.jpg"), (3, "a.jpg")]  # c.jpg pidió un hueco ya tomado
+
+
 def test_las_que_sobran_quedan_afuera():
     imagenes = [{"archivo": f"{n}.jpg"} for n in range(5)]
     assert len(asignar_huecos(imagenes, HUECOS)) == 3

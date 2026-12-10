@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACEPTA, alternarFoto, clasificar, medidaFoto, repartir, textoRechazo } from "./soltarArchivos.ts";
+import { ACEPTA, clasificar, medidaFoto, repartir, textoRechazo } from "./soltarArchivos.ts";
 
 describe("soltarArchivos", () => {
   it("clasifica por extensión, sin importar mayúsculas", () => {
@@ -29,13 +29,5 @@ describe("soltarArchivos", () => {
     expect(medidaFoto(1080, 1350)).toBe("1080 × 1350 · vertical");
     expect(medidaFoto(1920, 1080)).toBe("1920 × 1080 · horizontal");
     expect(medidaFoto(1000, 990)).toBe("1000 × 990 · cuadrada");
-  });
-});
-
-describe("alternarFoto", () => {
-  it("agrega al final, quita reordenando y respeta el tope", () => {
-    expect(alternarFoto(["a"], "b", 5)).toEqual(["a", "b"]);
-    expect(alternarFoto(["a", "b", "c"], "a", 5)).toEqual(["b", "c"]);
-    expect(alternarFoto(["a", "b"], "c", 2)).toEqual(["a", "b"]);
   });
 });

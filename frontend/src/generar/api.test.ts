@@ -30,12 +30,16 @@ const json = (status: number, cuerpo: unknown) =>
   (async () => new Response(JSON.stringify(cuerpo), { status })) as unknown as typeof fetch;
 
 describe("armarEntrada", () => {
-  it("SD1f-5: tus fotos van en recursos.imagenes, en orden y sin rol (tope 5)", () => {
-    const fotos = ["a.jpg", "b.png", "c.jpg", "d.jpg", "e.jpg", "f.jpg"];
-    const e = armarEntrada({ ...PEDIDO, fotosPropias: fotos });
-    expect(e.recursos).toEqual({ imagenes: fotos.slice(0, 5).map((archivo) => ({ archivo, licencia: "Fotos propias" })) });
+  it("SD1f-6: tus fotos van en recursos.imagenes con su slide, en orden", () => {
+    const e = armarEntrada({ ...PEDIDO, fotosPorSlide: { 3: "b.png", 1: "a.jpg" } });
+    expect(e.recursos).toEqual({
+      imagenes: [
+        { archivo: "a.jpg", slide: 1, licencia: "Fotos propias" },
+        { archivo: "b.png", slide: 3, licencia: "Fotos propias" },
+      ],
+    });
     expect(comprobarEntrada(e)).toEqual([]);
-    expect(armarEntrada({ ...PEDIDO, fotosPropias: [] }).recursos).toBeUndefined();
+    expect(armarEntrada({ ...PEDIDO, fotosPorSlide: {} }).recursos).toBeUndefined();
   });
 
   it("con plantilla automática no manda diseño y limpia los espacios", () => {

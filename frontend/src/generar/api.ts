@@ -6,6 +6,9 @@
  * (el servidor lo vuelve a validar igual; esto solo evita mandar algo que ya sabemos que es inválido).
  */
 
+import { imagenesDe } from "./tiraFotos.ts";
+import type { FotosPorSlide, HuecoImagen } from "./tiraFotos.ts";
+
 export interface Fuente {
   nombre: string;
   tipo: string; // md | txt | pdf
@@ -29,6 +32,7 @@ export interface Plantilla {
   // Submenú de la plantilla: paletas de color (con sus colores para la muestra) y formas. Vacío = sin submenú.
   variantes?: { id: string; nombre: string; colores: string[]; reemplazos?: Record<string, string> }[];
   composiciones?: { id: string; nombre: string }[];
+  huecos?: HuecoImagen[]; // SD1f-6: los huecos de imagen de la plantilla (para la tira de fotos)
 }
 
 /** ¿La plantilla tiene algo para elegir en su submenú? */
@@ -57,7 +61,7 @@ export interface Pedido {
   licencia: string;
   fotos: PermisoFotos;
   licenciaFotos: string; // con qué licencia se usan las fotos (va en cada foto y en el slide de fuentes)
-  fotosPropias?: string[]; // SD1f-5: tus fotos elegidas, en orden (la 1.ª va a la portada)
+  fotosPorSlide?: FotosPorSlide; // SD1f-6: {slide: archivo} de tus fotos; los huecos sin foto tuya los llena el PDF
 }
 
 /** SD1f-5 · Tope de fotos propias por carrusel (el contrato admite 5; las plantillas tienen 5 huecos). */
@@ -158,11 +162,9 @@ export function armarEntrada(p: Pedido): Record<string, unknown> {
   if (esPdf(p.fuente) && p.fotos === "si") {
     (entrada.fuente as Record<string, unknown>).licencia_fotos = p.licenciaFotos.trim();
   }
-  const propias = (p.fotosPropias ?? []).slice(0, MAX_FOTOS_PROPIAS);
-  if (propias.length > 0) {
-    // Sin rol: el director de arte las pone en los huecos en orden de slide (la 1.ª en la portada).
-    entrada.recursos = { imagenes: propias.map((archivo) => ({ archivo, licencia: LICENCIA_FOTOS_PROPIAS })) };
-  }
+  const imagenes = imagenesDe(p.fotosPorSlide ?? {}, LICENCIA_FOTOS_PROPIAS).slice(0, MAX_FOTOS_PROPIAS);
+  // Cada una con su slide: el director de arte la pone en ese hueco y el PDF llena los que quedan libres.
+  if (imagenes.length > 0) entrada.recursos = { imagenes };
   if (p.plantilla !== "auto") {
     const diseno: Record<string, unknown> = { plantilla: { modo: "fijo", valor: p.plantilla } };
     // Paleta y forma solo tienen sentido con una plantilla fija; «auto» = se sortea en cada run.

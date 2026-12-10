@@ -5,12 +5,14 @@
  * lo que falta se dice al lado del botón (no un botón muerto sin explicación); la última elección se recuerda
  * para repetir con un toque («▶ Generar otro»).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  descripcionCorta, esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, rotuloSubmenu,
+  descripcionCorta, esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
   subirFuente, tieneSubmenu,
 } from "./api.ts";
-import type { Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
+import type { Foto, Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
+import { FotosDelCarrusel } from "./FotosDelCarrusel.tsx";
+import { HUECOS_POR_DEFECTO, depurar, tocarFoto, urlsPorHueco } from "./tiraFotos.ts";
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
@@ -71,6 +73,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<"subiendo" | "iniciando" | null>(null);
   const [cupo, setCupo] = useState<string | null>(null); // «Te quedan 4 de 5 hoy» (solo con cuentas y con límite)
+  const [fotos, setFotos] = useState<Foto[]>([]); // SD1f-6: tus fotos (las suben la zona de Fuente y la tira)
 
   // Sin cuentas /api/cuenta responde 409: no se muestra nada.
   const leerCupo = () => void verCuenta().then((r) => setCupo(r.ok && r.valor.cobro.uso ? notaCupo(r.valor.cobro.uso) : null));
@@ -96,8 +99,24 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   useEffect(() => {
     void cargarFuentes();
     void pedirPlantillas().then((r) => (r.ok ? setPlantillas(r.datos) : setError(r.error)));
+    void pedirFotos().then((r) => {
+      if (!r.ok) return;
+      setFotos(r.datos);
+      // Una foto recordada que ya no está no se manda (el servidor respondería 422).
+      const existen = new Set(r.datos.map((f) => f.nombre));
+      setPedido((p) => ({
+        ...p,
+        fotosPorSlide: Object.fromEntries(Object.entries(p.fotosPorSlide ?? {}).filter(([, n]) => existen.has(n))),
+      }));
+    });
     leerCupo();
   }, []);
+
+  // SD1f-6: los huecos de imagen de la plantilla elegida (con «Automática», los de todas las de hoy).
+  const plantilla = plantillas.find((p) => p.id === pedido.plantilla);
+  const huecos = plantilla?.huecos?.length ? plantilla.huecos : HUECOS_POR_DEFECTO;
+  const porSlide = useMemo(() => depurar(pedido.fotosPorSlide ?? {}, huecos), [pedido.fotosPorSlide, huecos]);
+  const urlsFotos = useMemo(() => urlsPorHueco(porSlide, huecos), [porSlide, huecos]);
 
   // Sube una fuente desde la zona de archivos y la deja elegida; devuelve el error (o null) para mostrarlo ahí.
   async function subir(f: File): Promise<string | null> {
@@ -118,7 +137,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       localStorage.setItem(GUARDADO, JSON.stringify(pedido));
       return setOcupado(null);
     }
-    const r = await iniciarRun(pedido);
+    const r = await iniciarRun({ ...pedido, fotosPorSlide: porSlide }); // solo los huecos de esta plantilla
     setOcupado(null);
     if (!r.ok) return setError(r.error);
     localStorage.setItem(GUARDADO, JSON.stringify(pedido));
@@ -146,21 +165,28 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             ocupado={ocupado === "iniciando"}
             onElegir={(nombre) => cambiar({ fuente: nombre, atribucion: sugerirAutor(nombre), fotos: permisoDe(nombre) })}
             onSubirFuente={subir}
-            elegidas={pedido.fotosPropias ?? []}
-            onElegidas={(fotosPropias) => cambiar({ fotosPropias })}
+            onFotoSubida={(foto) => {
+              // Soltada en la zona de Fuente: queda en tus fotos y entra sola al primer hueco libre de la tira.
+              setFotos((actuales) => [foto, ...actuales]);
+              setPedido((p) => ({ ...p, fotosPorSlide: tocarFoto(depurar(p.fotosPorSlide ?? {}, huecos), foto.nombre, huecos, null) }));
+            }}
           />
-          <Credito atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
-          {esPdf(pedido.fuente) && (
-            <PermisoDeFotos
-              permiso={pedido.fotos}
-              licencia={pedido.licenciaFotos}
-              onDecidir={(permiso) => {
-                recordarPermiso(pedido.fuente, permiso);
-                cambiar({ fotos: permiso });
-              }}
-              onLicencia={(licenciaFotos) => cambiar({ licenciaFotos })}
-            />
-          )}
+          {/* Lo que es DE la fuente, junto: su crédito y el permiso de sus fotos (antes, dos tarjetas sueltas). */}
+          <div className="de-esta-fuente">
+            <p className="de-esta-fuente-titulo">De esta fuente</p>
+            <Credito atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
+            {esPdf(pedido.fuente) && (
+              <PermisoDeFotos
+                permiso={pedido.fotos}
+                licencia={pedido.licenciaFotos}
+                onDecidir={(permiso) => {
+                  recordarPermiso(pedido.fuente, permiso);
+                  cambiar({ fotos: permiso });
+                }}
+                onLicencia={(licenciaFotos) => cambiar({ licenciaFotos })}
+              />
+            )}
+          </div>
         </div>
       </div>
 
@@ -170,13 +196,13 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Plantilla</legend>
           <VistaPrevia
-            plantilla={plantillas.find((p) => p.id === pedido.plantilla)}
+            plantilla={plantilla}
             variante={pedido.variante}
             composicion={pedido.composicion}
             idioma={pedido.idioma}
             atribucion={pedido.atribucion}
             licencia={pedido.licencia}
-            fotos={(pedido.fotosPropias ?? []).map((n) => `/api/fotos/${encodeURIComponent(n)}`)}
+            fotos={urlsFotos}
           />
           <div className="plantillas">
             {[{ id: "auto", descripcion: "La elige el estratega según la fuente", fondos: [] as string[] }, ...plantillas].map(
@@ -220,9 +246,28 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         </div>
       </fieldset>
 
-      {/* 3. Idioma */}
-      <fieldset className="paso paso-idioma">
+      {/* 3. Fotos del carrusel (SD1f-6): qué foto va en cada slide, a la vista */}
+      <div className="paso paso-fotos" role="group" aria-labelledby="titulo-fotos">
         <span className="paso-numero" aria-hidden="true">3</span>
+        <div className="paso-cuerpo">
+          <p id="titulo-fotos" className="paso-titulo">
+            Fotos del carrusel
+          </p>
+          <FotosDelCarrusel
+            huecos={huecos}
+            porSlide={porSlide}
+            onPorSlide={(fotosPorSlide) => cambiar({ fotosPorSlide })}
+            fotos={fotos}
+            setFotos={setFotos}
+            delPdf={esPdf(pedido.fuente) && pedido.fotos === "si"}
+            ocupado={ocupado === "iniciando"}
+          />
+        </div>
+      </div>
+
+      {/* 4. Idioma */}
+      <fieldset className="paso paso-idioma">
+        <span className="paso-numero" aria-hidden="true">4</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Idioma del carrusel</legend>
           <div className="segmentos">
@@ -303,13 +348,13 @@ function PermisoDeFotos({
       {permiso === "si" ? (
         <label className="permiso-licencia">
           <span>
-            <span aria-hidden="true">📷</span> Fotos permitidas · licencia
+            <span aria-hidden="true">📷</span> Fotos del PDF · licencia
           </span>
           <input value={licencia} onChange={(e) => onLicencia(e.currentTarget.value)} />
         </label>
       ) : (
         <span>
-          <span aria-hidden="true">📷</span> Sin fotos: el carrusel sale solo con texto
+          <span aria-hidden="true">📷</span> Sin fotos del PDF
         </span>
       )}
       <button type="button" className="boton boton--sutil boton--chico permiso-cambiar" onClick={() => onDecidir("pendiente")}>

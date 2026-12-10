@@ -61,7 +61,7 @@ export function prepararPagina(
   numero: number,
   idioma: Idioma,
   credito: { atribucion?: string; licencia?: string } = {},
-  fotos: readonly string[] = [],
+  fotos: readonly (string | null)[] = [],
 ): string {
   const ejemplos: Record<string, string> = {
     ...EJEMPLOS[idioma],
@@ -90,9 +90,10 @@ export function huecosDeImagen(svg: string): string[] {
  * SD1f-5 · Pone cada URL en el <image> de su hueco, en orden de slide (la 1.ª en la portada), como hará el director
  * de arte. El <image> ya trae `preserveAspectRatio="… slice"`: el navegador recorta la foto al hueco.
  */
-export function conFotos(svg: string, urls: readonly string[]): string {
+export function conFotos(svg: string, urls: readonly (string | null)[]): string {
   let salida = svg;
-  huecosDeImagen(svg).slice(0, urls.length).forEach((campo, i) => {
+  huecosDeImagen(svg).forEach((campo, i) => {
+    if (!urls[i]) return; // null: ese hueco no lleva foto tuya
     const grupo = salida.indexOf(`data-campo="{{${campo}}}"`);
     const imagen = salida.indexOf("<image", grupo);
     if (grupo < 0 || imagen < 0) return;

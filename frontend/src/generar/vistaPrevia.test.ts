@@ -49,10 +49,10 @@ describe("vistaPrevia", () => {
       '<g data-campo="{{imagen_portada}}"><rect/><g><image x="0"/></g></g>' +
       '<g data-campo="{{imagen_producto}}"><image x="1"/></g><g data-campo="{{imagen_cierre}}"><image x="2"/></g>';
     expect(huecosDeImagen(svg)).toEqual(["imagen_portada", "imagen_producto", "imagen_cierre"]);
-    const html = conFotos(svg, ["/api/fotos/a.jpg", "/api/fotos/b%20c.png"]);
-    expect(html).toContain('<image href="/api/fotos/a.jpg" x="0"/>');
+    const html = conFotos(svg, [null, "/api/fotos/b%20c.png", "/api/fotos/a.jpg"]);
+    expect(html).toContain('<image x="0"/>'); // null: el hueco queda como está (lo llena el PDF o nadie)
     expect(html).toContain('<image href="/api/fotos/b%20c.png" x="1"/>');
-    expect(html).toContain('<image x="2"/>'); // sin tercera foto, el hueco queda como está
+    expect(html).toContain('<image href="/api/fotos/a.jpg" x="2"/>');
     expect(prepararPagina(svg, 1, "es", {}, ["/api/fotos/a.jpg"])).toContain('href="/api/fotos/a.jpg"');
   });
 });
