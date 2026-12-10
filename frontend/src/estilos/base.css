@@ -3,6 +3,25 @@
    (templates/brand-kits/mvp.json) pinta el lienzo aparte, no esta UI.
    Aurora = tinta casi negra + gradiente magenta→violeta→azul→cian; el semáforo
    conserva su significado (verde = con visto bueno, rojo = alerta). */
+
+/* Tipografías de la app y de las plantillas, declaradas UNA vez. Antes Inter solo existía cuando una plantilla
+   estaba en pantalla (la traía su SVG): al redibujarla, la página entera recargaba la letra y «saltaba». */
+@font-face {
+  font-family: "Inter";
+  src: url("/plantillas/typography/inter/Inter-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/plantillas/typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --fondo: #0a0d18; /* tinta base aurora */
   --superficie: #141726; /* tarjetas y paneles elevados (profundidad por capas) */

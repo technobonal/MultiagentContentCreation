@@ -13,6 +13,7 @@ import {
 import type { Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
+import { VistaPrevia } from "./VistaPrevia.tsx";
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
 
@@ -205,6 +206,14 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Plantilla</legend>
+          <VistaPrevia
+            plantilla={plantillas.find((p) => p.id === pedido.plantilla)}
+            variante={pedido.variante}
+            composicion={pedido.composicion}
+            idioma={pedido.idioma}
+            atribucion={pedido.atribucion}
+            licencia={pedido.licencia}
+          />
           <div className="plantillas">
             {[{ id: "auto", descripcion: "La elige el estratega según la fuente", fondos: [] as string[] }, ...plantillas].map(
               (p) => (

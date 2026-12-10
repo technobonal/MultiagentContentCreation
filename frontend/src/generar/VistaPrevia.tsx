@@ -1,0 +1,124 @@
+/**
+ * SD1f-2 · Vista previa en vivo: la plantilla real (con la paleta y la forma elegidas) y texto de ejemplo.
+ *
+ * Cambia al instante con la plantilla, los colores, la forma, el idioma y el crédito. ‹ › y los puntos recorren las
+ * páginas. Genérica: el marco toma la proporción del SVG y las páginas que tenga (carrusel 6 en 4:5; póster 1).
+ * La etiqueta «texto de ejemplo» es obligatoria: vendemos fidelidad, la vista previa no puede parecer contenido.
+ * En celular arranca plegada (el formulario ya es largo); en escritorio siempre se ve.
+ */
+import { useMemo, useState } from "react";
+import { COMPOSICION_POR_DEFECTO } from "../lienzo/cargarPlantilla.ts";
+import { usePlantilla } from "../lienzo/usePlantilla.ts";
+import type { Idioma, Plantilla } from "./api.ts";
+import { nombreRol, paginasDe, prepararPagina } from "./vistaPrevia.ts";
+
+interface Props {
+  plantilla: Plantilla | undefined; // undefined = «Automática»
+  variante: string;
+  composicion: string;
+  idioma: Idioma;
+  atribucion: string;
+  licencia: string;
+}
+
+export function VistaPrevia({ plantilla, variante, composicion, idioma, atribucion, licencia }: Props) {
+  const [pagina, setPagina] = useState(1);
+  const [abiertaMovil, setAbiertaMovil] = useState(false);
+  const reemplazos = plantilla?.variantes?.find((v) => v.id === variante)?.reemplazos;
+  const forma = composicion === "auto" ? COMPOSICION_POR_DEFECTO : composicion;
+  // Sin plantilla elegida se carga igual la de por defecto (el hook la necesita), pero no se muestra.
+  const { svg, error } = usePlantilla(plantilla?.id, reemplazos, forma);
+
+  const paginas = useMemo(() => (svg ? paginasDe(svg) : []), [svg]);
+  const total = paginas.length;
+  const actual = Math.min(pagina, Math.max(total, 1));
+  const html = useMemo(
+    () => (svg && plantilla ? prepararPagina(svg, actual, idioma, { atribucion, licencia }) : null),
+    [svg, plantilla, actual, idioma, atribucion, licencia],
+  );
+  const proporcion = useMemo(() => {
+    const vb = svg ? /viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(svg) : null;
+    return vb ? `${vb[1]} / ${vb[2]}` : "4 / 5";
+  }, [svg]);
+  const rol = nombreRol(paginas.find((p) => p.numero === actual)?.rol ?? "");
+
+  return (
+    <div className={abiertaMovil ? "vista-previa vista-previa-abierta" : "vista-previa"}>
+      <button
+        type="button"
+        className="boton boton--sutil boton--chico vista-previa-alternar"
+        aria-expanded={abiertaMovil}
+        onClick={() => setAbiertaMovil((v) => !v)}
+      >
+        Vista previa
+        <span aria-hidden="true" className={abiertaMovil ? "flecha-retraer flecha-abierta" : "flecha-retraer"}>
+          ▾
+        </span>
+      </button>
+      <div className="vista-previa-cuerpo">
+        <span className="vista-previa-titulo" aria-hidden="true">
+          Vista previa
+        </span>
+        <div className="vista-previa-marco" style={{ aspectRatio: proporcion }}>
+          {!plantilla ? (
+            <p className="vista-previa-aviso">
+              <span aria-hidden="true">✦</span>
+              La plantilla la elige el estratega según tu fuente. Tocá una para verla acá.
+            </p>
+          ) : error ? (
+            <p className="vista-previa-aviso">No se pudo cargar la vista previa.</p>
+          ) : html === null ? (
+            <p className="vista-previa-aviso">Cargando…</p>
+          ) : (
+            <div
+              className="plantilla-svg vista-previa-svg"
+              role="img"
+              aria-label={`Vista previa: ${rol}, página ${actual} de ${total}, con texto de ejemplo`}
+              // SVG propio del catálogo (templates/), con el texto de ejemplo ya escapado.
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+          )}
+        </div>
+        {plantilla && total > 1 && (
+          <div className="vista-previa-nav">
+            <button
+              type="button"
+              className="vista-previa-flecha"
+              aria-label="Página anterior"
+              disabled={actual <= 1}
+              onClick={() => setPagina(actual - 1)}
+            >
+              ‹
+            </button>
+            <span className="vista-previa-puntos">
+              {paginas.map((p) => (
+                <button
+                  key={p.numero}
+                  type="button"
+                  className={p.numero === actual ? "vista-previa-punto activo" : "vista-previa-punto"}
+                  aria-label={`Ir a la página ${p.numero}: ${nombreRol(p.rol)}`}
+                  aria-current={p.numero === actual ? "true" : undefined}
+                  onClick={() => setPagina(p.numero)}
+                />
+              ))}
+            </span>
+            <button
+              type="button"
+              className="vista-previa-flecha"
+              aria-label="Página siguiente"
+              disabled={actual >= total}
+              onClick={() => setPagina(actual + 1)}
+            >
+              ›
+            </button>
+          </div>
+        )}
+        {plantilla && total > 0 && (
+          <p className="vista-previa-pie">
+            {rol} · {actual}/{total} · <em>texto de ejemplo</em>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

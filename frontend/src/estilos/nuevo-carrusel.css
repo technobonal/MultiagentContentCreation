@@ -693,3 +693,168 @@
     width: min(100%, 480px);
   }
 }
+
+/* SD1f-2 · Vista previa en vivo de la plantilla: marco con la proporción del SVG, ‹ puntos › y aviso de ejemplo. */
+.vista-previa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vista-previa-cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+  width: 100%;
+}
+
+.vista-previa-titulo {
+  align-self: flex-start;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.vista-previa-marco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 300px);
+  overflow: hidden;
+  border: 1px solid var(--bloque-borde);
+  border-radius: 12px;
+  background: var(--bloque-fondo);
+  box-shadow: 0 16px 32px -16px rgb(0 0 0 / 0.7);
+}
+
+.vista-previa-svg,
+.vista-previa-svg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.vista-previa-aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: var(--esp-5);
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+  text-align: center;
+}
+
+.vista-previa-aviso span {
+  font-size: 1.5rem;
+  color: var(--viz-1);
+}
+
+.vista-previa-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+}
+
+.vista-previa-flecha {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vista-previa-flecha:hover:not(:disabled) {
+  background: rgb(139 92 246 / 0.12);
+}
+
+.vista-previa-flecha:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.vista-previa-puntos {
+  display: flex;
+}
+
+/* El punto se ve de 8 px, pero el área para tocar es de 24 × 44. */
+.vista-previa-punto {
+  position: relative;
+  width: 24px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.vista-previa-punto::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--viz-gris);
+  transform: translate(-50%, -50%);
+  transition: width 0.15s ease, background-color 0.15s ease;
+}
+
+.vista-previa-punto.activo::after {
+  width: 20px;
+  border-radius: 999px;
+  background: var(--viz-1);
+}
+
+.vista-previa-flecha:focus-visible,
+.vista-previa-punto:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+}
+
+.vista-previa-pie {
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+/* Escritorio: siempre a la vista, sin el botón de plegar. */
+.vista-previa-alternar {
+  display: none;
+}
+
+@media (max-width: 959px) {
+  .vista-previa {
+    align-items: flex-start;
+  }
+
+  .vista-previa-alternar {
+    display: inline-flex;
+    gap: var(--esp-2);
+  }
+
+  .vista-previa-titulo {
+    display: none;
+  }
+
+  .vista-previa:not(.vista-previa-abierta) .vista-previa-cuerpo {
+    display: none;
+  }
+
+  .vista-previa-marco {
+    width: min(100%, 240px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vista-previa-punto::after {
+    transition: none;
+  }
+}

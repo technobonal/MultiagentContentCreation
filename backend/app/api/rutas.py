@@ -437,7 +437,9 @@ def plantillas() -> dict:
             "id": id_, "descripcion": ficha.get("descripcion", ""), "fondos": fondos[:2],
             "num_slides": len(ficha.get("slides", [])),
             "variantes": [{"id": v["id"], "nombre": v["nombre"],
-                           "colores": [{k.upper(): c for k, c in v.get("reemplazos", {}).items()}.get(b, b) for b in base]}
+                           "colores": [{k.upper(): c for k, c in v.get("reemplazos", {}).items()}.get(b, b) for b in base],
+                           # SD1f-2: la vista previa pinta la plantilla con la paleta elegida, como el lienzo.
+                           "reemplazos": dict(v.get("reemplazos", {}))}
                           for v in variantes],
             "composiciones": [{"id": c["id"], "nombre": c["nombre"]} for c in ficha.get("composiciones") or []],
         })

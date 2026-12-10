@@ -19,7 +19,7 @@ export interface Plantilla {
   fondos: string[];
   num_slides: number;
   // Submenú de la plantilla: paletas de color (con sus colores para la muestra) y formas. Vacío = sin submenú.
-  variantes?: { id: string; nombre: string; colores: string[] }[];
+  variantes?: { id: string; nombre: string; colores: string[]; reemplazos?: Record<string, string> }[];
   composiciones?: { id: string; nombre: string }[];
 }
 
