@@ -11,7 +11,7 @@ import { filasAgentes, nombreDimension } from "./graficos.ts";
 export function ErroresPorAgente({ filas }: { filas: FilaAgente[] }) {
   const barras = filasAgentes(filas);
   return (
-    <section className="tarjeta-panel" aria-labelledby="titulo-agentes">
+    <section className="tarjeta-panel tarjeta-oscura" aria-labelledby="titulo-agentes">
       <header className="panel-cabecera">
         <EtiquetaGrupo grupo="llm" />
         <h3 id="titulo-agentes">Dónde se equivoca cada agente</h3>

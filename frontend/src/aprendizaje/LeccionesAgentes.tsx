@@ -97,7 +97,7 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
   );
 
   return (
-    <section className="tarjeta-panel" aria-labelledby="titulo-lecciones" onClick={alTocar}>
+    <section className="tarjeta-panel tarjeta-oscura" aria-labelledby="titulo-lecciones" onClick={alTocar}>
       <header className="panel-cabecera">
         <EtiquetaGrupo grupo="llm" />
         <h3 id="titulo-lecciones">Lecciones para los agentes</h3>

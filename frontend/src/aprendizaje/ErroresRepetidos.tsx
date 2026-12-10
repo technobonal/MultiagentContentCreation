@@ -25,7 +25,7 @@ export function ErroresRepetidos({
   const [todos, setTodos] = useState(false);
   const visibles = todos ? repetidos : repetidos.slice(0, PRIMEROS);
   return (
-    <section className="tarjeta-panel" aria-labelledby="titulo-repetidos">
+    <section className="tarjeta-panel tarjeta-oscura" aria-labelledby="titulo-repetidos">
       <header className="panel-cabecera">
         <EtiquetaGrupo grupo="llm" />
         <h3 id="titulo-repetidos">Errores que se repiten</h3>

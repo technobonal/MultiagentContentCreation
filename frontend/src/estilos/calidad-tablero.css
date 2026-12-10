@@ -550,3 +550,12 @@
   font-size: var(--letra-chica);
   line-height: 1.3;
 }
+
+/* 2026-12-09 (Frank): azul noche (el del formulario) en los números clave (cifra principal y KPI) y en los paneles
+   de texto (errores que se repiten, lecciones: .tarjeta-oscura); los paneles de gráficos conservan la superficie
+   más clara. */
+.aprendizaje .kpi,
+.aprendizaje .heroe,
+.aprendizaje .tarjeta-oscura {
+  background: linear-gradient(180deg, #182240 0%, #111a33 45%, #0d1428 100%);
+}

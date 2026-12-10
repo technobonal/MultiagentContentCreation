@@ -15,7 +15,7 @@ export function CitasPorCausa({ resumen }: { resumen: Resumen }) {
   const partes = partesCitas(resumen);
   const total = partes.reduce((s, p) => s + p.valor, 0);
   return (
-    <section className="tarjeta-panel" aria-labelledby="titulo-citas">
+    <section className="tarjeta-panel tarjeta-oscura" aria-labelledby="titulo-citas">
       <header className="panel-cabecera">
         <EtiquetaGrupo grupo="mixta" />
         <h3 id="titulo-citas">Por qué se descartaron las citas</h3>
