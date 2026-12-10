@@ -10,7 +10,6 @@
   select,
   input:not([type="radio"], [type="checkbox"], [type="range"]),
   summary,
-  .run-existente summary,
   .idioma-select,
   .segmentado-opcion,
   .texto-publicar .boton--chico,

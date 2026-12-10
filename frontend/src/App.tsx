@@ -12,6 +12,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
+import { MisCarruseles } from "./generar/MisCarruseles.tsx";
 import { hashDeRun, runDeHash, runExiste } from "./generar/navegacion.ts";
 import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
 import { Marca } from "./cuenta/Marca.tsx";
@@ -50,7 +51,6 @@ import type { Reproductor, VistaReproductor } from "./timeline/reproductor.ts";
 type ModoFuente = "grabacion" | "servidor";
 
 // Run que se propone por defecto en modo Servidor (la grabación b5 servida por el backend).
-const RUN_POR_DEFECTO = "run_b5_cifra_inventada";
 // T3: desde este ancho la pantalla es «estudio» (tres columnas, lienzo con el alto justo); debajo, se apila.
 const ANCHO_ESTUDIO = 1100;
 const ALTO_LIENZO_MIN = 300;
@@ -468,28 +468,12 @@ function ModoServidor() {
   );
 }
 
-// Pantalla «Crear»: elegir fuente, plantilla e idioma y apretar ▶ (o abrir un run anterior por su ID).
+// Pantalla «Crear»: elegir fuente, plantilla e idioma y apretar ▶; debajo, «Mis carruseles» para abrir uno anterior.
 function PantallaCrear({ onIniciado }: { onIniciado: (runId: string) => void }) {
-  const [runEscrito, setRunEscrito] = useState(RUN_POR_DEFECTO);
   return (
     <>
       <NuevoCarrusel onIniciado={onIniciado} enCurso={false} />
-      <details className="run-existente">
-        <summary>Ver un run anterior por su ID</summary>
-        <form
-          className="selector"
-          onSubmit={(e) => {
-            e.preventDefault(); // evita recargar la página
-            onIniciado(runEscrito.trim());
-          }}
-        >
-          <label>
-            Run ID
-            <input value={runEscrito} onChange={(e) => setRunEscrito(e.currentTarget.value)} />
-          </label>
-          <button type="submit" className="boton boton--principal">Conectar al run</button>
-        </form>
-      </details>
+      <MisCarruseles onAbrir={onIniciado} />
     </>
   );
 }

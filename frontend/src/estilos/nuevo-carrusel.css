@@ -373,15 +373,175 @@
   font-size: var(--letra-detalle);
 }
 
-.run-existente {
-  margin-bottom: var(--esp-3);
-  color: var(--texto-tenue);
-  font-size: var(--letra-base);
+/* SD1f · «Mis carruseles»: debajo del formulario, misma tarjeta azul noche; cada fila entera se toca. */
+.mis-carruseles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  margin-top: var(--esp-5);
+  padding: var(--esp-5) var(--esp-6);
+  border: 1px solid var(--tarjeta-borde);
+  border-radius: 20px;
+  background: var(--tarjeta-fondo);
+  box-shadow: var(--tarjeta-sombra);
 }
 
-.run-existente summary {
-  min-height: 32px;
+.mis-carruseles-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.mis-carruseles-cabecera h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.mis-carruseles-cuenta {
+  min-width: 24px;
+  padding: 0 var(--esp-2);
+  border-radius: 999px;
+  background: var(--bloque-fondo);
+  border: 1px solid var(--bloque-borde);
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  text-align: center;
+}
+
+.mis-carruseles-cuerpo:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-3);
+}
+
+.mis-carruseles-cuerpo .mis-carruseles-lista {
+  align-self: stretch;
+}
+
+.mis-carruseles-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Fuente y detalle | estado | flecha. */
+.carrusel-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--esp-4);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--bloque-borde);
+  border-radius: 12px;
+  background: var(--bloque-fondo);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.carrusel-fila:hover {
+  border-color: rgb(139 92 246 / 0.6);
+  background: rgb(139 92 246 / 0.08);
+}
+
+.carrusel-fila:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.carrusel-principal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.carrusel-fuente {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carrusel-detalle {
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.carrusel-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-size: var(--letra-detalle);
+  white-space: nowrap;
+}
+
+.carrusel-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--viz-gris);
+}
+
+.carrusel-listo .carrusel-punto {
+  background: #34d399;
+}
+
+.carrusel-curso .carrusel-punto {
+  background: var(--viz-1);
+}
+
+.carrusel-error .carrusel-punto {
+  background: #f87171;
+}
+
+/* Lo único que pide una acción: se destaca con borde y texto. */
+.carrusel-accion {
+  border-color: rgb(251 191 36 / 0.5);
+}
+
+.carrusel-accion .carrusel-punto {
+  background: #fbbf24;
+}
+
+.carrusel-accion .carrusel-estado {
+  font-weight: 650;
+}
+
+.carrusel-flecha {
+  color: var(--texto-tenue);
+}
+
+@media (max-width: 520px) {
+  .mis-carruseles {
+    padding: var(--esp-4);
+  }
+
+  .carrusel-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .carrusel-estado {
+    grid-column: 1;
+  }
+
+  .carrusel-flecha {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carrusel-fila {
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -531,9 +691,5 @@
     grid-area: accion;
     justify-self: center;
     width: min(100%, 480px);
-  }
-
-  .run-existente {
-    max-width: none;
   }
 }

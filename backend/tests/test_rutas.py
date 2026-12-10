@@ -389,15 +389,16 @@ def test_post_con_resolucion_invalida_devuelve_422_con_los_motivos_sin_crear(fal
     assert registro._runs == {}
 
 
-def test_la_ruta_de_runs_solo_acepta_post(falsos, registro):
-    """GET sobre /api/runs no existe (405) y /api/runs/<id> sin /eventos tampoco (404)."""
+def test_get_runs_lista_y_un_run_suelto_no_existe(falsos, registro, tmp_path, monkeypatch):
+    """SD1f: GET /api/runs es «Mis carruseles» (lista); /api/runs/<id> sin /eventos sigue sin existir (404)."""
+    monkeypatch.setattr(config, "METRICAS_ARCHIVO", tmp_path / "metricas.jsonl")
 
     async def escenario():
         async with cliente_http() as c:
             return await c.get("/api/runs"), await c.get("/api/runs/run_abc12345")
 
     lista, uno = correr(escenario())
-    assert lista.status_code == 405
+    assert lista.status_code == 200 and lista.json() == {"carruseles": []}
     assert uno.status_code == 404
 
 

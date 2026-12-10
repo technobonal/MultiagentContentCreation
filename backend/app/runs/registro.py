@@ -62,6 +62,7 @@ class Ejecucion:
         self.resolucion = resolucion  # plantilla y número de slides ya decididos
         self.origen = origen  # "real" o "grabado"; el servidor no lo reescribe después
         self.dueno = "local"  # SD1c: id del usuario que lo creó (lo fija `RegistroRuns.crear` o lo guardado)
+        self.creado = datetime.now().astimezone().isoformat(timespec="seconds")  # SD1f: para «Mis carruseles»
         self.estado = EstadoRun.EN_CURSO
         self.eventos: list[dict] = []  # eventos válidos; el evento de seq N está en el índice N-1
         # Si falla: {"nombre": "evento_invalido" | "run_error", "datos": {...}} para el SSE.
@@ -306,6 +307,10 @@ class RegistroRuns:
         # Las más viejas están primero (el diccionario conserva el orden de creación).
         for rid in terminadas[: max(exceso, 0)]:
             del self._runs[rid]
+
+    def en_memoria(self) -> list[Ejecucion]:
+        """Las ejecuciones que el registro tiene en memoria (vivas y terminadas recientes), en orden de creación."""
+        return list(self._runs.values())
 
     def obtener(self, run_id: str) -> Ejecucion | None:
         """Devuelve la ejecución con ese id, o None si no existe (o ya se descartó)."""

@@ -27,6 +27,7 @@ from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decis
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
 from app.cuentas.cupo import CupoAgotado, aplica_cupo, es_exento, obtener_cupos
 from app.runs.metricas import leer_metricas
+from app.runs.mis_carruseles import listar as listar_carruseles
 from app.runs.rechazos import leer_rechazos
 from app.runs.reverificacion import validar_reverificacion
 from app.runs.semaforo import informe
@@ -90,6 +91,14 @@ def _sesion(request: Request) -> dict[str, str] | None:
 def _rechazo(codigo: int, motivos: list[str], cabeceras: dict | None = None) -> JSONResponse:
     """Respuesta de error con la lista de motivos (mismo formato que evento_invalido)."""
     return JSONResponse(status_code=codigo, content={"motivos": motivos}, headers=cabeceras)
+
+
+@router.get("/runs")
+async def mis_carruseles(request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
+    """SD1f · «Mis carruseles»: los carruseles de quien pide, del más nuevo al más viejo (tope 50)."""
+    metricas = _mios(leer_metricas(config.METRICAS_ARCHIVO), request)
+    vivas = _mios(registro.en_memoria(), request)
+    return {"carruseles": listar_carruseles(metricas, vivas)}
 
 
 @router.post("/runs", status_code=201)
