@@ -80,7 +80,12 @@ def test_ruta_plantillas_lista_el_catalogo():
     plantillas = cliente.get("/api/plantillas").json()["plantillas"]
     ids = {p["id"] for p in plantillas}
     assert "ig_carrusel_pasos_oscuro_6slides" in ids
-    assert all(p["num_slides"] == 6 and isinstance(p["fondos"], list) for p in plantillas)
+    carruseles = [p for p in plantillas if p["formato"] == "carrusel_1080x1350"]
+    assert all(p["num_slides"] == 6 and isinstance(p["fondos"], list) for p in carruseles)
+    # PO1: el póster es una página y se distingue por su formato.
+    poster = next(p for p in plantillas if p["id"] == "poster_foto_titulo_4x5")
+    assert poster["formato"] == "poster_4x5" and poster["num_slides"] == 1
+    assert poster["huecos"] == [{"slide": 1, "rol": "poster"}]
     geo = next(p for p in plantillas if "geometrica" in p["id"])
     assert [v["id"] for v in geo["variantes"]] == ["aurora", "solar", "bioma"]
     assert geo["variantes"][0]["colores"][0] == "#FF4D9D" and geo["variantes"][1]["colores"][0] == "#FF7A3D"

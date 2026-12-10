@@ -1,0 +1,23 @@
+{
+  "$comment": "Válido (PO1): un póster de evento con su enlace de inscripción (el QR lo dibuja código).",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "formato": "poster_4x5",
+    "objetivo": "evento"
+  },
+  "diseno": {
+    "plantilla": {
+      "modo": "fijo",
+      "valor": "poster_evento_4x5"
+    }
+  },
+  "recursos": {
+    "enlace": "https://ejemplo.org/inscripcion"
+  }
+}

@@ -88,23 +88,39 @@
       ]
     },
     "destino": {
-      "$comment": "Dónde se publica la pieza. El MVP solo admite el carrusel de Instagram.",
+      "$comment": "Dónde se publica la pieza: el carrusel de Instagram o (PO1) un póster, que se nombra por su proporción y sirve en varias redes o en imprenta.",
       "type": "object",
-      "required": ["red", "formato"],
+      "required": ["formato"],
       "additionalProperties": false,
       "properties": {
         "red": {
           "const": "instagram",
-          "description": "Única red del MVP; LinkedIn llega como configuración en la Fase 2 o 4."
+          "description": "Red del carrusel (única del MVP); LinkedIn llega como configuración en la Fase 2 o 4. El póster no la necesita."
         },
         "formato": {
-          "const": "carrusel_1080x1350",
-          "description": "Carrusel vertical de Instagram."
+          "enum": ["carrusel_1080x1350", "poster_4x5", "poster_a"],
+          "description": "Carrusel vertical de Instagram, póster 4:5 (1080×1350: Instagram, Facebook y LinkedIn) o póster de la serie A (imprenta: A3 o A2, misma proporción)."
         },
         "num_slides": {
           "$ref": "#/$defs/num_slides_param"
+        },
+        "objetivo": {
+          "enum": ["evento", "mensaje_central", "promocion"],
+          "description": "PO1 · Para qué es el póster (lo elige el cliente): anunciar un evento, un mensaje o dato clave, o una promoción. La plantilla tiene que ser de ese objetivo."
         }
-      }
+      },
+      "allOf": [
+        {
+          "$comment": "El carrusel dice en qué red se publica.",
+          "if": { "$comment": "Si es el carrusel…", "properties": { "formato": { "const": "carrusel_1080x1350" } } },
+          "then": { "$comment": "…la red es obligatoria y no lleva objetivo (eso es del póster).", "required": ["red"], "not": { "$comment": "objetivo presente.", "required": ["objetivo"] } }
+        },
+        {
+          "$comment": "PO1 · El póster es una sola página: no lleva número de slides.",
+          "if": { "$comment": "Si es un póster…", "properties": { "formato": { "enum": ["poster_4x5", "poster_a"] } } },
+          "then": { "$comment": "…dice su objetivo y no puede traer num_slides.", "required": ["objetivo"], "not": { "$comment": "num_slides presente.", "required": ["num_slides"] } }
+        }
+      ]
     },
     "diseno": {
       "$comment": "Parámetros de diseño, todos opcionales: lo que falta se trata como 'auto'.",
@@ -140,6 +156,13 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "enlace": {
+          "$comment": "PO1 · Enlace de inscripción o de compra. Con él, el póster muestra un código QR que dibuja código (nunca el LLM, para que no invente una URL). Solo https.",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 500
+        },
         "imagenes": {
           "$comment": "Lista de imágenes del usuario con el rol (campo de la plantilla) donde se colocan.",
           "type": "array",

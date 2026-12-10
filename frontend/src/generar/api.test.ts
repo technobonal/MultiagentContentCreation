@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { armarEntrada, borrarFoto, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
+import { armarEntrada, borrarFoto, esCarrusel, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
 import type { Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -146,5 +146,14 @@ describe("borrarFoto", () => {
     const llamar = vi.fn(async () => new Response(null, { status: 204 }));
     expect(await borrarFoto("mi foto.jpg", llamar as unknown as typeof fetch)).toEqual({ ok: true, datos: null });
     expect(llamar).toHaveBeenCalledWith("/api/fotos/mi%20foto.jpg", { method: "DELETE" });
+  });
+});
+
+describe("esCarrusel", () => {
+  it("PO1: separa los pósters del catálogo (sin formato = carrusel, como antes)", () => {
+    const base = { id: "x", descripcion: "", fondos: [], num_slides: 6 };
+    expect(esCarrusel(base)).toBe(true);
+    expect(esCarrusel({ ...base, formato: "carrusel_1080x1350" })).toBe(true);
+    expect(esCarrusel({ ...base, formato: "poster_4x5", num_slides: 1 })).toBe(false);
   });
 });

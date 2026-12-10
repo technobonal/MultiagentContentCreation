@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_promo_4x5 · v0.1.0 (PO1)
+  Póster de PROMOCIÓN (producto, servicio u oferta), 4:5 (1080 × 1350).
+  Foto grande del producto arriba (0..680) con la oferta en una píldora de acento apoyada en su borde;
+  título (2 líneas), beneficio (2 líneas), llamada a la acción y QR del enlace de compra (lo dibuja código).
+  La oferta (precio, descuento, vigencia) es dato crítico: sale de la fuente y el revisor la verifica (PO1-b).
+  Pie (1150..1282): atribución, licencia y sello de revisión (calculado por código). Colores del kit mvp.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de promoción (4:5)</title>
+  <style>
+  :root { --fondo:#0F172A; --texto:#F8FAFC; --acento:#38BDF8; --texto-sobre-acento:#0F172A; }
+
+  /* Inter (variable): un solo archivo cubre los pesos 400, 600 y 700 de la plantilla. */
+  @font-face {
+    font-family: "Inter";
+    src: url("../../typography/inter/Inter-Variable.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+
+  /* JetBrains Mono Regular: solo el sello de revisión. */
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
+  .slide { display: none; }
+  .slide.activo { display: inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .titulo { font-weight:700; }
+  .cuerpo { font-weight:400; }
+  .cta { font-weight:600; color:var(--acento); }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+</style>
+
+  <defs>
+    <clipPath id="recorte-poster"><rect x="0" y="0" width="1080" height="680"/></clipPath>
+    <linearGradient id="fundido-poster" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0F172A" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0F172A" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect width="1080" height="1350" fill="#0F172A"/>
+    <g id="imagen-promo" class="hueco-imagen" data-campo="{{imagen_promo}}" data-opcional="true">
+      <title>Foto del producto o servicio</title>
+      <rect x="0" y="0" width="1080" height="680" class="hueco-forma" fill="none" stroke="#F8FAFC" stroke-opacity=".4" stroke-width="4" stroke-dasharray="16 12"/>
+      <g clip-path="url(#recorte-poster)"><image x="0" y="0" width="1080" height="680" preserveAspectRatio="xMidYMid slice" href="{{imagen_promo}}"/></g>
+      <rect x="0" y="580" width="1080" height="100" fill="url(#fundido-poster)"/>
+    </g>
+    <foreignObject x="80" y="620" width="920" height="64" data-campo="{{oferta}}" data-lineas-max="1" data-fuente-min="24" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t" style="display:inline-block;max-width:100%;padding:0 24px;border-radius:32px;background:#38BDF8;color:#0F172A;font-weight:700;font-size:30px;line-height:64px;height:64px;">{{oferta}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="724" width="920" height="148" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="52">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:74px;height:148px;">{{titulo}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="896" width="920" height="100" data-campo="{{bajada}}" data-lineas-max="2" data-fuente-min="30" data-opcional="true" data-sigue="titulo" data-separacion="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:34px;line-height:50px;opacity:.9;height:100px;">{{bajada}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1020" width="680" height="96" data-campo="{{cta}}" data-lineas-max="2" data-fuente-min="30" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cta" style="font-size:36px;line-height:48px;height:96px;">{{cta}}</div>
+    </foreignObject>
+    <g id="qr" class="hueco-qr" data-campo="{{qr_enlace}}" data-opcional="true">
+      <title>Código QR del enlace</title>
+      <rect x="840" y="976" width="160" height="160" rx="16" fill="#F8FAFC"/>
+      <rect x="852" y="988" width="136" height="136" rx="8" fill="none" stroke="#0F172A" stroke-opacity=".25" stroke-width="3" stroke-dasharray="10 8"/>
+    </g>
+    <rect x="80" y="1150" width="920" height="2" fill="#F8FAFC" fill-opacity=".2"/>
+    <foreignObject x="80" y="1170" width="920" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:24px;line-height:32px;height:32px;opacity:.85;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1210" width="920" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:24px;line-height:32px;height:32px;opacity:.7;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1250" width="920" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:22px;line-height:32px;height:32px;color:#38BDF8;">{{sello_revision}}</div>
+    </foreignObject>
+  </g>
+</svg>

@@ -1,0 +1,20 @@
+{
+  "$comment": "Válido (PO1): un póster 4:5 de mensaje central con la plantilla «Foto con título». Sin red ni num_slides: el póster es una página y sirve en Instagram, Facebook y LinkedIn.",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "formato": "poster_4x5",
+    "objetivo": "mensaje_central"
+  },
+  "diseno": {
+    "plantilla": {
+      "modo": "fijo",
+      "valor": "poster_foto_titulo_4x5"
+    }
+  }
+}

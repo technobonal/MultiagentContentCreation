@@ -1,0 +1,49 @@
+{
+  "$comment": "PO1 · Ficha del póster «Foto con título» (4:5, una sola página). La foto ocupa el tercio superior a sangre; debajo, título, bajada y llamada a la acción; al pie, atribución, licencia y el sello de revisión (calculado por código). Sirve igual en Instagram, Facebook y LinkedIn.",
+  "id": "poster_foto_titulo_4x5",
+  "version": "0.1.0",
+  "plataforma": "multiplataforma",
+  "formato": "poster_4x5",
+  "idiomas": ["es", "pt-BR"],
+  "tipo_mensaje": "mensaje_central",
+  "descripcion": "Póster de un solo mensaje con una foto grande arriba y el título debajo",
+  "etiquetas": ["poster", "foto", "mensaje_central", "oscuro"],
+  "zona_segura": { "margen_superior_px": 0, "margen_inferior_px": 60 },
+  "slides": [
+    {
+      "numero": 1,
+      "fondo": "#0F172A",
+      "rol": "poster",
+      "campos": [
+        {
+          "nombre": "{{imagen_poster}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto del póster",
+          "hueco": { "ancho": 1080, "alto": 620 },
+          "sin_foto": {
+            "elementos": [
+              { "campo": "{{titulo}}", "y": 330, "alto": 222 },
+              { "campo": "{{bajada}}", "y": 584, "alto": 100 },
+              { "campo": "{{cta}}", "y": 712, "alto": 48 }
+            ]
+          }
+        },
+        { "nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 70, "lineas_max": 3, "tamano_fuente_min": 52 },
+        { "nombre": "{{bajada}}", "tipo": "texto", "obligatorio": false, "origen_valor": "llm", "longitud_max": 120, "lineas_max": 2, "tamano_fuente_min": 30 },
+        { "nombre": "{{cta}}", "tipo": "texto", "obligatorio": false, "origen_valor": "llm", "longitud_max": 50, "lineas_max": 1, "tamano_fuente_min": 28 },
+        { "nombre": "{{fuente_atribucion}}", "tipo": "texto", "obligatorio": true, "origen_valor": "usuario", "longitud_max": 90, "lineas_max": 1, "tamano_fuente_min": 20 },
+        { "nombre": "{{fuente_licencia}}", "tipo": "texto", "obligatorio": true, "origen_valor": "usuario", "longitud_max": 80, "lineas_max": 1, "tamano_fuente_min": 20 },
+        { "nombre": "{{sello_revision}}", "tipo": "texto", "obligatorio": true, "origen_valor": "calculado", "longitud_max": 60, "lineas_max": 1, "tamano_fuente_min": 20 }
+      ]
+    }
+  ],
+  "recursos": {
+    "fuentes_tipograficas": [
+      { "familia": "Inter", "licencia": "pendiente_V10" },
+      { "familia": "JetBrains Mono", "licencia": "pendiente_V10" }
+    ]
+  },
+  "calidad": { "autor": "Frank (technobonal)", "fecha_revision": "2026-12-10", "ejemplo_aprobado": "pendiente" }
+}

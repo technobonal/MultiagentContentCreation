@@ -18,12 +18,12 @@
       "description": "Versión de la plantilla (semver)."
     },
     "plataforma": {
-      "const": "instagram",
-      "description": "Red de destino; en el MVP solo Instagram."
+      "enum": ["instagram", "multiplataforma"],
+      "description": "Red de destino. PO1: 'multiplataforma' = sirve igual en Instagram, Facebook y LinkedIn (el póster 4:5) o en imprenta."
     },
     "formato": {
-      "const": "carrusel_1080x1350",
-      "description": "Formato del carrusel (verificar especificaciones vigentes de la red)."
+      "enum": ["carrusel_1080x1350", "poster_4x5", "poster_a"],
+      "description": "Formato de la pieza (verificar especificaciones vigentes de la red). PO1: los pósters se nombran por proporción, no por red: 'poster_4x5' (1080×1350, feed de IG, Facebook y LinkedIn) y 'poster_a' (1:√2, la serie A de imprenta: A3 y A2 son la misma plantilla)."
     },
     "idiomas": {
       "$comment": "Idiomas de salida para los que la plantilla fue probada; la entrada fija se contrasta contra esta lista.",
@@ -72,7 +72,7 @@
     "slides": {
       "$comment": "Lista ordenada de slides. validate.py comprueba que el primero sea 'gancho', el segundo 'segundo_gancho', el último 'fuentes' y que los números sean consecutivos.",
       "type": "array",
-      "minItems": 5,
+      "minItems": 1,
       "maxItems": 7,
       "items": { "$ref": "#/$defs/slide" }
     },
@@ -151,6 +151,18 @@
       }
     }
   },
+  "allOf": [
+    {
+      "$comment": "Un carrusel tiene de 5 a 7 slides (el último, el de fuentes).",
+      "if": { "$comment": "Si es el carrusel…", "properties": { "formato": { "const": "carrusel_1080x1350" } } },
+      "then": { "$comment": "…al menos 5 slides.", "properties": { "slides": { "minItems": 5 } } }
+    },
+    {
+      "$comment": "PO1 · Un póster es una sola página: mensaje, foto, atribución y sello juntos.",
+      "if": { "$comment": "Si es un póster…", "properties": { "formato": { "enum": ["poster_4x5", "poster_a"] } } },
+      "then": { "$comment": "…una sola página y uno de los tres objetivos del póster.", "properties": { "slides": { "maxItems": 1 }, "tipo_mensaje": { "$comment": "Objetivo del póster.", "enum": ["evento", "mensaje_central", "promocion"] } } }
+    }
+  ],
   "$defs": {
     "slide": {
       "$comment": "Un slide de la plantilla: su número, su función en el carrusel y sus campos.",
@@ -284,8 +296,8 @@
         },
         "tipo": {
           "type": "string",
-          "enum": ["texto", "imagen", "cifra", "cita", "lista", "codigo"],
-          "description": "Tipo de contenido. 'codigo' llega en la Fase 4 y siempre se copia literal de la fuente."
+          "enum": ["texto", "imagen", "cifra", "cita", "lista", "codigo", "qr"],
+          "description": "Tipo de contenido. 'codigo' llega en la Fase 4 y siempre se copia literal de la fuente. PO1: 'qr' es el código QR del enlace de la entrada (recursos.enlace): siempre origen 'calculado', lo dibuja código y nunca el LLM."
         },
         "obligatorio": { "type": "boolean", "description": "Si el campo debe estar siempre presente." },
         "origen_valor": {

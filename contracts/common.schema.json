@@ -46,14 +46,14 @@
       "enum": ["auto", "fijo"]
     },
     "tipo_mensaje": {
-      "$comment": "Los tres tipos de mensaje del portfolio. El catálogo de la Fase 4 agrega más.",
+      "$comment": "Los tres tipos de mensaje del portfolio. El catálogo de la Fase 4 agrega más. PO1: los tres objetivos del póster: 'evento' (charla, taller, webinar: cuándo, dónde, quién), 'mensaje_central' (una cifra, una idea fuerza, una cita) y 'promocion' (producto, servicio u oferta).",
       "type": "string",
-      "enum": ["lista_de_pasos", "antes_despues", "comparativa"]
+      "enum": ["lista_de_pasos", "antes_despues", "comparativa", "mensaje_central", "evento", "promocion"]
     },
     "rol_slide": {
-      "$comment": "Función de un slide dentro del carrusel. 'fuentes' es siempre el último slide.",
+      "$comment": "Función de un slide dentro del carrusel. 'fuentes' es siempre el último slide. PO1: 'poster' es la única página de un póster (mensaje, foto, atribución y sello juntos).",
       "type": "string",
-      "enum": ["gancho", "segundo_gancho", "desarrollo", "cierre", "fuentes"]
+      "enum": ["gancho", "segundo_gancho", "desarrollo", "cierre", "fuentes", "poster"]
     },
     "veredicto": {
       "$comment": "Resultado de verificar una afirmación contra la fuente. 'no_aplica' es para opinión o llamada a la acción; 'no_verificada' es una cita no literal y nunca cuenta como hallazgo.",

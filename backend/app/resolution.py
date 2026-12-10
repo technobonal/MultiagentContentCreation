@@ -42,6 +42,14 @@ def cargar_fichas(carpeta: Path | None = None) -> dict[str, dict]:
 def errores_de_plantilla(entrada: dict, ficha: dict) -> list[str]:
     """Reglas de la entrada contra UNA plantilla ya elegida (mismos mensajes que validate.py)."""
     errores = []
+    # PO1: la plantilla tiene que ser del formato pedido (un póster no sale de una plantilla de carrusel).
+    formato = entrada.get("destino", {}).get("formato")
+    if ficha.get("formato") != formato:
+        errores.append(f"la plantilla {ficha['id']} es de formato {ficha.get('formato')} y el destino pide {formato}")
+    # PO1: el objetivo del póster (evento, mensaje central, promoción) lo elige el cliente; la plantilla debe ser de ese.
+    objetivo = entrada.get("destino", {}).get("objetivo")
+    if objetivo is not None and ficha.get("tipo_mensaje") != objetivo:
+        errores.append(f"la plantilla {ficha['id']} es para {ficha.get('tipo_mensaje')} y el póster pide {objetivo}")
     n = entrada.get("destino", {}).get("num_slides", {})
     # Número de slides fijo y plantilla deben coincidir.
     if n.get("modo") == "fijo" and n.get("valor") != len(ficha["slides"]):
@@ -72,8 +80,9 @@ def errores_de_plantilla(entrada: dict, ficha: dict) -> list[str]:
 def _es_compatible(entrada: dict, ficha: dict) -> bool:
     """¿Sirve esta plantilla para una entrada con plantilla en modo auto?"""
     destino = entrada.get("destino", {})
-    # La red y el formato de la ficha deben ser los del destino pedido.
-    if ficha.get("plataforma") != destino.get("red") or ficha.get("formato") != destino.get("formato"):
+    # La red y el formato de la ficha deben ser los del destino pedido. PO1: una ficha «multiplataforma» (el
+    # póster) sirve sin importar la red; el formato se compara en `errores_de_plantilla`.
+    if ficha.get("plataforma") not in ("multiplataforma", destino.get("red")):
         return False
     return not errores_de_plantilla(entrada, ficha)
 

@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import {
-  descripcionCorta, esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
+  descripcionCorta, esCarrusel, esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
   subirFuente, tieneSubmenu,
 } from "./api.ts";
 import type { Foto, Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
@@ -98,7 +98,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
 
   useEffect(() => {
     void cargarFuentes();
-    void pedirPlantillas().then((r) => (r.ok ? setPlantillas(r.datos) : setError(r.error)));
+    // PO1: los pósters ya están en el catálogo, pero el selector Carrusel/Póster llega en PO1-c.
+    void pedirPlantillas().then((r) => (r.ok ? setPlantillas(r.datos.filter(esCarrusel)) : setError(r.error)));
     void pedirFotos().then((r) => {
       if (!r.ok) return;
       setFotos(r.datos);

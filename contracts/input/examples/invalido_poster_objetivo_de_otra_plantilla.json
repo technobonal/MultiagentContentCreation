@@ -1,0 +1,20 @@
+{
+  "$comment": "Inválido (PO1): pide un póster de evento con la plantilla de mensaje central.",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "formato": "poster_4x5",
+    "objetivo": "evento"
+  },
+  "diseno": {
+    "plantilla": {
+      "modo": "fijo",
+      "valor": "poster_foto_titulo_4x5"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$comment": "Inválido (PO1): un póster es una sola página, no puede traer num_slides.",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "formato": "poster_4x5",
+    "num_slides": {
+      "modo": "fijo",
+      "valor": 6
+    },
+    "objetivo": "mensaje_central"
+  }
+}

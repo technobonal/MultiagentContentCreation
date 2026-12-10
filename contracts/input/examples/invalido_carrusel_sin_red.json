@@ -1,0 +1,13 @@
+{
+  "$comment": "Inválido (PO1): el carrusel tiene que decir en qué red se publica.",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "formato": "carrusel_1080x1350"
+  }
+}

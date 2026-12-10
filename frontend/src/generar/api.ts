@@ -29,11 +29,15 @@ export interface Plantilla {
   descripcion: string;
   fondos: string[];
   num_slides: number;
+  formato?: string; // PO1: "carrusel_1080x1350" | "poster_4x5" | "poster_a"
   // Submenú de la plantilla: paletas de color (con sus colores para la muestra) y formas. Vacío = sin submenú.
   variantes?: { id: string; nombre: string; colores: string[]; reemplazos?: Record<string, string> }[];
   composiciones?: { id: string; nombre: string }[];
   huecos?: HuecoImagen[]; // SD1f-6: los huecos de imagen de la plantilla (para la tira de fotos)
 }
+
+/** PO1 · ¿Es de carrusel? (las fichas sin `formato`, de antes de los pósters, también lo son). */
+export const esCarrusel = (p: Plantilla) => !p.formato || p.formato === "carrusel_1080x1350";
 
 /** ¿La plantilla tiene algo para elegir en su submenú? */
 export const tieneSubmenu = (p: Plantilla | undefined) =>

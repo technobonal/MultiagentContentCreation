@@ -1,0 +1,20 @@
+{
+  "$comment": "Inválido (PO1): pide un póster con una plantilla de carrusel (formato distinto).",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "formato": "poster_4x5",
+    "objetivo": "mensaje_central"
+  },
+  "diseno": {
+    "plantilla": {
+      "modo": "fijo",
+      "valor": "ig_carrusel_pasos_oscuro_6slides"
+    }
+  }
+}

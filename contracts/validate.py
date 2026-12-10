@@ -210,6 +210,14 @@ def reglas_cruzadas(entrada, fichas):
         errores.append(f"plantilla fija inexistente en templates/catalog: {pid}")
         return errores
     ficha = fichas[pid][1]
+    # PO1: la plantilla tiene que ser del formato pedido (un póster no sale de una plantilla de carrusel).
+    formato = entrada.get("destino", {}).get("formato")
+    if ficha.get("formato") != formato:
+        errores.append(f"la plantilla {pid} es de formato {ficha.get('formato')} y el destino pide {formato}")
+    # PO1: el objetivo del póster (evento, mensaje central, promoción) lo elige el cliente; la plantilla debe ser de ese.
+    objetivo = entrada.get("destino", {}).get("objetivo")
+    if objetivo is not None and ficha.get("tipo_mensaje") != objetivo:
+        errores.append(f"la plantilla {pid} es para {ficha.get('tipo_mensaje')} y el póster pide {objetivo}")
     n = entrada.get("destino", {}).get("num_slides", {})
     # Plantilla fija y número de slides fijo deben coincidir.
     if n.get("modo") == "fijo" and n.get("valor") != len(ficha["slides"]):
@@ -278,29 +286,43 @@ def comprobar_fichas(registro, fichas):
             problemas.append(f"{pid}: {error}")
         slides = ficha.get("slides", [])
         roles = [s.get("rol") for s in slides]
-        # El id debe coincidir con la carpeta y con el número de slides del nombre.
+        es_poster = str(ficha.get("formato", "")).startswith("poster_")
+        # El id debe coincidir con la carpeta y con el número de slides del nombre (el póster: empezar por «poster_»).
         if ficha.get("id") != ruta.parent.name:
             problemas.append(f"{pid}: el id no coincide con la carpeta {ruta.parent.name}")
-        if f"{len(slides)}slides" not in pid:
+        if es_poster and not pid.startswith("poster_"):
+            problemas.append(f"{pid}: el id de un póster empieza por «poster_»")
+        if not es_poster and f"{len(slides)}slides" not in pid:
             problemas.append(f"{pid}: el id declara otro número de slides que los {len(slides)} de la ficha")
         # Numeración consecutiva desde 1.
         if [s.get("numero") for s in slides] != list(range(1, len(slides) + 1)):
             problemas.append(f"{pid}: los slides no están numerados de forma consecutiva desde 1")
-        # Estructura de roles: gancho, segundo gancho y fuentes al final.
-        if roles[:2] != ["gancho", "segundo_gancho"]:
-            problemas.append(f"{pid}: los dos primeros slides deben ser gancho y segundo_gancho")
-        if roles[-1:] != ["fuentes"] or roles.count("fuentes") != 1:
-            problemas.append(f"{pid}: el último (y único) slide con rol fuentes debe cerrar el carrusel")
+        # Estructura de roles: gancho, segundo gancho y fuentes al final; el póster, una sola página «poster».
+        if es_poster:
+            if roles != ["poster"]:
+                problemas.append(f"{pid}: un póster tiene una sola página, con rol poster")
+        else:
+            if roles[:2] != ["gancho", "segundo_gancho"]:
+                problemas.append(f"{pid}: los dos primeros slides deben ser gancho y segundo_gancho")
+            if roles[-1:] != ["fuentes"] or roles.count("fuentes") != 1:
+                problemas.append(f"{pid}: el último (y único) slide con rol fuentes debe cerrar el carrusel")
+        # PO1: un QR siempre lo dibuja código a partir del enlace de la entrada (nunca el LLM inventa una URL).
+        for slide in slides:
+            for c in slide.get("campos", []):
+                if c.get("tipo") == "qr" and c.get("origen_valor") != "calculado":
+                    problemas.append(f"{pid}: el campo {c['nombre']} es un QR y debe tener origen_valor 'calculado'")
         # Nombres de campo únicos dentro de cada slide.
         for slide in slides:
             nombres = [c["nombre"] for c in slide.get("campos", [])]
             if len(nombres) != len(set(nombres)):
                 problemas.append(f"{pid}: slide {slide.get('numero')} repite nombres de campo")
-        # El slide de fuentes necesita el sello calculado por código, nunca por el LLM.
-        if slides and roles[-1:] == ["fuentes"]:
+        # El slide de fuentes (o la página del póster) necesita el sello calculado por código, nunca por el LLM.
+        if slides and roles[-1:] in (["fuentes"], ["poster"]):
             sello = [c for c in slides[-1]["campos"] if c["nombre"] == "{{sello_revision}}"]
             if not sello or sello[0]["origen_valor"] != "calculado":
                 problemas.append(f"{pid}: el slide de fuentes necesita {{{{sello_revision}}}} con origen_valor 'calculado'")
+            if es_poster and not {"{{fuente_atribucion}}", "{{fuente_licencia}}"} <= {c["nombre"] for c in slides[-1]["campos"]}:
+                problemas.append(f"{pid}: el póster lleva la atribución y la licencia de la fuente en su página")
         # Un archivo template.svg pendiente es un aviso, no una falla (Fase 0 en curso).
         if not (ruta.parent / "template.svg").exists():
             avisos.append(f"{ruta.parent.relative_to(PROYECTO)}: falta template.svg (pendiente de la Fase 0)")

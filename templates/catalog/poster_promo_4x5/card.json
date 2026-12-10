@@ -1,0 +1,153 @@
+{
+  "$comment": "PO1 · Ficha del póster «Promoción» (4:5, una página): foto grande del producto, oferta destacada, título, beneficio, llamada a la acción y el QR del enlace de compra (calculado por código). La oferta sale de la fuente y el revisor la verifica.",
+  "id": "poster_promo_4x5",
+  "version": "0.1.0",
+  "plataforma": "multiplataforma",
+  "formato": "poster_4x5",
+  "idiomas": [
+    "es",
+    "pt-BR"
+  ],
+  "tipo_mensaje": "promocion",
+  "descripcion": "Póster de promoción de un producto, servicio u oferta con foto grande y QR de compra",
+  "etiquetas": [
+    "poster",
+    "promocion",
+    "qr",
+    "oscuro"
+  ],
+  "zona_segura": {
+    "margen_superior_px": 0,
+    "margen_inferior_px": 60
+  },
+  "slides": [
+    {
+      "numero": 1,
+      "fondo": "#0F172A",
+      "rol": "poster",
+      "campos": [
+        {
+          "nombre": "{{imagen_promo}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto del producto o servicio",
+          "hueco": {
+            "ancho": 1080,
+            "alto": 680
+          },
+          "sin_foto": {
+            "elementos": [
+              {
+                "campo": "{{oferta}}",
+                "y": 220,
+                "alto": 64
+              },
+              {
+                "campo": "{{titulo}}",
+                "y": 316,
+                "alto": 148
+              },
+              {
+                "campo": "{{bajada}}",
+                "y": 488,
+                "alto": 100
+              },
+              {
+                "campo": "{{cta}}",
+                "y": 620,
+                "alto": 96
+              }
+            ]
+          }
+        },
+        {
+          "nombre": "{{oferta}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 40,
+          "lineas_max": 1,
+          "tamano_fuente_min": 24
+        },
+        {
+          "nombre": "{{titulo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 50,
+          "lineas_max": 2,
+          "tamano_fuente_min": 52
+        },
+        {
+          "nombre": "{{bajada}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 110,
+          "lineas_max": 2,
+          "tamano_fuente_min": 30
+        },
+        {
+          "nombre": "{{cta}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 50,
+          "lineas_max": 2,
+          "tamano_fuente_min": 30
+        },
+        {
+          "nombre": "{{qr_enlace}}",
+          "tipo": "qr",
+          "obligatorio": false,
+          "origen_valor": "calculado"
+        },
+        {
+          "nombre": "{{fuente_atribucion}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 90,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        },
+        {
+          "nombre": "{{fuente_licencia}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 80,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        },
+        {
+          "nombre": "{{sello_revision}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "calculado",
+          "longitud_max": 60,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        }
+      ]
+    }
+  ],
+  "recursos": {
+    "fuentes_tipograficas": [
+      {
+        "familia": "Inter",
+        "licencia": "pendiente_V10"
+      },
+      {
+        "familia": "JetBrains Mono",
+        "licencia": "pendiente_V10"
+      }
+    ]
+  },
+  "calidad": {
+    "autor": "Frank (technobonal)",
+    "fecha_revision": "2026-12-10",
+    "ejemplo_aprobado": "pendiente"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "$comment": "Inválido (PO1): el póster tiene que decir su objetivo (evento, mensaje central o promoción).",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "formato": "poster_4x5"
+  }
+}
