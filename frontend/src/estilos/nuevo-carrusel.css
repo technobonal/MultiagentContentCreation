@@ -212,6 +212,60 @@
   min-height: 44px;
 }
 
+.fila-credito select {
+  min-height: 44px;
+}
+
+/* SD1f-4 · Crédito plegado: una línea con «✎ Editar»; abierto: autor, licencia (lista) y «Listo». */
+.credito-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-3);
+  min-height: 44px;
+  padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-4);
+  border: 1px solid var(--bloque-borde);
+  border-radius: 12px;
+  background: var(--bloque-fondo);
+}
+
+.credito-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.credito-rotulo {
+  margin-right: var(--esp-1);
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.credito-abierto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+}
+
+.credito-otra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  color: var(--texto-tenue);
+  font-size: var(--letra-base);
+}
+
+.credito-otra input {
+  min-height: 44px;
+}
+
+.credito-listo {
+  align-self: flex-start;
+}
+
 .ayuda {
   font-size: var(--letra-chica);
   opacity: 0.8;

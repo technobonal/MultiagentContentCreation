@@ -1,0 +1,95 @@
+/**
+ * SD1f-4 · Crédito de la fuente plegable: una línea («Crédito: autor · licencia ✎ Editar») y, al abrir, el autor
+ * y la licencia (lista con las comunes + «Otra…»). Si falta algo arranca abierto: lo que bloquea ▶ no se esconde.
+ */
+import { useState } from "react";
+import { creditoValido, LICENCIAS, OTRA, opcionLicencia, resumenCredito } from "./credito.ts";
+
+interface Props {
+  atribucion: string;
+  licencia: string;
+  onCambiar: (parcial: { atribucion?: string; licencia?: string }) => void;
+}
+
+export function Credito({ atribucion, licencia, onCambiar }: Props) {
+  const valido = creditoValido(atribucion, licencia);
+  const [abierto, setAbierto] = useState(!valido);
+  // «Otra…» elegida a mano aunque el texto todavía coincida con una de la lista (o esté vacío).
+  const [otraManual, setOtraManual] = useState(false);
+  const opcion = otraManual ? OTRA : opcionLicencia(licencia);
+  const mostrar = abierto || !valido;
+
+  if (!mostrar) {
+    return (
+      <div className="credito-resumen">
+        <span className="credito-texto">
+          <span className="credito-rotulo">Crédito</span> {resumenCredito(atribucion, licencia)}
+          <span className="ayuda"> · va en el último slide</span>
+        </span>
+        <button
+          type="button"
+          className="boton boton--sutil boton--chico"
+          aria-expanded={false}
+          aria-controls="credito-campos"
+          onClick={() => setAbierto(true)}
+        >
+          <span aria-hidden="true">✎</span> Editar
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="credito-abierto" id="credito-campos">
+      <div className="fila-credito">
+        <label>
+          Autor de la fuente <span className="ayuda">(va en el último slide)</span>
+          <input value={atribucion} onChange={(e) => onCambiar({ atribucion: e.currentTarget.value })} />
+        </label>
+        <label>
+          Licencia
+          <select
+            value={opcion}
+            onChange={(e) => {
+              const v = e.currentTarget.value;
+              setOtraManual(v === OTRA);
+              onCambiar({ licencia: v === OTRA ? "" : v });
+            }}
+          >
+            {LICENCIAS.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+            <option value={OTRA}>Otra…</option>
+          </select>
+        </label>
+      </div>
+      {opcion === OTRA && (
+        <label className="credito-otra">
+          ¿Cuál licencia?
+          <input
+            value={licencia}
+            maxLength={120}
+            placeholder="Por ejemplo: MIT, Apache 2.0, «con permiso del autor»"
+            autoFocus={otraManual}
+            onChange={(e) => onCambiar({ licencia: e.currentTarget.value })}
+          />
+        </label>
+      )}
+      <button
+        type="button"
+        className="boton boton--secundaria boton--chico credito-listo"
+        disabled={!valido}
+        aria-expanded={true}
+        aria-controls="credito-campos"
+        onClick={() => {
+          setAbierto(false);
+          setOtraManual(false);
+        }}
+      >
+        Listo
+      </button>
+    </div>
+  );
+}

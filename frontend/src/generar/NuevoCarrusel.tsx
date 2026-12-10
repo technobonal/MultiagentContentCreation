@@ -15,6 +15,7 @@ import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
+import { Credito } from "./Credito.tsx";
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
 
@@ -146,16 +147,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             onElegir={(nombre) => cambiar({ fuente: nombre, atribucion: sugerirAutor(nombre), fotos: permisoDe(nombre) })}
             onSubirFuente={subir}
           />
-          <div className="fila-credito">
-            <label>
-              Autor de la fuente <span className="ayuda">(va en el último slide)</span>
-              <input value={pedido.atribucion} onChange={(e) => cambiar({ atribucion: e.currentTarget.value })} />
-            </label>
-            <label>
-              Licencia
-              <input value={pedido.licencia} onChange={(e) => cambiar({ licencia: e.currentTarget.value })} />
-            </label>
-          </div>
+          <Credito atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
           {esPdf(pedido.fuente) && (
             <PermisoDeFotos
               permiso={pedido.fotos}
