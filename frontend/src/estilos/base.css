@@ -18,6 +18,16 @@
   --acento-grad: linear-gradient(90deg, #ff4d9d, #8b5cf6, #4c7dff, #22d3ee); /* filo/realce aurora */
   --link: #a78bfa; /* violeta de enlaces */
   --borde: rgb(148 163 184 / 0.15); /* borde sutil aurora */
+  /* Receta «azul noche» (2026-12-09, Frank) para tarjetas de formulario, métricas y cuenta (el lienzo NO la usa):
+     degradé vertical más claro arriba, filo azul tenue y 1 px de luz en el borde superior. Los bloques internos
+     van más oscuros que la tarjeta, con el mismo filo. */
+  --tarjeta-fondo:
+    radial-gradient(90% 60% at 100% 0%, rgb(139 92 246 / 0.08), transparent 70%),
+    linear-gradient(180deg, #182240 0%, #111a33 45%, #0d1428 100%);
+  --tarjeta-borde: rgb(76 125 255 / 0.2);
+  --tarjeta-sombra: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 20px 40px -20px rgb(0 0 0 / 0.6);
+  --bloque-fondo: rgb(8 12 28 / 0.55);
+  --bloque-borde: rgb(76 125 255 / 0.22);
   --error: #f4556a; /* estado alerta / rojo del semáforo (no cambia de significado) */
   --estado-ok: #34d399; /* verde del semáforo (no cambia de significado) */
   --asesor: #22d3ee; /* segunda opinión: cian aurora */

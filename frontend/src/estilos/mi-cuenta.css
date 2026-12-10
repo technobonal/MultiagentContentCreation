@@ -94,9 +94,10 @@
 
 .mc-tarjeta {
   padding: var(--esp-5);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--tarjeta-borde);
   border-radius: var(--radio-tarjeta);
-  background: var(--aurora-magenta), var(--aurora-cian), var(--aurora-luz), var(--superficie);
+  background: var(--tarjeta-fondo);
+  box-shadow: var(--tarjeta-sombra);
 }
 
 .mc-tarjeta h3 {
@@ -113,7 +114,7 @@
 
 .mc-tarjeta-peligro {
   border-color: rgb(244 85 106 / 0.45);
-  background: linear-gradient(rgb(244 85 106 / 0.06), rgb(244 85 106 / 0.06)), var(--superficie);
+  background: linear-gradient(rgb(244 85 106 / 0.06), rgb(244 85 106 / 0.06)), var(--tarjeta-fondo);
 }
 
 .mc-form {
@@ -144,9 +145,9 @@
   box-sizing: border-box;
   width: 100%;
   padding: 0 var(--esp-3);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--bloque-borde);
   border-radius: var(--radio-control);
-  background: rgb(10 13 24 / 0.6);
+  background: var(--bloque-fondo);
   color: var(--texto);
   font: inherit;
   font-size: var(--letra-cuerpo);

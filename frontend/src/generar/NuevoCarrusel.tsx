@@ -7,11 +7,12 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
-  esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, rotuloSubmenu, subirFuente,
-  tieneSubmenu,
+  descripcionCorta, esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, rotuloSubmenu,
+  subirFuente, tieneSubmenu,
 } from "./api.ts";
 import type { Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
 import { revisarVersion } from "../lib/version.ts";
+import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
 
@@ -68,7 +69,11 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   const [plantillas, setPlantillas] = useState<Plantilla[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<"subiendo" | "iniciando" | null>(null);
+  const [cupo, setCupo] = useState<string | null>(null); // «Te quedan 4 de 5 hoy» (solo con cuentas y con límite)
   const archivo = useRef<HTMLInputElement>(null);
+
+  // Sin cuentas /api/cuenta responde 409: no se muestra nada.
+  const leerCupo = () => void verCuenta().then((r) => setCupo(r.ok && r.valor.cobro.uso ? notaCupo(r.valor.cobro.uso) : null));
 
   const cambiar = (parcial: Partial<Pedido>) => setPedido((p) => ({ ...p, ...parcial }));
 
@@ -91,6 +96,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   useEffect(() => {
     void cargarFuentes();
     void pedirPlantillas().then((r) => (r.ok ? setPlantillas(r.datos) : setError(r.error)));
+    leerCupo();
   }, []);
 
   async function subir(f: File) {
@@ -114,6 +120,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     setOcupado(null);
     if (!r.ok) return setError(r.error);
     localStorage.setItem(GUARDADO, JSON.stringify(pedido));
+    leerCupo();
     onIniciado(r.datos); // pasa a la pantalla «Construcción» del run
   }
 
@@ -125,7 +132,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       <h2 id="titulo-nuevo">Nuevo carrusel</h2>
 
       {/* 1. Fuente */}
-      <div className="paso">
+      <div className="paso paso-fuente">
         <span className="paso-numero" aria-hidden="true">1</span>
         <div className="paso-cuerpo">
           <label htmlFor="nuevo-fuente" className="paso-titulo">
@@ -194,7 +201,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       </div>
 
       {/* 2. Plantilla: tarjetas para tocar (radios nativos: teclado y lector de pantalla gratis) */}
-      <fieldset className="paso">
+      <fieldset className="paso paso-plantilla">
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Plantilla</legend>
@@ -218,10 +225,13 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
                     {p.id === "auto" ? "✦" : <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />}
                   </span>
                   <span className="plantilla-nombre">{p.id === "auto" ? "Automática" : nombrePlantilla(p.id)}</span>
-                  <span className="plantilla-desc">{p.descripcion}</span>
-                  {tieneSubmenu(p as Plantilla) && (
+                  <span className="plantilla-desc" title={p.descripcion}>
+                    {descripcionCorta(p.descripcion)}
+                  </span>
+                  {/* La pista «colores y forma» solo en la elegida: en las otras parecía un botón que no hace nada. */}
+                  {pedido.plantilla === p.id && tieneSubmenu(p as Plantilla) && (
                     <span className="plantilla-opciones" aria-hidden="true">
-                      {pedido.plantilla === p.id ? "▴" : "▾"} {rotuloSubmenu(p as Plantilla)}
+                      ▾ {rotuloSubmenu(p as Plantilla)}
                     </span>
                   )}
                 </label>
@@ -238,7 +248,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       </fieldset>
 
       {/* 3. Idioma */}
-      <fieldset className="paso">
+      <fieldset className="paso paso-idioma">
         <span className="paso-numero" aria-hidden="true">3</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Idioma del carrusel</legend>
@@ -271,7 +281,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           ) : falta.length > 0 ? (
             falta[0]
           ) : (
-            "Tarda unos 2 minutos. Mirá cómo lo arman los agentes abajo, en vivo."
+            <>
+              Tarda unos 2 minutos. Mirá cómo lo arman los agentes abajo, en vivo.
+              {cupo && <span className="accion-cupo"> · {cupo}</span>}
+            </>
           )}
         </p>
       </div>

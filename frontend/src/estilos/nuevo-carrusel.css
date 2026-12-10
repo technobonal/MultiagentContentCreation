@@ -5,16 +5,15 @@
 .nuevo-carrusel {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-3);
-  margin: var(--esp-3) 0 var(--esp-4);
-  padding: var(--esp-4);
-  border: 1px solid var(--borde);
+  gap: var(--esp-6); /* 32 px entre pasos: más aire ENTRE grupos que dentro (proximidad) */
+  margin: var(--esp-4) 0 var(--esp-5);
+  padding: var(--esp-6);
+  /* Tarjeta «azul noche»: degradé vertical (más claro arriba), filo azul tenue y un brillo de 1 px en el borde
+     superior, como luz que cae. Profundidad sin ruido; el aurora queda como un halo apenas visible. */
+  border: 1px solid var(--tarjeta-borde);
   border-radius: 16px;
-  background:
-    radial-gradient(130% 100% at 100% 0%, rgb(240 80 154 / 0.08), transparent 60%),
-    radial-gradient(125% 100% at 0% 100%, rgb(34 211 238 / 0.11), transparent 65%),
-    linear-gradient(180deg, rgb(255 255 255 / 0.03), rgb(0 0 0 / 0.16)),
-    var(--superficie);
+  background: var(--tarjeta-fondo);
+  box-shadow: var(--tarjeta-sombra);
 }
 
 .nuevo-carrusel h2 {
@@ -25,7 +24,7 @@
 .paso {
   display: grid;
   grid-template-columns: 28px 1fr;
-  gap: var(--esp-2);
+  gap: var(--esp-3);
   margin: 0;
   padding: 0;
   border: 0;
@@ -35,8 +34,8 @@
 .paso-numero {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: rgb(139 92 246 / 0.2);
   border: 1px solid rgb(139 92 246 / 0.5);
@@ -47,14 +46,15 @@
 .paso-cuerpo {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-2);
+  gap: var(--esp-4);
   min-width: 0;
 }
 
 .paso-titulo {
   padding: 0;
-  font-weight: 600;
-  font-size: var(--letra-base);
+  font-weight: 650;
+  font-size: var(--letra-cuerpo);
+  line-height: 28px; /* alineado con el número del paso */
 }
 
 .fila-fuente {
@@ -84,20 +84,20 @@
 .fila-credito {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--esp-2);
+  gap: var(--esp-4);
 }
 
 .fila-credito label {
   display: flex;
   flex: 1 1 180px;
   flex-direction: column;
-  gap: var(--esp-1);
-  font-size: var(--letra-detalle);
+  gap: var(--esp-2);
+  font-size: var(--letra-base);
   color: var(--texto-tenue);
 }
 
 .fila-credito input {
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .ayuda {
@@ -108,7 +108,7 @@
 .plantillas {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: var(--esp-2);
+  gap: var(--esp-3);
 }
 
 .plantilla {
@@ -117,12 +117,12 @@
   grid-template-columns: 48px 1fr;
   grid-template-areas: "muestra nombre" "muestra desc";
   align-items: center;
-  gap: 0 var(--esp-2);
-  min-height: 72px;
-  padding: var(--esp-15) var(--esp-3) var(--esp-15) var(--esp-15);
-  border: 1px solid var(--borde);
+  gap: var(--esp-05) var(--esp-3);
+  min-height: 80px;
+  padding: var(--esp-3) var(--esp-4) var(--esp-3) var(--esp-3);
+  border: 1px solid var(--bloque-borde);
   border-radius: 12px;
-  background: rgb(0 0 0 / 0.16);
+  background: var(--bloque-fondo);
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
@@ -147,7 +147,7 @@
 .plantilla-elegida {
   border-color: transparent;
   background:
-    linear-gradient(var(--superficie), var(--superficie)) padding-box,
+    linear-gradient(#0f1730, #0f1730) padding-box,
     var(--acento-grad) border-box;
   box-shadow: 0 0 18px rgb(139 92 246 / 0.22);
 }
@@ -186,8 +186,8 @@
 .plantilla-desc {
   grid-area: desc;
   color: var(--texto-tenue);
-  font-size: var(--letra-chica);
-  line-height: 1.3;
+  font-size: var(--letra-detalle);
+  line-height: 1.4;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -238,18 +238,17 @@
    bajan de línea si no entran (nunca se salen del panel). */
 .submenu-plantilla {
   display: grid;
-  gap: var(--esp-2);
-  margin-top: var(--esp-2);
-  padding: var(--esp-3) var(--esp-3);
-  border: 1px solid rgb(139 92 246 / 0.3);
+  gap: var(--esp-4);
+  padding: var(--esp-4);
+  border: 1px solid var(--bloque-borde);
   border-radius: 12px;
-  background: rgb(139 92 246 / 0.05);
+  background: var(--bloque-fondo);
   animation: submenu-abre 0.22s ease-out;
 }
 
 .submenu-fila {
   display: grid;
-  gap: var(--esp-1);
+  gap: var(--esp-2);
 }
 
 .submenu-titulo {
@@ -271,8 +270,8 @@
 }
 
 .submenu-plantilla .segmento {
-  min-height: 34px;
-  padding: 0 var(--esp-3);
+  min-height: 40px;
+  padding: 0 var(--esp-4);
   border: 1px solid var(--borde);
   border-radius: 999px;
   font-size: var(--letra-detalle);
@@ -317,7 +316,8 @@
 .accion-principal {
   display: flex;
   flex-direction: column;
-  gap: var(--esp-2);
+  gap: var(--esp-3);
+  margin-top: var(--esp-2);
 }
 
 .boton-play {
@@ -358,6 +358,11 @@
   text-align: center;
 }
 
+.accion-cupo {
+  color: var(--texto);
+  white-space: nowrap;
+}
+
 .accion-error {
   color: var(--error);
 }
@@ -396,8 +401,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--esp-2) var(--esp-3);
-  padding: var(--esp-3) var(--esp-3);
+  gap: var(--esp-3) var(--esp-4);
+  padding: var(--esp-4);
   border-radius: 12px;
   font-size: var(--letra-base);
 }
@@ -445,8 +450,8 @@
 }
 
 .permiso-decidido {
-  border: 1px solid var(--borde);
-  background: rgb(0 0 0 / 0.16);
+  border: 1px solid var(--bloque-borde);
+  background: var(--bloque-fondo);
   color: var(--texto-tenue);
 }
 
@@ -454,11 +459,11 @@
   display: flex;
   flex: 1 1 220px;
   flex-direction: column;
-  gap: var(--esp-1);
+  gap: var(--esp-2);
 }
 
 .permiso-licencia input {
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .permiso-cambiar {
@@ -478,5 +483,57 @@
 @media (max-width: 520px) {
   .plantillas {
     grid-template-columns: 1fr;
+  }
+
+  .nuevo-carrusel {
+    gap: var(--esp-5);
+    padding: var(--esp-4);
+  }
+}
+
+/* SD1f-0 · Escritorio: el formulario usa el ancho (el estándar de las herramientas de creación es ~1000-1200 px,
+   no una columna de celular). Fuente e idioma a la izquierda, plantilla a la derecha, ▶ abajo a todo el ancho:
+   todo entra sin scroll. Solo en la pantalla «Crear»; el lienzo en vivo conserva su columna. */
+@media (min-width: 960px) {
+  .app:has(.nuevo-carrusel) {
+    max-width: 1080px;
+  }
+
+  .nuevo-carrusel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-areas:
+      "titulo titulo"
+      "fuente plantilla"
+      "idioma plantilla"
+      "accion accion";
+    align-items: start;
+    gap: var(--esp-6) var(--esp-6);
+  }
+
+  .nuevo-carrusel h2 {
+    grid-area: titulo;
+  }
+
+  .paso-fuente {
+    grid-area: fuente;
+  }
+
+  .paso-plantilla {
+    grid-area: plantilla;
+  }
+
+  .paso-idioma {
+    grid-area: idioma;
+  }
+
+  .accion-principal {
+    grid-area: accion;
+    justify-self: center;
+    width: min(100%, 480px);
+  }
+
+  .run-existente {
+    max-width: none;
   }
 }

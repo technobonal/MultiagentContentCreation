@@ -58,9 +58,9 @@
 /* Estados (cargando, vacío, error): un bloque centrado con el porqué y la acción que corresponde. */
 .aprendizaje-estado {
   padding: var(--esp-5);
-  border: 1px dashed var(--borde);
+  border: 1px dashed var(--tarjeta-borde);
   border-radius: 12px;
-  background: var(--superficie);
+  background: var(--tarjeta-fondo);
   color: var(--texto-tenue);
   text-align: center;
 }
@@ -120,9 +120,9 @@
   gap: var(--esp-2) var(--esp-3);
   margin-bottom: var(--esp-4);
   padding: var(--esp-3);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--bloque-borde);
   border-radius: 12px;
-  background: var(--superficie);
+  background: var(--bloque-fondo);
 }
 
 .filtros label {
@@ -166,9 +166,9 @@
   flex-direction: column;
   gap: var(--esp-1);
   padding: var(--esp-4) var(--esp-4);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--bloque-borde);
   border-radius: 12px;
-  background: var(--superficie);
+  background: var(--bloque-fondo);
   cursor: help;
 }
 

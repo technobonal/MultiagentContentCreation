@@ -527,6 +527,8 @@ function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () =
   );
 }
 
+const VER_MODO = import.meta.env.DEV || new URLSearchParams(globalThis.location?.search ?? "").has("dev");
+
 type Pestana = "lienzo" | "aprendizaje" | "cuenta"; // «cuenta» se abre desde el menú del avatar (SD1e)
 
 /** `sesion`: quién entró (SD1d) cuando hay cuentas; null con un solo usuario local (sin menú ni «Mi cuenta»). */
@@ -576,13 +578,16 @@ export function App({ sesion = null }: { sesion?: SesionApp | null }) {
       </div>
 
       <div role="tabpanel" id="panel-lienzo" aria-labelledby="pestana-lienzo" hidden={pestana !== "lienzo"}>
-        <label className="selector">
-          Modo
-          <select value={modo} onChange={(e) => setModo(e.currentTarget.value as ModoFuente)}>
-            <option value="servidor">Generar (servidor)</option>
-            <option value="grabacion">Grabación local (demo)</option>
-          </select>
-        </label>
+        {/* «Modo» es una herramienta de desarrollo: el usuario solo ve «Generar». Visible en dev o con ?dev. */}
+        {VER_MODO && (
+          <label className="selector">
+            Modo
+            <select value={modo} onChange={(e) => setModo(e.currentTarget.value as ModoFuente)}>
+              <option value="servidor">Generar (servidor)</option>
+              <option value="grabacion">Grabación local (demo)</option>
+            </select>
+          </label>
+        )}
 
         {/* Cada modo vive en su componente; al cambiar de modo el otro se desmonta y libera su fuente. */}
         {modo === "grabacion" && <ModoGrabacion />}

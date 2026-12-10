@@ -154,6 +154,15 @@ export async function iniciarRun(p: Pedido, llamar: Llamar = fetch): Promise<Res
 /** «ig_carrusel_pasos_capsula_6slides» → «Cápsula». */
 const NOMBRES: Record<string, string> = { capsula: "Cápsula", geometrica: "Geométrica", oscuro: "Oscuro" };
 
+/**
+ * Descripción para la tarjeta: sin lo que ya dicen el nombre y el formato («Carrusel de lista de pasos estilo
+ * cápsula, …» → «Claro y azul, con formas redondeadas»). La completa queda en el tooltip.
+ */
+export function descripcionCorta(desc: string): string {
+  const corta = desc.replace(/^carrusel\s+(t[eé]cnico\s+)?(de\s+)?lista\s+de\s+pasos\s+(estilo\s+[^,]+,\s*)?/i, "").trim();
+  return corta ? corta.charAt(0).toUpperCase() + corta.slice(1) : desc;
+}
+
 export function nombrePlantilla(id: string): string {
   const estilo = /_pasos_([a-z]+)_/.exec(id)?.[1] ?? id;
   return NOMBRES[estilo] ?? estilo.charAt(0).toUpperCase() + estilo.slice(1);

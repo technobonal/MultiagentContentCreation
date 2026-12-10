@@ -33,6 +33,13 @@ export function textoUso(uso: Uso): { titulo: string; detalle: string | null } {
   return { titulo, detalle: `Llegaste al límite de la beta. El próximo se libera a las ${hora}.` };
 }
 
+/** Nota corta junto a ▶ Generar: «Te quedan 4 de 5 (24 h)». null sin límite (no hace falta decirlo). */
+export function notaCupo(uso: Uso): string | null {
+  if (uso.cupo === 0) return null;
+  const quedan = Math.max(0, uso.cupo - uso.usados);
+  return quedan === 0 ? textoUso(uso).detalle ?? "Llegaste al límite de 24 h" : `Te quedan ${quedan} de ${uso.cupo} (24 h)`;
+}
+
 export interface Cuenta {
   usuario: Ficha;
   editable: boolean;
