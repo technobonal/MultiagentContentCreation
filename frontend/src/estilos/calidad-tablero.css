@@ -5,10 +5,10 @@
    1 violeta #8b5cf6 · 2 cian #0ea5c6 · 3 magenta #f0509a. El cian #22d3ee de la marca falló la banda: se usa un
    paso más oscuro. Los textos van siempre en tintas de texto, nunca en el color de la serie. */
 .aprendizaje {
-  --viz-1: #8b5cf6;
+  --viz-1: #a78bfa; /* 2026-12-09: un paso más claro (violeta 400) para la tarjeta aclarada #26345c: 4,5:1 */
   --viz-2: #0ea5c6;
   --viz-3: #f0509a;
-  --viz-gris: #4b5168; /* contexto / desénfasis */
+  --viz-gris: #6b7290; /* contexto / desénfasis (aclarado con la tarjeta: 2,6:1, sigue de fondo) */
   --viz-grilla: rgb(148 163 184 / 0.14);
   --viz-acento: var(--viz-1);
   --viz-alerta: var(--viz-3); /* lo abierto: lo que el agente no supo arreglar */
@@ -423,7 +423,7 @@
   /* 2026-12-09 (Frank): azul noche limpio, sin halos (el cian le quitaba vistosidad al azul y, con el anillo
      aurora de los KPI, cansaba la vista). El degradé es el mismo de --tarjeta-fondo, sin su halo violeta. */
   border-color: var(--tarjeta-borde);
-  background: linear-gradient(180deg, #182240 0%, #111a33 45%, #0d1428 100%);
+  background: linear-gradient(180deg, #26345c 0%, #212d50 50%, #1c2746 100%); /* elevación estándar de modo oscuro (~slate-800 azulado): los gráficos respiran */
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
