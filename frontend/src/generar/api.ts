@@ -13,6 +13,14 @@ export interface Fuente {
   modificada: number;
 }
 
+/** SD1f-3 · Foto propia (JPG/PNG): el ancho y el alto sirven para avisar si alcanza para imprimir (póster). */
+export interface Foto {
+  nombre: string;
+  bytes: number;
+  ancho: number;
+  alto: number;
+}
+
 export interface Plantilla {
   id: string;
   descripcion: string;
@@ -102,6 +110,20 @@ export async function subirFuente(archivo: File, llamar: Llamar = fetch): Promis
     llamar,
   );
   return r.ok ? { ok: true, datos: r.datos.nombre } : r;
+}
+
+export async function pedirFotos(llamar: Llamar = fetch): Promise<Respuesta<Foto[]>> {
+  const r = await pedir<{ fotos: Foto[] }>("/api/fotos", undefined, llamar);
+  return r.ok ? { ok: true, datos: r.datos.fotos } : r;
+}
+
+/** Sube la foto tal cual (como las fuentes); devuelve su ficha con el nombre final y el tamaño en píxeles. */
+export async function subirFoto(archivo: File, llamar: Llamar = fetch): Promise<Respuesta<Foto>> {
+  return pedir<Foto>(
+    `/api/fotos?nombre=${encodeURIComponent(archivo.name)}`,
+    { method: "POST", body: archivo, headers: { "Content-Type": "application/octet-stream" } },
+    llamar,
+  );
 }
 
 /** Cuerpo de POST /api/runs. La plantilla «auto» no se manda: la elige el agente. */

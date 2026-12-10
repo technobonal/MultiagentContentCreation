@@ -17,6 +17,7 @@ from app.events.emisor import filtrar_desde, flujo_sse, flujo_vivo
 from app.events.validador import comprobar_entrada
 from app.fuentes.biblioteca import guardar_fuente, listar_fuentes, tope_bytes
 from app.fuentes.cargador_fuente import FuenteError, cargar_fuente
+from app.fuentes.fotos import carpeta_fotos, guardar_foto, listar_fotos, ruta_foto
 from app.resolution import cargar_fichas, resolver
 from app.agentes.asesor import asesorar, frases_a_revisar
 from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
@@ -421,6 +422,44 @@ async def subir_fuente(request: Request, nombre: str = Query(..., max_length=255
     except FuenteError as exc:
         return _rechazo(422, [exc.mensaje])
     return {"nombre": final}
+
+
+def _carpeta_fotos(request: Request):
+    return carpeta_fotos(carpeta_fuentes(request.state.usuario))
+
+
+@router.get("/fotos")
+def fotos(request: Request) -> dict:
+    """SD1f-3 · Las fotos propias de quien pide, la más reciente primero, con su tamaño en píxeles."""
+    return {"fotos": listar_fotos(_carpeta_fotos(request))}
+
+
+@router.post("/fotos", status_code=201)
+async def subir_foto(request: Request, nombre: str = Query(..., max_length=255)):
+    """SD1f-3 · Sube una foto JPG/PNG (los bytes en el cuerpo, el nombre en `?nombre=`), con tope de peso."""
+    tope = config.FOTO_MAX_BYTES
+    partes, total = [], 0
+    async for trozo in request.stream():
+        total += len(trozo)
+        if total > tope:
+            return _rechazo(413, [f"La foto supera el máximo de {tope // 1024} KB."])
+        partes.append(trozo)
+    try:
+        ficha = await asyncio.to_thread(guardar_foto, nombre, b"".join(partes), _carpeta_fotos(request))
+    except FuenteError as exc:
+        return _rechazo(422, [exc.mensaje])
+    return ficha
+
+
+@router.get("/fotos/{nombre}")
+def ver_foto(nombre: str, request: Request):
+    """SD1f-3 · La foto para la miniatura; 404 si no es de quien pide o no existe."""
+    hallada = ruta_foto(_carpeta_fotos(request), nombre)
+    if hallada is None:
+        raise HTTPException(status_code=404, detail="No existe esa foto.")
+    ruta, mime = hallada
+    return Response(content=ruta.read_bytes(), media_type=mime, headers={
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/plantillas")

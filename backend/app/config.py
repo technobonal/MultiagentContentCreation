@@ -91,6 +91,9 @@ FRAGMENTO_MAX_CHARS = int(os.environ.get("FRAGMENTO_MAX_CHARS", "1000"))
 # PDF se considera escaneado y se rechaza (el OCR todavía no está conectado). El tope de tamaño del texto
 # extraído es FUENTE_MAX_BYTES, igual que para .md y .txt.
 PDF_MAX_BYTES = int(os.environ.get("PDF_MAX_BYTES", str(10 * 1024 * 1024)))  # peso del ARCHIVO (un PDF pesa mucho más que su texto)
+# SD1f-3 · Fotos propias para el carrusel (JPG/PNG): peso máximo del archivo y píxeles máximos (frena imágenes bomba).
+FOTO_MAX_BYTES = int(os.environ.get("FOTO_MAX_BYTES", str(10 * 1024 * 1024)))
+FOTO_MAX_PIXELES = int(os.environ.get("FOTO_MAX_PIXELES", str(50_000_000)))
 PDF_MAX_PAGINAS = int(os.environ.get("PDF_MAX_PAGINAS", "40"))
 PDF_MIN_CARACTERES_POR_PAGINA = int(os.environ.get("PDF_MIN_CARACTERES_POR_PAGINA", "80"))
 

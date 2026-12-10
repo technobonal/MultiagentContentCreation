@@ -5,7 +5,7 @@
  * lo que falta se dice al lado del botón (no un botón muerto sin explicación); la última elección se recuerda
  * para repetir con un toque («▶ Generar otro»).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   descripcionCorta, esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, pedirPlantillas, rotuloSubmenu,
   subirFuente, tieneSubmenu,
@@ -14,6 +14,7 @@ import type { Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
+import { FuenteYFotos } from "./FuenteYFotos.tsx";
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
 
@@ -59,8 +60,6 @@ function leerGuardado(): Pedido {
   }
 }
 
-const KB = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`);
-
 /** Autor sugerido a partir del nombre del archivo («guia_scrum.pdf» → «guia scrum»). */
 const sugerirAutor = (nombre: string) => nombre.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
 
@@ -71,7 +70,6 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<"subiendo" | "iniciando" | null>(null);
   const [cupo, setCupo] = useState<string | null>(null); // «Te quedan 4 de 5 hoy» (solo con cuentas y con límite)
-  const archivo = useRef<HTMLInputElement>(null);
 
   // Sin cuentas /api/cuenta responde 409: no se muestra nada.
   const leerCupo = () => void verCuenta().then((r) => setCupo(r.ok && r.valor.cobro.uso ? notaCupo(r.valor.cobro.uso) : null));
@@ -100,13 +98,15 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     leerCupo();
   }, []);
 
-  async function subir(f: File) {
+  // Sube una fuente desde la zona de archivos y la deja elegida; devuelve el error (o null) para mostrarlo ahí.
+  async function subir(f: File): Promise<string | null> {
     setError(null);
     setOcupado("subiendo");
     const r = await subirFuente(f);
     setOcupado(null);
-    if (!r.ok) return setError(r.error);
+    if (!r.ok) return r.error;
     await cargarFuentes(r.datos);
+    return null;
   }
 
   async function generar() {
@@ -139,44 +139,13 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           <label htmlFor="nuevo-fuente" className="paso-titulo">
             Fuente
           </label>
-          <div className="fila-fuente">
-            <select
-              id="nuevo-fuente"
-              value={pedido.fuente}
-              disabled={fuentes === null || fuentes.length === 0}
-              onChange={(e) => {
-                const nombre = e.currentTarget.value;
-                cambiar({ fuente: nombre, atribucion: sugerirAutor(nombre), fotos: permisoDe(nombre) });
-              }}
-            >
-              {fuentes === null && <option>Cargando…</option>}
-              {fuentes?.length === 0 && <option value="">Todavía no hay fuentes: subí una</option>}
-              {fuentes?.map((f) => (
-                <option key={f.nombre} value={f.nombre}>
-                  {f.nombre} · {f.tipo.toUpperCase()} · {KB(f.bytes)}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="boton-subir"
-              onClick={() => archivo.current?.click()}
-              disabled={ocupado !== null}
-            >
-              {ocupado === "subiendo" ? "Subiendo…" : "⤒ Subir PDF, TXT o MD"}
-            </button>
-            <input
-              ref={archivo}
-              type="file"
-              accept=".pdf,.md,.txt"
-              hidden
-              onChange={(e) => {
-                const f = e.currentTarget.files?.[0];
-                e.currentTarget.value = ""; // permite volver a subir el mismo archivo
-                if (f) void subir(f);
-              }}
-            />
-          </div>
+          <FuenteYFotos
+            fuentes={fuentes}
+            elegida={pedido.fuente}
+            ocupado={ocupado === "iniciando"}
+            onElegir={(nombre) => cambiar({ fuente: nombre, atribucion: sugerirAutor(nombre), fotos: permisoDe(nombre) })}
+            onSubirFuente={subir}
+          />
           <div className="fila-credito">
             <label>
               Autor de la fuente <span className="ayuda">(va en el último slide)</span>

@@ -57,28 +57,140 @@
   line-height: 28px; /* alineado con el número del paso */
 }
 
-.fila-fuente {
+.fuente-unificada {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp-2);
+  flex-direction: column;
+  gap: var(--esp-3);
 }
 
-/* El selector ocupa su propia fila: los nombres de archivo son largos y no deben cortarse. «Subir» va debajo. */
-.fila-fuente select {
-  flex: 1 1 100%;
+/* El selector ocupa su propia fila: los nombres de archivo son largos y no deben cortarse. */
+.fuente-select {
+  width: 100%;
   min-width: 0;
   min-height: 44px;
 }
 
-.boton-subir {
-  min-height: 44px;
-  font-weight: 600;
-  white-space: nowrap;
+/* SD1f-3 · Zona para soltar: toda ella es un botón (teclado y celular); al arrastrar encima se ilumina. */
+.zona-soltar {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1.5px dashed rgb(139 92 246 / 0.45);
+  border-radius: 12px;
+  background: var(--bloque-fondo);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.boton-subir:hover {
-  border-color: var(--acento);
+.zona-soltar:hover:not(:disabled),
+.zona-encima {
+  border-color: rgb(139 92 246 / 0.9);
   background: rgb(139 92 246 / 0.12);
+}
+
+.zona-encima {
+  border-style: solid;
+}
+
+.zona-soltar:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.zona-soltar:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.zona-icono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgb(139 92 246 / 0.18);
+  font-size: 1.25rem;
+}
+
+.zona-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.zona-ayuda {
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.zona-aviso {
+  margin: 0;
+  color: #fca5a5;
+  font-size: var(--letra-detalle);
+}
+
+/* Tus fotos: miniaturas cuadradas de 56 px; la medida exacta va en el tooltip. */
+.tus-fotos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.tus-fotos-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--esp-2);
+  margin: 0;
+  font-weight: 600;
+}
+
+.tus-fotos-cuenta {
+  padding: 0 var(--esp-2);
+  border: 1px solid var(--bloque-borde);
+  border-radius: 999px;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  font-weight: 400;
+}
+
+.tus-fotos-nota {
+  flex-basis: 100%;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  font-weight: 400;
+}
+
+.tus-fotos-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tus-fotos-lista img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--bloque-borde);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zona-soltar {
+    transition: none;
+  }
 }
 
 .fila-credito {

@@ -47,3 +47,5 @@ backend/datos/
 
 # SD1c-3: fuentes que suben los clientes (privadas, nunca a Git)
 backend/fuentes/usuarios/
+# SD1f-3: fotos que suben los clientes para sus carruseles (privadas, nunca a Git)
+backend/fuentes/fotos/
