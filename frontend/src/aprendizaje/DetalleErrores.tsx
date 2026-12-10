@@ -1,51 +1,29 @@
 /**
- * «Detalle de errores» (plan M3.4, drill-down): cada error que abrió el revisor, con su explicación.
+ * «Todos los errores» (plan M3.4): cada error que abrió el revisor, sin filtrar, con su explicación.
  *
- * Se llega desde «Errores que se repiten» (o desde un agente) con una selección; el chip la muestra y se quita
- * con un toque. Los abiertos van primero. Muestra 20 y deja pedir el resto (la tabla no se vuelve eterna).
- *
- * El panel se retrae con «Ocultar» (empieza cerrado para que el tablero no sea eterno) y se abre solo al elegir
- * un error repetido: el botón dice cuántos errores hay adentro.
+ * El detalle de un error repetido se despliega en su propia tarjeta (ListaErrores); este panel queda al final,
+ * plegado, para recorrer todo. Los abiertos van primero; muestra 20 y deja pedir el resto.
  */
-import { forwardRef, useEffect, useState } from "react";
+import { useState } from "react";
 import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
 import type { Hallazgo } from "./api.ts";
 import { fechaCorta, filtrarHallazgos, nombreDimension } from "./graficos.ts";
-import type { Seleccion } from "./graficos.ts";
 import { nombreAgente } from "./numeros.ts";
 
 const PRIMEROS = 20;
 
-export const DetalleErrores = forwardRef<
-  HTMLElement,
-  { hallazgos: Hallazgo[]; seleccion: Seleccion | null; onQuitar: () => void }
->(function DetalleErrores({ hallazgos, seleccion, onQuitar }, ref) {
+export function DetalleErrores({ hallazgos }: { hallazgos: Hallazgo[] }) {
   const [todos, setTodos] = useState(false);
   const [abierto, setAbierto] = useState(false);
-  // Elegir un error repetido abre el panel (para eso se eligió).
-  useEffect(() => {
-    if (seleccion) setAbierto(true);
-  }, [seleccion]);
-  const filas = filtrarHallazgos(hallazgos, seleccion);
+  const filas = filtrarHallazgos(hallazgos, null);
   const visibles = todos ? filas : filas.slice(0, PRIMEROS);
-  // Lo que fija la selección no se repite en cada fila: ya lo dice el chip.
-  const verAgente = !seleccion;
-  const verTipo = !seleccion?.dimension;
 
   return (
-    <section className="tarjeta-panel" aria-labelledby="titulo-detalle" ref={ref} tabIndex={-1}>
+    <section className="tarjeta-panel tarjeta-oscura" aria-labelledby="titulo-detalle">
       <header className="panel-cabecera">
         <EtiquetaGrupo grupo="llm" />
-        <h3 id="titulo-detalle">Detalle de errores</h3>
-        {seleccion ? (
-          <button type="button" className="chip-seleccion" onClick={onQuitar} aria-label="Quitar la selección y ver todos">
-            {nombreAgente(seleccion.agente)}
-            {seleccion.dimension && ` · ${nombreDimension(seleccion.dimension)}`}
-            <span aria-hidden="true"> ✕</span>
-          </button>
-        ) : (
-          <span className="panel-nota">Todos los errores; elegí uno repetido para filtrar</span>
-        )}
+        <h3 id="titulo-detalle">Todos los errores</h3>
+        <span className="panel-nota">Sin filtrar, los abiertos primero</span>
         <button
           type="button"
           className="boton boton--sutil boton--chico boton-retraer"
@@ -69,8 +47,8 @@ export const DetalleErrores = forwardRef<
             <thead>
               <tr>
                 <th scope="col">Estado</th>
-                {verAgente && <th scope="col">Agente</th>}
-                {verTipo && <th scope="col">Tipo</th>}
+                <th scope="col">Agente</th>
+                <th scope="col">Tipo</th>
                 <th scope="col">Slide</th>
                 <th scope="col">Qué dijo el revisor</th>
                 <th scope="col">Run</th>
@@ -85,8 +63,8 @@ export const DetalleErrores = forwardRef<
                       {h.estado === "abierto" ? "Abierto" : "Corregido"}
                     </span>
                   </td>
-                  {verAgente && <td data-etiqueta="Agente">{nombreAgente(h.responsable)}</td>}
-                  {verTipo && <td data-etiqueta="Tipo">{nombreDimension(h.dimension)}</td>}
+                  <td data-etiqueta="Agente">{nombreAgente(h.responsable)}</td>
+                  <td data-etiqueta="Tipo">{nombreDimension(h.dimension)}</td>
                   <td data-etiqueta="Slide">{h.slide ?? "—"}</td>
                   <td className="tabla-explicacion">{h.explicacion || "—"}</td>
                   <td className="tabla-run">
@@ -107,4 +85,4 @@ export const DetalleErrores = forwardRef<
       </div>
     </section>
   );
-});
+}

@@ -2,13 +2,13 @@
  * «Errores que se repiten» (plan M3.4): el mismo agente con el mismo tipo de error en dos o más runs.
  *
  * Es la lista de qué arreglar primero (ordenada por cuántos runs lo sufrieron). Cada fila muestra ejemplos del
- * revisor y un botón para ver todos esos errores en «Detalle de errores».
+ * revisor y «Ver errores» los despliega en la MISMA tarjeta (sin saltar de pantalla); una abierta a la vez.
  */
 import { useState } from "react";
 import { EtiquetaGrupo } from "./EtiquetaGrupo.tsx";
-import type { ErrorRepetido } from "./api.ts";
-import { nombreDimension } from "./graficos.ts";
-import type { Seleccion } from "./graficos.ts";
+import type { ErrorRepetido, Hallazgo } from "./api.ts";
+import { filtrarHallazgos, nombreDimension } from "./graficos.ts";
+import { ListaErrores } from "./ListaErrores.tsx";
 import { nombreAgente } from "./numeros.ts";
 
 const PRIMEROS = 5; // los que más runs afectaron; el resto, a pedido
@@ -17,12 +17,13 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 
 export function ErroresRepetidos({
   repetidos,
-  onElegir,
+  hallazgos,
 }: {
   repetidos: ErrorRepetido[];
-  onElegir: (sel: Seleccion) => void;
+  hallazgos: Hallazgo[];
 }) {
   const [todos, setTodos] = useState(false);
+  const [abierta, setAbierta] = useState<string | null>(null); // clave agente-dimensión desplegada
   const visibles = todos ? repetidos : repetidos.slice(0, PRIMEROS);
   return (
     <section className="tarjeta-panel tarjeta-oscura" aria-labelledby="titulo-repetidos">
@@ -36,8 +37,12 @@ export function ErroresRepetidos({
         <p className="panel-vacio">Ningún error se repitió en dos runs o más. Aparecen acá cuando un patrón vuelve.</p>
       ) : (
         <ol className="repetidos">
-          {visibles.map((r) => (
-            <li key={`${r.agente}-${r.dimension}`} className="repetido">
+          {visibles.map((r) => {
+            const clave = `${r.agente}-${r.dimension}`;
+            const desplegada = abierta === clave;
+            const idLista = `errores-${clave}`;
+            return (
+            <li key={clave} className={desplegada ? "repetido repetido-abierto" : "repetido"}>
               <div className="repetido-cabeza">
                 <span className="repetido-nombre">
                   {nombreAgente(r.agente)} · {nombreDimension(r.dimension)}
@@ -49,9 +54,14 @@ export function ErroresRepetidos({
                 <button
                   type="button"
                   className="boton boton--secundaria boton--chico"
-                  onClick={() => onElegir({ agente: r.agente, dimension: r.dimension })}
+                  aria-expanded={desplegada}
+                  aria-controls={idLista}
+                  onClick={() => setAbierta(desplegada ? null : clave)}
                 >
-                  Ver {plural(r.veces, "error", "errores")}
+                  {desplegada ? "Ocultar" : `Ver ${plural(r.veces, "error", "errores")}`}
+                  <span aria-hidden="true" className={desplegada ? "flecha-retraer flecha-abierta" : "flecha-retraer"}>
+                    {" "}▾
+                  </span>
                 </button>
               </div>
               {r.ejemplos.length > 0 && (
@@ -61,8 +71,15 @@ export function ErroresRepetidos({
                   ))}
                 </ul>
               )}
+              {desplegada && (
+                <ListaErrores
+                  id={idLista}
+                  hallazgos={filtrarHallazgos(hallazgos, { agente: r.agente, dimension: r.dimension })}
+                />
+              )}
             </li>
-          ))}
+            );
+          })}
         </ol>
       )}
       {repetidos.length > PRIMEROS && (

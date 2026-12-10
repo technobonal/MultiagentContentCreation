@@ -1,11 +1,6 @@
 /* Calidad: errores que se repiten y detalle (drill-down). (DS2: antes en style.css) */
 /* ---------- M3.4: errores que se repiten y detalle (drill-down) ----------
    Los botones usan el sistema (.boton, SPEC §11); el estado del error va con ícono + palabra, nunca solo color. */
-.chip-seleccion:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: 2px;
-}
-
 .repetidos {
   display: flex;
   flex-direction: column;
@@ -55,6 +50,7 @@
   line-height: 1.45;
 }
 
+/* Chip de selección (lo usa el Catálogo). */
 .chip-seleccion {
   min-height: 36px;
   padding: var(--esp-1) var(--esp-3);
@@ -67,6 +63,11 @@
 
 .chip-seleccion:hover {
   background: rgb(139 92 246 / 0.26);
+}
+
+.chip-seleccion:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
 }
 
 .tabla-desplazable {
@@ -211,5 +212,88 @@
   .tabla-detalle .tabla-explicacion,
   .tabla-detalle .tabla-run {
     flex-basis: 100%;
+  }
+}
+
+/* Detalle desplegado dentro de la tarjeta del error repetido (proximidad: aparece donde se tocó). */
+.repetido-abierto {
+  border-color: var(--tarjeta-borde);
+}
+
+.lista-errores {
+  margin-top: var(--esp-4);
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--bloque-borde);
+}
+
+.lista-errores-filas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Estado | slide | explicación | fecha: una línea por error en escritorio. */
+.lista-errores-fila {
+  display: grid;
+  grid-template-columns: 7.5rem 4.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--esp-3);
+  padding: var(--esp-2) 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.05);
+  font-size: var(--letra-detalle);
+}
+
+.lista-errores-slide,
+.lista-errores-run {
+  color: var(--texto-tenue);
+  white-space: nowrap;
+}
+
+.lista-errores-texto {
+  line-height: 1.45;
+}
+
+.lista-errores-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-4);
+  margin-top: var(--esp-3);
+}
+
+.lista-errores-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: 44px;
+  cursor: pointer;
+  font-size: var(--letra-detalle);
+}
+
+.lista-errores-filtro input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--viz-1);
+}
+
+.lista-errores-cuenta {
+  margin-left: auto;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+@media (max-width: 760px) {
+  .lista-errores-fila {
+    grid-template-columns: auto auto 1fr;
+  }
+
+  .lista-errores-texto {
+    grid-column: 1 / -1;
+  }
+
+  .lista-errores-run {
+    justify-self: end;
   }
 }
