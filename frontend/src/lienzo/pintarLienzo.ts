@@ -173,6 +173,21 @@ export function aplicarDisposicion(raiz: ParentNode, slide: ParentNode, numero: 
  * Es idempotente: solo toca el <image> cuando cambia la referencia. Mientras carga queda transparente y, al cargar,
  * entra con un fundido (CSS) y oculta el borde punteado del hueco; si falla, el hueco punteado queda a la vista.
  */
+/**
+ * Geométrica: alrededor del hueco de una foto hay una silueta. Con foto se ve el halo difuminado (`.zona-foto`), que la
+ * enmarca; sin foto, ese halo solo era una mancha borrosa, así que se muestra la misma silueta NÍTIDA
+ * (`.zona-foto-vacia`). Las plantillas sin `.zona-foto-vacia` no cambian.
+ */
+export function alternarZonaFoto(campoEl: Element, conFoto: boolean): void {
+  const nombre = nombreDeCampo(campoEl.getAttribute("data-campo") ?? "");
+  const slide = campoEl.closest(".slide") ?? campoEl.parentElement;
+  const vacia = slide?.querySelector<SVGElement>(`.zona-foto-vacia[data-foto="${nombre}"]`);
+  if (!slide || !vacia) return;
+  const halo = slide.querySelector<SVGElement>(`.zona-foto[data-foto="${nombre}"]`);
+  if (halo) halo.style.display = conFoto ? "" : "none";
+  vacia.style.display = conFoto ? "none" : "";
+}
+
 function pintarImagen(campoEl: SVGElement, imagen: ImagenColocada | undefined, runId: string | null, opcional: boolean): void {
   const img = campoEl.querySelector("image");
   // Contorno del hueco: una forma marcada con .hueco-forma (píldora, arco, círculo) o, si no, un rectángulo.
@@ -190,10 +205,12 @@ function pintarImagen(campoEl: SVGElement, imagen: ImagenColocada | undefined, r
     img.removeAttribute("href");
     if (hueco) hueco.style.display = "";
     campoEl.style.display = opcional ? "none" : "";
+    alternarZonaFoto(campoEl, false);
     return;
   }
   const url = `/api/runs/${encodeURIComponent(runId)}/imagenes/${encodeURIComponent(imagen.referencia)}`;
   campoEl.style.display = "";
+  alternarZonaFoto(campoEl, true);
   campoEl.setAttribute("data-licencia", imagen.licencia);
   const titulo = campoEl.querySelector("title");
   if (titulo) titulo.textContent = imagen.texto_alternativo;
