@@ -2,7 +2,7 @@
 // (como un afiche serigrafiado). Todo es código determinista: el guion solo elige la escena.
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import type { Escena, EscenaCierre, EscenaDato, EscenaPortada, Guion } from "../guion";
+import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
 import { partirPalabras } from "../comun/texto";
 
@@ -128,7 +128,7 @@ const Torre: React.FC<{ color: string; sombra?: boolean }> = ({ color, sombra })
   );
 };
 
-const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => {
+const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const circulo = useResorte(0, 15);
   const deslizSombra = interpolate(frame, [0, 100], [-170, -70], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
@@ -297,7 +297,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
 };
 
 export const EscenaPosterPlano: React.FC<{ escena: Escena; guion: Guion }> = ({ escena, guion }) => {
-  if (escena.tipo === "portada") return <Portada escena={escena} guion={guion} />;
+  if (escena.tipo === "portada" || escena.tipo === "frase") return <Portada escena={escena} guion={guion} />;
   if (escena.tipo === "dato") return <Dato escena={escena} guion={guion} />;
   return <Cierre escena={escena} guion={guion} />;
 };

@@ -125,6 +125,9 @@ Un solo agente «Director de video» (1 llamada LLM) planifica con 6 roles (estr
 
 - [x] RM1-a: proyecto `video/` (Remotion 4.0.549), tipos del guion, estilos «Póster plano» y «Tipografía cinética» (aurora) con portada, dato con número que cuenta y cierre; transiciones; zona segura de Reels; guion de ejemplo con los textos aprobados de `b5_cifra_inventada`. MP4 de prueba en `video/out/` (fuera de Git).
 - [ ] RM1-b: galería de estilos en la app con vista previa en vivo (`@remotion/player`) y contrato del guion en `contracts/video/`.
+  - [x] b1: el frontend importa las escenas de `video/src` (alias `@video`, una sola copia de React y Remotion); `guionDesdeEstado.ts` arma el guion por código con los textos del lienzo (portada, «dato» si hay número, «frase», cierre con el CTA). Escena nueva «frase». Tipografías en la misma ruta en los dos proyectos.
+  - [x] b2: panel «Video para Reels» debajo de la descarga (run aprobado): tarjetas de estilo con miniatura real (grupo de radio con flechas) y reproductor 9:16 en bucle. Remotion se carga aparte (React.lazy, ~132 KB gzip).
+  - [ ] b3: contrato `contracts/video/guion.schema.json` + validación (ajv y `validate.py`).
 - [ ] RM1-c: biblioteca curada + importador que registra licencia y autor; estilos «Ilustración plana» y «Foto con profundidad».
 - [ ] RM1-d: agente Director de video (1 llamada) + verificador de código (texto literal, licencias, tiempos, legibilidad).
 - [ ] RM1-e: botón «Exportar MP4» y render en el backend (revisar antes la licencia de Remotion para empresas).

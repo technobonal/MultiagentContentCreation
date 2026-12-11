@@ -2,7 +2,7 @@
 // fondo de aurora en movimiento, partículas y un barrido de luz sobre el título.
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import type { Escena, EscenaCierre, EscenaDato, EscenaPortada, Guion } from "../guion";
+import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
 import { partirPalabras } from "../comun/texto";
 
@@ -145,7 +145,7 @@ const Marca: React.FC<{ texto: string }> = ({ texto }) => {
   );
 };
 
-const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => (
+const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> = ({ escena, guion }) => (
   <AbsoluteFill>
     <Aurora />
     <Particulas />
@@ -253,7 +253,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
 };
 
 export const EscenaTipografiaCinetica: React.FC<{ escena: Escena; guion: Guion }> = ({ escena, guion }) => {
-  if (escena.tipo === "portada") return <Portada escena={escena} guion={guion} />;
+  if (escena.tipo === "portada" || escena.tipo === "frase") return <Portada escena={escena} guion={guion} />;
   if (escena.tipo === "dato") return <Dato escena={escena} guion={guion} />;
   return <Cierre escena={escena} guion={guion} />;
 };

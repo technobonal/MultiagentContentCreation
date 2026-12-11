@@ -15,6 +15,8 @@
     "noEmit": true,
     "resolveJsonModule": true,
     "jsx": "react-jsx",
+    /* RM1-b: escenas de video compartidas con video/ */
+    "paths": { "@video/*": ["../video/src/*"] },
 
     /* Estrictez (nueva): el reductor es inmutable y depende de ella */
     "strict": true,

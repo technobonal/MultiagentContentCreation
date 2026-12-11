@@ -9,6 +9,12 @@ import { huellaContratos } from "./scripts/huella-contratos.mjs";
 
 export default defineConfig({
   plugins: [react()],
+  // RM1-b: las escenas de video viven en video/src (el mismo código que hace el render del MP4).
+  // `dedupe` obliga a usar una sola copia de React y de Remotion: la del frontend.
+  resolve: {
+    alias: { "@video": fileURLToPath(new URL("../video/src", import.meta.url)) },
+    dedupe: ["react", "react-dom", "remotion", "@remotion/transitions", "@remotion/fonts"],
+  },
   // Huella de los contratos compilados: si el servidor publica otra, la pestaña se recarga sola (lib/version.ts).
   define: {
     __HUELLA_CONTRATOS__: JSON.stringify(huellaContratos(fileURLToPath(new URL("../contracts", import.meta.url)))),

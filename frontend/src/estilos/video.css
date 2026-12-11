@@ -1,0 +1,92 @@
+/* RM1-b · «Video para Reels»: galería de estilos (style picker) y reproductor 9:16. Misma receta que .panel-descarga,
+   con el filo violeta de la paleta aurora en lugar del verde de la acción. */
+.panel-video {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid rgb(139 92 246 / 0.55);
+  border-radius: var(--radio-tarjeta);
+  background:
+    var(--aurora-magenta),
+    radial-gradient(140% 110% at 100% 100%, rgb(139 92 246 / 0.22), transparent 70%),
+    var(--aurora-luz),
+    var(--superficie);
+}
+.panel-video h2 {
+  margin: 0;
+  font-size: var(--letra-cuerpo);
+}
+.panel-video-ayuda {
+  margin: 0;
+  font-size: var(--letra-base);
+  color: var(--texto-tenue);
+}
+/* Tarjetas de estilo: miniatura real del video + nombre y descripción. Toda la tarjeta es el blanco táctil. */
+.estilos-video {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--esp-2);
+}
+.estilo-video {
+  display: grid;
+  gap: var(--esp-2);
+  padding: var(--esp-2);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: var(--radio-tarjeta);
+  background: rgb(255 255 255 / 0.04);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.estilo-video:hover {
+  background: rgb(255 255 255 / 0.08);
+  transform: translateY(-1px);
+}
+.estilo-video:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+/* Elegido: borde con el gradiente aurora (dos fondos: el relleno y el gradiente en el borde). */
+.estilo-video.elegido {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--superficie), var(--superficie)) padding-box,
+    linear-gradient(100deg, #ff4d9d, #8b5cf6, #4c7dff, #22d3ee) border-box;
+  box-shadow: 0 0 24px rgb(139 92 246 / 0.35);
+}
+.estilo-video-miniatura {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: calc(var(--radio-tarjeta) - 4px);
+  overflow: hidden;
+  pointer-events: none;
+}
+.estilo-video-texto {
+  display: grid;
+  gap: 2px;
+}
+.estilo-video-nombre {
+  font-weight: 700;
+}
+.estilo-video-detalle {
+  font-size: var(--letra-base);
+  color: var(--texto-tenue);
+}
+.reproductor-video {
+  max-width: 340px;
+  margin-inline: auto;
+  width: 100%;
+  border-radius: var(--radio-tarjeta);
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgb(10 13 24 / 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .estilo-video,
+  .estilo-video:hover {
+    transition: none;
+    transform: none;
+  }
+}

@@ -41,6 +41,7 @@ import { crearFuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 import { AvisoVersion } from "./lienzo/AvisoVersion.tsx";
 import { ReporteImpresion } from "./lienzo/ReporteImpresion.tsx";
 import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
+import { PanelVideo } from "./video/PanelVideo.tsx";
 import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 // Las velocidades salen del reproductor (única fuente de verdad); no hay lista local.
@@ -433,6 +434,8 @@ function PantallaServidor({
         <>
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
           <PanelDescarga estado={estado} runId={runId} />
+          {/* RM1-b: el mismo carrusel, contado como video corto; se elige el estilo y se ve en vivo. */}
+          <PanelVideo estado={estado} />
           <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
           {/* M4: el respaldo de lo publicado; su botón va arriba a la derecha, en la barra del run. */}
           <ReporteImpresion estado={estado} destino={accionesRun} />

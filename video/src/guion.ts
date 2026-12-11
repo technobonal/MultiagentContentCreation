@@ -4,6 +4,8 @@
 export type Estilo = "poster_plano" | "tipografia_cinetica";
 
 export type EscenaPortada = { tipo: "portada"; texto: string; destacar?: string; segundos: number };
+// Un slide sin número: se anima como la portada, con su frase destacada.
+export type EscenaFrase = { tipo: "frase"; texto: string; destacar?: string; segundos: number };
 export type EscenaDato = {
   tipo: "dato";
   texto: string;
@@ -13,7 +15,7 @@ export type EscenaDato = {
   segundos: number;
 };
 export type EscenaCierre = { tipo: "cierre"; texto: string; segundos: number };
-export type Escena = EscenaPortada | EscenaDato | EscenaCierre;
+export type Escena = EscenaPortada | EscenaFrase | EscenaDato | EscenaCierre;
 
 export type Guion = {
   estilo: Estilo;
