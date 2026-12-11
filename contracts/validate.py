@@ -701,6 +701,72 @@ def comprobar_pruebas_negativas(registro):
 # Principal
 # --------------------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------------------
+# Guion de video (RM1)
+# --------------------------------------------------------------------------------------
+
+# Cuadros que se solapan en cada transición (video/src/guion.ts: CUADROS_TRANSICION) y cuadros por segundo.
+CUADROS_TRANSICION = 14
+FPS_VIDEO = 30
+MAX_SEGUNDOS_VIDEO = 60
+
+
+def numero_escrito(numero):
+    """Formas en que un número puede aparecer escrito: 15 -> ['15']; 2.5 -> ['2.5', '2,5']."""
+    if float(numero).is_integer():
+        return [str(int(numero))]
+    texto = repr(float(numero))
+    return [texto, texto.replace(".", ",")]
+
+
+def reglas_guion(guion):
+    """Reglas cruzadas del guion de video (las mismas que frontend/src/video/reglasGuion.ts)."""
+    errores = []
+    escenas = guion["escenas"]
+    tipos = [e["tipo"] for e in escenas]
+    if tipos[0] != "portada" or tipos.count("portada") != 1:
+        errores.append("la primera escena debe ser la única portada")
+    if tipos[-1] != "cierre" or tipos.count("cierre") != 1:
+        errores.append("la última escena debe ser el único cierre")
+    for i, e in enumerate(escenas):
+        destacar = e.get("destacar")
+        if destacar is not None and destacar not in e["texto"]:
+            errores.append(f"escena {i + 1}: 'destacar' no es subcadena literal del texto")
+        if e["tipo"] == "dato" and not any(
+            re.search(rf"(?<!\d){re.escape(forma)}(?!\d)", e["texto"]) for forma in numero_escrito(e["numero"])
+        ):
+            errores.append(f"escena {i + 1}: el número {e['numero']} no aparece en el texto")
+    segundos = sum(e["segundos"] for e in escenas) - CUADROS_TRANSICION * (len(escenas) - 1) / FPS_VIDEO
+    if segundos > MAX_SEGUNDOS_VIDEO:
+        errores.append(f"el video dura {segundos:.1f} s y el máximo es {MAX_SEGUNDOS_VIDEO} s")
+    return errores
+
+
+def comprobar_guiones_video(registro):
+    """Valida los ejemplos de guion de video: los valido_* deben pasar y los invalido_* ser rechazados."""
+    esquema = cargar(CONTRATOS / "video" / "guion.schema.json")
+    validador = Draft202012Validator(esquema, registry=registro, format_checker=FormatChecker())
+    problemas = []
+    contadores = {"valido": 0, "invalido": 0}
+    for ruta in sorted((CONTRATOS / "video" / "examples").glob("*.json")):
+        instancia = sin_comentario_raiz(cargar(ruta))
+        errores = list(resumir_errores(validador, instancia))
+        if not errores:  # las reglas cruzadas solo con la forma correcta
+            errores = reglas_guion(instancia)
+        if ruta.name.startswith("valido_"):
+            contadores["valido"] += 1
+            if errores:
+                problemas.append(f"{ruta.name} debía ser válido y falló: {errores[0]}")
+        elif ruta.name.startswith("invalido_"):
+            contadores["invalido"] += 1
+            if not errores:
+                problemas.append(f"{ruta.name} debía ser rechazado y pasó la validación")
+        else:
+            problemas.append(f"{ruta.name}: el nombre debe empezar con valido_ o invalido_")
+    titulo = f"Guiones de video ({contadores['valido']} válidos, {contadores['invalido']} inválidos)"
+    registrar("FALLA" if problemas else "OK", titulo, problemas)
+
+
 def main():
     """Ejecuta todas las comprobaciones, imprime el resultado y devuelve el código de salida."""
     esquemas, registro = cargar_esquemas()
@@ -713,6 +779,7 @@ def main():
     comprobar_kits(registro)
     comprobar_grabaciones(registro, fichas)
     comprobar_pruebas_negativas(registro)
+    comprobar_guiones_video(registro)
 
     fallas = 0
     # Imprime cada resultado con su estado y, si hay detalles, los lista debajo.

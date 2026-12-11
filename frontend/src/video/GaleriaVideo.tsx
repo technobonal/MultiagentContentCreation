@@ -13,7 +13,9 @@ import { ALTO, ANCHO, duracionTotal, FPS, type Estilo } from "@video/guion";
 import { Video } from "@video/Video";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { Estado } from "../timeline/types.ts";
+import { validarGuion } from "../lib/validar.ts";
 import { guionDesdeEstado } from "./guionDesdeEstado.ts";
+import { reglasGuion } from "./reglasGuion.ts";
 
 // Cuadro de la miniatura: la portada con el título ya entero.
 const CUADRO_MINIATURA = 75;
@@ -37,6 +39,16 @@ export default function GaleriaVideo({ estado }: { estado: Estado }) {
     e.currentTarget.querySelector<HTMLButtonElement>(`[data-estilo="${siguiente.id}"]`)?.focus();
   }
   if (!guion) return <p className="panel-video-ayuda">Todavía no hay textos para armar el video.</p>;
+  // Contrato (contracts/video/guion.schema.json) + reglas cruzadas: un guion que no cumple no se muestra.
+  const forma = validarGuion(guion);
+  const problemas = forma.ok ? reglasGuion(guion) : forma.errores.map((e) => `${e.ruta}: ${e.mensaje}`);
+  if (problemas.length > 0) {
+    return (
+      <p role="alert" className="panel-aprobacion-errores">
+        No se pudo armar el video con este carrusel: {problemas[0]}
+      </p>
+    );
+  }
 
   return (
     <>

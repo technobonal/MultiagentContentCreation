@@ -1,0 +1,36 @@
+{
+  "$comment": "Inválido: 'destacar' no es subcadena literal del texto aprobado.",
+  "estilo": "poster_plano",
+  "formato": "reel_9x16",
+  "marca": "Fidalia",
+  "atribucion": "Fuente: Guía de Scrum",
+  "escenas": [
+    {
+      "tipo": "portada",
+      "texto": "Eventos de Scrum: cuánto dura cada uno",
+      "destacar": "cuánto dura",
+      "segundos": 3.5
+    },
+    {
+      "tipo": "dato",
+      "texto": "El Daily Scrum dura como máximo 15 minutos y se hace todos los días a la misma hora.",
+      "destacar": "como mucho 15 minutos",
+      "numero": 15,
+      "unidad": "min",
+      "segundos": 4
+    },
+    {
+      "tipo": "dato",
+      "texto": "La Retrospective dura 45 minutos para un Sprint de una semana.",
+      "destacar": "45 minutos",
+      "numero": 45,
+      "unidad": "min",
+      "segundos": 4
+    },
+    {
+      "tipo": "cierre",
+      "texto": "Guardalo para tu próximo Sprint",
+      "segundos": 3
+    }
+  ]
+}

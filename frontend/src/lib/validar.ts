@@ -6,7 +6,7 @@
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import type { ErrorObject, ValidateFunction } from "ajv/dist/2020.js";
-import { ESQUEMAS, ID_ESQUEMA_EVENTO, ID_ESQUEMA_GRABACION } from "./esquemas.ts";
+import { ESQUEMAS, ID_ESQUEMA_EVENTO, ID_ESQUEMA_GRABACION, ID_ESQUEMA_GUION } from "./esquemas.ts";
 import type { EsquemaJson } from "./esquemas.ts";
 
 // Un error de validación legible: dónde falló y por qué.
@@ -24,6 +24,7 @@ export type ResultadoValidacion =
 export interface Validador {
   readonly validarEvento: (dato: unknown) => ResultadoValidacion;
   readonly validarGrabacion: (dato: unknown) => ResultadoValidacion;
+  readonly validarGuion: (dato: unknown) => ResultadoValidacion;
 }
 
 // Convierte los errores de ajv a nuestro formato y quita el ruido de if/then.
@@ -66,11 +67,12 @@ export function crearValidador(esquemas: readonly EsquemaJson[]): Validador {
   }
   const evento = ajv.getSchema(ID_ESQUEMA_EVENTO);
   const grabacion = ajv.getSchema(ID_ESQUEMA_GRABACION);
-  // Sin estos dos esquemas no hay nada que validar: falla de forma explícita.
-  if (!evento || !grabacion) {
-    throw new Error("Faltan event.schema.json o recording.schema.json entre los esquemas cargados.");
+  const guion = ajv.getSchema(ID_ESQUEMA_GUION);
+  // Sin estos esquemas no hay nada que validar: falla de forma explícita.
+  if (!evento || !grabacion || !guion) {
+    throw new Error("Faltan event.schema.json, recording.schema.json o guion.schema.json entre los esquemas cargados.");
   }
-  return { validarEvento: envolver(evento), validarGrabacion: envolver(grabacion) };
+  return { validarEvento: envolver(evento), validarGrabacion: envolver(grabacion), validarGuion: envolver(guion) };
 }
 
 // Validador listo para usar con los esquemas empaquetados (se crea la primera vez que se pide).
@@ -85,6 +87,8 @@ export const validarEvento = (dato: unknown): ResultadoValidacion =>
   obtenerValidador().validarEvento(dato);
 export const validarGrabacion = (dato: unknown): ResultadoValidacion =>
   obtenerValidador().validarGrabacion(dato);
+export const validarGuion = (dato: unknown): ResultadoValidacion =>
+  obtenerValidador().validarGuion(dato);
 
 // Extrae el índice del evento de una ruta como "/eventos/3/payload" (o null si no aplica).
 export function indiceEventoDeRuta(ruta: string): number | null {

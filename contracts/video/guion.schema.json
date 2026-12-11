@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://multiagent.local/contracts/video/guion.schema.json",
+  "$comment": "Guion de escenas de un video (RM1). Lo arma guionDesdeEstado.ts (código) o, desde RM1-d, el Director de video (1 llamada LLM). Solo reordena textos ya aprobados del carrusel. Reglas cruzadas que el esquema no expresa (las aplican validate.py y frontend/src/video/reglasGuion.ts, con los mismos ejemplos): la primera escena es la portada y la última el cierre (únicos); 'destacar' es subcadena literal de 'texto'; en un dato, el número aparece escrito en el texto; el video dura como máximo 60 s.",
+  "title": "Guion de video",
+  "type": "object",
+  "required": ["estilo", "formato", "marca", "atribucion", "escenas"],
+  "additionalProperties": false,
+  "properties": {
+    "estilo": {
+      "enum": ["poster_plano", "tipografia_cinetica"],
+      "description": "Estilo del catálogo (video/src/estilos/catalogo.ts). Sumar un estilo = sumarlo aquí y en el catálogo."
+    },
+    "formato": {
+      "enum": ["reel_9x16"],
+      "description": "Proporción del video. Hoy solo Reels/TikTok/Shorts: 1080×1920 a 30 cuadros por segundo."
+    },
+    "marca": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Nombre de la marca que firma el video." },
+    "atribucion": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Crédito de la fuente, calculado por código desde run_iniciada (nunca lo escribe el LLM). Vacío si la fuente no lo trae."
+    },
+    "escenas": {
+      "$comment": "Entre 2 y 8 escenas: portada, desarrollo (frase o dato) y cierre. El orden se revisa con las reglas cruzadas.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "$comment": "Cada escena es de un solo tipo; el tipo elige el componente que la anima en cada estilo.",
+        "oneOf": [
+          { "$ref": "#/$defs/portada" },
+          { "$ref": "#/$defs/frase" },
+          { "$ref": "#/$defs/dato" },
+          { "$ref": "#/$defs/cierre" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "segundos": {
+      "type": "number",
+      "minimum": 2,
+      "maximum": 8,
+      "description": "Duración de la escena. Las transiciones se solapan 14 cuadros con la escena vecina."
+    },
+    "texto": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 220,
+      "description": "Texto literal de un campo del lienzo aprobado."
+    },
+    "portada": {
+      "$comment": "Primera escena: el título del primer slide, con una parte destacada.",
+      "type": "object",
+      "required": ["tipo", "texto", "segundos"],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": { "const": "portada" },
+        "texto": { "$ref": "#/$defs/texto" },
+        "destacar": { "type": "string", "minLength": 1, "description": "Subcadena literal de 'texto' que se resalta." },
+        "segundos": { "$ref": "#/$defs/segundos" }
+      }
+    },
+    "frase": {
+      "$comment": "Un slide de desarrollo sin número: se anima como la portada.",
+      "type": "object",
+      "required": ["tipo", "texto", "segundos"],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": { "const": "frase" },
+        "texto": { "$ref": "#/$defs/texto" },
+        "destacar": { "type": "string", "minLength": 1, "description": "Subcadena literal de 'texto' que se resalta." },
+        "segundos": { "$ref": "#/$defs/segundos" }
+      }
+    },
+    "dato": {
+      "$comment": "Un slide de desarrollo con un número: el número cuenta hacia arriba y su cifra se destaca.",
+      "type": "object",
+      "required": ["tipo", "texto", "destacar", "numero", "unidad", "segundos"],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": { "const": "dato" },
+        "texto": { "$ref": "#/$defs/texto" },
+        "destacar": { "type": "string", "minLength": 1, "description": "Subcadena literal de 'texto' con la cifra." },
+        "numero": { "type": "number", "minimum": 0, "description": "El número que cuenta; debe aparecer escrito en 'texto'." },
+        "unidad": { "type": "string", "maxLength": 12, "description": "Unidad corta (min, h, %); vacía si no hay." },
+        "segundos": { "$ref": "#/$defs/segundos" }
+      }
+    },
+    "cierre": {
+      "$comment": "Última escena: el CTA del carrusel (o una frase fija del catálogo), la marca y la atribución.",
+      "type": "object",
+      "required": ["tipo", "texto", "segundos"],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": { "const": "cierre" },
+        "texto": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Llamado a la acción." },
+        "segundos": { "$ref": "#/$defs/segundos" }
+      }
+    }
+  }
+}

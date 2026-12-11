@@ -18,6 +18,8 @@ python contracts/validate.py
 | `input/examples/` | Ejemplos `valido_*` (deben pasar) e `invalido_*` (deben rechazarse) |
 | `template-card/card.schema.json` | Ficha de plantilla |
 | `brand-kit/kit.schema.json` | Kit de marca |
+| `video/guion.schema.json` | Guion de escenas de un video (RM1): estilo, formato y escenas (portada, frase, dato, cierre). Reglas cruzadas en `validate.py` y `frontend/src/video/reglasGuion.ts` |
+| `video/examples/` | Guiones `valido_*` e `invalido_*`; los recorren las dos implementaciones de las reglas |
 | `recordings/` | Secuencias grabadas (`origen: grabado`), su fuente de texto y `gen_grabacion.py` |
 | `validate.py` | Validador de todo lo anterior |
 

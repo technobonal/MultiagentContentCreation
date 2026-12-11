@@ -24,6 +24,9 @@ export const ESQUEMAS: readonly EsquemaJson[] = Object.keys(modulos)
 // $id del esquema que valida UN evento (el único que usan backend y frontend).
 export const ID_ESQUEMA_EVENTO = "https://multiagent.local/contracts/events/event.schema.json";
 
+// $id del esquema que valida el guion de un video (RM1).
+export const ID_ESQUEMA_GUION = "https://multiagent.local/contracts/video/guion.schema.json";
+
 // $id del esquema que valida una grabación completa.
 export const ID_ESQUEMA_GRABACION =
   "https://multiagent.local/contracts/recordings/recording.schema.json";
