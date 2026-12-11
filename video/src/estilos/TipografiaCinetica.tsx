@@ -6,7 +6,7 @@ import { Foto } from "../comun/Foto";
 import type { Imagen } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
-import { partirPalabras } from "../comun/texto";
+import { partirPalabras, tamanoQueEntra } from "../comun/texto";
 
 const TINTA = "#0A0D18";
 const BLANCO = "#F4F6FB";
@@ -171,7 +171,13 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
     <Particulas />
     <Marca texto={guion.marca} />
     <div style={{ position: "absolute", top: 620, left: SEGURA.izq, right: SEGURA.der }}>
-      <PalabrasGolpe texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={124} />
+      <PalabrasGolpe
+        texto={escena.texto}
+        destacar={escena.destacar}
+        retraso={8}
+        // Caja: desde top 620 hasta la zona segura de abajo (1920 − 420), entre los márgenes laterales.
+        tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1500 - 620, max: 124, min: 56 })}
+      />
     </div>
   </AbsoluteFill>
 );

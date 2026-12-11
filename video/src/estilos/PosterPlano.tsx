@@ -6,7 +6,7 @@ import { Foto } from "../comun/Foto";
 import type { Imagen } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
-import { partirPalabras } from "../comun/texto";
+import { partirPalabras, tamanoQueEntra } from "../comun/texto";
 
 const ROJO = "#C8102E";
 const CREMA = "#F6E7CF";
@@ -177,7 +177,8 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
           color={CREMA}
           colorDestacado={MARINO}
           fondoDestacado={CREMA}
-          tamano={92}
+          // Caja: desde top 1300; una frase larga puede bajar hasta 1700 antes que salirse (letra mínima 40).
+          tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1700 - 1300, max: 92, min: 40, relacion: 0.58 })}
         />
       </div>
     </AbsoluteFill>

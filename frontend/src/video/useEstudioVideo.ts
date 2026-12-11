@@ -11,6 +11,7 @@ import type { Estado } from "../timeline/types.ts";
 import { validarGuion } from "../lib/validar.ts";
 import { conFotosDelLienzo, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { reglasGuion } from "./reglasGuion.ts";
+import { useDescargaMp4, type EstadoRender } from "./mp4.ts";
 import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector, type EstadoDirector } from "./director.ts";
 
 export interface EstudioVideo {
@@ -26,6 +27,9 @@ export interface EstudioVideo {
   readonly director: EstadoDirector;
   readonly pedirAlDirector: () => void;
   readonly volverAlAutomatico: () => void;
+  /** RM1-e: render del guion que se ve, en el servidor. */
+  readonly mp4: EstadoRender;
+  readonly descargarMp4: () => void;
 }
 
 export function problemasDe(guion: Guion): string[] {
@@ -47,6 +51,7 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
   );
   const guion = delDirector ?? automaticos[estilo] ?? null;
   const problemas = useMemo(() => (guion ? problemasDe(guion) : []), [guion]);
+  const { estado: mp4, descargar: descargarMp4 } = useDescargaMp4(runId, problemas.length ? null : guion);
   return {
     estilo,
     elegirEstilo,
@@ -60,5 +65,7 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
       void pedirGuionDirector(runId, estilo, conRitmo(despachar));
     },
     volverAlAutomatico: () => despachar({ tipo: "reiniciar" }),
+    mp4,
+    descargarMp4,
   };
 }

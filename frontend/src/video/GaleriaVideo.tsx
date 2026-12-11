@@ -13,6 +13,7 @@ import { ALTO, ANCHO, duracionTotal, FPS } from "@video/guion";
 import { Video } from "@video/Video";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
+import { enCurso, textoBoton } from "./mp4.ts";
 
 // Cuadro de la miniatura: la portada con el título ya entero.
 const CUADRO_MINIATURA = 75;
@@ -113,11 +114,38 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
             Volver al guion automático
           </button>
         )}
+        <button
+          type="button"
+          className="boton boton--secundaria boton-mp4"
+          onClick={video.descargarMp4}
+          disabled={enCurso(video.mp4) || director.fase === "trabajando"}
+          aria-describedby="ayuda-mp4"
+        >
+          <span aria-hidden="true">⬇</span> {textoBoton(video.mp4)}
+        </button>
         <span className="panel-video-ayuda">
           {delDirector ? "Guion del Director" : "Guion automático"} · {guion.escenas.length} escenas ·{" "}
           {Math.round(duracionTotal(guion) / FPS)} s · Reel 9:16
         </span>
       </div>
+      {enCurso(video.mp4) && (
+        <progress
+          className="progreso-mp4"
+          max={100}
+          value={video.mp4.fase === "progreso" ? video.mp4.pct : undefined}
+          aria-label="Avance del render del video"
+        />
+      )}
+      <p id="ayuda-mp4" className="panel-video-ayuda">
+        {video.mp4.fase === "listo"
+          ? "Listo: el MP4 (1080×1920, H.264) ya se bajó. Subilo directo a Reels."
+          : "El MP4 se arma en el servidor con este mismo guion: tarda entre 30 s y 1 min."}
+      </p>
+      {video.mp4.fase === "error" && (
+        <p role="alert" className="panel-aprobacion-errores">
+          {video.mp4.motivos[0]}
+        </p>
+      )}
       {director.fase === "error" && (
         <p role="alert" className="panel-aprobacion-errores">
           {director.motivos[0]} Seguís con el guion automático.

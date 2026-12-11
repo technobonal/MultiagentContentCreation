@@ -364,6 +364,9 @@ CRITICO_REVISION_MAX = int(os.environ.get("CRITICO_REVISION_MAX", "2"))
 CRITICO_MAX_FOTOS = int(os.environ.get("CRITICO_MAX_FOTOS", "8"))  # fotos que describe (una llamada cada una)
 ASESOR_MAX_CONSULTAS = int(os.environ.get("ASESOR_MAX_CONSULTAS", "3"))  # por run
 VIDEO_DIRECTOR_MAX = int(os.environ.get("VIDEO_DIRECTOR_MAX", "3"))  # RM1-d2: guiones del Director por run
+# RM1-e: videos renderizados (fuera de Git) y tope de renders por run. Uno a la vez en todo el servidor: usa mucha CPU.
+VIDEOS_DIR = Path(os.environ.get("VIDEOS_DIR") or Path(__file__).resolve().parents[1] / "datos" / "videos")
+VIDEO_RENDER_MAX = int(os.environ.get("VIDEO_RENDER_MAX", "5"))
 OPENROUTER_BASE_URL = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 OPENROUTER_MODELOS_VISION = tuple(
     m.strip() for m in os.environ.get(

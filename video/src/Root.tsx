@@ -14,6 +14,17 @@ const COMPOSICIONES: { id: string; estilo: Estilo }[] = [
 
 export const Root: React.FC = () => (
   <>
+    {/* RM1-e: la que usa el render del servidor. Recibe el guion ya validado por props; la duración sale de él. */}
+    <Composition
+      id="Guion"
+      component={Video}
+      fps={FPS}
+      width={ANCHO}
+      height={ALTO}
+      durationInFrames={duracionTotal(scrum as Guion)}
+      defaultProps={{ guion: scrum as Guion }}
+      calculateMetadata={({ props }) => ({ durationInFrames: duracionTotal(props.guion) })}
+    />
     {COMPOSICIONES.map(({ id, estilo }) => (
       <Composition
         key={id}

@@ -8,6 +8,7 @@
  * el orden ni el contenido.
  */
 import type { Guion } from "@video/guion";
+import { pedirNdjson } from "../lib/ndjson.ts";
 
 export const ROLES_DIRECTOR = [
   "retencion",
@@ -104,63 +105,18 @@ export function conRitmo(
 }
 
 /** Pide el guion y entrega cada línea NDJSON apenas llega. Cualquier falla termina en un mensaje `error`. */
-export async function pedirGuionDirector(
+export function pedirGuionDirector(
   runId: string,
   estilo: string,
   alMensaje: (m: MensajeDirector) => void,
   llamar: typeof fetch = fetch,
 ): Promise<void> {
-  let r: Response;
-  try {
-    r = await llamar(`/api/runs/${encodeURIComponent(runId)}/video/guion`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ estilo }),
-    });
-  } catch {
-    alMensaje({
-      tipo: "error",
-      motivos: ["No se pudo conectar con el Director."],
-    });
-    return;
-  }
-  if (!r.ok || !r.body) {
-    const cuerpo = (await r.json().catch(() => null)) as {
-      motivos?: string[];
-      detail?: string;
-    } | null;
-    alMensaje({
-      tipo: "error",
-      motivos:
-        cuerpo?.motivos ??
-        (cuerpo?.detail ? [cuerpo.detail] : [`Error ${r.status}.`]),
-    });
-    return;
-  }
-  const lector = r.body.getReader();
-  const decodificar = new TextDecoder();
-  let resto = "";
-  let terminado = false;
-  try {
-    for (;;) {
-      const { value, done } = await lector.read();
-      resto += decodificar.decode(value ?? new Uint8Array(), { stream: !done });
-      const lineas = resto.split("\n");
-      resto = done ? "" : lineas.pop()!;
-      for (const linea of lineas) {
-        if (!linea.trim()) continue;
-        const m = JSON.parse(linea) as MensajeDirector;
-        terminado ||= m.tipo === "guion" || m.tipo === "error";
-        alMensaje(m);
-      }
-      if (done) break;
-    }
-  } catch {
-    // Conexión cortada o una línea que no es JSON: se informa abajo como corte.
-  }
-  if (!terminado)
-    alMensaje({
-      tipo: "error",
-      motivos: ["La conexión con el Director se cortó."],
-    });
+  return pedirNdjson<MensajeDirector>(`/api/runs/${encodeURIComponent(runId)}/video/guion`, {
+    cuerpo: { estilo },
+    alMensaje,
+    finales: ["guion"],
+    sinConexion: "No se pudo conectar con el Director.",
+    corte: "La conexión con el Director se cortó.",
+    llamar,
+  });
 }
