@@ -1,42 +1,24 @@
 /**
- * GaleriaVideo.tsx — RM1-b · Elegir el estilo del video y verlo en vivo (style picker con vista previa).
+ * GaleriaVideo.tsx — LZ1 · Escenario del video: ocupa el lugar del lienzo cuando la pieza activa es «Video».
  *
- * Se carga aparte (React.lazy desde PanelVideo): Remotion solo baja cuando la persona llega a este panel.
- * Design thinking: cada estilo es una tarjeta con una miniatura REAL del video (no un dibujo genérico), así se elige
- * viendo el resultado. Debajo, el reproductor 9:16 en bucle con el estilo elegido; cambiar de tarjeta lo cambia al
- * instante. Las tarjetas son un grupo de radio (flechas del teclado, foco visible, blanco grande para el dedo).
+ * Se carga aparte (React.lazy desde PanelVideo): Remotion solo baja cuando la persona elige «Video».
+ * Mismas zonas que el carrusel (patrón de escenario único): arriba el reproductor 9:16 con el alto del lienzo,
+ * debajo la tira de estilos (donde el carrusel tiene sus miniaturas) y al final las acciones. Cada estilo es una
+ * tarjeta con una miniatura REAL del video; las tarjetas son un grupo de radio (flechas, foco visible, blanco grande).
  * Lo que se ve es lo que va a salir: el reproductor usa las MISMAS escenas que el render del MP4 (video/src).
  */
 import { Player, Thumbnail } from "@remotion/player";
-import { useMemo, useReducer, useState, type KeyboardEvent } from "react";
-import { ALTO, ANCHO, duracionTotal, FPS, type Estilo } from "@video/guion";
+import type { KeyboardEvent } from "react";
+import { ALTO, ANCHO, duracionTotal, FPS } from "@video/guion";
 import { Video } from "@video/Video";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
-import type { Estado } from "../timeline/types.ts";
-import { validarGuion } from "../lib/validar.ts";
-import { guionDesdeEstado } from "./guionDesdeEstado.ts";
-import { reglasGuion } from "./reglasGuion.ts";
-import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector } from "./director.ts";
-import { TarjetaDirector } from "./TarjetaDirector.tsx";
+import type { EstudioVideo } from "./useEstudioVideo.ts";
 
 // Cuadro de la miniatura: la portada con el título ya entero.
 const CUADRO_MINIATURA = 75;
 
-export default function GaleriaVideo({ estado }: { estado: Estado }) {
-  const [estilo, setEstilo] = useState<Estilo>(CATALOGO_ESTILOS[0]!.id);
-  const guiones = useMemo(
-    () => Object.fromEntries(CATALOGO_ESTILOS.map((f) => [f.id, guionDesdeEstado(estado, f.id)])),
-    [estado],
-  );
-  // RM1-d3: el Director creativo (1 llamada) arma un guion para el estilo elegido; el automático queda de respaldo.
-  const [director, despachar] = useReducer(reducirDirector, DIRECTOR_INICIAL);
-  const delDirector = director.guion?.estilo === estilo ? director.guion : null;
-  const guion = delDirector ?? guiones[estilo];
-
-  function pedirAlDirector() {
-    if (!estado.runId || director.fase === "trabajando") return;
-    void pedirGuionDirector(estado.runId, estilo, conRitmo(despachar));
-  }
+export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
+  const { estilo, elegirEstilo, automaticos, guion, delDirector, problemas, director } = video;
 
   // Grupo de radio: las flechas mueven la elección y el foco (solo la tarjeta elegida entra en el orden de Tab).
   function alTeclear(e: KeyboardEvent<HTMLDivElement>) {
@@ -45,13 +27,12 @@ export default function GaleriaVideo({ estado }: { estado: Estado }) {
     e.preventDefault();
     const i = CATALOGO_ESTILOS.findIndex((f) => f.id === estilo);
     const siguiente = CATALOGO_ESTILOS[(i + paso + CATALOGO_ESTILOS.length) % CATALOGO_ESTILOS.length]!;
-    setEstilo(siguiente.id);
+    elegirEstilo(siguiente.id);
     e.currentTarget.querySelector<HTMLButtonElement>(`[data-estilo="${siguiente.id}"]`)?.focus();
   }
+
   if (!guion) return <p className="panel-video-ayuda">Todavía no hay textos para armar el video.</p>;
   // Contrato (contracts/video/guion.schema.json) + reglas cruzadas: un guion que no cumple no se muestra.
-  const forma = validarGuion(guion);
-  const problemas = forma.ok ? reglasGuion(guion) : forma.errores.map((e) => `${e.ruta}: ${e.mensaje}`);
   if (problemas.length > 0) {
     return (
       <p role="alert" className="panel-aprobacion-errores">
@@ -61,10 +42,27 @@ export default function GaleriaVideo({ estado }: { estado: Estado }) {
   }
 
   return (
-    <>
+    <div className="escenario-video">
+      <div className="reproductor-video">
+        <Player
+          key={`${estilo}-${delDirector ? "director" : "auto"}`}
+          component={Video}
+          inputProps={{ guion }}
+          compositionWidth={ANCHO}
+          compositionHeight={ALTO}
+          durationInFrames={duracionTotal(guion)}
+          fps={FPS}
+          controls
+          loop
+          autoPlay
+          acknowledgeRemotionLicense
+          style={{ width: "100%", height: "100%" }}
+        />
+      </div>
+
       <div className="estilos-video" role="radiogroup" aria-label="Estilo del video" onKeyDown={alTeclear}>
         {CATALOGO_ESTILOS.map((f) => {
-          const g = guiones[f.id];
+          const g = automaticos[f.id];
           const elegido = f.id === estilo;
           return (
             <button
@@ -75,7 +73,7 @@ export default function GaleriaVideo({ estado }: { estado: Estado }) {
               tabIndex={elegido ? 0 : -1}
               data-estilo={f.id}
               className={elegido ? "estilo-video elegido" : "estilo-video"}
-              onClick={() => setEstilo(f.id)}
+              onClick={() => elegirEstilo(f.id)}
             >
               {g && (
                 // El contenedor fija el tamaño: sin él, la miniatura se dibujaba a tamaño real y tapaba el lienzo.
@@ -100,48 +98,31 @@ export default function GaleriaVideo({ estado }: { estado: Estado }) {
           );
         })}
       </div>
+
       <div className="director-acciones">
         <button
           type="button"
           className="boton boton--principal"
-          onClick={pedirAlDirector}
-          disabled={!estado.runId || director.fase === "trabajando"}
+          onClick={video.pedirAlDirector}
+          disabled={director.fase === "trabajando"}
         >
           {director.fase === "trabajando" ? "El Director está armando el guion…" : "Que el Director lo arme"}
         </button>
         {delDirector && (
-          <button type="button" className="boton boton--secundaria" onClick={() => despachar({ tipo: "reiniciar" })}>
+          <button type="button" className="boton boton--secundaria" onClick={video.volverAlAutomatico}>
             Volver al guion automático
           </button>
         )}
+        <span className="panel-video-ayuda">
+          {delDirector ? "Guion del Director" : "Guion automático"} · {guion.escenas.length} escenas ·{" "}
+          {Math.round(duracionTotal(guion) / FPS)} s · Reel 9:16
+        </span>
       </div>
-      {director.fase !== "inactivo" && <TarjetaDirector estado={director} />}
       {director.fase === "error" && (
         <p role="alert" className="panel-aprobacion-errores">
           {director.motivos[0]} Seguís con el guion automático.
         </p>
       )}
-      <div className="reproductor-video">
-        <Player
-          key={`${estilo}-${delDirector ? "director" : "auto"}`}
-          component={Video}
-          inputProps={{ guion }}
-          compositionWidth={ANCHO}
-          compositionHeight={ALTO}
-          durationInFrames={duracionTotal(guion)}
-          fps={FPS}
-          controls
-          loop
-          autoPlay
-          acknowledgeRemotionLicense
-          style={{ width: "100%", aspectRatio: `${ANCHO} / ${ALTO}` }}
-        />
-      </div>
-      <p className="panel-video-ayuda">
-        {delDirector ? "Guion del Director creativo · " : "Guion automático · "}
-        {guion.escenas.length} escenas · {Math.round(duracionTotal(guion) / FPS)} s · Reel 9:16. Exportar el MP4 llega
-        en la próxima entrega.
-      </p>
-    </>
+    </div>
   );
 }

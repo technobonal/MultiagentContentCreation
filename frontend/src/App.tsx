@@ -41,7 +41,8 @@ import { crearFuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 import { AvisoVersion } from "./lienzo/AvisoVersion.tsx";
 import { ReporteImpresion } from "./lienzo/ReporteImpresion.tsx";
 import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
-import { PanelVideo } from "./video/PanelVideo.tsx";
+import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
+import { useEstudioVideo } from "./video/useEstudioVideo.ts";
 import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 // Las velocidades salen del reproductor (única fuente de verdad); no hay lista local.
@@ -82,6 +83,9 @@ function Pantalla({
   onVerSlide: onVerControlado,
   arriba,
   lateral,
+  selector,
+  escenario,
+  equipo,
 }: {
   reproductor: Reproductor;
   idiomaGuia: IdiomaFase;
@@ -96,6 +100,11 @@ function Pantalla({
   // T2: lo que va arriba (estado de la conexión, aviso de espera) y al final (aprobación) de la columna derecha.
   arriba?: ReactNode;
   lateral?: ReactNode;
+  // LZ1 · escenario único: el selector de pieza va arriba del centro; si hay `escenario`, reemplaza al lienzo
+  // (con sus miniaturas y controles) y `equipo` reemplaza a la mesa de agentes. Sin ellos, todo queda como antes.
+  selector?: ReactNode;
+  escenario?: ReactNode;
+  equipo?: ReactNode;
 }) {
   const vista = useReproductor(reproductor);
   // Silencio largo en vivo tras el director de arte: el que trabaja es el revisor (suele esperar cupo de Groq).
@@ -188,14 +197,16 @@ function Pantalla({
         )}
       </div>
       <div className="columna-carrusel">
-      {errorSvg && <p role="alert">No se pudo cargar la plantilla: {errorSvg}</p>}
-      {!svg && !errorSvg && <p>Cargando plantilla…</p>}
-      {svg && !errorSvg && (
+      {selector}
+      {escenario}
+      {!escenario && errorSvg && <p role="alert">No se pudo cargar la plantilla: {errorSvg}</p>}
+      {!escenario && !svg && !errorSvg && <p>Cargando plantilla…</p>}
+      {!escenario && svg && !errorSvg && (
         <Lienzo vista={vistaLienzo} svg={svg} idioma={idioma} runFallido={fallidoVisible} revisando={slideManual !== null} />
       )}
 
       {/* Miniaturas: al hacer clic se ve ese slide como está, mientras el run sigue por detrás. */}
-      {svg && !errorSvg && (
+      {!escenario && svg && !errorSvg && (
         <TiraMiniaturas
           svg={svg}
           estado={estadoVista}
@@ -203,6 +214,7 @@ function Pantalla({
           onVerSlide={setManual}
         />
       )}
+      {!escenario && (
       <div className="controles">
         <div className="fila">
           {/* Alterna entre reproducir y pausar según el estado actual. */}
@@ -276,6 +288,7 @@ function Pantalla({
           {vista.terminado ? " · terminado" : ""}
         </p>
       </div>
+      )}
 
       </div>
 
@@ -294,7 +307,7 @@ function Pantalla({
         </select>
       </div>
 
-      <MesaAgentes estado={vista.estado} idioma={idioma} relevo={relevo} />
+      {equipo ?? <MesaAgentes estado={vista.estado} idioma={idioma} relevo={relevo} />}
 
       </div>
     </div>
@@ -382,6 +395,11 @@ function PantallaServidor({
   const idiomaGuia: IdiomaFase = vivo.eventos.length === 0 ? "es" : idiomaDeGuia(vivo.eventos);
   // UX Paso 2: el slide en revisión vive acá para que la barra de decisión pueda saltar a un slide rojo.
   const [slideManual, setManual] = useState<number | null>(null);
+  // LZ1 · pieza activa del escenario único. El video solo existe con el carrusel aprobado.
+  const [piezaElegida, setPieza] = useState<Pieza>("carrusel");
+  const conVideo = videoDisponible(estado);
+  const pieza: Pieza = conVideo ? piezaElegida : "carrusel";
+  const video = useEstudioVideo(estado, runId);
   // Un evento que no cumple los contratos de ESTA pestaña puede ser solo una pestaña vieja: se pregunta la versión y,
   // si es eso, se recarga sola (el cartel lo avisa) en vez de mostrar el error. Si no, el error queda a la vista.
   const [pestanaVieja, setPestanaVieja] = useState(false);
@@ -430,12 +448,13 @@ function PantallaServidor({
           <AvisoFila estado={estado} runId={runId} />
         </>
       }
+      selector={conVideo ? <SelectorPieza pieza={pieza} alElegir={setPieza} /> : undefined}
+      escenario={pieza === "video" ? <EscenarioVideo video={video} /> : undefined}
+      equipo={pieza === "video" ? <EquipoVideo video={video} /> : undefined}
       lateral={
         <>
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
           <PanelDescarga estado={estado} runId={runId} />
-          {/* RM1-b: el mismo carrusel, contado como video corto; se elige el estilo y se ve en vivo. */}
-          <PanelVideo estado={estado} />
           <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
           {/* M4: el respaldo de lo publicado; su botón va arriba a la derecha, en la barra del run. */}
           <ReporteImpresion estado={estado} destino={accionesRun} />

@@ -1,25 +1,78 @@
 /**
- * PanelVideo.tsx — RM1-b · «Video para Reels»: el carrusel aprobado, contado como video corto.
+ * PanelVideo.tsx — LZ1 · Piezas livianas del video en el escenario único (patrón de Canva, Figma o CapCut).
  *
- * Aparece con las mismas reglas que la descarga (run aprobado). Es liviano: la galería con Remotion se carga
- * aparte (React.lazy) recién cuando el panel se muestra, así la app no paga ese peso al abrir.
- * Los textos del video salen del lienzo (guionDesdeEstado): ya los verificó el revisor.
+ * - `SelectorPieza`: «Carrusel · Video» arriba del lienzo. Cambia lo que muestra el escenario; no pierde nada.
+ * - `EscenarioVideo`: el centro en modo Video (reproductor, tira de estilos y acciones), cargado aparte con
+ *   React.lazy para que la app no pague el peso de Remotion hasta que la persona elige «Video».
+ * - `EquipoVideo`: la columna «Equipo» en modo Video: UN agente, el Director creativo, con sus 6 especialidades.
+ * Aparece con las mismas reglas que la descarga (run aprobado); los textos ya los verificó el revisor.
  */
-import { lazy, Suspense } from "react";
-import type { Estado } from "../timeline/types.ts";
+import { lazy, Suspense, type KeyboardEvent } from "react";
 import { esExportable } from "../lienzo/PanelDescarga.tsx";
+import type { Estado } from "../timeline/types.ts";
+import { TarjetaDirector } from "./TarjetaDirector.tsx";
+import type { EstudioVideo } from "./useEstudioVideo.ts";
 
 const GaleriaVideo = lazy(() => import("./GaleriaVideo.tsx"));
 
-export function PanelVideo({ estado }: { estado: Estado }) {
-  if (!esExportable(estado.final?.estado_final)) return null;
+export type Pieza = "carrusel" | "video";
+const PIEZAS: readonly { id: Pieza; nombre: string }[] = [
+  { id: "carrusel", nombre: "Carrusel" },
+  { id: "video", nombre: "Video para Reels" },
+];
+
+/** ¿Ya se puede hacer el video? Solo con el carrusel aprobado (las mismas reglas que la descarga). */
+export function videoDisponible(estado: Estado): boolean {
+  return esExportable(estado.final?.estado_final);
+}
+
+export function SelectorPieza({ pieza, alElegir }: { pieza: Pieza; alElegir: (p: Pieza) => void }) {
+  // Pestañas: las flechas cambian de pieza (patrón WAI-ARIA tabs con activación automática).
+  function alTeclear(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const siguiente = PIEZAS[(PIEZAS.findIndex((p) => p.id === pieza) + 1) % PIEZAS.length]!;
+    alElegir(siguiente.id);
+    e.currentTarget.querySelector<HTMLButtonElement>(`[data-pieza="${siguiente.id}"]`)?.focus();
+  }
   return (
-    <section className="panel-video" aria-labelledby="titulo-video">
-      <h2 id="titulo-video">Video para Reels</h2>
-      <p className="panel-video-ayuda">Elegí un estilo: el video usa los mismos textos verificados del carrusel.</p>
-      <Suspense fallback={<p className="panel-video-ayuda">Preparando la vista previa…</p>}>
-        <GaleriaVideo estado={estado} />
-      </Suspense>
-    </section>
+    <div className="selector-pieza" role="tablist" aria-label="Pieza" onKeyDown={alTeclear}>
+      {PIEZAS.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          role="tab"
+          data-pieza={p.id}
+          aria-selected={p.id === pieza}
+          tabIndex={p.id === pieza ? 0 : -1}
+          className="selector-pieza-opcion"
+          onClick={() => alElegir(p.id)}
+        >
+          {p.nombre}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function EscenarioVideo({ video }: { video: EstudioVideo }) {
+  return (
+    <Suspense fallback={<p className="panel-video-ayuda">Preparando el video…</p>}>
+      <GaleriaVideo video={video} />
+    </Suspense>
+  );
+}
+
+export function EquipoVideo({ video }: { video: EstudioVideo }) {
+  return (
+    <>
+      <TarjetaDirector estado={video.director} />
+      {video.director.fase === "inactivo" && (
+        <p className="revision-pista">
+          Tocá <strong>«Que el Director lo arme»</strong>: planifica el video con estas seis especialidades en una sola
+          pasada y usa solo los textos ya verificados.
+        </p>
+      )}
+    </>
   );
 }

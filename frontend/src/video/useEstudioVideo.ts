@@ -1,0 +1,60 @@
+/**
+ * useEstudioVideo.ts — LZ1 · Estado del video en el escenario único (sin Remotion: liviano).
+ *
+ * Lo comparten el escenario central (reproductor, tira de estilos, acciones) y la columna «Equipo» (el Director
+ * con sus chips), por eso vive arriba de los dos. El estado sobrevive al cambiar entre Carrusel y Video.
+ */
+import { useMemo, useReducer, useState } from "react";
+import type { Estilo, Guion } from "@video/guion";
+import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
+import type { Estado } from "../timeline/types.ts";
+import { validarGuion } from "../lib/validar.ts";
+import { guionDesdeEstado } from "./guionDesdeEstado.ts";
+import { reglasGuion } from "./reglasGuion.ts";
+import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector, type EstadoDirector } from "./director.ts";
+
+export interface EstudioVideo {
+  readonly estilo: Estilo;
+  readonly elegirEstilo: (e: Estilo) => void;
+  /** Guion automático por estilo (miniaturas de la tira). */
+  readonly automaticos: Readonly<Partial<Record<Estilo, Guion | null>>>;
+  /** El guion que se reproduce: el del Director si es de este estilo; si no, el automático. */
+  readonly guion: Guion | null;
+  readonly delDirector: boolean;
+  /** Motivos por los que el guion no cumple el contrato (vacío = se puede mostrar). */
+  readonly problemas: readonly string[];
+  readonly director: EstadoDirector;
+  readonly pedirAlDirector: () => void;
+  readonly volverAlAutomatico: () => void;
+}
+
+export function problemasDe(guion: Guion): string[] {
+  const forma = validarGuion(guion);
+  return forma.ok ? reglasGuion(guion) : forma.errores.map((e) => `${e.ruta}: ${e.mensaje}`);
+}
+
+export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVideo {
+  const [estilo, elegirEstilo] = useState<Estilo>(CATALOGO_ESTILOS[0]!.id);
+  const [director, despachar] = useReducer(reducirDirector, DIRECTOR_INICIAL);
+  const automaticos = useMemo(
+    () => Object.fromEntries(CATALOGO_ESTILOS.map((f) => [f.id, guionDesdeEstado(estado, f.id)])),
+    [estado],
+  );
+  const delDirector = director.guion?.estilo === estilo ? director.guion : null;
+  const guion = delDirector ?? automaticos[estilo] ?? null;
+  const problemas = useMemo(() => (guion ? problemasDe(guion) : []), [guion]);
+  return {
+    estilo,
+    elegirEstilo,
+    automaticos,
+    guion,
+    delDirector: delDirector !== null,
+    problemas,
+    director,
+    pedirAlDirector: () => {
+      if (!runId || director.fase === "trabajando") return;
+      void pedirGuionDirector(runId, estilo, conRitmo(despachar));
+    },
+    volverAlAutomatico: () => despachar({ tipo: "reiniciar" }),
+  };
+}

@@ -1,38 +1,68 @@
-/* RM1-b · «Video para Reels»: galería de estilos (style picker) y reproductor 9:16. Misma receta que .panel-descarga,
-   con el filo violeta de la paleta aurora en lugar del verde de la acción. */
-.panel-video {
-  display: grid;
-  min-width: 0;
-  overflow: hidden; /* nada del video puede salirse del panel y tapar el lienzo */
-  contain: layout paint;
-  gap: var(--esp-2);
-  margin: 0 0 var(--esp-3);
-  padding: var(--esp-3) var(--esp-4);
-  border: 1px solid rgb(139 92 246 / 0.55);
-  border-radius: var(--radio-tarjeta);
-  background:
-    var(--aurora-magenta),
-    radial-gradient(140% 110% at 100% 100%, rgb(139 92 246 / 0.22), transparent 70%),
-    var(--aurora-luz),
-    var(--superficie);
+/* LZ1 · Video en el escenario único: selector «Carrusel · Video» arriba del centro; en modo Video, el reproductor
+   9:16 ocupa el alto del lienzo, la tira de estilos va donde el carrusel tiene sus miniaturas y debajo las acciones.
+   El Director (un agente con 6 especialidades) va en la columna «Equipo». */
+.selector-pieza {
+  display: inline-flex;
+  justify-self: center;
+  gap: var(--esp-05);
+  padding: var(--esp-05);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pastilla);
+  background: var(--bloque-fondo);
 }
-.panel-video h2 {
-  margin: 0;
-  font-size: var(--letra-cuerpo);
+.selector-pieza-opcion {
+  min-height: var(--boton-alto);
+  padding: 0 var(--esp-4);
+  border: 0;
+  border-radius: var(--radio-pastilla);
+  background: transparent;
+  color: var(--texto-tenue);
+  font: inherit;
+  font-weight: var(--boton-peso);
+  cursor: pointer;
+}
+.selector-pieza-opcion:hover {
+  color: var(--texto);
+}
+.selector-pieza-opcion[aria-selected="true"] {
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+}
+.selector-pieza-opcion:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+/* Con selector, el rótulo «Carrusel» de la columna sobra: el selector ya dice qué pieza se ve. */
+.columna-carrusel:has(.selector-pieza)::before {
+  display: none;
+}
+.escenario-video {
+  display: grid;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+/* Mismo ancho que el lienzo del carrusel (estudio.css): al cambiar de pieza, las columnas no se corren. */
+@media (min-width: 1100px) {
+  .pantalla-estudio .escenario-video {
+    width: min(calc(var(--alto-lienzo, 560px) * 0.8), calc(100vw - 660px));
+    max-width: 100%;
+  }
 }
 .panel-video-ayuda {
   margin: 0;
   font-size: var(--letra-base);
   color: var(--texto-tenue);
 }
-/* Tarjetas de estilo: miniatura real del video + nombre y descripción. Toda la tarjeta es el blanco táctil. */
+/* Tira de estilos (donde el carrusel tiene sus miniaturas): miniatura real + nombre. Toda la tarjeta es el blanco. */
 .estilos-video {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: var(--esp-2);
 }
 .estilo-video {
   display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
   gap: var(--esp-2);
   padding: var(--esp-2);
   border: 1px solid rgb(255 255 255 / 0.12);
@@ -77,17 +107,30 @@
   font-weight: 700;
 }
 .estilo-video-detalle {
-  font-size: var(--letra-base);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--letra-chica);
   color: var(--texto-tenue);
 }
 .reproductor-video {
   position: relative;
-  max-width: 340px;
-  margin-inline: auto;
-  width: 100%;
+  justify-self: center;
+  /* El carrusel usa alto + miniaturas (~0,17 del alto) + controles; el video, reproductor + estilos + acciones. */
+  height: calc(var(--alto-lienzo, 70vh) - 24px);
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
   border-radius: var(--radio-tarjeta);
   overflow: hidden;
   box-shadow: 0 12px 40px rgb(10 13 24 / 0.6);
+}
+/* Menos de 1100 px (ANCHO_ESTUDIO en App.tsx): el alto del lienzo no se fija y el reproductor toma el ancho disponible. */
+@media (max-width: 1099px) {
+  .reproductor-video {
+    height: auto;
+    width: min(100%, 420px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .estilo-video,

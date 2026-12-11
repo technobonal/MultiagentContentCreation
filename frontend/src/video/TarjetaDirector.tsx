@@ -16,7 +16,7 @@ export function TarjetaDirector({ estado }: { estado: EstadoDirector }) {
         : "Armando las escenas…"
       : estado.fase === "listo"
         ? "Guion listo: así lo pensó"
-        : "Director creativo";
+        : "6 especialidades, 1 sola pasada";
   return (
     <section className="tarjeta-director" data-fase={estado.fase} aria-label="Director creativo">
       <p className="tarjeta-director-titulo" aria-live="polite">
