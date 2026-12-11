@@ -21,7 +21,7 @@ from typing import Any
 
 from app.agentes.cliente_llm import ClienteLLM
 from app.agentes.comun import cargar_prompt, pedir_json
-from app.video.guion import validar_guion
+from app.video.guion import numero_escrito, validar_guion
 
 ESTILOS = ("tipografia_cinetica", "poster_plano")
 TIPOS = ("portada", "frase", "dato", "cierre")
@@ -120,6 +120,45 @@ class _AvisoRoles:
                 self.al_rol(rol, nota)
 
 
+_CIFRA = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)?(?![\d.,]*\d)")
+
+
+def _cifras(texto: str) -> list[float | int]:
+    """Cifras escritas con dígitos en el texto, como números (2,5 -> 2.5; 15 -> 15)."""
+    salida: list[float | int] = []
+    for m in _CIFRA.finditer(texto):
+        valor = float(m.group().replace(",", "."))
+        salida.append(int(valor) if valor.is_integer() else valor)
+    return salida
+
+
+def _esta_escrito(numero: float | int, texto: str) -> bool:
+    return any(re.search(rf"(?<!\d){re.escape(f)}(?!\d)", texto) for f in numero_escrito(numero))
+
+
+def corregir_dato(escena: dict) -> dict:
+    """El número de un «dato» lo decide el código desde el texto, no el modelo (fidelidad por construcción).
+
+    - Si el número del modelo está escrito en el texto, se respeta.
+    - Si no, se toma la única cifra de «destacar» o, si no hay, la única cifra del texto.
+    - Si el texto no tiene ninguna cifra, la escena pasa a «frase» (sin número que contar).
+    - Si hay varias cifras y ninguna coincide, se deja como está: la validación lo rechaza y el modelo corrige.
+    """
+    numero, texto = escena.get("numero"), escena["texto"]
+    if isinstance(numero, (int, float)) and _esta_escrito(numero, texto):
+        return escena
+    cifras_texto = _cifras(texto)
+    if not cifras_texto:
+        frase = {"tipo": "frase", "texto": texto, "segundos": escena["segundos"]}
+        if escena.get("destacar"):
+            frase["destacar"] = escena["destacar"]
+        return frase
+    candidatas = _cifras(escena.get("destacar") or "") or cifras_texto
+    if len(set(candidatas)) == 1:
+        return {**escena, "numero": candidatas[0]}
+    return escena
+
+
 def _numero(valor: Any) -> float | int | None:
     if isinstance(valor, bool) or not isinstance(valor, (int, float)):
         return None
@@ -161,6 +200,7 @@ def armar_guion(
         if tipo == "dato":
             escena["numero"] = _numero(e.get("numero"))
             escena["unidad"] = str(e.get("unidad") or "")[:12]
+            escena = corregir_dato(escena)
         escenas.append(escena)
     if motivos:
         return None, motivos

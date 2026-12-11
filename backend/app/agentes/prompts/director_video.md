@@ -21,7 +21,7 @@ Reglas:
 - La primera escena es «portada» y usa un título. La última es «cierre» y usa un CTA (un texto aprobado de tipo CTA o uno del catálogo). Ninguna otra escena es portada ni cierre.
 - «texto» es SIEMPRE un id de la lista (T… o C…), nunca un texto escrito por ti. No repitas un id.
 - «destacar» se copia EXACTO de dentro del texto elegido (mismas letras, tildes y mayúsculas).
-- En «dato», «numero» es la cifra tal como aparece en el texto, «unidad» es corta («min», «h», «%», o vacía) y «destacar» contiene la cifra.
+- Usa «dato» solo si el texto tiene una cifra escrita con dígitos (15, 2,5); si el número está en palabras («doce»), usa «frase». En «dato», «numero» es la cifra tal como aparece en el texto, «unidad» es corta («min», «h», «%», o vacía) y «destacar» contiene la cifra.
 - Si te dieron un estilo pedido, úsalo; si no, elige el que mejor cuente estos textos.
 
 Antes de las escenas, anota la decisión de cada rol en «roles», en este orden y con estas claves: retencion, guion, motion, ritmo, plataforma, accesibilidad. Cada «nota» es UNA frase corta (máximo 15 palabras) sobre ESTE video, no una regla general.

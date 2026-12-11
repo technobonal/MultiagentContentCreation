@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import {
+  conRitmo,
+  DIRECTOR_INICIAL,
+  pedirGuionDirector,
+  reducirDirector,
+  rolEnCurso,
+  type MensajeDirector,
+} from "./director.ts";
+import type { Guion } from "@video/guion";
+
+const GUION = { estilo: "poster_plano", escenas: [] } as unknown as Guion;
+
+function respuestaNdjson(trozos: string[], status = 200): Response {
+  const cod = new TextEncoder();
+  const cuerpo = new ReadableStream<Uint8Array>({
+    start(c) {
+      trozos.forEach((t) => c.enqueue(cod.encode(t)));
+      c.close();
+    },
+  });
+  return new Response(cuerpo, { status });
+}
+
+describe("reducirDirector", () => {
+  it("enciende los roles en orden y marca el que está en curso", () => {
+    let e = reducirDirector(DIRECTOR_INICIAL, { tipo: "inicio", roles: [] });
+    expect(rolEnCurso(e)).toBe("retencion");
+    e = reducirDirector(e, { tipo: "rol", rol: "retencion", nota: "gancho" });
+    expect(rolEnCurso(e)).toBe("guion");
+    expect(reducirDirector(e, { tipo: "rol", rol: "retencion", nota: "otra" })).toBe(e); // repetido
+    expect(reducirDirector(e, { tipo: "rol", rol: "hacker", nota: "x" })).toBe(e); // desconocido
+    e = reducirDirector(e, { tipo: "guion", guion: GUION, modelo: "m1" });
+    expect(e.fase).toBe("listo");
+    expect(rolEnCurso(e)).toBeNull();
+    expect(reducirDirector(e, { tipo: "reiniciar" })).toBe(DIRECTOR_INICIAL);
+  });
+
+  it("un error sin motivos igual explica algo", () => {
+    const e = reducirDirector(DIRECTOR_INICIAL, { tipo: "error", motivos: [] });
+    expect(e.fase).toBe("error");
+    expect(e.motivos[0]).toMatch(/Director/);
+  });
+});
+
+describe("conRitmo", () => {
+  it("entrega en orden y pausa solo después de cada rol", async () => {
+    const log: string[] = [];
+    const entregar = conRitmo(
+      (m) => log.push(m.tipo),
+      350,
+      async (ms) => void log.push(`pausa ${ms}`),
+    );
+    entregar({ tipo: "inicio", roles: [] });
+    entregar({ tipo: "rol", rol: "guion", nota: "n" });
+    await entregar({ tipo: "guion", guion: GUION, modelo: "m" });
+    expect(log).toEqual(["inicio", "rol", "pausa 350", "guion"]);
+  });
+});
+
+describe("pedirGuionDirector", () => {
+  it("lee líneas partidas entre trozos", async () => {
+    const vistos: MensajeDirector[] = [];
+    const llamar = async () =>
+      respuestaNdjson([
+        '{"tipo":"inicio","roles":[]}\n{"tipo":"rol","ro',
+        'l":"guion","nota":"orden"}\n',
+        '{"tipo":"guion","guion":{"estilo":"poster_plano"},"modelo":"m"}\n',
+      ]);
+    await pedirGuionDirector("run_1", "poster_plano", (m) => vistos.push(m), llamar as typeof fetch);
+    expect(vistos.map((m) => m.tipo)).toEqual(["inicio", "rol", "guion"]);
+  });
+
+  it("un rechazo del servidor y un corte terminan en error", async () => {
+    const vistos: MensajeDirector[] = [];
+    const rechazo = async () => new Response(JSON.stringify({ motivos: ["Solo modo real."] }), { status: 503 });
+    await pedirGuionDirector("r", "poster_plano", (m) => vistos.push(m), rechazo as typeof fetch);
+    expect(vistos).toEqual([{ tipo: "error", motivos: ["Solo modo real."] }]);
+
+    vistos.length = 0;
+    const corte = async () => respuestaNdjson(['{"tipo":"inicio","roles":[]}\n']);
+    await pedirGuionDirector("r", "poster_plano", (m) => vistos.push(m), corte as typeof fetch);
+    expect(vistos.at(-1)?.tipo).toBe("error");
+  });
+});

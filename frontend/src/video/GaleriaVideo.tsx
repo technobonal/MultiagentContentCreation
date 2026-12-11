@@ -8,7 +8,7 @@
  * Lo que se ve es lo que va a salir: el reproductor usa las MISMAS escenas que el render del MP4 (video/src).
  */
 import { Player, Thumbnail } from "@remotion/player";
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useReducer, useState, type KeyboardEvent } from "react";
 import { ALTO, ANCHO, duracionTotal, FPS, type Estilo } from "@video/guion";
 import { Video } from "@video/Video";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
@@ -16,6 +16,8 @@ import type { Estado } from "../timeline/types.ts";
 import { validarGuion } from "../lib/validar.ts";
 import { guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { reglasGuion } from "./reglasGuion.ts";
+import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector } from "./director.ts";
+import { TarjetaDirector } from "./TarjetaDirector.tsx";
 
 // Cuadro de la miniatura: la portada con el título ya entero.
 const CUADRO_MINIATURA = 75;
@@ -26,7 +28,15 @@ export default function GaleriaVideo({ estado }: { estado: Estado }) {
     () => Object.fromEntries(CATALOGO_ESTILOS.map((f) => [f.id, guionDesdeEstado(estado, f.id)])),
     [estado],
   );
-  const guion = guiones[estilo];
+  // RM1-d3: el Director creativo (1 llamada) arma un guion para el estilo elegido; el automático queda de respaldo.
+  const [director, despachar] = useReducer(reducirDirector, DIRECTOR_INICIAL);
+  const delDirector = director.guion?.estilo === estilo ? director.guion : null;
+  const guion = delDirector ?? guiones[estilo];
+
+  function pedirAlDirector() {
+    if (!estado.runId || director.fase === "trabajando") return;
+    void pedirGuionDirector(estado.runId, estilo, conRitmo(despachar));
+  }
 
   // Grupo de radio: las flechas mueven la elección y el foco (solo la tarjeta elegida entra en el orden de Tab).
   function alTeclear(e: KeyboardEvent<HTMLDivElement>) {
@@ -90,9 +100,30 @@ export default function GaleriaVideo({ estado }: { estado: Estado }) {
           );
         })}
       </div>
+      <div className="director-acciones">
+        <button
+          type="button"
+          className="boton boton--principal"
+          onClick={pedirAlDirector}
+          disabled={!estado.runId || director.fase === "trabajando"}
+        >
+          {director.fase === "trabajando" ? "El Director está armando el guion…" : "Que el Director lo arme"}
+        </button>
+        {delDirector && (
+          <button type="button" className="boton boton--secundaria" onClick={() => despachar({ tipo: "reiniciar" })}>
+            Volver al guion automático
+          </button>
+        )}
+      </div>
+      {director.fase !== "inactivo" && <TarjetaDirector estado={director} />}
+      {director.fase === "error" && (
+        <p role="alert" className="panel-aprobacion-errores">
+          {director.motivos[0]} Seguís con el guion automático.
+        </p>
+      )}
       <div className="reproductor-video">
         <Player
-          key={estilo}
+          key={`${estilo}-${delDirector ? "director" : "auto"}`}
           component={Video}
           inputProps={{ guion }}
           compositionWidth={ANCHO}
@@ -107,6 +138,7 @@ export default function GaleriaVideo({ estado }: { estado: Estado }) {
         />
       </div>
       <p className="panel-video-ayuda">
+        {delDirector ? "Guion del Director creativo · " : "Guion automático · "}
         {guion.escenas.length} escenas · {Math.round(duracionTotal(guion) / FPS)} s · Reel 9:16. Exportar el MP4 llega
         en la próxima entrega.
       </p>

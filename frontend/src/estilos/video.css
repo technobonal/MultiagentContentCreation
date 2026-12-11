@@ -96,3 +96,89 @@
     transform: none;
   }
 }
+
+/* RM1-d3 · Director creativo en vivo: UN agente, seis chips de especialidad (se reusa en el póster). */
+.director-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--boton-hueco);
+}
+.tarjeta-director {
+  display: grid;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  border: 1px solid var(--tarjeta-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--bloque-fondo);
+}
+.tarjeta-director-titulo {
+  margin: 0;
+  font-size: var(--letra-base);
+  color: var(--texto-tenue);
+}
+.tarjeta-director-nombre {
+  font-weight: var(--boton-peso);
+  background: var(--acento-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.chips-director {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chip-director {
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-15) var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-control);
+  font-size: var(--letra-chica);
+  color: var(--texto-tenue);
+  opacity: 0.55;
+  transition: opacity 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+.chip-director-nombre {
+  font-weight: var(--boton-peso);
+}
+.chip-director[data-fase="activo"] {
+  opacity: 1;
+  color: var(--texto);
+  border-color: var(--acento);
+  animation: chip-director-pulso 1s ease-in-out infinite;
+}
+.chip-director[data-fase="listo"] {
+  opacity: 1;
+  color: var(--texto);
+  border-color: var(--tarjeta-borde);
+  box-shadow: inset 3px 0 0 var(--acento);
+}
+.chip-director-nota {
+  font-size: var(--letra-chica);
+  color: var(--texto-tenue);
+  line-height: 1.35;
+}
+@keyframes chip-director-pulso {
+  50% {
+    box-shadow: 0 0 0 3px rgb(139 92 246 / 0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip-director[data-fase="activo"] {
+    animation: none;
+    box-shadow: 0 0 0 3px rgb(139 92 246 / 0.35);
+  }
+}
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

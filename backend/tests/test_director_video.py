@@ -134,3 +134,18 @@ def test_sin_al_rol_no_pide_streaming():
     cliente = ClienteFalso([_plan()])
     _dirigir(cliente)
     assert "al_fragmento" not in cliente.llamadas[0]
+
+
+def test_numero_del_dato_lo_decide_el_codigo():
+    from app.agentes.director_video import corregir_dato
+
+    base = {"tipo": "dato", "texto": "El Daily dura 15 minutos.", "destacar": "15 minutos", "unidad": "min", "segundos": 4}
+    assert corregir_dato({**base, "numero": 12})["numero"] == 15  # inventado -> la cifra del texto
+    assert corregir_dato({**base, "numero": 15})["numero"] == 15
+    rango = {**base, "texto": "Reúne de 5 a 11 personas.", "destacar": "11 personas", "numero": 12}
+    assert corregir_dato(rango)["numero"] == 11  # la cifra de «destacar» desempata
+    ambiguo = {**rango, "destacar": "de 5 a 11"}
+    assert corregir_dato(ambiguo)["numero"] == 12  # no adivina: la validación lo rechaza
+    sin_cifra = corregir_dato({**base, "texto": "Dura doce minutos.", "destacar": "doce minutos", "numero": 12})
+    assert sin_cifra == {"tipo": "frase", "texto": "Dura doce minutos.", "segundos": 4, "destacar": "doce minutos"}
+    assert corregir_dato({**base, "texto": "Sube 2,5 puntos.", "destacar": "2,5", "numero": 3})["numero"] == 2.5
