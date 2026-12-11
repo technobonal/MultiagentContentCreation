@@ -98,6 +98,7 @@ async def pedir_json(
     extra: dict[str, Any] | None = None,
     validar_ultimo: Validador | None = None,
     unidades: int = 1,
+    al_fragmento: Callable[[str], None] | None = None,
 ) -> tuple[Any, RespuestaLLM]:
     """Pide un JSON al LLM del `rol`, lo valida y reintenta si la respuesta no sirve.
 
@@ -133,6 +134,8 @@ async def pedir_json(
             extra=extra,
             # Solo se envía si escala la reserva (A1): los clientes falsos viejos no tienen que conocerlo.
             **({"unidades": unidades} if unidades > 1 else {}),
+            # RM1-d2: streaming solo si alguien quiere ver la respuesta mientras llega.
+            **({"al_fragmento": al_fragmento} if al_fragmento is not None else {}),
         )
         # Salida cortada o vacía: el JSON estaría incompleto, así que se corta aquí.
         if resp.truncada:

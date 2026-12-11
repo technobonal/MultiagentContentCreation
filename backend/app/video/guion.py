@@ -1,0 +1,55 @@
+"""Guion de video (RM1): validación por contrato y reglas cruzadas.
+
+Las reglas son las MISMAS que `reglas_guion` de contracts/validate.py y que frontend/src/video/reglasGuion.ts; una
+prueba recorre contracts/video/examples con esta implementación para que no se separen.
+"""
+
+import re
+from typing import Any
+
+from app.events.validador import obtener_validador_guion
+
+# Cuadros que se solapan en cada transición (video/src/guion.ts) y cuadros por segundo.
+CUADROS_TRANSICION = 14
+FPS = 30
+MAX_SEGUNDOS = 60
+
+
+def numero_escrito(numero: float) -> list[str]:
+    """Formas en que un número puede aparecer escrito: 15 -> ['15']; 2.5 -> ['2.5', '2,5']."""
+    if float(numero).is_integer():
+        return [str(int(numero))]
+    texto = repr(float(numero))
+    return [texto, texto.replace(".", ",")]
+
+
+def reglas_guion(guion: dict) -> list[str]:
+    """Reglas que el esquema no expresa: orden portada/cierre, «destacar» literal, número escrito, duración."""
+    errores = []
+    escenas = guion["escenas"]
+    tipos = [e["tipo"] for e in escenas]
+    if tipos[0] != "portada" or tipos.count("portada") != 1:
+        errores.append("la primera escena debe ser la única portada")
+    if tipos[-1] != "cierre" or tipos.count("cierre") != 1:
+        errores.append("la última escena debe ser el único cierre")
+    for i, e in enumerate(escenas):
+        destacar = e.get("destacar")
+        if destacar is not None and destacar not in e["texto"]:
+            errores.append(f"escena {i + 1}: 'destacar' no es subcadena literal del texto")
+        if e["tipo"] == "dato" and not any(
+            re.search(rf"(?<!\d){re.escape(forma)}(?!\d)", e["texto"]) for forma in numero_escrito(e["numero"])
+        ):
+            errores.append(f"escena {i + 1}: el número {e['numero']} no aparece en el texto")
+    segundos = sum(e["segundos"] for e in escenas) - CUADROS_TRANSICION * (len(escenas) - 1) / FPS
+    if segundos > MAX_SEGUNDOS:
+        errores.append(f"el video dura {segundos:.1f} s y el máximo es {MAX_SEGUNDOS} s")
+    return errores
+
+
+def validar_guion(guion: Any) -> list[str]:
+    """Contrato (forma) y, si la forma está bien, las reglas cruzadas. Lista vacía = válido."""
+    errores = [
+        f"{'/'.join(str(p) for p in e.absolute_path) or '/'}: {e.message}"
+        for e in obtener_validador_guion().iter_errors(guion)
+    ]
+    return errores[:6] if errores else reglas_guion(guion)

@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.api.rutas import router
+from app.api.video import router_video
 from app.api.cuenta import router_cuenta
 from app.api.sesion import router_sesion, usuario_actual
 from app.runs.contexto_real import construir_contexto
@@ -122,4 +123,5 @@ if config.CORS_ORIGENES:
 app.include_router(router_sesion)
 app.include_router(router_cuenta)  # SD1e: «Mi cuenta» (protegida por su propia dependencia)
 app.include_router(router, dependencies=[Depends(usuario_actual)])
+app.include_router(router_video, dependencies=[Depends(usuario_actual)])  # RM1-d2: Director de video
 montar_frontend(app, config.FRONTEND_DIST)

@@ -536,3 +536,37 @@ def test_reserva_de_salida_escala_con_las_unidades_del_pedido():
     assert c._salida_estimada("redactor", 500, 7) == 500  # nunca pasa del tope
     r = correr(c.completar("redactor", MSGS, unidades=2))
     assert r.reserva_tokens < 1000  # la reserva del pedido chico ya no es la del pedido de 7 frases
+
+
+# ---------------------------------------------------------------- streaming (RM1-d2)
+
+def _flujo(*trozos, tokens=70):
+    """Flujo falso de Groq: trozos de texto y, al final, uno con finish_reason y el uso en x_groq."""
+    async def gen():
+        for t in trozos:
+            yield SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=t), finish_reason=None)])
+        usage = SimpleNamespace(total_tokens=tokens, model_dump=lambda: {"total_tokens": tokens})
+        yield SimpleNamespace(
+            choices=[SimpleNamespace(delta=SimpleNamespace(content=None), finish_reason="stop")],
+            x_groq=SimpleNamespace(usage=usage),
+        )
+    return gen()
+
+
+def test_streaming_acumula_y_conserva_uso():
+    """Con al_fragmento: pide stream, avisa el texto acumulado y devuelve lo mismo que sin streaming."""
+    vistos = []
+    sdk = SDKFalso(_flujo('{"a"', ': 1}'))
+    r = correr(_cliente(sdk).completar("estratega", MSGS, al_fragmento=vistos.append))
+    assert sdk.llamadas[0]["stream"] is True
+    assert "response_format" not in sdk.llamadas[0]  # en modo JSON Groq manda todo en un solo trozo
+    assert vistos == ['{"a"', '{"a": 1}']
+    assert r.texto == '{"a": 1}' and r.finish_reason == "stop" and r.uso == {"total_tokens": 70}
+
+
+def test_streaming_reintenta_tras_falla_tecnica():
+    """Si el primer intento falla (500), el segundo vuelve a acumular desde cero."""
+    vistos = []
+    sdk = SDKFalso(_err(500), _flujo("{}"))
+    r = correr(_cliente(sdk).completar("estratega", MSGS, al_fragmento=vistos.append))
+    assert r.texto == "{}" and vistos == ["{}"]

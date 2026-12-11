@@ -162,12 +162,38 @@ class ClienteLLM(Protocol):
         max_tokens: int | None = None,
         extra: dict[str, Any] | None = None,
         unidades: int = 1,
+        al_fragmento: Callable[[str], None] | None = None,
     ) -> RespuestaLLM: ...
 
 
 def _caracteres(mensajes: list[dict[str, str]]) -> int:
     """Total de caracteres del contenido de los mensajes (base de la estimación de tokens de entrada)."""
     return sum(len(str(m.get("content") or "")) for m in mensajes)
+
+
+async def _crear_en_streaming(sdk: Any, kwargs: dict[str, Any], al_fragmento: Callable[[str], None]) -> Any:
+    """RM1-d2 · Pide la respuesta en streaming y la devuelve con la MISMA forma que una sin streaming.
+
+    Llama a `al_fragmento` con el texto acumulado tras cada trozo. Groq manda el uso de tokens en el último
+    trozo (`x_groq.usage`, o `usage` en SDK nuevos): se conserva para que el limitador ajuste con lo real.
+    """
+    from types import SimpleNamespace
+
+    partes: list[str] = []
+    motivo, usage = None, None
+    flujo = await sdk.chat.completions.create(**kwargs, stream=True)
+    async for trozo in flujo:
+        usage = getattr(getattr(trozo, "x_groq", None), "usage", None) or getattr(trozo, "usage", None) or usage
+        if not trozo.choices:
+            continue
+        eleccion = trozo.choices[0]
+        motivo = getattr(eleccion, "finish_reason", None) or motivo
+        delta = getattr(getattr(eleccion, "delta", None), "content", None)
+        if delta:
+            partes.append(delta)
+            al_fragmento("".join(partes))
+    mensaje = SimpleNamespace(content="".join(partes))
+    return SimpleNamespace(choices=[SimpleNamespace(message=mensaje, finish_reason=motivo)], usage=usage)
 
 
 def _tokens_cacheados(usage: Any) -> int:
@@ -566,8 +592,9 @@ class ClienteGroq:
     async def _crear(
         self, modelo: str, mensajes: list[dict[str, str]], temperatura: float,
         json_mode: bool, max_tokens: int, extra: dict[str, Any] | None,
+        al_fragmento: Callable[[str], None] | None = None,
     ) -> Any:
-        """Una sola llamada al SDK, con los parámetros ya resueltos."""
+        """Una sola llamada al SDK, con los parámetros ya resueltos (en streaming si hay `al_fragmento`)."""
         kwargs: dict[str, Any] = dict(
             model=modelo, messages=mensajes, temperature=temperatura, max_completion_tokens=max_tokens
         )
@@ -576,10 +603,14 @@ class ClienteGroq:
         # Parámetros propios de la llamada que pasa el llamador: pisan a los fijos del modelo.
         if extra:
             kwargs.update(extra)
-        # Modo JSON: pide a Groq que devuelva un objeto JSON válido.
-        if json_mode:
+        # Modo JSON: pide a Groq que devuelva un objeto JSON válido. Con streaming NO se pide: medido el
+        # 2026-12-11, en modo JSON Groq junta toda la salida y la manda en un único trozo (no habría nada en vivo);
+        # sin él llega en cientos de trozos. pedir_json valida el JSON igual y reintenta si llega mal.
+        if json_mode and al_fragmento is None:
             kwargs["response_format"] = {"type": "json_object"}
-        return await self.sdk.chat.completions.create(**kwargs)
+        if al_fragmento is None:
+            return await self.sdk.chat.completions.create(**kwargs)
+        return await _crear_en_streaming(self.sdk, kwargs, al_fragmento)
 
     def _reserva_salida(self, rol: str, salida_max: int) -> int:
         """Tokens de salida que el limitador reserva: la salida típica del rol, nunca más que el tope pedido."""
@@ -642,8 +673,14 @@ class ClienteGroq:
         max_tokens: int | None = None,
         extra: dict[str, Any] | None = None,
         unidades: int = 1,
+        al_fragmento: Callable[[str], None] | None = None,
     ) -> RespuestaLLM:
         """Pide una respuesta al modelo del `rol`, con espera de cupo y fallback técnico.
+
+        `al_fragmento` (RM1-d2, opcional): pide la respuesta en streaming y llama a la función con el texto
+        ACUMULADO cada vez que llega un trozo (para mostrar en vivo lo que el modelo va decidiendo). El cupo, el
+        fallback y el resultado final son los mismos que sin streaming. Si un modelo falla a mitad, el siguiente
+        intento vuelve a acumular desde cero.
 
         `permitir_fallback=None` aplica el valor por defecto del rol: los revisores no admiten fallback, salvo
         que el rol tenga cadena propia en `fallback_por_rol` (entonces salta solo dentro de esa cadena).
@@ -745,7 +782,7 @@ class ClienteGroq:
             t0 = self.reloj()
             try:
                 resp = await asyncio.wait_for(
-                    self._crear(modelo, mensajes, temperatura, json_activo, salida_max, extra),
+                    self._crear(modelo, mensajes, temperatura, json_activo, salida_max, extra, al_fragmento),
                     self.timeout_seg,
                 )
             except groq.BadRequestError as e:

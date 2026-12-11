@@ -1,0 +1,112 @@
+"""RM1-d2 · El Director creativo arma el guion del video y la interfaz lo ve trabajar en vivo.
+
+`POST /api/runs/{id}/video/guion` responde en NDJSON (una línea JSON por mensaje) mientras el Director piensa:
+  {"tipo": "inicio", "roles": [...]}          los 6 roles que va a anotar (la interfaz dibuja un chip por rol)
+  {"tipo": "rol", "rol": "...", "nota": "..."}  señal REAL: el modelo terminó de anotar ese rol (streaming)
+  {"tipo": "guion", "guion": {...}, "roles": [[rol, nota], ...], "modelo": "..."}   guion ya validado
+  {"tipo": "error", "motivos": ["..."]}       la interfaz se queda con el guion automático (sin LLM)
+
+Es un solo agente y una sola llamada: los chips muestran sus especialidades, no agentes distintos.
+Los rechazos previos (sin run, modo relleno, run no exportable, ya hay uno en curso, tope agotado) son JSON normal.
+"""
+
+import asyncio
+import json
+from collections.abc import AsyncIterator
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
+
+from app import config
+from app.agentes.cliente_llm import LLMError
+from app.agentes.comun import AgenteError
+from app.agentes.director_video import ESTILOS, ROLES, dirigir_video
+from app.api.rutas import _del_usuario, _rechazo, obtener_contexto
+from app.render.exportar import motivo_no_exportable
+from app.runs.aprobacion import textos_vigentes
+from app.runs.contexto_real import ContextoReal
+from app.runs.registro import RegistroRuns, obtener_registro_runs
+
+router_video = APIRouter(prefix="/api")
+
+# Estado en memoria (como los runs): pedidos en curso y cuántos guiones pidió cada run.
+_en_curso: set[str] = set()
+_pedidos: dict[str, int] = {}
+
+
+def _linea(dato: dict) -> bytes:
+    return (json.dumps(dato, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def _datos_run(eventos: list[dict]) -> tuple[str, str]:
+    """Idioma y atribución («Fuente: X») del run, desde run_iniciada."""
+    inicio = next((e["payload"] for e in eventos if e["tipo"] == "run_iniciada"), {})
+    atribucion = ((inicio.get("fuente") or {}).get("atribucion") or "").strip()
+    return inicio.get("idioma_salida") or "es", f"Fuente: {atribucion}" if atribucion else ""
+
+
+@router_video.post("/runs/{run_id}/video/guion")
+async def pedir_guion_video(
+    run_id: str,
+    request: Request,
+    cuerpo: dict = Body(default_factory=dict),
+    registro: RegistroRuns = Depends(obtener_registro_runs),
+    contexto: ContextoReal | None = Depends(obtener_contexto),
+):
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    if contexto is None:
+        return _rechazo(503, ["El Director creativo solo trabaja en modo real: usá el guion automático."])
+    estilo = cuerpo.get("estilo")
+    if estilo is not None and estilo not in ESTILOS:
+        return _rechazo(422, [f"El estilo tiene que ser uno de {list(ESTILOS)}."])
+    motivo = motivo_no_exportable(ejecucion.eventos)
+    if motivo:
+        return _rechazo(409, [motivo])
+    if run_id in _en_curso:
+        return _rechazo(409, ["El Director ya está armando el guion de este carrusel."])
+    if _pedidos.get(run_id, 0) >= config.VIDEO_DIRECTOR_MAX:
+        return _rechazo(409, [f"Ya pediste {config.VIDEO_DIRECTOR_MAX} guiones para este carrusel."])
+    textos = textos_vigentes(ejecucion.eventos)
+    if not textos:
+        return _rechazo(422, ["El carrusel no tiene textos aprobados."])
+    idioma, atribucion = _datos_run(ejecucion.eventos)
+    # Sin await entre las comprobaciones y estas marcas: dos pedidos a la vez no pasan los dos.
+    _en_curso.add(run_id)
+    _pedidos[run_id] = _pedidos.get(run_id, 0) + 1
+    return StreamingResponse(
+        _flujo(run_id, contexto, textos, idioma, atribucion, estilo),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+async def _flujo(run_id, contexto, textos, idioma, atribucion, estilo) -> AsyncIterator[bytes]:
+    cola: asyncio.Queue[dict] = asyncio.Queue()
+
+    async def trabajar() -> None:
+        try:
+            r = await dirigir_video(
+                contexto.cliente, textos, idioma=idioma, atribucion=atribucion, estilo_pedido=estilo,
+                al_rol=lambda rol, nota: cola.put_nowait({"tipo": "rol", "rol": rol, "nota": nota}),
+            )
+            cola.put_nowait({"tipo": "guion", "guion": r.guion, "roles": [list(x) for x in r.roles], "modelo": r.modelo})
+        except (AgenteError, LLMError) as exc:
+            cola.put_nowait({"tipo": "error", "motivos": [getattr(exc, "mensaje", None) or str(exc)]})
+        except Exception:  # noqa: BLE001 - un error inesperado no puede dejar la conexión colgada
+            cola.put_nowait({"tipo": "error", "motivos": ["El Director no pudo armar el guion."]})
+            raise
+
+    tarea = asyncio.create_task(trabajar())
+    try:
+        yield _linea({"tipo": "inicio", "roles": list(ROLES)})
+        while True:
+            dato = await cola.get()
+            yield _linea(dato)
+            if dato["tipo"] in ("guion", "error"):
+                break
+    finally:
+        if not tarea.done():  # la persona cerró la conexión: no se sigue gastando cupo
+            tarea.cancel()
+        _en_curso.discard(run_id)

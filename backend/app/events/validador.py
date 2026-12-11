@@ -52,6 +52,12 @@ def obtener_validador_entrada() -> Draft202012Validator:
     return _construir_validador(config.CONTRATOS_DIR / "input" / "input.schema.json")
 
 
+@lru_cache(maxsize=1)
+def obtener_validador_guion() -> Draft202012Validator:
+    """Validador (cacheado) del guion de video (RM1, contracts/video/guion.schema.json)."""
+    return _construir_validador(config.CONTRATOS_DIR / "video" / "guion.schema.json")
+
+
 def tamano_bytes(evento: dict) -> int:
     """Devuelve el tamaño en bytes del evento serializado como JSON UTF-8."""
     return len(json.dumps(evento, ensure_ascii=False).encode("utf-8"))

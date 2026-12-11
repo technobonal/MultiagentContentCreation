@@ -1,0 +1,205 @@
+"""Director creativo de video (RM1-d): UNA llamada al LLM que planifica el guion con seis roles.
+
+Pedido de Frank (2026-12-11): un solo agente para video (y después pósters) en vez de varios, para ahorrar cupo.
+El prompt fijo (`prompts/director_video.md`) reúne los roles: estratega de retención, guionista, motion designer,
+editor de ritmo, especialista de plataforma y accesibilidad.
+
+Fidelidad por construcción: el modelo NUNCA escribe texto. Recibe los textos aprobados del carrusel con un id (T1, T2…)
+y CTA fijos del catálogo (C1, C2…), y responde con ids. El código copia el texto exacto de cada id, comprueba que
+«destacar» y el número estén dentro de ese texto y valida el guion contra el contrato (contracts/video/guion.schema.json)
+con las mismas reglas cruzadas que validate.py y el frontend. Si algo no cumple, se le devuelven los motivos al modelo
+una vez (`pedir_json`); si sigue sin cumplir, falla con AgenteError y la app usa el guion automático (sin LLM).
+
+Usa el rol «estratega» del cliente: es el planificador y comparte su cadena de modelos (sin tocar el cliente).
+"""
+
+import json
+import re
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from app.agentes.cliente_llm import ClienteLLM
+from app.agentes.comun import cargar_prompt, pedir_json
+from app.video.guion import validar_guion
+
+ESTILOS = ("tipografia_cinetica", "poster_plano")
+TIPOS = ("portada", "frase", "dato", "cierre")
+MAX_TOKENS_DIRECTOR = 700  # salida real medida ~350; Groq descuenta el tope entero del OTPM de qwen (1000/min)
+# Roles del prompt, en el orden en que el modelo los anota (el frontend enciende un chip por rol).
+ROLES = ("retencion", "guion", "motion", "ritmo", "plataforma", "accesibilidad")
+NOTA_MAX = 160
+# Un bloque de rol ya COMPLETO dentro del JSON que va llegando: {"rol": "x", "nota": "..."}.
+_BLOQUE_ROL = re.compile(r'\{\s*"rol"\s*:\s*"([a-z]+)"\s*,\s*"nota"\s*:\s*"((?:[^"\\]|\\.)*)"\s*\}')
+TEXTO_MAX = 220  # contracts/video/guion.schema.json: $defs/texto
+CIERRE_MAX = 80  # contracts/video/guion.schema.json: $defs/cierre
+
+# CTA fijos por idioma: invitan a una acción y no afirman nada del tema (no necesitan verificación).
+CATALOGO_CTA: dict[str, tuple[str, ...]] = {
+    "es": ("Guardalo para después", "Compartilo con quien lo necesite", "Seguinos para más contenido"),
+    "pt-BR": ("Salve para depois", "Compartilhe com quem precisa", "Siga para mais conteúdo"),
+}
+
+# Orden de los campos dentro de un slide (el título antes que el cuerpo).
+_ORDEN_CAMPO = {"titulo": 0, "subtitulo": 1, "cuerpo": 2, "cta": 3}
+
+
+@dataclass(frozen=True)
+class Candidato:
+    """Un texto que el Director puede elegir: id, de dónde sale y el texto exacto."""
+
+    id: str
+    texto: str
+    slide: int | None = None
+    campo: str = ""
+
+    @property
+    def es_cta(self) -> bool:
+        return self.id.startswith("C") or self.campo == "cta"
+
+
+@dataclass(frozen=True)
+class ResultadoDirector:
+    guion: dict
+    roles: tuple[tuple[str, str], ...]  # (rol, nota) en el orden de ROLES; los que el modelo no anotó, no están
+    modelo: str
+    fallback: bool
+
+
+def candidatos(textos: Mapping[tuple[int, str], str], idioma: str) -> list[Candidato]:
+    """Textos aprobados (T…) en orden de slide y campo, más los CTA del catálogo (C…). Los vacíos o largos no entran."""
+    aprobados = sorted(
+        ((s, c, t.strip()) for (s, c), t in textos.items() if t and t.strip() and len(t.strip()) <= TEXTO_MAX),
+        key=lambda x: (x[0], _ORDEN_CAMPO.get(x[1], 9)),
+    )
+    lista = [Candidato(f"T{i}", t, s, c) for i, (s, c, t) in enumerate(aprobados, start=1)]
+    lista += [Candidato(f"C{i}", t) for i, t in enumerate(CATALOGO_CTA.get(idioma, CATALOGO_CTA["es"]), start=1)]
+    return lista
+
+
+def construir_mensajes(lista: list[Candidato], estilo_pedido: str | None) -> list[dict[str, str]]:
+    """Prompt fijo primero (system) y lo variable al final (user), por el caché de Groq."""
+    aprobados = "\n".join(f"{c.id} (slide {c.slide}, {c.campo}): {c.texto}" for c in lista if c.id.startswith("T"))
+    catalogo = "\n".join(f"{c.id}: {c.texto}" for c in lista if c.id.startswith("C"))
+    usuario = (
+        f"Textos aprobados:\n{aprobados}\n\n"
+        f"CTA del catálogo:\n{catalogo}\n\n"
+        f"Estilos disponibles: {', '.join(ESTILOS)}\n"
+        f"Estilo pedido: {estilo_pedido or 'ninguno (elige tú)'}"
+    )
+    return [
+        {"role": "system", "content": cargar_prompt("director_video")},
+        {"role": "user", "content": usuario},
+    ]
+
+
+def roles_en(texto: str) -> list[tuple[str, str]]:
+    """Bloques de rol completos dentro de un JSON (a medias o entero), sin repetir rol y solo roles conocidos."""
+    vistos: dict[str, str] = {}
+    for m in _BLOQUE_ROL.finditer(texto):
+        rol = m.group(1)
+        if rol in ROLES and rol not in vistos:
+            try:
+                nota = json.loads(f'"{m.group(2)}"')
+            except json.JSONDecodeError:
+                continue
+            vistos[rol] = nota.strip()[:NOTA_MAX]
+    return [(r, vistos[r]) for r in ROLES if r in vistos]
+
+
+class _AvisoRoles:
+    """Recibe el texto acumulado del streaming y avisa cada rol nuevo UNA sola vez (aunque haya reintento)."""
+
+    def __init__(self, al_rol: Callable[[str, str], None]):
+        self.al_rol, self.avisados = al_rol, set()
+
+    def __call__(self, texto: str) -> None:
+        for rol, nota in roles_en(texto):
+            if rol not in self.avisados:
+                self.avisados.add(rol)
+                self.al_rol(rol, nota)
+
+
+def _numero(valor: Any) -> float | int | None:
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return None
+    return int(valor) if float(valor).is_integer() else float(valor)
+
+
+def armar_guion(
+    dato: Any, lista: list[Candidato], *, marca: str, atribucion: str, estilo_pedido: str | None
+) -> tuple[dict | None, list[str]]:
+    """Convierte la respuesta (con ids) en un guion con los textos exactos y devuelve (guion, motivos)."""
+    if not isinstance(dato, dict) or not isinstance(dato.get("escenas"), list) or not dato["escenas"]:
+        return None, ["la respuesta debe ser un objeto con la lista 'escenas'"]
+    por_id = {c.id: c for c in lista}
+    estilo = estilo_pedido or dato.get("estilo")
+    motivos: list[str] = []
+    if estilo not in ESTILOS:
+        motivos.append(f"'estilo' debe ser uno de {list(ESTILOS)}")
+    escenas, usados = [], set()
+    for i, e in enumerate(dato["escenas"], start=1):
+        if not isinstance(e, dict) or e.get("tipo") not in TIPOS:
+            motivos.append(f"escena {i}: 'tipo' debe ser uno de {list(TIPOS)}")
+            continue
+        candidato = por_id.get(e.get("texto"))
+        if candidato is None:
+            motivos.append(f"escena {i}: 'texto' debe ser un id de la lista (T… o C…), no texto escrito")
+            continue
+        if candidato.id in usados:
+            motivos.append(f"escena {i}: el id {candidato.id} ya se usó")
+        usados.add(candidato.id)
+        tipo = e["tipo"]
+        if tipo == "cierre" and (not candidato.es_cta or len(candidato.texto) > CIERRE_MAX):
+            motivos.append(f"escena {i}: el cierre debe usar un CTA (C… o un texto aprobado de tipo cta corto)")
+        if tipo != "cierre" and candidato.id.startswith("C"):
+            motivos.append(f"escena {i}: los CTA del catálogo solo van en el cierre")
+        segundos = _numero(e.get("segundos"))
+        escena: dict[str, Any] = {"tipo": tipo, "texto": candidato.texto, "segundos": segundos if segundos is not None else 3.5}
+        if tipo != "cierre" and isinstance(e.get("destacar"), str) and e["destacar"].strip():
+            escena["destacar"] = e["destacar"].strip()
+        if tipo == "dato":
+            escena["numero"] = _numero(e.get("numero"))
+            escena["unidad"] = str(e.get("unidad") or "")[:12]
+        escenas.append(escena)
+    if motivos:
+        return None, motivos
+    guion = {"estilo": estilo, "formato": "reel_9x16", "marca": marca, "atribucion": atribucion, "escenas": escenas}
+    errores = validar_guion(guion)
+    return (None, errores) if errores else (guion, [])
+
+
+async def dirigir_video(
+    cliente: ClienteLLM,
+    textos: Mapping[tuple[int, str], str],
+    *,
+    idioma: str = "es",
+    marca: str = "Fidalia",
+    atribucion: str = "",
+    estilo_pedido: str | None = None,
+    al_rol: Callable[[str, str], None] | None = None,
+) -> ResultadoDirector:
+    """Pide el guion al Director (1 llamada, con un reintento si no cumple) y lo devuelve ya validado.
+
+    `al_rol(rol, nota)` (opcional) se llama en vivo cuando el modelo termina de anotar cada rol: es la señal
+    real para encender su chip en la interfaz (pide la respuesta en streaming).
+    Lanza AgenteError (respuesta inválida tras el reintento) o LLMError (cliente).
+    """
+    if estilo_pedido is not None and estilo_pedido not in ESTILOS:
+        raise ValueError(f"estilo_pedido debe ser uno de {ESTILOS}")
+    lista = candidatos(textos, idioma)
+    armar = lambda d: armar_guion(d, lista, marca=marca, atribucion=atribucion, estilo_pedido=estilo_pedido)  # noqa: E731
+    dato, resp = await pedir_json(
+        cliente,
+        "estratega",
+        construir_mensajes(lista, estilo_pedido),
+        lambda d: armar(d)[1],
+        max_tokens=MAX_TOKENS_DIRECTOR,
+        permitir_fallback=True,
+        reintentos=1,
+        al_fragmento=_AvisoRoles(al_rol) if al_rol is not None else None,
+    )
+    guion, _ = armar(dato)
+    assert guion is not None  # pedir_json solo devuelve datos sin motivos
+    roles = tuple(roles_en(json.dumps({"roles": dato.get("roles")}, ensure_ascii=False)))
+    return ResultadoDirector(guion=guion, roles=roles, modelo=resp.modelo, fallback=resp.fallback)
