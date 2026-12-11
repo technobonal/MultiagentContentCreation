@@ -3,15 +3,19 @@
 
 export type Estilo = "poster_plano" | "tipografia_cinetica";
 
-export type EscenaPortada = { tipo: "portada"; texto: string; destacar?: string; segundos: number };
+// F1: foto REAL que el carrusel ya colocó (solo rutas del run: /api/runs/{id}/imagenes/{ref}).
+export type Imagen = { src: string; alt: string };
+
+export type EscenaPortada = { tipo: "portada"; texto: string; destacar?: string; imagen?: Imagen; segundos: number };
 // Un slide sin número: se anima como la portada, con su frase destacada.
-export type EscenaFrase = { tipo: "frase"; texto: string; destacar?: string; segundos: number };
+export type EscenaFrase = { tipo: "frase"; texto: string; destacar?: string; imagen?: Imagen; segundos: number };
 export type EscenaDato = {
   tipo: "dato";
   texto: string;
   destacar: string;
   numero: number;
   unidad: string;
+  imagen?: Imagen;
   segundos: number;
 };
 export type EscenaCierre = { tipo: "cierre"; texto: string; segundos: number };

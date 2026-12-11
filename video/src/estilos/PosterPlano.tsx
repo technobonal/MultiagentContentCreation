@@ -2,6 +2,8 @@
 // (como un afiche serigrafiado). Todo es código determinista: el guion solo elige la escena.
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Foto } from "../comun/Foto";
+import type { Imagen } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
 import { partirPalabras } from "../comun/texto";
@@ -128,6 +130,14 @@ const Torre: React.FC<{ color: string; sombra?: boolean }> = ({ color, sombra })
   );
 };
 
+// F1 · Foto en duotono: en blanco y negro con contraste y teñida de un color de la paleta (el póster no se rompe).
+const FotoDuotono: React.FC<{ imagen: Imagen; tinte: string }> = ({ imagen, tinte }) => (
+  <>
+    <Foto imagen={imagen} filtro="grayscale(1) contrast(1.25) brightness(1.05)" />
+    <div style={{ position: "absolute", inset: 0, background: tinte, mixBlendMode: "multiply", opacity: 0.75 }} />
+  </>
+);
+
 const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const circulo = useResorte(0, 15);
@@ -147,10 +157,16 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
           transform: `scale(${circulo})`,
         }}
       >
-        <div style={{ position: "absolute", inset: 0, transform: `translateX(${deslizSombra}px)` }}>
-          <Torre color={ROSA} sombra />
-        </div>
-        <Torre color={MARINO} />
+        {escena.imagen ? (
+          <FotoDuotono imagen={escena.imagen} tinte={ROJO} />
+        ) : (
+          <>
+            <div style={{ position: "absolute", inset: 0, transform: `translateX(${deslizSombra}px)` }}>
+              <Torre color={ROSA} sombra />
+            </div>
+            <Torre color={MARINO} />
+          </>
+        )}
       </div>
       <Etiqueta texto={guion.marca} color={CREMA} />
       <div style={{ position: "absolute", top: 1300, left: SEGURA.izq, right: SEGURA.der }}>
@@ -197,9 +213,12 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
           top: -170,
           borderRadius: "50%",
           background: ROJO,
+          overflow: "hidden",
           transform: `scale(${circulo})`,
         }}
-      />
+      >
+        {escena.imagen && <FotoDuotono imagen={escena.imagen} tinte={ROJO} />}
+      </div>
       <Etiqueta texto={guion.marca} color={MARINO} />
       <div style={{ ...numeroEstilo, top: 300 + 24, left: SEGURA.izq + sombraX, color: ROSA, filter: "blur(2px)" }}>{cuenta}</div>
       <div style={{ ...numeroEstilo, top: 300, left: SEGURA.izq, color: MARINO }}>{cuenta}</div>

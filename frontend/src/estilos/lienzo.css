@@ -510,6 +510,7 @@ input[type="range"] {
   .letrero-detalle,
   .tarjeta,
   .agente-activo,
+  .chip-director[data-fase="activo"],
   .marca-nueva,
   .cursor-vivo::after,
   .avatar-cuerpo,

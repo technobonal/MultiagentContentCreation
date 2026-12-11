@@ -2,6 +2,8 @@
 // fondo de aurora en movimiento, partículas y un barrido de luz sobre el título.
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Foto } from "../comun/Foto";
+import type { Imagen } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
 import { partirPalabras } from "../comun/texto";
@@ -46,6 +48,24 @@ const Aurora: React.FC = () => {
           }}
         />
       ))}
+    </AbsoluteFill>
+  );
+};
+
+// F1 · Con foto: la foto a pantalla completa bajo un velo de tinta (para leer el texto) y la aurora encima, tenue.
+const FondoConFoto: React.FC<{ imagen?: Imagen }> = ({ imagen }) => {
+  if (!imagen) return <Aurora />;
+  return (
+    <AbsoluteFill style={{ background: TINTA, overflow: "hidden" }}>
+      <Foto imagen={imagen} filtro="saturate(1.1) contrast(1.05)" />
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(180deg, rgba(10,13,24,0.35) 0%, rgba(10,13,24,0.62) 38%, rgba(10,13,24,0.9) 72%, ${TINTA} 100%)`,
+        }}
+      />
+      <AbsoluteFill style={{ opacity: 0.55, mixBlendMode: "screen" }}>
+        <Aurora />
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };
@@ -147,7 +167,7 @@ const Marca: React.FC<{ texto: string }> = ({ texto }) => {
 
 const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> = ({ escena, guion }) => (
   <AbsoluteFill>
-    <Aurora />
+    <FondoConFoto imagen={escena.imagen} />
     <Particulas />
     <Marca texto={guion.marca} />
     <div style={{ position: "absolute", top: 620, left: SEGURA.izq, right: SEGURA.der }}>
@@ -169,7 +189,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const cursor = Math.floor(frame / 8) % 2 === 0;
   return (
     <AbsoluteFill>
-      <Aurora />
+      <FondoConFoto imagen={escena.imagen} />
       <Particulas />
       <Marca texto={guion.marca} />
       <div

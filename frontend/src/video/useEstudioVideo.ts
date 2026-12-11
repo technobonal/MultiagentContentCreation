@@ -9,7 +9,7 @@ import type { Estilo, Guion } from "@video/guion";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { Estado } from "../timeline/types.ts";
 import { validarGuion } from "../lib/validar.ts";
-import { guionDesdeEstado } from "./guionDesdeEstado.ts";
+import { conFotosDelLienzo, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { reglasGuion } from "./reglasGuion.ts";
 import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector, type EstadoDirector } from "./director.ts";
 
@@ -40,7 +40,11 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
     () => Object.fromEntries(CATALOGO_ESTILOS.map((f) => [f.id, guionDesdeEstado(estado, f.id)])),
     [estado],
   );
-  const delDirector = director.guion?.estilo === estilo ? director.guion : null;
+  // El guion del Director llega sin fotos (hasta F2): se le ponen las de los slides de donde salen sus textos.
+  const delDirector = useMemo(
+    () => (director.guion?.estilo === estilo ? conFotosDelLienzo(director.guion, estado) : null),
+    [director.guion, estilo, estado],
+  );
   const guion = delDirector ?? automaticos[estilo] ?? null;
   const problemas = useMemo(() => (guion ? problemasDe(guion) : []), [guion]);
   return {

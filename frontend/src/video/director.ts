@@ -92,7 +92,7 @@ const esperarDe: Esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Entrega los mensajes en el mismo orden, con una pausa mínima tras cada `rol` para que el chip se lea. */
 export function conRitmo(
   entregar: (m: MensajeDirector) => void,
-  pausaMs = 350,
+  pausaMs = 600, // lo justo para ver el halo pasar de un chip al siguiente
   esperar: Esperar = esperarDe,
 ) {
   let cola = Promise.resolve();

@@ -50,10 +50,12 @@
 
 /* Agente que acaba de actuar: HALO aurora continuo. El borde es un degradado cónico que gira y detrás hay un
    resplandor difuso del mismo degradado. Solo el agente activo lo lleva: así el halo dice «este está trabajando».
+   El chip del Director creativo (video) que está pensando usa el mismo halo: va pasando de especialidad en especialidad.
    Con «reducir movimiento» la animación se apaga (bloque de abajo) y el halo queda quieto. */
 /* Tres capas DENTRO de la ficha (isolation): resplandor (-2) < fondo con borde aurora (-1) < contenido. Así el
    resplandor nunca tiñe el interior, aunque la ficha cree su propio contexto al animar la opacidad. */
-.agente-activo {
+.agente-activo,
+.chip-director[data-fase="activo"] {
   position: relative;
   isolation: isolate;
   opacity: 1;
@@ -61,7 +63,8 @@
   animation: halo-giro 3s linear infinite;
 }
 
-.agente-activo::before {
+.agente-activo::before,
+.chip-director[data-fase="activo"]::before {
   content: "";
   position: absolute;
   inset: -1px; /* cubre el borde de la ficha */
@@ -77,7 +80,8 @@
   pointer-events: none;
 }
 
-.agente-activo::after {
+.agente-activo::after,
+.chip-director[data-fase="activo"]::after {
   content: "";
   position: absolute;
   inset: -2px;

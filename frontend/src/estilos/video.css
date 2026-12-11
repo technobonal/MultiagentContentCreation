@@ -189,11 +189,9 @@
 .chip-director-nombre {
   font-weight: var(--boton-peso);
 }
+/* El halo aurora del chip que está pensando es el mismo de los agentes del carrusel (agentes.css). */
 .chip-director[data-fase="activo"] {
-  opacity: 1;
   color: var(--texto);
-  border-color: var(--acento);
-  animation: chip-director-pulso 1s ease-in-out infinite;
 }
 .chip-director[data-fase="listo"] {
   opacity: 1;
@@ -206,17 +204,8 @@
   color: var(--texto-tenue);
   line-height: 1.35;
 }
-@keyframes chip-director-pulso {
-  50% {
-    box-shadow: 0 0 0 3px rgb(139 92 246 / 0.35);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .chip-director[data-fase="activo"] {
-    animation: none;
-    box-shadow: 0 0 0 3px rgb(139 92 246 / 0.35);
-  }
-}
+
+
 .solo-lector {
   position: absolute;
   width: 1px;
