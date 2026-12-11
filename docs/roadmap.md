@@ -119,6 +119,16 @@ Un tipo de pieza nuevo además del carrusel: un póster de un solo mensaje centr
 - [ ] PO2. Póster animado con Remotion: loop de 6-10 s exportado a MP4. Las piezas del póster son componentes React y se reusan dentro de la composición; la animación se calcula por cuadro (`useCurrentFrame`, `interpolate`, `spring`) para que el render salga sin saltos (GSAP queda para la interfaz). `@remotion/player` da el ensayo con ▶ dentro del lienzo. El render (Chrome sin ventana + ffmpeg, ~30 s-2 min por póster) corre en el worker de SD3. ANTES de empezar: revisar la licencia de Remotion (gratis para personas y empresas chicas; empresas más grandes pagan), porque la plataforma se vende.
 - [ ] PO3. El video completo (V0-V3, abajo) sobre ese mismo motor.
 
+### RM1: video con Remotion y estilos elegibles (pedido de Frank, 2026-12-11; va PRIMERO)
+
+Un solo agente «Director de video» (1 llamada LLM) planifica con 6 roles (estratega de retención, guionista, motion designer, editor de ritmo, especialista de plataforma, accesibilidad) y devuelve un **guion de escenas** en JSON. Solo reordena y anima textos YA aprobados por el revisor; el código verifica que cada texto sea literal. Elige escenas de un catálogo cerrado (cada estilo es un kit de código). Los recursos salen de una biblioteca curada con su licencia registrada (unDraw, LottieFiles libres, Iconify, Pexels), nunca extraídos en vivo. Proyecto aparte en `video/` (monorepo); las instrucciones de Remotion para Claude Code viven en `.agents/skills/`.
+
+- [x] RM1-a: proyecto `video/` (Remotion 4.0.549), tipos del guion, estilos «Póster plano» y «Tipografía cinética» (aurora) con portada, dato con número que cuenta y cierre; transiciones; zona segura de Reels; guion de ejemplo con los textos aprobados de `b5_cifra_inventada`. MP4 de prueba en `video/out/` (fuera de Git).
+- [ ] RM1-b: galería de estilos en la app con vista previa en vivo (`@remotion/player`) y contrato del guion en `contracts/video/`.
+- [ ] RM1-c: biblioteca curada + importador que registra licencia y autor; estilos «Ilustración plana» y «Foto con profundidad».
+- [ ] RM1-d: agente Director de video (1 llamada) + verificador de código (texto literal, licencias, tiempos, legibilidad).
+- [ ] RM1-e: botón «Exportar MP4» y render en el backend (revisar antes la licencia de Remotion para empresas).
+
 ### Fase Video: collage animado al ritmo de la música (idea de Frank, 2026-12-07; después de SD3 y de PO1-PO2)
 
 Del carrusel aprobado sale también un video corto (9:16 para Reels, 4:5 para feed y LinkedIn) que NO es el carrusel animado: cuenta la historia con lenguaje de video. Referencia de Frank: un póster collage editorial (papel rasgado, cinta, fotos recortadas, garabatos, sellos, textura) que se ARMA pieza por pieza al ritmo, queda quieto, se DESARMA y entran letras gigantes con imagen adentro; todo coordinado y «bailando» con la música y los sonidos.

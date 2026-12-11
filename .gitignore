@@ -49,3 +49,7 @@ backend/datos/
 backend/fuentes/usuarios/
 # SD1f-3: fotos que suben los clientes para sus carruseles (privadas, nunca a Git)
 backend/fuentes/fotos/
+
+# Instrucciones de Remotion para agentes (terceros; se reinstalan con skills-lock.json)
+.agents/
+.claude/skills/

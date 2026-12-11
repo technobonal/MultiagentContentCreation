@@ -1,0 +1,303 @@
+// Estilo «Póster plano»: formas geométricas, 3 colores y una sombra dura que se desliza
+// (como un afiche serigrafiado). Todo es código determinista: el guion solo elige la escena.
+import React from "react";
+import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import type { Escena, EscenaCierre, EscenaDato, EscenaPortada, Guion } from "../guion";
+import { INTER, MONO } from "../comun/fuentes";
+import { partirPalabras } from "../comun/texto";
+
+const ROJO = "#C8102E";
+const CREMA = "#F6E7CF";
+const MARINO = "#13235B";
+const ROSA = "rgba(224,105,122,0.85)";
+
+// Zona segura de Reels: arriba la barra de la app, abajo el pie y a la derecha los botones.
+const SEGURA = { arriba: 200, abajo: 420, izq: 90, der: 150 };
+
+const useResorte = (retraso: number, amortiguacion = 14) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  return spring({ frame: frame - retraso, fps, config: { damping: amortiguacion } });
+};
+
+// Palabras que suben desde una máscara; las destacadas reciben una barra que se pinta detrás.
+const TituloMascara: React.FC<{
+  texto: string;
+  destacar?: string;
+  retraso: number;
+  color: string;
+  colorDestacado: string;
+  fondoDestacado: string;
+  tamano: number;
+}> = ({ texto, destacar, retraso, color, colorDestacado, fondoDestacado, tamano }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const palabras = partirPalabras(texto, destacar);
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", columnGap: tamano * 0.28, rowGap: tamano * 0.08 }}>
+      {palabras.map((p, i) => {
+        const avance = spring({ frame: frame - retraso - i * 4, fps, config: { damping: 16 } });
+        const barra = spring({ frame: frame - retraso - palabras.length * 4 - 6, fps, config: { damping: 20 } });
+        return (
+          <span key={i} style={{ position: "relative", display: "inline-block", overflow: "hidden", padding: "0 6px" }}>
+            {p.destacada && (
+              <span
+                style={{
+                  position: "absolute",
+                  inset: "8% 0",
+                  background: fondoDestacado,
+                  transform: `scaleX(${barra})`,
+                  transformOrigin: "left",
+                }}
+              />
+            )}
+            <span
+              style={{
+                position: "relative",
+                display: "inline-block",
+                transform: `translateY(${(1 - avance) * 110}%)`,
+                color: p.destacada && barra > 0.5 ? colorDestacado : color,
+                fontFamily: INTER,
+                fontWeight: 900,
+                fontSize: tamano,
+                lineHeight: 1,
+                letterSpacing: "-0.03em",
+                textTransform: "uppercase",
+              }}
+            >
+              {p.texto}
+            </span>
+          </span>
+        );
+      })}
+    </div>
+  );
+};
+
+const Etiqueta: React.FC<{ texto: string; color: string }> = ({ texto, color }) => {
+  const linea = useResorte(4, 30);
+  return (
+    <div style={{ position: "absolute", top: SEGURA.arriba, left: SEGURA.izq, display: "flex", alignItems: "center", gap: 20 }}>
+      <div style={{ width: 90 * linea, height: 6, background: color }} />
+      <span style={{ fontFamily: MONO, fontSize: 30, letterSpacing: "0.3em", color, opacity: linea, textTransform: "uppercase" }}>
+        {texto}
+      </span>
+    </div>
+  );
+};
+
+// La «torre» de bloques: los timeboxes apilados, con su sombra rosa desplazada.
+const Torre: React.FC<{ color: string; sombra?: boolean }> = ({ color, sombra }) => {
+  const bloques = [
+    { ancho: 380, retraso: 10 },
+    { ancho: 290, retraso: 16 },
+    { ancho: 200, retraso: 22 },
+  ];
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  return (
+    <div
+      style={{
+        position: "absolute",
+        bottom: 0,
+        left: "50%",
+        display: "flex",
+        flexDirection: "column-reverse",
+        alignItems: "center",
+        gap: 14,
+        transform: "translateX(-50%)",
+        filter: sombra ? "blur(3px)" : undefined,
+      }}
+    >
+      {bloques.map((b, i) => {
+        const s = spring({ frame: frame - b.retraso, fps, config: { damping: 12 } });
+        return (
+          <div
+            key={i}
+            style={{
+              width: b.ancho,
+              height: 120,
+              background: color,
+              borderRadius: i === bloques.length - 1 ? "60px 60px 0 0" : 0,
+              transform: `translateY(${(1 - s) * 520}px)`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => {
+  const frame = useCurrentFrame();
+  const circulo = useResorte(0, 15);
+  const deslizSombra = interpolate(frame, [0, 100], [-170, -70], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  return (
+    <AbsoluteFill style={{ background: ROJO }}>
+      <div
+        style={{
+          position: "absolute",
+          width: 960,
+          height: 960,
+          left: 60,
+          top: 300,
+          borderRadius: "50%",
+          background: CREMA,
+          overflow: "hidden",
+          transform: `scale(${circulo})`,
+        }}
+      >
+        <div style={{ position: "absolute", inset: 0, transform: `translateX(${deslizSombra}px)` }}>
+          <Torre color={ROSA} sombra />
+        </div>
+        <Torre color={MARINO} />
+      </div>
+      <Etiqueta texto={guion.marca} color={CREMA} />
+      <div style={{ position: "absolute", top: 1300, left: SEGURA.izq, right: SEGURA.der }}>
+        <TituloMascara
+          texto={escena.texto}
+          destacar={escena.destacar}
+          retraso={18}
+          color={CREMA}
+          colorDestacado={MARINO}
+          fondoDestacado={CREMA}
+          tamano={92}
+        />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion }) => {
+  const frame = useCurrentFrame();
+  const circulo = useResorte(0, 15);
+  const cuenta = Math.round(
+    interpolate(frame, [6, 40], [0, escena.numero], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }),
+  );
+  const sombraX = interpolate(frame, [0, 110], [70, 26], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  const unidad = useResorte(30, 20);
+  const franjas = [420, 300, 180];
+  const numeroEstilo: React.CSSProperties = {
+    position: "absolute",
+    fontFamily: INTER,
+    fontWeight: 900,
+    fontSize: 560,
+    lineHeight: 1,
+    letterSpacing: "-0.06em",
+    fontVariantNumeric: "tabular-nums",
+  };
+  return (
+    <AbsoluteFill style={{ background: CREMA }}>
+      <div
+        style={{
+          position: "absolute",
+          width: 900,
+          height: 900,
+          left: 470,
+          top: -170,
+          borderRadius: "50%",
+          background: ROJO,
+          transform: `scale(${circulo})`,
+        }}
+      />
+      <Etiqueta texto={guion.marca} color={MARINO} />
+      <div style={{ ...numeroEstilo, top: 300 + 24, left: SEGURA.izq + sombraX, color: ROSA, filter: "blur(2px)" }}>{cuenta}</div>
+      <div style={{ ...numeroEstilo, top: 300, left: SEGURA.izq, color: MARINO }}>{cuenta}</div>
+      <div
+        style={{
+          position: "absolute",
+          top: 880,
+          left: SEGURA.izq + 12,
+          fontFamily: MONO,
+          fontSize: 64,
+          letterSpacing: "0.35em",
+          color: ROJO,
+          textTransform: "uppercase",
+          opacity: unidad,
+          transform: `translateX(${(1 - unidad) * -40}px)`,
+        }}
+      >
+        {escena.unidad}
+      </div>
+      <div style={{ position: "absolute", top: 1010, left: SEGURA.izq, right: SEGURA.der }}>
+        <TituloMascara
+          texto={escena.texto}
+          destacar={escena.destacar}
+          retraso={22}
+          color={MARINO}
+          colorDestacado={CREMA}
+          fondoDestacado={ROJO}
+          tamano={58}
+        />
+      </div>
+      <div style={{ position: "absolute", top: 1430, left: 0, display: "flex", flexDirection: "column", gap: 16 }}>
+        {franjas.map((ancho, i) => {
+          const s = spring({ frame: frame - 40 - i * 5, fps: 30, config: { damping: 18 } });
+          return <div key={i} style={{ width: ancho * s, height: 16, background: MARINO }} />;
+        })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guion }) => {
+  const frame = useCurrentFrame();
+  const circulo = useResorte(0, 12);
+  const latido = 1 + Math.sin(frame / 9) * 0.015;
+  const sombraX = interpolate(frame, [0, 90], [40, 14], { extrapolateRight: "clamp" });
+  const pie = useResorte(40, 30);
+  const marca: React.CSSProperties = {
+    position: "absolute",
+    width: "100%",
+    textAlign: "center",
+    top: 300,
+    fontFamily: INTER,
+    fontWeight: 900,
+    fontSize: 150,
+    letterSpacing: "-0.04em",
+  };
+  return (
+    <AbsoluteFill style={{ background: MARINO }}>
+      <div
+        style={{
+          position: "absolute",
+          width: 780,
+          height: 780,
+          left: 150,
+          top: 320,
+          borderRadius: "50%",
+          background: CREMA,
+          transform: `scale(${circulo * latido})`,
+          overflow: "hidden",
+        }}
+      >
+        <div style={{ ...marca, color: ROSA, transform: `translate(${sombraX}px, 14px)`, filter: "blur(2px)" }}>{guion.marca}</div>
+        <div style={{ ...marca, color: ROJO }}>{guion.marca}</div>
+      </div>
+      <div style={{ position: "absolute", top: 1220, left: SEGURA.izq, right: SEGURA.der, display: "flex", justifyContent: "center" }}>
+        <TituloMascara texto={escena.texto} retraso={14} color={CREMA} colorDestacado={MARINO} fondoDestacado={CREMA} tamano={76} />
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          top: 1440,
+          width: "100%",
+          textAlign: "center",
+          fontFamily: MONO,
+          fontSize: 28,
+          letterSpacing: "0.12em",
+          color: CREMA,
+          opacity: pie * 0.75,
+        }}
+      >
+        {guion.atribucion}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const EscenaPosterPlano: React.FC<{ escena: Escena; guion: Guion }> = ({ escena, guion }) => {
+  if (escena.tipo === "portada") return <Portada escena={escena} guion={guion} />;
+  if (escena.tipo === "dato") return <Dato escena={escena} guion={guion} />;
+  return <Cierre escena={escena} guion={guion} />;
+};

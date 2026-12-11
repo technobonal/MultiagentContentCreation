@@ -1,0 +1,259 @@
+// Estilo «Tipografía cinética» con la paleta aurora 2026: palabras que entran golpeando,
+// fondo de aurora en movimiento, partículas y un barrido de luz sobre el título.
+import React from "react";
+import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import type { Escena, EscenaCierre, EscenaDato, EscenaPortada, Guion } from "../guion";
+import { INTER, MONO } from "../comun/fuentes";
+import { partirPalabras } from "../comun/texto";
+
+const TINTA = "#0A0D18";
+const BLANCO = "#F4F6FB";
+const TENUE = "#9AA3B5";
+const GRADIENTE = "linear-gradient(100deg, #FF4D9D 0%, #8B5CF6 38%, #4C7DFF 70%, #22D3EE 100%)";
+const SEGURA = { arriba: 200, abajo: 420, izq: 90, der: 150 };
+
+const textoGradiente: React.CSSProperties = {
+  backgroundImage: GRADIENTE,
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  WebkitTextFillColor: "transparent",
+  color: "#8B5CF6",
+};
+
+// Tres manchas de color difuminadas que se mueven lento: la «aurora».
+const Aurora: React.FC = () => {
+  const frame = useCurrentFrame();
+  const manchas = [
+    { color: "#FF4D9D", x: 200, y: 400, r: 620, v: 0.021, f: 0 },
+    { color: "#8B5CF6", x: 820, y: 900, r: 720, v: 0.017, f: 2 },
+    { color: "#22D3EE", x: 300, y: 1500, r: 640, v: 0.024, f: 4 },
+  ];
+  return (
+    <AbsoluteFill style={{ background: TINTA, overflow: "hidden" }}>
+      {manchas.map((m, i) => (
+        <div
+          key={i}
+          style={{
+            position: "absolute",
+            width: m.r,
+            height: m.r,
+            left: m.x - m.r / 2 + Math.sin(frame * m.v + m.f) * 140,
+            top: m.y - m.r / 2 + Math.cos(frame * m.v * 0.8 + m.f) * 120,
+            borderRadius: "50%",
+            background: m.color,
+            opacity: 0.38,
+            filter: "blur(140px)",
+          }}
+        />
+      ))}
+    </AbsoluteFill>
+  );
+};
+
+// Partículas que suben; `random` con semilla da el mismo resultado en cada render.
+const Particulas: React.FC = () => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill>
+      {new Array(36).fill(0).map((_, i) => {
+        const x = random(`x${i}`) * 1080;
+        const velocidad = 1.2 + random(`v${i}`) * 2.6;
+        const y = (((random(`y${i}`) * 1920 - frame * velocidad) % 1920) + 1920) % 1920;
+        const tam = 3 + random(`t${i}`) * 6;
+        return (
+          <div
+            key={i}
+            style={{
+              position: "absolute",
+              left: x,
+              top: y,
+              width: tam,
+              height: tam,
+              borderRadius: "50%",
+              background: i % 3 === 0 ? "#FF4D9D" : i % 3 === 1 ? "#22D3EE" : BLANCO,
+              opacity: 0.25 + random(`o${i}`) * 0.5,
+              boxShadow: `0 0 ${tam * 3}px currentColor`,
+            }}
+          />
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+// Cada palabra entra golpeando: grande, borrosa y transparente → su lugar.
+const PalabrasGolpe: React.FC<{ texto: string; destacar?: string; retraso: number; tamano: number; paso?: number }> = ({
+  texto,
+  destacar,
+  retraso,
+  tamano,
+  paso = 5,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const palabras = partirPalabras(texto, destacar);
+  const fin = retraso + palabras.length * paso + 8;
+  const barrido = interpolate(frame, [fin, fin + 26], [-40, 140], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <div style={{ position: "relative" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", columnGap: tamano * 0.26, rowGap: tamano * 0.02 }}>
+        {palabras.map((p, i) => {
+          const s = spring({ frame: frame - retraso - i * paso, fps, config: { damping: 13, mass: 0.6 } });
+          return (
+            <span
+              key={i}
+              style={{
+                display: "inline-block",
+                fontFamily: INTER,
+                fontWeight: 900,
+                fontSize: tamano,
+                lineHeight: 1.02,
+                letterSpacing: "-0.04em",
+                textTransform: "uppercase",
+                opacity: Math.min(1, s * 1.4),
+                transform: `scale(${interpolate(s, [0, 1], [2.1, 1])})`,
+                filter: `blur(${interpolate(s, [0, 1], [18, 0])}px)`,
+                ...(p.destacada ? textoGradiente : { color: BLANCO }),
+              }}
+            >
+              {p.texto}
+            </span>
+          );
+        })}
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          inset: "-10% -5%",
+          background: `linear-gradient(105deg, transparent ${barrido - 12}%, rgba(255,255,255,0.35) ${barrido}%, transparent ${barrido + 12}%)`,
+          mixBlendMode: "overlay",
+          pointerEvents: "none",
+        }}
+      />
+    </div>
+  );
+};
+
+const Marca: React.FC<{ texto: string }> = ({ texto }) => {
+  const frame = useCurrentFrame();
+  const o = interpolate(frame, [0, 12], [0, 1], { extrapolateRight: "clamp" });
+  return (
+    <div style={{ position: "absolute", top: SEGURA.arriba, left: SEGURA.izq, display: "flex", alignItems: "center", gap: 18, opacity: o }}>
+      <div style={{ width: 22, height: 22, borderRadius: 6, backgroundImage: GRADIENTE }} />
+      <span style={{ fontFamily: MONO, fontSize: 30, letterSpacing: "0.3em", color: TENUE, textTransform: "uppercase" }}>{texto}</span>
+    </div>
+  );
+};
+
+const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => (
+  <AbsoluteFill>
+    <Aurora />
+    <Particulas />
+    <Marca texto={guion.marca} />
+    <div style={{ position: "absolute", top: 620, left: SEGURA.izq, right: SEGURA.der }}>
+      <PalabrasGolpe texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={124} />
+    </div>
+  </AbsoluteFill>
+);
+
+const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const cuenta = Math.round(
+    interpolate(frame, [4, 36], [0, escena.numero], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }),
+  );
+  const entrada = spring({ frame, fps, config: { damping: 12 } });
+  const brillo = 0.55 + Math.sin(frame / 7) * 0.2;
+  // La unidad se escribe letra por letra, como en una terminal.
+  const letras = Math.floor(interpolate(frame, [36, 36 + escena.unidad.length * 3], [0, escena.unidad.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  const cursor = Math.floor(frame / 8) % 2 === 0;
+  return (
+    <AbsoluteFill>
+      <Aurora />
+      <Particulas />
+      <Marca texto={guion.marca} />
+      <div
+        style={{
+          position: "absolute",
+          top: 300,
+          left: SEGURA.izq - 10,
+          fontFamily: INTER,
+          fontWeight: 900,
+          fontSize: 520,
+          lineHeight: 1,
+          letterSpacing: "-0.07em",
+          fontVariantNumeric: "tabular-nums",
+          transform: `scale(${interpolate(entrada, [0, 1], [0.6, 1])})`,
+          transformOrigin: "left center",
+          filter: `drop-shadow(0 0 60px rgba(139,92,246,${brillo}))`,
+          ...textoGradiente,
+        }}
+      >
+        {cuenta}
+      </div>
+      <div style={{ position: "absolute", top: 860, left: SEGURA.izq, fontFamily: MONO, fontSize: 64, letterSpacing: "0.3em", color: "#22D3EE" }}>
+        {escena.unidad.toUpperCase().slice(0, letras)}
+        <span style={{ opacity: cursor ? 1 : 0 }}>▍</span>
+      </div>
+      <div style={{ position: "absolute", top: 1020, left: SEGURA.izq, right: SEGURA.der }}>
+        <PalabrasGolpe texto={escena.texto} destacar={escena.destacar} retraso={18} tamano={60} paso={3} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guion }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const anillo = spring({ frame, fps, config: { damping: 14 } });
+  const pie = interpolate(frame, [40, 56], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill>
+      <Aurora />
+      <Particulas />
+      <div
+        style={{
+          position: "absolute",
+          width: 640,
+          height: 640,
+          left: 220,
+          top: 300,
+          borderRadius: "50%",
+          background: `conic-gradient(from ${frame * 3}deg, #FF4D9D, #8B5CF6, #4C7DFF, #22D3EE, #FF4D9D)`,
+          WebkitMask: "radial-gradient(circle, transparent 61%, #000 62%)",
+          mask: "radial-gradient(circle, transparent 61%, #000 62%)",
+          transform: `scale(${anillo}) rotate(${(1 - anillo) * -90}deg)`,
+          filter: "drop-shadow(0 0 40px rgba(255,77,157,0.5))",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          top: 560,
+          width: "100%",
+          textAlign: "center",
+          fontFamily: INTER,
+          fontWeight: 900,
+          fontSize: 120,
+          letterSpacing: "-0.04em",
+          color: BLANCO,
+          opacity: anillo,
+        }}
+      >
+        {guion.marca}
+      </div>
+      <div style={{ position: "absolute", top: 1100, left: SEGURA.izq, right: SEGURA.der }}>
+        <PalabrasGolpe texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={12} tamano={84} />
+      </div>
+      <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: TENUE, opacity: pie }}>
+        {guion.atribucion}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const EscenaTipografiaCinetica: React.FC<{ escena: Escena; guion: Guion }> = ({ escena, guion }) => {
+  if (escena.tipo === "portada") return <Portada escena={escena} guion={guion} />;
+  if (escena.tipo === "dato") return <Dato escena={escena} guion={guion} />;
+  return <Cierre escena={escena} guion={guion} />;
+};

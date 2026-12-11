@@ -1,0 +1,26 @@
+{
+  "name": "fidalia-video",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Videos animados de Fidalia con Remotion (RM1)",
+  "type": "module",
+  "scripts": {
+    "prestudio": "node scripts/copiar-fuentes.mjs",
+    "studio": "remotion studio",
+    "prerender": "node scripts/copiar-fuentes.mjs",
+    "render": "remotion render",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "@remotion/fonts": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}
