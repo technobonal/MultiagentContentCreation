@@ -176,6 +176,12 @@ LLM_REVISOR_SLIDES_POR_LLAMADA = int(os.environ.get("LLM_REVISOR_SLIDES_POR_LLAM
 if LLM_REVISOR_SLIDES_POR_LLAMADA < 1:  # sin slides por llamada no hay revisión posible
     raise ValueError(f"LLM_REVISOR_SLIDES_POR_LLAMADA debe ser 1 o más; llegó {LLM_REVISOR_SLIDES_POR_LLAMADA}")
 
+# CR1 · Corrección en lote: cuántos slides marcados reescribe el redactor en UNA llamada (1 = una llamada por slide,
+# como antes). Lotes chicos: qwen admite ~1.000 tokens de salida por minuto y cada slide reescrito son unos 300.
+CORRECCION_LOTE_MAX = int(os.environ.get("CORRECCION_LOTE_MAX", "3"))
+if CORRECCION_LOTE_MAX < 1:
+    raise ValueError(f"CORRECCION_LOTE_MAX debe ser 1 o más; llegó {CORRECCION_LOTE_MAX}")
+
 # Cadena de modelos del revisor, separados por coma (el primero es el que se pide). Ambos son gpt-oss, distintos
 # de la familia del redactor (qwen), así el revisor sigue siendo independiente y gana una segunda ventana de tokens.
 GROQ_FALLBACK_REVISOR = [

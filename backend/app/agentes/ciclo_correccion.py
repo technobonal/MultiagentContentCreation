@@ -68,6 +68,8 @@ class ResultadoCiclo:
 Revisar = Callable[[Any, "set[int] | None"], Awaitable[Revision]]
 Corregir = Callable[[str | None, int | None, list[HallazgoAbierto], Any], Awaitable[Any]]
 Emitir = Callable[..., Awaitable[dict]]
+# CR1: recibe TODOS los grupos de la ronda antes de corregirlos uno por uno, para pedirlos en lote.
+Anticipar = Callable[[list[tuple[str | None, int | None, list[HallazgoAbierto]]], Any], Awaitable[None]]
 
 
 def _clave(hallazgo: dict) -> tuple:
@@ -92,6 +94,7 @@ async def ejecutar_ciclo(
     cortar_sin_progreso: bool = False,
     abiertos_iniciales: list[HallazgoAbierto] | None = None,
     alcance_inicial: set[int] | None = None,
+    anticipar: Anticipar | None = None,
 ) -> ResultadoCiclo:
     """Ejecuta revisar → corregir → re-revisar hasta aprobar o agotar el tope.
 
@@ -103,6 +106,8 @@ async def ejecutar_ciclo(
     - `abiertos_iniciales`: hallazgos ya abiertos en rondas previas (re-verificación A5); se reconcilian
       con esta revisión como si vinieran de una ronda anterior.
     - `alcance_inicial`: acota la PRIMERA revisión a esos slides (None = todo, como siempre).
+    - `anticipar(grupos, estado)` (CR1, opcional): ve todos los grupos de la ronda antes de `corregir`, para pedir
+      las reescrituras en lote. Después `corregir` se llama igual, grupo por grupo (mismos eventos y conteos).
     """
     # Un tope menor que 1 no tiene sentido: ni siquiera habría revisión inicial.
     if max_rondas < 1:
@@ -211,6 +216,10 @@ async def ejecutar_ciclo(
         grupos: dict[tuple, list[HallazgoAbierto]] = defaultdict(list)
         for pendiente in corregibles:
             grupos[(pendiente.payload.get("responsable"), pendiente.slide)].append(pendiente)
+
+        # CR1: el corrector ve la ronda entera antes de empezar (pide en lote lo que pueda).
+        if anticipar is not None:
+            await anticipar([(r, s, lista) for (r, s), lista in grupos.items()], estado)
 
         slides_tocados: set[int] = set()
         revision_total = False  # True si alguna corrección afecta a todo el carrusel

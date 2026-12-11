@@ -24,7 +24,8 @@ from typing import Any
 from app.agentes.ciclo_correccion import HallazgoAbierto, Revision
 from app.agentes.comun import AgenteError
 from app.agentes.estratega import Brief
-from app.agentes.redactor import TextoSlide, redactar_slide
+from app.agentes.cliente_llm import LLMError
+from app.agentes.redactor import PedidoLote, TextoSlide, redactar_lote, redactar_slide
 from app.agentes.revisor_fidelidad import aviso_idioma
 
 log = logging.getLogger(__name__)
@@ -137,6 +138,8 @@ class CorrectorCarrusel:
         *,
         redactar: Callable[..., Any] = redactar_slide,
         lecciones: str = "",
+        redactar_en_lote: Callable[..., Any] = redactar_lote,
+        lote_max: int = 1,
     ):
         self.cliente = cliente
         self.entrada = entrada
@@ -144,6 +147,40 @@ class CorrectorCarrusel:
         self.fuente = fuente
         self._redactar = redactar  # se inyecta para probar sin LLM
         self._lecciones = lecciones  # bloque de lecciones aprobadas para el redactor (plan A6)
+        self._redactar_lote = redactar_en_lote  # CR1: se inyecta para probar sin LLM
+        self._lote_max = max(1, lote_max)  # 1 = sin lote (una llamada por slide, como antes)
+        # CR1: reescrituras ya hechas en lote, por (slide, correcciones); `corregir` las toma sin otra llamada.
+        self._anticipados: dict[tuple[int, tuple[str, ...]], TextoSlide] = {}
+
+    async def anticipar(self, grupos: list[tuple[str | None, int | None, list[HallazgoAbierto]]], estado: EstadoCarrusel) -> None:
+        """CR1: pide en lote las reescrituras del redactor de la ronda. Si el lote falla, no pasa nada: cada slide
+        se corrige después por el camino individual (`__call__`)."""
+        self._anticipados.clear()
+        pedidos = [
+            PedidoLote(slide, self._correcciones(lista))
+            for responsable, slide, lista in grupos
+            if responsable == "redactor" and slide is not None
+        ]
+        if self._lote_max < 2 or len(pedidos) < 2:
+            return
+        for i in range(0, len(pedidos), self._lote_max):
+            tanda = pedidos[i : i + self._lote_max]
+            if len(tanda) < 2:  # un slide suelto va por el camino individual, que tiene su propio reintento
+                continue
+            try:
+                hechos = await self._redactar_lote(
+                    self.cliente, self.entrada, self.resolucion, self.fuente, estado.brief, tanda, lecciones=self._lecciones,
+                )
+            except (AgenteError, LLMError) as exc:
+                log.warning("Corrección en lote de los slides %s falló; se corrigen de a uno: %s", [p.numero for p in tanda], exc)
+                continue
+            for p in tanda:
+                if p.numero in hechos:
+                    self._anticipados[(p.numero, p.correcciones)] = hechos[p.numero]
+
+    @staticmethod
+    def _correcciones(hallazgos: list[HallazgoAbierto]) -> tuple[str, ...]:
+        return tuple(texto_de_correccion(h) for h in hallazgos[:MAX_CORRECCIONES])
 
     async def __call__(
         self, responsable: str | None, slide: int | None, hallazgos: list[HallazgoAbierto], estado: EstadoCarrusel
@@ -159,7 +196,11 @@ class CorrectorCarrusel:
         self, slide: int, hallazgos: list[HallazgoAbierto], estado: EstadoCarrusel
     ) -> EstadoCarrusel:
         """Reescribe el slide con las correcciones del revisor; si el redactor falla, deja el estado igual."""
-        correcciones = tuple(texto_de_correccion(h) for h in hallazgos[:MAX_CORRECCIONES])
+        correcciones = self._correcciones(hallazgos)
+        # CR1: si ya salió en el lote de esta ronda, no se gasta otra llamada.
+        anticipado = self._anticipados.pop((slide, correcciones), None)
+        if anticipado is not None:
+            return replace(estado, textos={**estado.textos, slide: anticipado})
         try:
             nuevo = await self._redactar(
                 self.cliente, self.entrada, self.resolucion, self.fuente, estado.brief, slide,

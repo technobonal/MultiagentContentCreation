@@ -2,6 +2,9 @@
    con el filo violeta de la paleta aurora en lugar del verde de la acción. */
 .panel-video {
   display: grid;
+  min-width: 0;
+  overflow: hidden; /* nada del video puede salirse del panel y tapar el lienzo */
+  contain: layout paint;
   gap: var(--esp-2);
   margin: 0 0 var(--esp-3);
   padding: var(--esp-3) var(--esp-4);
@@ -58,6 +61,8 @@
   box-shadow: 0 0 24px rgb(139 92 246 / 0.35);
 }
 .estilo-video-miniatura {
+  position: relative;
+  display: block;
   width: 100%;
   aspect-ratio: 9 / 16;
   border-radius: calc(var(--radio-tarjeta) - 4px);
@@ -76,6 +81,7 @@
   color: var(--texto-tenue);
 }
 .reproductor-video {
+  position: relative;
   max-width: 340px;
   margin-inline: auto;
   width: 100%;

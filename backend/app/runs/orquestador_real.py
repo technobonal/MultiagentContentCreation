@@ -58,6 +58,7 @@ from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
 from app.agentes.foto_de_fuente import reasignar_por_tema as _reasignar_fotos
 from app.agentes.critico_visual import criticar_fotos_real as _criticar_fotos, preferidas_de
 from app.agentes.redactor import TextoSlide, bloque_evitar
+from app.agentes.redactor import redactar_lote as _redactar_lote
 from app.agentes.redactor import redactar_slide as _redactar_slide
 from app.agentes.revisor_codigo import con_ids as _con_ids
 from app.agentes.revisor_codigo import terminos_a_evitar
@@ -83,6 +84,7 @@ class Agentes:
 
     generar_brief: Callable[..., Any] = _generar_brief
     redactar: Callable[..., Any] = _redactar_slide
+    redactar_lote: Callable[..., Any] = _redactar_lote  # CR1: corrección en lote
     revisar_codigo: Callable[..., Any] = _revisar_codigo
     revisar_fidelidad: Callable[..., Any] = _revisar_fidelidad
     con_ids: Callable[..., Any] = _con_ids
@@ -682,7 +684,10 @@ async def _correr(
         revisar_codigo=agentes.revisar_codigo, revisar_fidelidad=agentes.revisar_fidelidad, con_ids=agentes.con_ids,
         lecciones=lecciones["revisor"],
     )
-    corrector = CorrectorCarrusel(cliente, entrada, resolucion, fuente, redactar=agentes.redactar, lecciones=lecciones["redactor"])
+    corrector = CorrectorCarrusel(
+        cliente, entrada, resolucion, fuente, redactar=agentes.redactar, lecciones=lecciones["redactor"],
+        redactar_en_lote=agentes.redactar_lote, lote_max=config.CORRECCION_LOTE_MAX,  # CR1: corrección en lote
+    )
     # Se cronometra cada pasada del revisor y del corrector dentro del ciclo (el ciclo solo ve llamables).
     revisar_medido = _medir_llamable(medidor, "revisor", revisor)
     corregir_medido = _medir_llamable(medidor, "corrector", _crear_corrector(ejecucion, corrector, kit, agentes))
@@ -691,6 +696,7 @@ async def _correr(
         revisar=revisar_medido,
         corregir=corregir_medido,
         emitir=ejecucion.emitir,
+        anticipar=_medir_llamable(medidor, "corrector_lote", corrector.anticipar),
     )
 
     # Sello: solo con las verificaciones vigentes (si un slide se re-revisó, cuentan las últimas).

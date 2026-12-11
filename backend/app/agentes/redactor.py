@@ -325,6 +325,14 @@ async def redactar_slide(
         lambda d: validar_redaccion(d, campos, fragmentos, exigir_citas=False, exigir_longitud=True),
         lambda d: validar_redaccion(d, campos, fragmentos, exigir_citas=False, exigir_longitud=False),
     )
+    return _texto_slide(numero, campos, fragmentos, dato, resp)
+
+
+def _texto_slide(numero: int, campos: list[tuple[str, int]], fragmentos: list, dato: dict, resp: Any) -> TextoSlide:
+    """Arma el `TextoSlide` a partir de una respuesta ya validada (la comparten `redactar_slide` y `redactar_lote`).
+
+    Ubica las citas literales (descarta las que no lo son, con aviso) y recorta el campo que se pase del límite.
+    """
     # Una cita de más de HECHO_MAX_CHARS se descarta sin ubicarla.
     largos = [h for h in dato["hechos"] if len(h) > HECHO_MAX_CHARS]
     ubicados, faltan = ubicar_hechos([h for h in dato["hechos"] if len(h) <= HECHO_MAX_CHARS], fragmentos)
@@ -352,3 +360,131 @@ async def redactar_slide(
         modelo=resp.modelo,
         fallback=resp.fallback,
     )
+
+# ---------------------------------------------------------------------------
+# CR1 · Corrección en lote: varios slides marcados en UNA llamada
+# ---------------------------------------------------------------------------
+# Medido en 38 runs: el corrector hacía ~5 llamadas por run (una por slide marcado), cada una con el prompt fijo entero.
+# En lote, el prompt fijo y los fragmentos compartidos van una sola vez. Lotes chicos (config.CORRECCION_LOTE_MAX):
+# qwen tiene un límite de ~1.000 tokens de SALIDA por minuto y cada slide reescrito son unos 300.
+# Un slide del lote que no cumple (estructura o longitud) NO hace reintentar el lote: queda afuera y el ciclo lo
+# corrige por el camino de siempre (`redactar_slide`, con su reintento). Así se reintenta solo lo que falló.
+
+# Tokens de salida reservados por slide del lote, más un colchón para el envoltorio del JSON. Cada slide reescrito usa
+# ~300; con 900 (run_7cefd8dd) el lote reservaba 3.000 y esperó 44,6 s de cupo. Si no alcanza, la salida llega cortada
+# (`salida_truncada`) y esos slides se corrigen de a uno: nunca se pierde una corrección.
+MAX_TOKENS_LOTE_POR_SLIDE = 500
+MAX_TOKENS_LOTE_COLCHON = 200
+
+
+@dataclass(frozen=True)
+class PedidoLote:
+    """Un slide a reescribir dentro del lote: su número y lo que pidió el revisor."""
+
+    numero: int
+    correcciones: tuple[str, ...]
+
+
+def construir_mensajes_lote(
+    entrada: dict,
+    brief: Brief,
+    slides: list[tuple[dict, list[tuple[str, int]], list, tuple[str, ...]]],
+    lecciones: str = "",
+) -> list[dict[str, str]]:
+    """Mensajes de la reescritura en lote. El system es el MISMO prompt del redactor (caché de Groq).
+
+    `slides`: (slide de la ficha, campos, fragmentos, correcciones) por cada slide del lote.
+    Los fragmentos compartidos entre slides se envían una sola vez.
+    """
+    idioma = entrada["fuente"]["idioma_salida"]
+    unicos = {f.indice: f for _, _, frs, _ in slides for f in frs}
+    bloques = "\n\n".join(f"[Fragmento {i}]\n{unicos[i].texto}" for i in sorted(unicos))
+    partes = []
+    for slide, campos, frs, correcciones in slides:
+        lista_campos = "\n".join(
+            f"- {nombre} (máximo {maximo} caracteres, unas {palabras_para(maximo)} palabras)" for nombre, maximo in campos
+        )
+        lista_corr = "\n".join(f"- {c}" for c in correcciones)
+        partes.append(
+            f"### Slide {slide['numero']}, rol: {slide['rol']}\n"
+            f"Usa SOLO los fragmentos: {', '.join(str(f.indice) for f in frs)}\n"
+            f"Campos a escribir:\n{lista_campos}\n"
+            f"Correcciones requeridas (no uses hechos que no estén en sus fragmentos):\n{lista_corr}"
+        )
+    numeros = ", ".join(str(s["numero"]) for s, _, _, _ in slides)
+    usuario = (
+        f"Ángulo: {brief.angulo}\n"
+        f"Tono: {brief.tono}\n"
+        f"Idioma de salida: {idioma}\n\n"
+        f"REESCRITURA EN LOTE de los slides {numeros}. Responde SOLO con este JSON:\n"
+        '{"slides": [{"numero": <n>, "campos": {...}, "hechos": [...]}, ...]}\n'
+        "Un objeto por slide; «campos» y «hechos» siguen exactamente las reglas de siempre, y cada cita sale "
+        "solo de los fragmentos de ESE slide.\n"
+        f"Escribe SIEMPRE en el idioma de salida ({idioma}): traduce lo que dicen los fragmentos; nunca copies la "
+        "fuente en otro idioma. Solo las citas de «hechos» van en el idioma original.\n\n"
+        f"Fragmentos de la fuente:\n{bloques}\n\n" + "\n\n".join(partes)
+    )
+    usuario += lecciones
+    return [
+        {"role": "system", "content": cargar_prompt("redactor")},
+        {"role": "user", "content": usuario},
+    ]
+
+
+def validar_lote(dato: Any, numeros: list[int]) -> list[str]:
+    """Solo la ESTRUCTURA del lote (un objeto por slide pedido). El contenido de cada slide se juzga aparte."""
+    if not isinstance(dato, dict) or not isinstance(dato.get("slides"), list):
+        return ["la respuesta debe ser un objeto con la lista 'slides'"]
+    vistos = [s.get("numero") for s in dato["slides"] if isinstance(s, dict)]
+    if sorted(n for n in vistos if isinstance(n, int)) != sorted(numeros) or len(vistos) != len(dato["slides"]):
+        return [f"'slides' debe tener un objeto por cada slide {sorted(numeros)} (recibido {vistos})"]
+    return []
+
+
+async def redactar_lote(
+    cliente: ClienteLLM,
+    entrada: dict,
+    resolucion,
+    fuente: FuenteCargada,
+    brief: Brief,
+    pedidos: Sequence[PedidoLote],
+    lecciones: str = "",
+) -> dict[int, TextoSlide]:
+    """Reescribe varios slides en una llamada. Devuelve SOLO los slides que salieron bien.
+
+    Un slide sin campos del LLM no se pide. Un slide cuya parte de la respuesta no cumple (falta un campo, se pasa
+    del límite) no se devuelve: el llamador lo corrige por el camino individual. Sin reintentos del lote entero.
+    Lanza AgenteError (salida truncada o JSON inválido) o LLMError (cliente): el llamador vuelve al camino individual.
+    """
+    slides = []
+    for pedido in pedidos:
+        slide = next(s for s in resolucion.ficha["slides"] if s["numero"] == pedido.numero)
+        campos = campos_del_redactor(slide)
+        if not campos:
+            continue
+        fragmentos = [fuente.fragmentos[i] for i in brief.fragmentos_por_slide[pedido.numero]]
+        slides.append((slide, campos, fragmentos, pedido.correcciones))
+    if not slides:
+        return {}
+
+    numeros = [s["numero"] for s, _, _, _ in slides]
+    dato, resp = await pedir_json(
+        cliente,
+        "redactor",
+        construir_mensajes_lote(entrada, brief, slides, lecciones),
+        lambda d: validar_lote(d, numeros),
+        max_tokens=MAX_TOKENS_LOTE_POR_SLIDE * len(slides) + MAX_TOKENS_LOTE_COLCHON,
+        permitir_fallback=True,
+        temperatura=TEMPERATURA_REDACTOR,
+        reintentos=0,
+    )
+    por_numero = {s["numero"]: s for s in dato["slides"]}
+    resultado: dict[int, TextoSlide] = {}
+    for slide, campos, fragmentos, _ in slides:
+        parte = por_numero[slide["numero"]]
+        motivos = validar_redaccion(parte, campos, fragmentos, exigir_citas=False, exigir_longitud=True)
+        if motivos:
+            log.info("Redactor en lote: el slide %s vuelve al camino individual: %s", slide["numero"], "; ".join(motivos)[:200])
+            continue
+        resultado[slide["numero"]] = _texto_slide(slide["numero"], campos, fragmentos, parte, resp)
+    return resultado

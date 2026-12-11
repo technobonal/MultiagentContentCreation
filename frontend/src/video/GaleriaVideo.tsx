@@ -68,16 +68,19 @@ export default function GaleriaVideo({ estado }: { estado: Estado }) {
               onClick={() => setEstilo(f.id)}
             >
               {g && (
-                <Thumbnail
-                  className="estilo-video-miniatura"
-                  component={Video}
-                  inputProps={{ guion: g }}
-                  compositionWidth={ANCHO}
-                  compositionHeight={ALTO}
-                  durationInFrames={duracionTotal(g)}
-                  fps={FPS}
-                  frameToDisplay={CUADRO_MINIATURA}
-                />
+                // El contenedor fija el tamaño: sin él, la miniatura se dibujaba a tamaño real y tapaba el lienzo.
+                <span className="estilo-video-miniatura">
+                  <Thumbnail
+                    component={Video}
+                    inputProps={{ guion: g }}
+                    compositionWidth={ANCHO}
+                    compositionHeight={ALTO}
+                    durationInFrames={duracionTotal(g)}
+                    fps={FPS}
+                    frameToDisplay={CUADRO_MINIATURA}
+                    style={{ width: "100%", height: "100%" }}
+                  />
+                </span>
               )}
               <span className="estilo-video-texto">
                 <span className="estilo-video-nombre">{f.nombre}</span>
