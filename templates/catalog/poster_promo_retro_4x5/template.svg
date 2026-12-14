@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_promo_retro_4x5 · v0.1.0 (PO1-d, estilo Retro)
+  Promoción · Retro: la oferta como protagonista y QR
+  Derivado del diseño de evento del mismo estilo (mismos adornos, paleta y tipografías). El dato crítico
+  de la promoción es la OFERTA: el revisor la compara con la fuente; si la fuente no trae oferta, su adorno
+  (data-acompana) se oculta. El mensaje central no tiene datos críticos: sus cifras deben existir en la fuente.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de promoción · Retro (4:5)</title>
+  <style>
+  :root { --fondo:#1D4E5A; --texto:#F5E6C8; --acento:#F2B33D; --texto-sobre-acento:#1D2B33; }
+
+  /* Bebas Neue (OFL 1.1): título, cinta del cuándo y llamada a la acción. */
+  @font-face {
+    font-family: "Bebas Neue";
+    src: url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
+  /* Inter (variable): textos de lectura (dónde, quién, pie). */
+  @font-face {
+    font-family: "Inter";
+    src: url("../../typography/inter/Inter-Variable.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+
+  /* JetBrains Mono Regular: solo el sello de revisión. */
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
+  .slide { display: none; }
+  .slide.activo { display: inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .display { font-family:"Bebas Neue", "Impact", sans-serif; font-weight:400; text-transform:uppercase; }
+  .centro { text-align:center; }
+  .cuerpo { font-weight:400; }
+  .fuerte { font-weight:600; }
+  .acento { color:var(--acento); }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+</style>
+
+  <defs>
+    <!-- Grano de papel: ruido fractal en blanco con muy poca opacidad (textura procedural, sin archivos). -->
+    <filter id="grano-retro" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="ruido"/>
+      <feColorMatrix in="ruido" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0"/>
+    </filter>
+    <!-- Viñeta: oscurece los bordes para que la mirada vaya al centro. -->
+    <radialGradient id="vineta-retro" cx="50%" cy="48%" r="70%">
+      <stop offset=".55" stop-color="#0E2A31" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0E2A31" stop-opacity=".55"/>
+    </radialGradient>
+  </defs>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect id="fondo" width="1080" height="1350" fill="#1D4E5A"/>
+    <!-- Rayos de sol desde el centro de la cinta (18 cuñas alternadas). -->
+    <path fill="#F5E6C8" fill-opacity=".06" d="M540 700L1840 700L1820 926ZM540 700L1762 1145L1666 1350ZM540 700L1536 1536L1376 1696ZM540 700L1190 1826L985 1922ZM540 700L766 1980L540 2000ZM540 700L314 1980L95 1922ZM540 700L-110 1826L-296 1696ZM540 700L-456 1536L-586 1350ZM540 700L-682 1145L-740 926ZM540 700L-760 700L-740 474ZM540 700L-682 255L-586 50ZM540 700L-456 -136L-296 -296ZM540 700L-110 -426L95 -522ZM540 700L314 -580L540 -600ZM540 700L766 -580L985 -522ZM540 700L1190 -426L1376 -296ZM540 700L1536 -136L1666 50ZM540 700L1762 255L1820 474Z"/>
+    <rect width="1080" height="1350" fill="url(#vineta-retro)"/>
+    <rect width="1080" height="1350" filter="url(#grano-retro)"/>
+    <!-- Marco doble, típico del cartel impreso. -->
+    <rect x="28" y="28" width="1024" height="1294" fill="none" stroke="#F5E6C8" stroke-opacity=".5" stroke-width="3"/>
+    <rect x="40" y="40" width="1000" height="1270" fill="none" stroke="#F5E6C8" stroke-opacity=".25" stroke-width="1.5"/>
+
+    <!-- Tipo de evento entre dos estrellas. -->
+
+    <!-- Título gigante: hasta 3 líneas, centrado y apoyado sobre la cinta. -->
+    <foreignObject x="60" y="120" width="960" height="474" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="72">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t display centro" style="font-size:168px;line-height:158px;height:474px;display:flex;flex-direction:column;justify-content:flex-end;">{{titulo}}</div>
+    </foreignObject>
+
+    <!-- Cinta mostaza con el CUÁNDO (dato crítico). -->
+    <polygon data-acompana="oferta" points="20,612 1060,612 1024,682 1060,752 20,752 56,682" fill="#F2B33D"/>
+    <polygon data-acompana="oferta" points="20,612 1060,612 1024,682 1060,752 20,752 56,682" fill="none" stroke="#1D2B33" stroke-opacity=".35" stroke-width="2" transform="translate(0 6)"/>
+    <foreignObject x="100" y="632" width="880" height="100" data-campo="{{oferta}}" data-lineas-max="1" data-opcional="true" data-fuente-min="34">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t display centro" style="font-size:66px;line-height:100px;height:100px;color:#1D2B33;letter-spacing:.02em;">{{oferta}}</div>
+    </foreignObject>
+
+    <!-- Dónde (dato crítico) y quién. -->
+    <foreignObject x="80" y="792" width="920" height="96" data-campo="{{bajada}}" data-lineas-max="2" data-opcional="true" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo centro" style="font-size:30px;line-height:48px;height:96px;">{{bajada}}</div>
+    </foreignObject>
+
+    <!-- Llamada a la acción a la izquierda y QR a la derecha. -->
+    <rect x="80" y="1000" width="80" height="6" fill="#F2B33D"/>
+    <foreignObject x="80" y="1020" width="660" height="110" data-campo="{{cta}}" data-lineas-max="2" data-fuente-min="34" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t display acento" style="font-size:56px;line-height:55px;height:110px;">{{cta}}</div>
+    </foreignObject>
+    <g id="qr" class="hueco-qr" data-campo="{{qr_enlace}}" data-opcional="true">
+      <title>Código QR del enlace</title>
+      <rect x="820" y="960" width="180" height="180" rx="10" fill="#F5E6C8"/>
+      <rect x="831" y="971" width="158" height="158" rx="6" fill="none" stroke="#1D2B33" stroke-opacity=".25" stroke-width="3" stroke-dasharray="10 8"/>
+    </g>
+
+    <!-- Pie: atribución, licencia y sello. -->
+    <rect x="80" y="1162" width="920" height="2" fill="#F5E6C8" fill-opacity=".3"/>
+    <foreignObject x="80" y="1176" width="920" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;height:32px;opacity:.85;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1212" width="920" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;height:32px;opacity:.7;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1248" width="920" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:20px;line-height:32px;height:32px;color:#F2B33D;">{{sello_revision}}</div>
+    </foreignObject>
+  </g>
+</svg>

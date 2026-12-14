@@ -20,6 +20,11 @@ export function InformeSemaforo({ informe }: { informe: Informe }) {
           i
         </span>
       </p>
+      {informe.nada_que_verificar && (
+        <p className="semaforo-motivo">
+          Nada que corregir: el póster no tiene fechas, lugares, ofertas ni cifras que verificar contra la fuente.
+        </p>
+      )}
       {informe.generales.map((m) => (
         <p key={m} className="semaforo-motivo">
           {m}

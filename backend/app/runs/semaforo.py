@@ -9,6 +9,10 @@ texto sea verdad: el revisor puede equivocarse.
 Una `editada` emitida (A5) cuenta como un cambio de texto: caducan los veredictos anteriores y, si la persona
 pidió re-verificar, los veredictos nuevos (posteriores) deciden el color. Solo las ediciones de una decisión
 TODAVÍA no emitida (parámetro `ediciones`) se marcan «sin re-verificar», porque esas se aplican al aprobar.
+
+Póster (pedido de Frank): su revisor solo verifica los datos críticos (fecha, lugar, oferta) y las cifras de los
+textos libres, y solo emite algo cuando hay uno de esos datos o un problema. Sin veredictos no es «sin revisar»:
+no había nada que verificar, y el póster sale en verde con una nota que lo explica (`nada_que_verificar`).
 """
 
 from collections.abc import Mapping, Sequence
@@ -37,6 +41,7 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
     # Solo las ediciones de una decisión sin emitir: se aplican al aprobar y no se re-verifican.
     editados: list[tuple[int, str]] = [(e.slide, e.campo) for e in ediciones]
     generales: list[str] = []
+    poster = False  # el póster no exige un veredicto por slide (ver el docstring del módulo)
     consultas: list[Mapping[str, Any]] = []
     revisiones: list[Mapping[str, Any]] = []  # del crítico visual (F4 tanda 3)
     # Por campo: último cambio y texto vigente. Sirven para que una alerta caduque solo si se reescribió SU campo.
@@ -49,6 +54,8 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
         tipo, slide, payload = e.get("tipo"), e.get("slide"), e.get("payload", {})
         if isinstance(slide, int):
             slides.add(slide)
+        if tipo == "run_iniciada":
+            poster = payload.get("pieza") == "poster"
         if tipo == "run_iniciada" and payload.get("verificacion") == "sin_fuente_verificada":
             generales.append("No hay una fuente verificada: nada se comprobó contra un documento.")
         elif tipo == "texto_propuesto":
@@ -87,7 +94,7 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
             vigentes.setdefault(v.get("slide"), []).append(v["payload"])
     for n in sorted(del_redactor):
         motivos.setdefault(n, [])
-        if not vigentes.get(n):
+        if not vigentes.get(n) and not poster:
             motivos[n].append("Su texto actual no tiene ningún veredicto del revisor.")
         for v in vigentes.get(n, []):
             if v["veredicto"] == "no_verificada":
@@ -134,9 +141,12 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
          "motivos": motivos.get(n, []), "avisos": avisos.get(n, [])}
         for n in sorted(set(motivos) | {s for s in avisos if isinstance(s, int)})
     ]
+    # Póster sin datos críticos ni cifras inventadas: nada que corregir (no es un hueco de la revisión).
+    nada_que_verificar = poster and not verificaciones and not abiertos_por_id and not generales
     return {
         "visto_bueno": not generales and all(f["color"] == "verde" for f in filas),
         "generales": generales,
+        "nada_que_verificar": nada_que_verificar,
         "slides": filas,
         "asesor": None if not consultas else {
             "consultas": len(consultas),

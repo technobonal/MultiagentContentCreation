@@ -261,3 +261,29 @@ describe("pintarLienzo: el cuerpo acompaña al título", () => {
     expect(yDelCuerpo(raiz)).toBe("500");
   });
 });
+
+describe("pintarLienzo: adornos que acompañan a un campo (PO1-d)", () => {
+  it("la cinta de la oferta se oculta sin oferta y aparece con ella", () => {
+    const raiz = crearRaiz();
+    const slide = raiz.querySelector("#slide-1");
+    slide?.insertAdjacentHTML("afterbegin", '<polygon id="cinta" data-acompana="subtitulo" points="0,0 1,1 0,1"/>');
+    const cinta = () => raiz.querySelector<SVGElement>("#cinta");
+    pintarLienzo(raiz, estadoCon({ 1: { titulo: "Hola" } }), fabricaFalsa);
+    expect(cinta()?.style.display).toBe("none");
+    pintarLienzo(raiz, estadoCon({ 1: { titulo: "Hola", subtitulo: "20% de descuento" } }), fabricaFalsa);
+    expect(cinta()?.style.display).toBe("");
+  });
+});
+
+describe("pintarLienzo: eco del título (palabra fantasma del fondo)", () => {
+  it("copia el texto del campo y no deja el marcador {{titulo}} a la vista", () => {
+    const raiz = crearRaiz();
+    raiz.querySelector("#slide-1")?.insertAdjacentHTML(
+      "afterbegin", '<foreignObject id="eco" data-eco="titulo"><div>{{titulo}}</div></foreignObject>');
+    const eco = () => raiz.querySelector("#eco div")?.textContent;
+    pintarLienzo(raiz, estadoCon({}), fabricaFalsa);
+    expect(eco()).toBe("");
+    pintarLienzo(raiz, estadoCon({ 1: { titulo: "Datos abiertos" } }), fabricaFalsa);
+    expect(eco()).toBe("Datos abiertos");
+  });
+});

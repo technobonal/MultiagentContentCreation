@@ -41,6 +41,20 @@
 </style>
 
   <defs>
+    <!-- Fondo cinematográfico (zafiro): degradé del color de ánimo, brillo desde arriba y viñeta. -->
+    <linearGradient id="cine-base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B2350"/>
+      <stop offset="1" stop-color="#030814"/>
+    </linearGradient>
+    <radialGradient id="cine-brillo" cx="50%" cy="0%" r="75%">
+      <stop offset="0" stop-color="#3B82F6" stop-opacity=".38"/>
+      <stop offset=".55" stop-color="#3B82F6" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cine-vineta" cx="50%" cy="45%" r="75%">
+      <stop offset=".6" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".55"/>
+    </radialGradient>
     <clipPath id="recorte-poster"><rect x="0" y="0" width="1080" height="680"/></clipPath>
     <linearGradient id="fundido-poster" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#0F172A" stop-opacity="0"/>
@@ -50,6 +64,13 @@
 
   <g id="slide-1" class="slide activo" data-rol="poster">
     <rect width="1080" height="1350" fill="#0F172A"/>
+    <rect width="1080" height="1350" fill="url(#cine-base)"/>
+    <rect width="1080" height="1350" fill="url(#cine-brillo)"/>
+    <rect width="1080" height="1350" fill="url(#cine-vineta)"/>
+    <!-- Palabra fantasma: el título repetido enorme, solo contorno (data-eco copia el texto del campo). -->
+    <foreignObject x="-40" y="730" width="1160" height="230" data-eco="titulo" aria-hidden="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;font-family:'Inter', 'Segoe UI', Arial, sans-serif;font-weight:800;font-size:230px;line-height:230px;height:230px;white-space:nowrap;overflow:hidden;text-align:center;text-transform:uppercase;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:2px rgba(96,165,250,.22);">{{titulo}}</div>
+    </foreignObject>
     <g id="imagen-promo" class="hueco-imagen" data-campo="{{imagen_promo}}" data-opcional="true">
       <title>Foto del producto o servicio</title>
       <rect x="0" y="0" width="1080" height="680" class="hueco-forma" fill="none" stroke="#F8FAFC" stroke-opacity=".4" stroke-width="4" stroke-dasharray="16 12"/>

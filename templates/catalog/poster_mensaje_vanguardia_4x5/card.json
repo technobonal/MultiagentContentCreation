@@ -1,0 +1,106 @@
+{
+  "$comment": "PO1-d · Ficha del póster «Mensaje central · Vanguardia: una idea fuerza en grande». Mismos campos que poster_foto_titulo_4x5 (sin foto por ahora); líneas y tamaños mínimos tomados del SVG.",
+  "id": "poster_mensaje_vanguardia_4x5",
+  "version": "0.1.0",
+  "plataforma": "multiplataforma",
+  "formato": "poster_4x5",
+  "idiomas": [
+    "es",
+    "pt-BR"
+  ],
+  "tipo_mensaje": "mensaje_central",
+  "descripcion": "Mensaje central · Vanguardia: una idea fuerza en grande",
+  "etiquetas": [
+    "poster",
+    "mensaje_central",
+    "vanguardia"
+  ],
+  "zona_segura": {
+    "margen_superior_px": 0,
+    "margen_inferior_px": 60
+  },
+  "slides": [
+    {
+      "numero": 1,
+      "fondo": "#0A0A0A",
+      "rol": "poster",
+      "campos": [
+        {
+          "nombre": "{{titulo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 70,
+          "lineas_max": 3,
+          "tamano_fuente_min": 64
+        },
+        {
+          "nombre": "{{bajada}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 120,
+          "lineas_max": 3,
+          "tamano_fuente_min": 20
+        },
+        {
+          "nombre": "{{cta}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 50,
+          "lineas_max": 2,
+          "tamano_fuente_min": 30
+        },
+        {
+          "nombre": "{{fuente_atribucion}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 90,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        },
+        {
+          "nombre": "{{fuente_licencia}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 80,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        },
+        {
+          "nombre": "{{sello_revision}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "calculado",
+          "longitud_max": 60,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        }
+      ]
+    }
+  ],
+  "recursos": {
+    "fuentes_tipograficas": [
+      {
+        "familia": "Bebas Neue",
+        "licencia": "OFL-1.1"
+      },
+      {
+        "familia": "Inter",
+        "licencia": "pendiente_V10"
+      },
+      {
+        "familia": "JetBrains Mono",
+        "licencia": "pendiente_V10"
+      }
+    ]
+  },
+  "calidad": {
+    "autor": "Frank (technobonal)",
+    "fecha_revision": "2026-12-14",
+    "ejemplo_aprobado": "pendiente"
+  }
+}

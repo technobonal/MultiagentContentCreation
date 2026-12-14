@@ -271,7 +271,8 @@ export function AvataresVivos({
   }, [marco]);
 
   return (
-    <div className="avatares" aria-hidden="true">
+    // Terminado bien y vencida la burbuja de cierre: el equipo se retira y el slide queda limpio para mirarlo.
+    <div className={cierre === "exitoso" && ocultarCierre ? "avatares avatares-retirados" : "avatares"} aria-hidden="true">
       {/* Un avatar por agente; el del último evento va resaltado y con burbuja. */}
       {agentes.map((agente, i) => {
         const propia = actividad !== null && actividad.agente === agente ? actividad : null;

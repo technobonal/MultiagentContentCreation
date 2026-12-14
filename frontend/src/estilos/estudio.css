@@ -374,6 +374,10 @@
 
 @media (min-width: 1100px) {
   .pantalla-estudio {
+    /* En monitores anchos las tres columnas no se separan: el estudio se centra con un ancho tope. */
+    width: 100%;
+    max-width: 1680px;
+    margin-inline: auto;
     grid-template-columns: minmax(340px, 1fr) auto minmax(220px, 1fr);
     grid-template-areas:
       "arriba arriba arriba"
@@ -388,7 +392,7 @@
 
   .columna-revision {
     grid-area: revision;
-    justify-self: center;
+    justify-self: end; /* pegada al lienzo: las tres columnas se leen como un bloque */
     width: min(320px, 100%);
   }
 

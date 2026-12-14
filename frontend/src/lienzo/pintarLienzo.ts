@@ -349,7 +349,27 @@ export function pintarLienzo(
     }
     // Solo el slide activo tiene medidas; los demás se acomodan cuando se muestran.
     if (activo) acercarTextos(slide, resultados, numero);
+    mostrarAcompanantes(slide);
   }
 
   return resultados;
+}
+
+/**
+ * PO1-d · Un adorno con `data-acompana="oferta"` (la cinta de la oferta, la viñeta de la fecha) se ve solo si ese
+ * campo tiene texto: un dato opcional que la fuente no trae no deja una forma vacía en el póster.
+ */
+function mostrarAcompanantes(slide: SVGElement): void {
+  for (const adorno of Array.from(slide.querySelectorAll<SVGElement>("[data-acompana]"))) {
+    const campo = slide.querySelector<SVGElement>(`[data-campo="{{${adorno.getAttribute("data-acompana")}}}"]`);
+    const texto = campo?.querySelector<HTMLElement>("div")?.dataset.texto ?? "";
+    adorno.style.display = texto !== "" ? "" : "none";
+  }
+  // Un eco (`data-eco="titulo"`: la palabra fantasma del fondo) repite el texto de ese campo, sin ajuste ni
+  // verificación propia: es decoración del mismo texto ya verificado.
+  for (const eco of Array.from(slide.querySelectorAll<SVGElement>("[data-eco]"))) {
+    const campo = slide.querySelector<SVGElement>(`[data-campo="{{${eco.getAttribute("data-eco")}}}"]`);
+    const div = eco.querySelector<HTMLElement>("div");
+    if (div) div.textContent = campo?.querySelector<HTMLElement>("div")?.dataset.texto ?? "";
+  }
 }

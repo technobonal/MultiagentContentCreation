@@ -1,0 +1,118 @@
+{
+  "$comment": "PO1-d · Ficha del póster «Promoción · Geométrico: la oferta como protagonista y QR». Mismos campos que poster_promo_4x5 (sin foto por ahora); líneas y tamaños mínimos tomados del SVG.",
+  "id": "poster_promo_geometrico_4x5",
+  "version": "0.1.0",
+  "plataforma": "multiplataforma",
+  "formato": "poster_4x5",
+  "idiomas": [
+    "es",
+    "pt-BR"
+  ],
+  "tipo_mensaje": "promocion",
+  "descripcion": "Promoción · Geométrico: la oferta como protagonista y QR",
+  "etiquetas": [
+    "poster",
+    "promocion",
+    "qr",
+    "geometrico"
+  ],
+  "zona_segura": {
+    "margen_superior_px": 0,
+    "margen_inferior_px": 60
+  },
+  "slides": [
+    {
+      "numero": 1,
+      "fondo": "#F2EDE4",
+      "rol": "poster",
+      "campos": [
+        {
+          "nombre": "{{oferta}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 40,
+          "lineas_max": 1,
+          "tamano_fuente_min": 30
+        },
+        {
+          "nombre": "{{titulo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 50,
+          "lineas_max": 2,
+          "tamano_fuente_min": 60
+        },
+        {
+          "nombre": "{{bajada}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 110,
+          "lineas_max": 2,
+          "tamano_fuente_min": 22
+        },
+        {
+          "nombre": "{{cta}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 50,
+          "lineas_max": 1,
+          "tamano_fuente_min": 28
+        },
+        {
+          "nombre": "{{qr_enlace}}",
+          "tipo": "qr",
+          "obligatorio": false,
+          "origen_valor": "calculado"
+        },
+        {
+          "nombre": "{{fuente_atribucion}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 90,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        },
+        {
+          "nombre": "{{fuente_licencia}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 80,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        },
+        {
+          "nombre": "{{sello_revision}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "calculado",
+          "longitud_max": 60,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        }
+      ]
+    }
+  ],
+  "recursos": {
+    "fuentes_tipograficas": [
+      {
+        "familia": "Inter",
+        "licencia": "pendiente_V10"
+      },
+      {
+        "familia": "JetBrains Mono",
+        "licencia": "pendiente_V10"
+      }
+    ]
+  },
+  "calidad": {
+    "autor": "Frank (technobonal)",
+    "fecha_revision": "2026-12-14",
+    "ejemplo_aprobado": "pendiente"
+  }
+}

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_mensaje_minimal_4x5 · v0.1.0 (PO1-d, estilo Minimal)
+  Mensaje central · Minimal: una idea fuerza en grande
+  Derivado del diseño de evento del mismo estilo (mismos adornos, paleta y tipografías). El dato crítico
+  de la promoción es la OFERTA: el revisor la compara con la fuente; si la fuente no trae oferta, su adorno
+  (data-acompana) se oculta. El mensaje central no tiene datos críticos: sus cifras deben existir en la fuente.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de mensaje central · Minimal (4:5)</title>
+  <style>
+  :root { --fondo:#0E0E10; --texto:#F3F1EC; --acento:#C9A86A; --texto-sobre-acento:#0E0E10; }
+
+  /* Inter (variable): todos los textos (pesos 400, 600 y 700). */
+  @font-face {
+    font-family: "Inter";
+    src: url("../../typography/inter/Inter-Variable.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+
+  /* JetBrains Mono Regular: solo el sello de revisión. */
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
+  .slide { display: none; }
+  .slide.activo { display: inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .titulo { font-weight:700; letter-spacing:-.025em; }
+  .fuerte { font-weight:600; }
+  .cuerpo { font-weight:400; }
+  .acento { color:var(--acento); }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+</style>
+
+  <defs>
+    <!-- Fondo cinematográfico (oro): degradé del color de ánimo, brillo desde arriba y viñeta. -->
+    <linearGradient id="cine-base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#24180A"/>
+      <stop offset="1" stop-color="#0A0806"/>
+    </linearGradient>
+    <radialGradient id="cine-brillo" cx="50%" cy="0%" r="75%">
+      <stop offset="0" stop-color="#E0B15A" stop-opacity=".38"/>
+      <stop offset=".55" stop-color="#E0B15A" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#E0B15A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cine-vineta" cx="50%" cy="45%" r="75%">
+      <stop offset=".6" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".55"/>
+    </radialGradient>
+  </defs>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect id="fondo" width="1080" height="1350" fill="#0E0E10"/>
+    <rect width="1080" height="1350" fill="url(#cine-base)"/>
+    <rect width="1080" height="1350" fill="url(#cine-brillo)"/>
+    <rect width="1080" height="1350" fill="url(#cine-vineta)"/>
+    <!-- Palabra fantasma: el título repetido enorme, solo contorno (data-eco copia el texto del campo). -->
+    <foreignObject x="-40" y="130" width="1160" height="230" data-eco="titulo" aria-hidden="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;font-family:'Inter', 'Segoe UI', Arial, sans-serif;font-weight:800;font-size:230px;line-height:230px;height:230px;white-space:nowrap;overflow:hidden;text-align:center;text-transform:uppercase;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:2px rgba(224,177,90,.22);">{{titulo}}</div>
+    </foreignObject>
+    <!-- Único adorno: un aro dorado fino que asoma por la derecha. -->
+    <circle cx="890" cy="250" r="190" fill="none" stroke="#C9A86A" stroke-opacity=".45" stroke-width="2"/>
+    <circle cx="890" cy="250" r="6" fill="#C9A86A"/>
+
+
+    <!-- Título apoyado sobre la línea dorada (lo de arriba queda vacío a propósito). -->
+    <foreignObject x="80" y="260" width="860" height="390" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="52">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:112px;line-height:128px;height:390px;display:flex;flex-direction:column;justify-content:flex-end;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="672" width="120" height="3" fill="#C9A86A"/>
+
+    <!-- Cuándo y dónde (datos críticos) y quién. -->
+    <foreignObject x="80" y="712" width="920" height="96" data-campo="{{bajada}}" data-lineas-max="2" data-opcional="true" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:32px;line-height:48px;height:96px;opacity:.85;">{{bajada}}</div>
+    </foreignObject>
+
+    <!-- Llamada a la acción y QR discreto. -->
+    <foreignObject x="80" y="1040" width="680" height="96" data-campo="{{cta}}" data-lineas-max="2" data-fuente-min="26" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte acento" style="font-size:34px;line-height:48px;height:96px;">{{cta}}</div>
+    </foreignObject>
+
+    <!-- Pie: atribución, licencia y sello. -->
+    <rect x="80" y="1166" width="920" height="1" fill="#F3F1EC" fill-opacity=".2"/>
+    <foreignObject x="80" y="1178" width="920" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;height:32px;opacity:.75;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1214" width="920" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;height:32px;opacity:.6;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1250" width="920" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono acento" style="font-size:20px;line-height:32px;height:32px;">{{sello_revision}}</div>
+    </foreignObject>
+  </g>
+</svg>

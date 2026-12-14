@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_mensaje_vanguardia_4x5 · v0.1.0 (PO1-d, estilo Vanguardia)
+  Mensaje central · Vanguardia: una idea fuerza en grande
+  Derivado del diseño de evento del mismo estilo (mismos adornos, paleta y tipografías). El dato crítico
+  de la promoción es la OFERTA: el revisor la compara con la fuente; si la fuente no trae oferta, su adorno
+  (data-acompana) se oculta. El mensaje central no tiene datos críticos: sus cifras deben existir en la fuente.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de mensaje central · Vanguardia (4:5)</title>
+  <style>
+  :root { --fondo:#0A0A0A; --texto:#FFFFFF; --acento:#FF8A00; --texto-sobre-acento:#0A0A0A; }
+
+  /* Bebas Neue (OFL 1.1): título vertical, cuándo y llamada a la acción. */
+  @font-face {
+    font-family: "Bebas Neue";
+    src: url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
+  /* Inter (variable): dónde, quién, tipo de evento y pie. */
+  @font-face {
+    font-family: "Inter";
+    src: url("../../typography/inter/Inter-Variable.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+
+  /* JetBrains Mono Regular: solo el sello de revisión. */
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
+  .slide { display: none; }
+  .slide.activo { display: inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .display { font-family:"Bebas Neue", "Impact", sans-serif; font-weight:400; text-transform:uppercase; }
+  .mayus { text-transform:uppercase; letter-spacing:.08em; }
+  .fuerte { font-weight:600; }
+  .cuerpo { font-weight:400; }
+  .acento { color:var(--acento); }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+</style>
+
+  <defs>
+    <!-- Manchas de luz: círculos muy desenfocados. -->
+    <filter id="luz-vanguardia" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="70"/>
+    </filter>
+    <!-- Trama de puntos (halftone) de la esfera. -->
+    <pattern id="puntos-vanguardia" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="5" fill="#EDEDED"/>
+    </pattern>
+    <!-- La trama se apaga hacia el borde inferior derecho: da volumen a la esfera. -->
+    <radialGradient id="volumen-vanguardia" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".7" stop-color="#FFFFFF" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="mascara-vanguardia">
+      <circle cx="650" cy="520" r="210" fill="url(#volumen-vanguardia)"/>
+    </mask>
+    <radialGradient id="halo-vanguardia" cx="50%" cy="50%" r="50%">
+      <stop offset=".55" stop-color="#FF8A00" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#FF8A00" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect id="fondo" width="1080" height="1350" fill="#0A0A0A"/>
+    <!-- Luces: naranja arriba a la derecha, roja abajo a la izquierda. -->
+    <circle cx="930" cy="150" r="230" fill="#FF8A00" filter="url(#luz-vanguardia)" opacity=".85"/>
+    <circle cx="140" cy="1010" r="260" fill="#E01E1E" filter="url(#luz-vanguardia)" opacity=".8"/>
+
+    <!-- Esfera en trama con halo naranja. -->
+    <circle cx="650" cy="520" r="300" fill="url(#halo-vanguardia)"/>
+    <circle cx="672" cy="542" r="212" fill="#E01E1E"/>
+    <circle cx="650" cy="520" r="210" fill="#161616"/>
+    <rect x="440" y="310" width="420" height="420" fill="url(#puntos-vanguardia)" mask="url(#mascara-vanguardia)"/>
+
+    <!-- Tipo de evento arriba, en mayúsculas espaciadas. -->
+
+    <!-- TÍTULO VERTICAL (se lee de abajo hacia arriba), pegado al borde izquierdo. -->
+    <g transform="translate(70 1150) rotate(-90)">
+      <foreignObject x="0" y="0" width="1090" height="320" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="64">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="t display" style="font-size:168px;line-height:150px;height:320px;letter-spacing:.02em;">{{titulo}}</div>
+      </foreignObject>
+    </g>
+
+    <!-- CUÁNDO vertical (dato crítico), pegado al borde derecho. -->
+    <g transform="translate(950 1150) rotate(-90)">
+    </g>
+
+    <!-- Dónde (dato crítico) y quién, en mayúsculas chicas. -->
+    <foreignObject x="420" y="790" width="500" height="108" data-campo="{{bajada}}" data-lineas-max="3" data-opcional="true" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:26px;line-height:36px;height:108px;">{{bajada}}</div>
+    </foreignObject>
+
+    <!-- Llamada a la acción naranja y QR. -->
+    <foreignObject x="420" y="990" width="500" height="100" data-campo="{{cta}}" data-lineas-max="2" data-fuente-min="30" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t display acento" style="font-size:50px;line-height:50px;height:100px;">{{cta}}</div>
+    </foreignObject>
+
+    <!-- Pie: atribución, licencia y sello. -->
+    <rect x="70" y="1172" width="940" height="1" fill="#FFFFFF" fill-opacity=".25"/>
+    <foreignObject x="70" y="1184" width="940" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;height:32px;opacity:.8;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="70" y="1218" width="940" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;height:32px;opacity:.65;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="70" y="1252" width="940" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono acento" style="font-size:20px;line-height:32px;height:32px;">{{sello_revision}}</div>
+    </foreignObject>
+  </g>
+</svg>

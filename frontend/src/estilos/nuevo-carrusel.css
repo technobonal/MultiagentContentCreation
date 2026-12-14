@@ -826,7 +826,7 @@
     grid-area: fotos; /* PO1-c3: en el póster, el enlace del QR ocupa el lugar de las fotos */
   }
 
-  .selector-pieza {
+  .selector-entrega {
     grid-area: pieza;
   }
 
@@ -1370,7 +1370,7 @@
 /* ---------------------------------------------------------------------------
  * PO1-c3 · ¿Qué querés crear? Dos tarjetas grandes, fáciles de tocar (mín. 64 px de alto).
  * ------------------------------------------------------------------------- */
-.selector-pieza {
+.selector-entrega {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--esp-3);
@@ -1484,64 +1484,38 @@
 }
 
 @media (max-width: 520px) {
-  .selector-pieza {
+  .selector-entrega {
     grid-template-columns: 1fr;
   }
 }
 
-/* PO1-d2 · Estilo del póster: miniaturas chicas debajo de los tipos (solo si el tipo tiene más de un estilo). */
+/* PO1-d2 · Diseño del póster: desplegable con los estilos del tipo elegido (la vista previa muestra el elegido). */
 .estilos-poster {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--esp-2) var(--esp-3);
+  gap: var(--esp-3);
   margin-top: var(--esp-3);
 }
 
 .estilos-poster-titulo {
   font-weight: 600;
-  margin-right: var(--esp-1);
+  white-space: nowrap;
 }
 
-.estilo-poster {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--esp-2);
+.campo-diseno {
+  flex: 1;
+  min-width: 0;
   min-height: 44px; /* blanco táctil cómodo */
-  padding: 4px 14px 4px 4px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 12px;
-  background: #0f1730;
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--bloque-fondo);
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
 
-.estilo-poster:hover {
-  border-color: rgb(139 92 246 / 0.6);
-}
-
-.estilo-poster input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.estilo-poster:has(input:focus-visible) {
-  outline: 2px solid var(--link);
-  outline-offset: 2px;
-}
-
-.estilo-poster img {
-  width: 36px;
-  height: 45px; /* 4:5 */
-  border-radius: 6px;
-  object-fit: cover;
-}
-
-.estilo-poster-elegido {
-  border-color: transparent;
-  background:
-    linear-gradient(#0f1730, #0f1730) padding-box,
-    var(--acento-grad) border-box;
-  box-shadow: 0 0 14px rgb(139 92 246 / 0.22);
+.campo-diseno:disabled {
+  cursor: default;
+  opacity: 0.7;
 }

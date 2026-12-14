@@ -178,7 +178,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       <h2 id="titulo-nuevo">{esPoster ? "Nuevo póster" : "Nuevo carrusel"}</h2>
 
       {/* PO1-c3 · Qué se crea: dos tarjetas grandes (radios nativos: teclado y lector de pantalla gratis). */}
-      <fieldset className="selector-pieza">
+      <fieldset className="selector-entrega">
         <legend className="solo-lector">¿Qué querés crear?</legend>
         {(
           [
@@ -416,21 +416,21 @@ function PasosPoster({
               );
             })}
           </div>
-          {/* Estilo: solo si el tipo elegido tiene más de uno (los datos que se verifican son los mismos). */}
-          {estilos.length > 1 && (
-            <div className="estilos-poster" role="radiogroup" aria-label="Estilo del póster">
-              <span className="estilos-poster-titulo">Estilo</span>
-              {estilos.map((p) => (
-                <label key={p.id} className={elegido?.id === p.id ? "estilo-poster estilo-poster-elegido" : "estilo-poster"}
-                  title={p.descripcion}>
-                  <input type="radio" name="estilo-poster" value={p.id} checked={elegido?.id === p.id}
-                    onChange={() => elegir(p)} />
-                  <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
-                  <span>{estiloPoster(p)}</span>
-                </label>
-              ))}
+          {/* Diseño: un desplegable con los estilos del tipo elegido; la vista previa de arriba muestra el elegido.
+              Los datos que se verifican son los mismos en todos los diseños. */}
+          {estilos.length > 0 && (
+            <div className="estilos-poster">
+              <label htmlFor="diseno-poster" className="estilos-poster-titulo">Diseño</label>
+              <select id="diseno-poster" className="campo-diseno" value={elegido?.id ?? ""}
+                disabled={estilos.length < 2}
+                onChange={(e) => { const p = estilos.find((x) => x.id === e.currentTarget.value); if (p) elegir(p); }}>
+                {estilos.map((p) => (
+                  <option key={p.id} value={p.id}>{estiloPoster(p)}</option>
+                ))}
+              </select>
             </div>
           )}
+          {elegido && estilos.length > 1 && <p className="paso-ayuda">{elegido.descripcion}</p>}
         </div>
       </fieldset>
 

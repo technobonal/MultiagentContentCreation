@@ -97,3 +97,17 @@ describe("mesa del póster", () => {
     expect(agentesDeMesa(crearEstadoInicial())).toContain("redactor"); // sin run_iniciada: carrusel
   });
 });
+
+describe("póster sin datos que verificar", () => {
+  it("el revisor figura «Nada que verificar», no «Sin intervención»", async () => {
+    const { cargarGrabacion } = await import("../lib/grabacion.ts");
+    // La grabación del evento sin los eventos del revisor (renumerados): un póster sin fecha, lugar ni cifras.
+    const eventos = cargarGrabacion("poster_evento").eventos
+      .filter((e) => e.agente !== "revisor")
+      .map((e, i) => ({ ...e, seq: i + 1 }) as Evento);
+    const estado = reducirTodos(crearEstadoInicial(), eventos);
+    expect(ejecucionTerminada(estado)).toBe(true);
+    expect(textoEstadoAgente(estado, "revisor", "es")).toBe("Nada que verificar");
+    expect(textoEstadoAgente(estado, "director_creativo", "es")).toBe("Terminado");
+  });
+});

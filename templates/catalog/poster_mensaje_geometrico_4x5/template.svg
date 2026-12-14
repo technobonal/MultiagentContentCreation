@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_mensaje_geometrico_4x5 · v0.1.0 (PO1-d, estilo Geométrico)
+  Mensaje central · Geométrico: una idea fuerza en grande
+  Derivado del diseño de evento del mismo estilo (mismos adornos, paleta y tipografías). El dato crítico
+  de la promoción es la OFERTA: el revisor la compara con la fuente; si la fuente no trae oferta, su adorno
+  (data-acompana) se oculta. El mensaje central no tiene datos críticos: sus cifras deben existir en la fuente.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de mensaje central · Geométrico (4:5)</title>
+  <style>
+  :root { --fondo:#F2EDE4; --texto:#111111; --acento:#D7263D; --texto-sobre-acento:#F2EDE4; }
+
+  /* Inter (variable): todos los textos (pesos 400, 600 y 800). */
+  @font-face {
+    font-family: "Inter";
+    src: url("../../typography/inter/Inter-Variable.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+
+  /* JetBrains Mono Regular: solo el sello de revisión. */
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+
+  .slide { display: none; }
+  .slide.activo { display: inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .negra { font-weight:800; letter-spacing:-.02em; }
+  .fuerte { font-weight:600; }
+  .cuerpo { font-weight:400; }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+</style>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect id="fondo" width="1080" height="1350" fill="#F2EDE4"/>
+    <!-- Composición de formas (arriba a la derecha, lejos de los textos). -->
+    <circle cx="850" cy="230" r="170" fill="#D7263D"/>
+    <rect x="640" y="300" width="130" height="130" fill="#1B4DFF"/>
+    <path d="M1080 330 A110 110 0 0 0 1080 550 Z" fill="#F6C90E"/>
+    <rect x="80" y="404" width="120" height="12" fill="#111111"/>
+
+
+    <!-- Título enorme a la izquierda. -->
+    <foreignObject x="80" y="430" width="860" height="390" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="60">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="font-size:124px;line-height:128px;height:390px;">{{titulo}}</div>
+    </foreignObject>
+
+    <!-- Barra negra con el CUÁNDO (dato crítico). -->
+
+    <!-- Dónde (dato crítico) y quién. -->
+    <foreignObject x="80" y="850" width="920" height="96" data-campo="{{bajada}}" data-lineas-max="2" data-opcional="true" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:32px;line-height:48px;height:96px;">{{bajada}}</div>
+    </foreignObject>
+
+    <!-- Llamada a la acción subrayada en rojo y QR con marco de tinta. -->
+    <foreignObject x="80" y="1084" width="700" height="56" data-campo="{{cta}}" data-lineas-max="1" data-fuente-min="28" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="font-size:38px;line-height:56px;height:56px;">{{cta}}</div>
+    </foreignObject>
+    <rect x="80" y="1138" width="80" height="8" fill="#D7263D"/>
+
+    <!-- Pie: atribución, licencia y sello. -->
+    <rect x="80" y="1166" width="920" height="2" fill="#111111" fill-opacity=".25"/>
+    <foreignObject x="80" y="1178" width="920" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;height:32px;opacity:.85;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1214" width="920" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;height:32px;opacity:.75;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1250" width="920" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:20px;line-height:32px;height:32px;">{{sello_revision}}</div>
+    </foreignObject>
+  </g>
+</svg>

@@ -45,7 +45,9 @@ export const esCarrusel = (p: Plantilla) => !p.formato || p.formato === "carruse
 export const esPosterPlantilla = (p: Plantilla) => (p.formato ?? "").startsWith("poster");
 
 /** PO1-d2 · Estilos de póster conocidos (la etiqueta de la ficha → el nombre que ve la persona). */
-const ESTILOS_POSTER: Record<string, string> = { retro: "Retro", urbano: "Urbano", minimal: "Minimal", cine: "Cine" };
+const ESTILOS_POSTER: Record<string, string> = {
+  retro: "Retro", geometrico: "Geométrico", minimal: "Minimal", vanguardia: "Vanguardia", editorial: "Editorial", urbano: "Urbano", cine: "Cine",
+};
 
 /** PO1-d2 · Nombre del estilo de un póster; sin etiqueta de estilo es el «Clásico». */
 export const estiloPoster = (p: Plantilla) =>

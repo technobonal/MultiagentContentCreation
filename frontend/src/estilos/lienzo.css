@@ -210,6 +210,12 @@
   pointer-events: none;
 }
 
+/* Run terminado bien: los avatares se retiran (el slide queda limpio; el equipo sigue en su columna). */
+.avatares-retirados {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
 /* Cada avatar se posiciona con transform desde el código (esquina superior izquierda en 0,0). */
 .avatar {
   position: absolute;

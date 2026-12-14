@@ -223,6 +223,10 @@ export function textoEstadoAgente(estado: Estado, agente: string, idioma: Idioma
   const entrada = estado.agentes[agente];
   // Run terminado: quien actuó figura como terminado y quien nunca actuó ya no "espera" nada.
   if (ejecucionTerminada(estado)) {
+    // Póster sin datos que verificar: el revisor no «faltó», no tenía nada que revisar (pedido de Frank).
+    if (!entrada && agente === "revisor" && esPoster(estado)) {
+      return idioma === "es" ? "Nada que verificar" : "Nada a verificar";
+    }
     return entrada ? TEXTOS.terminado[idioma] : textoSinIntervencion(idioma);
   }
   // Run en curso: sin intervención todavía = en espera; si no, la frase de su última acción.

@@ -27,6 +27,8 @@ export interface EdicionEnviada {
 export interface Informe {
   readonly visto_bueno: boolean;
   readonly generales: readonly string[];
+  /** Póster sin fecha, lugar, oferta ni cifras: no había nada que verificar (verde por eso, no por descuido). */
+  readonly nada_que_verificar?: boolean;
   readonly slides: readonly {
     readonly slide: number;
     readonly color: "verde" | "rojo";

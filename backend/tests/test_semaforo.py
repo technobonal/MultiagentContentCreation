@@ -103,3 +103,23 @@ def test_una_edicion_re_verificada_vuelve_al_verde_y_no_arrastra_lo_viejo(subtes
 def test_sin_fuente_o_sin_textos_no_hay_visto_bueno(run):
     r = informe(run.eventos)
     assert not r["visto_bueno"] and r["generales"]
+
+
+def test_poster_sin_datos_criticos_ni_cifras_sale_en_verde():
+    """Pedido de Frank: un póster sin fecha, lugar, oferta ni cifras no tiene nada que corregir."""
+    run = Run()
+    run.eventos[0]["payload"]["pieza"] = "poster"
+    r = informe(run.texto(1).eventos)
+    assert r["visto_bueno"] and r["nada_que_verificar"] and colores(r) == {1: "verde"}
+
+
+def test_poster_con_una_cifra_inventada_sigue_en_rojo():
+    run = Run()
+    run.eventos[0]["payload"]["pieza"] = "poster"
+    r = informe(run.texto(1).verif(1, "no_respaldada").abre(1).eventos)
+    assert not r["visto_bueno"] and not r["nada_que_verificar"] and colores(r) == {1: "rojo"}
+
+
+def test_el_carrusel_sin_veredictos_sigue_en_rojo():
+    r = informe(Run().texto(1).eventos)
+    assert not r["visto_bueno"] and not r["nada_que_verificar"]

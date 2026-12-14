@@ -431,13 +431,16 @@ function PantallaServidor({
       onVerSlide={setManual}
       arriba={
         <>
-          <p className="estado" role="status">
-            Conexión: {ETIQUETA_CONEXION[vivo.conexion]}
-          </p>
+          {/* Terminado, «Conexión: Finalizada» es ruido técnico: solo se muestra mientras importa. */}
+          {vivo.conexion !== "cerrada" && (
+            <p className="estado" role="status">
+              Conexión: {ETIQUETA_CONEXION[vivo.conexion]}
+            </p>
+          )}
           {/* Errores y avisos del canal: visibles, nunca ocultos. */}
           {noExiste ? (
             <p role="alert" className="aviso-run-perdido">
-              Este carrusel ya no está en el servidor. Tocá <strong>«← Nuevo carrusel»</strong> para crear otro.
+              Esta pieza ya no está en el servidor. Tocá <strong>«← Crear otro»</strong> para empezar de nuevo.
             </p>
           ) : (
             vivo.mensaje && !pestanaVieja && <pre role="alert">{vivo.mensaje}</pre>
@@ -448,7 +451,7 @@ function PantallaServidor({
           <AvisoFila estado={estado} runId={runId} />
         </>
       }
-      selector={conVideo ? <SelectorPieza pieza={pieza} alElegir={setPieza} /> : undefined}
+      selector={conVideo ? <SelectorPieza pieza={pieza} alElegir={setPieza} poster={esPoster(estado)} /> : undefined}
       escenario={pieza === "video" ? <EscenarioVideo video={video} /> : undefined}
       equipo={pieza === "video" ? <EquipoVideo video={video} /> : undefined}
       lateral={
@@ -500,7 +503,7 @@ function PantallaCrear({ onIniciado }: { onIniciado: (runId: string) => void }) 
   );
 }
 
-// Pantalla «Construcción»: el carrusel armándose en vivo. «← Nuevo carrusel» vuelve a «Crear» (el run sigue en
+// Pantalla «Construcción»: la pieza armándose en vivo. «← Crear otro» vuelve a «Crear» (el run sigue en
 // el servidor: volver con «adelante» o con el enlace lo muestra de nuevo).
 function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () => void }) {
   const [fuente, setFuente] = useState<FuenteEnVivo | null>(null);
@@ -520,7 +523,7 @@ function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () =
     <>
       <div className="barra-construccion">
         <button type="button" className="boton boton--sutil boton-volver" onClick={onNuevo}>
-          <span aria-hidden="true">←</span> Nuevo carrusel
+          <span aria-hidden="true">←</span> Crear otro
         </button>
         {/* Acciones del run (hoy «Imprimir reporte»), arriba a la derecha junto al id que certifican. */}
         <span ref={setAccionesRun} className="acciones-run" />
