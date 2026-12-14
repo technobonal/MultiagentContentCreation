@@ -8,17 +8,7 @@
  * vivo según la especialidad que está pensando; cada chip muestra esa misma cara con la herramienta de su rol.
  */
 import { Avatar } from "../lienzo/avatares.tsx";
-import { NOMBRE_ROL, ROLES_DIRECTOR, rolEnCurso, type EstadoDirector, type RolDirector } from "./director.ts";
-
-// Gesto de la herramienta mientras ejerce cada especialidad (mismas animaciones que los agentes del carrusel).
-const GESTO: Record<RolDirector, string> = {
-  retencion: "pensar",
-  guion: "escribir",
-  motion: "pintar",
-  ritmo: "aprobar",
-  plataforma: "revisar",
-  accesibilidad: "revisar",
-};
+import { GESTO, NOMBRE_ROL, ROLES_DIRECTOR, rolEnCurso, type EstadoDirector } from "./director.ts";
 
 export function TarjetaDirector({ estado }: { estado: EstadoDirector }) {
   const enCurso = rolEnCurso(estado);

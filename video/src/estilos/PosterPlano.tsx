@@ -42,7 +42,13 @@ const TituloMascara: React.FC<{
         const avance = spring({ frame: frame - retraso - i * 4, fps, config: { damping: 16 } });
         const barra = spring({ frame: frame - retraso - palabras.length * 4 - 6, fps, config: { damping: 20 } });
         return (
-          <span key={i} style={{ position: "relative", display: "inline-block", overflow: "hidden", padding: "0 6px" }}>
+          <span
+            key={i}
+            // VL2b: marca para el láser del Director en la mesa de armado (no cambia el render del MP4).
+            data-palabra=""
+            data-avance={Math.min(1, avance).toFixed(2)}
+            style={{ position: "relative", display: "inline-block", overflow: "hidden", padding: "0 6px" }}
+          >
             {p.destacada && (
               <span
                 style={{

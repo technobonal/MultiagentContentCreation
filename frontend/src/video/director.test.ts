@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  accionEnMesa,
   conRitmo,
+  ROLES_DIRECTOR,
   DIRECTOR_INICIAL,
   pedirGuionDirector,
   reducirDirector,
@@ -57,6 +59,19 @@ describe("escenas en vivo (VL1)", () => {
     expect(reducirDirector(DIRECTOR_INICIAL, { tipo: "escena", indice: 0, escena: escena("x") })).toBe(DIRECTOR_INICIAL);
     const raro = { tipo: "nuevo" } as unknown as Parameters<typeof reducirDirector>[1];
     expect(reducirDirector(DIRECTOR_INICIAL, raro)).toBe(DIRECTOR_INICIAL);
+  });
+});
+
+describe("accionEnMesa (VL2b)", () => {
+  it("piensa cada rol con su herramienta y, con los seis anotados, escribe la escena siguiente", () => {
+    expect(accionEnMesa(DIRECTOR_INICIAL)).toBeNull();
+    let e = reducirDirector(DIRECTOR_INICIAL, { tipo: "inicio", roles: [] });
+    expect(accionEnMesa(e)).toEqual({ herramienta: "retencion", gesto: "pensar", texto: "Pensando como retención…" });
+    for (const rol of ROLES_DIRECTOR) e = reducirDirector(e, { tipo: "rol", rol, nota: "n" });
+    expect(accionEnMesa(e)).toMatchObject({ herramienta: "guion", texto: "Escribiendo la escena 1…" });
+    e = reducirDirector(e, { tipo: "escena", indice: 0, escena: { tipo: "portada", texto: "a", segundos: 3 } });
+    expect(accionEnMesa(e)?.texto).toBe("Escribiendo la escena 2…");
+    expect(accionEnMesa(reducirDirector(e, { tipo: "error", motivos: [] }))).toBeNull();
   });
 });
 

@@ -126,6 +126,9 @@ const PalabrasGolpe: React.FC<{ texto: string; destacar?: string; retraso: numbe
           return (
             <span
               key={i}
+              // VL2b: marca para el láser del Director en la mesa de armado (no cambia el render del MP4).
+              data-palabra=""
+              data-avance={Math.min(1, s).toFixed(2)}
               style={{
                 display: "inline-block",
                 fontFamily: INTER,

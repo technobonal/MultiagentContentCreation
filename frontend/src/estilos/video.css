@@ -466,3 +466,108 @@
     animation: none;
   }
 }
+
+/* VL2b · El Director sobre la mesa: avatar + globo. Con cada escena vuela hasta el texto y lo barre con un láser. */
+.director-en-mesa {
+  position: absolute;
+  bottom: var(--esp-3);
+  left: 4%;
+  display: flex;
+  flex-direction: column-reverse; /* globo arriba, Director abajo */
+  align-items: center;
+  gap: var(--esp-2);
+  width: 44%; /* fijo: así el láser sabe dónde está la mano (ORIGEN_LASER) */
+  pointer-events: none;
+}
+/* Pegado al borde derecho: left 96% y correrse su propio ancho. */
+.director-en-mesa[data-lado="derecha"] {
+  left: 96%;
+  transform: translateX(-100%);
+}
+.director-en-mesa.volando {
+  animation: director-vuela 2.4s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.director-en-mesa.volando .director-en-mesa-globo {
+  animation: globo-se-aparta 2.4s ease both;
+}
+.director-en-mesa-avatar {
+  display: inline-flex;
+  filter: drop-shadow(0 0 14px rgb(232 121 249 / 0.7));
+}
+.director-en-mesa-globo {
+  position: relative;
+  padding: var(--esp-1) var(--esp-3);
+  border-radius: 14px;
+  background: rgb(11 13 24 / 0.85);
+  border: 1px solid rgb(232 121 249 / 0.55);
+  font-size: var(--letra-chica);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  animation: escena-entra 0.35s ease-out both;
+}
+/* Colita del globo, apuntando al Director (abajo). */
+.director-en-mesa-globo::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-right: inherit;
+  border-bottom: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+.laser-director {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  mix-blend-mode: screen; /* la luz se suma a la escena, como un haz real */
+}
+.laser-nucleo {
+  stroke: #e0faff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px #22d3ee) drop-shadow(0 0 8px #e879f9);
+}
+.laser-escaneo {
+  stroke: #ffffff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px #22d3ee) drop-shadow(0 0 12px #22d3ee);
+}
+/* Sube hasta la altura del texto, se queda mientras dispara y vuelve a su lugar. */
+@keyframes director-vuela {
+  0% {
+    bottom: var(--esp-3);
+  }
+  22%,
+  80% {
+    bottom: 30%;
+  }
+  100% {
+    bottom: var(--esp-3);
+  }
+}
+/* El globo se aparta mientras vuela (el láser es el mensaje) y vuelve al aterrizar con la próxima tarea. */
+@keyframes globo-se-aparta {
+  10%,
+  85% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .director-en-mesa.volando,
+  .director-en-mesa.volando .director-en-mesa-globo,
+  .director-en-mesa-globo {
+    animation: none;
+  }
+  .laser-director {
+    display: none;
+  }
+}

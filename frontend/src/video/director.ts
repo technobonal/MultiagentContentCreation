@@ -98,6 +98,33 @@ export function rolEnCurso(e: EstadoDirector): RolDirector | null {
   return ROLES_DIRECTOR.find((r) => !(r in e.notas)) ?? null;
 }
 
+/** Gesto de la herramienta mientras ejerce cada especialidad (mismas animaciones que los agentes del carrusel). */
+export const GESTO: Readonly<Record<RolDirector, string>> = {
+  retencion: "pensar",
+  guion: "escribir",
+  motion: "pintar",
+  ritmo: "aprobar",
+  plataforma: "revisar",
+  accesibilidad: "revisar",
+};
+
+export interface AccionEnMesa {
+  readonly herramienta: RolDirector;
+  readonly gesto: string;
+  readonly texto: string;
+}
+
+/**
+ * VL2b · Qué está haciendo el Director AHORA, para su avatar en la mesa de armado. Solo señales reales: mientras
+ * le falta anotar una especialidad, la piensa; con las seis anotadas, escribe la escena siguiente a las que llegaron.
+ */
+export function accionEnMesa(e: EstadoDirector): AccionEnMesa | null {
+  if (e.fase !== "trabajando") return null;
+  const rol = rolEnCurso(e);
+  if (rol) return { herramienta: rol, gesto: GESTO[rol], texto: `Pensando como ${NOMBRE_ROL[rol].toLowerCase()}…` };
+  return { herramienta: "guion", gesto: "escribir", texto: `Escribiendo la escena ${e.escenas.length + 1}…` };
+}
+
 type Esperar = (ms: number) => Promise<void>;
 const esperarDe: Esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -110,7 +137,7 @@ export function conRitmo(
   entregar: (m: MensajeDirector) => void,
   pausaMs = 600, // lo justo para ver el halo pasar de un chip al siguiente
   esperar: Esperar = esperarDe,
-  pausaEscenaMs = 1100, // una escena entra animada en ~1 s
+  pausaEscenaMs = 2400, // VL2b: el Director vuela, escribe con el láser y vuelve (~2,4 s)
 ) {
   let cola = Promise.resolve();
   return (m: MensajeDirector): Promise<void> =>

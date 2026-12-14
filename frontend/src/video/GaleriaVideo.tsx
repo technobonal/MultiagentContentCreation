@@ -16,6 +16,7 @@ import type { EstudioVideo } from "./useEstudioVideo.ts";
 import { enCurso, textoBoton } from "./mp4.ts";
 import SelectorMusica from "./SelectorMusica.tsx";
 import { MesaArmado, TiraArmado } from "./MesaArmado.tsx";
+import { accionEnMesa } from "./director.ts";
 
 // Cuadro de la miniatura: la portada con el título ya entero.
 const CUADRO_MINIATURA = 75;
@@ -72,7 +73,7 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
     <div className="escenario-video">
       {/* VL2a: mientras el Director trabaja, la mesa de armado ocupa el lugar del reproductor. */}
       {video.armando ? (
-        <MesaArmado armando={video.armando} />
+        <MesaArmado armando={video.armando} accion={accionEnMesa(director)} />
       ) : (
         <div className="reproductor-video">
           <Player
