@@ -3,7 +3,7 @@
  * `nivel`: el ingreso la usa como rótulo (el título de esa pantalla es otro); la app, como su h1.
  */
 export const NOMBRE_MARCA = "Fidalia";
-export const BAJADA_MARCA = "Carruseles fieles a la fuente";
+export const BAJADA_MARCA = "Contenido fiel a la fuente";
 
 export function Marca({ grande = false, comoTitulo = false }: { grande?: boolean; comoTitulo?: boolean }) {
   const Logo = comoTitulo ? "h1" : "p";

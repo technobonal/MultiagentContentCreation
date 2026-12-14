@@ -42,7 +42,7 @@ from app.runs.registro import EstadoRun, LimiteDeRuns, RegistroRuns, obtener_reg
 from app.runs.relleno import ORIGEN_RELLENO
 from app.version import huella_actual, pagina_actual
 from app.render.exportar import (
-    ExportarError, armar_pdf, armar_zip, capturar_slides, comprobar_slides, motivo_no_exportable,
+    ExportarError, armar_pdf, armar_pdf_a4, armar_zip, capturar_slides, comprobar_slides, es_poster, motivo_no_exportable,
 )
 
 router = APIRouter(prefix="/api")
@@ -367,33 +367,51 @@ def _leccion_dict(lec: lecc.Leccion) -> dict:
             "evidencia": lec.evidencia}
 
 
-FORMATOS_EXPORTAR = {"zip": "application/zip", "pdf": "application/pdf"}
+FORMATOS_EXPORTAR = {"zip": "application/zip", "pdf": "application/pdf", "png": "image/png", "pdf_a4": "application/pdf"}
+# PO1-c4: un carrusel baja como ZIP o PDF; un póster, como PNG suelto, PDF 4:5 o PDF A4 para imprimir.
+FORMATOS_CARRUSEL = frozenset({"zip", "pdf"})
+FORMATOS_POSTER = frozenset({"png", "pdf", "pdf_a4"})
 
 
 @router.get("/runs/{run_id}/exportar")
 async def exportar_run(
     run_id: str, request: Request, formato: str = Query("zip"), registro: RegistroRuns = Depends(obtener_registro_runs),
 ):
-    """P1 · Descarga el carrusel aprobado: ZIP con un PNG de 1080×1350 por slide, o PDF de una página por slide."""
+    """P1 · Descarga la pieza aprobada. Carrusel: ZIP con un PNG de 1080×1350 por slide, o PDF de una página por slide.
+    Póster (PO1-c4): PNG de 1080×1350, PDF 4:5 o PDF A4 (fotografiado al doble para imprimir)."""
     if formato not in FORMATOS_EXPORTAR:
-        raise HTTPException(status_code=422, detail="El formato tiene que ser «zip» o «pdf».")
+        raise HTTPException(status_code=422, detail="El formato tiene que ser «zip», «pdf», «png» o «pdf_a4».")
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     motivo = motivo_no_exportable(ejecucion.eventos)
     if motivo:
         raise HTTPException(status_code=409, detail=motivo)
+    poster = es_poster(ejecucion.eventos)
+    if formato not in (FORMATOS_POSTER if poster else FORMATOS_CARRUSEL):
+        detalle = "Un póster se descarga como PNG, PDF o PDF A4." if poster else "Un carrusel se descarga como ZIP o PDF."
+        raise HTTPException(status_code=422, detail=detalle)
+    escala = 2 if formato == "pdf_a4" else 1
     url_base = config.EXPORTAR_URL_BASE or str(request.base_url)
     try:
-        pngs = await asyncio.to_thread(capturar_slides, url_base, run_id, cookies=_sesion(request))
-        comprobar_slides(pngs)  # que Instagram y LinkedIn lo acepten sin fallas
+        pngs = await asyncio.to_thread(capturar_slides, url_base, run_id, cookies=_sesion(request), escala=escala)
+        comprobar_slides(pngs, poster=poster, escala=escala)  # que las plataformas lo acepten sin fallas
     except ExportarError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    nombre = f"carrusel-{run_id}"
-    datos = armar_zip(pngs, nombre) if formato == "zip" else await asyncio.to_thread(armar_pdf, pngs)
+    nombre = f"{'poster' if poster else 'carrusel'}-{run_id}"
+    if formato == "zip":
+        datos = armar_zip(pngs, nombre)
+    elif formato == "png":
+        datos = pngs[0]
+    elif formato == "pdf_a4":
+        datos = await asyncio.to_thread(armar_pdf_a4, pngs[0])
+    else:
+        datos = await asyncio.to_thread(armar_pdf, pngs, "Póster" if poster else "Carrusel")
+    extension = "pdf" if formato == "pdf_a4" else formato
+    sufijo = "-a4" if formato == "pdf_a4" else ""
     return Response(
         datos, media_type=FORMATOS_EXPORTAR[formato],
-        headers={"Content-Disposition": f'attachment; filename="{nombre}.{formato}"', "Cache-Control": "no-store"},
+        headers={"Content-Disposition": f'attachment; filename="{nombre}{sufijo}.{extension}"', "Cache-Control": "no-store"},
     )
 
 

@@ -4,8 +4,11 @@
 // la persona editó), y agrega frases fijas por idioma. Así la descripción no puede decir nada que el carrusel no diga.
 // Estructura: gancho (título y subtítulo del slide 1) · un punto por slide de desarrollo (su título) · el CTA del
 // cierre · invitación a deslizar · fuente y licencia. LinkedIn además pide un título para el documento.
+// PO1-c4: el póster es UNA imagen: sin «deslizá» ni título de documento; lleva título y bajada, los datos (cuándo,
+// dónde, quién, oferta), el CTA con el enlace del QR y la fuente.
 
 import type { Estado, Idioma } from "../timeline/types.ts";
+import { esPoster } from "./fase.ts";
 
 export type Red = "instagram" | "linkedin";
 
@@ -36,9 +39,34 @@ function limpio(texto: string | undefined): string {
   return (texto ?? "").replace(/\s+/g, " ").trim();
 }
 
+/** Datos del póster con su viñeta, en el orden en que se leen. */
+const DATOS_POSTER: readonly (readonly [string, string])[] = [
+  ["cuando", "🗓️"],
+  ["donde", "📍"],
+  ["quien", ""], // sin viñeta: a veces es una persona y a veces a quién va dirigido
+  ["oferta", "🏷️"],
+];
+
+function textoPoster(estado: Estado, red: Red, credito: string): TextoPublicar {
+  const t = estado.lienzo.textos[1] ?? {};
+  const enlace = estado.run?.enlace ? `🔗 ${estado.run.enlace}` : "";
+  const bloques = [
+    [limpio(t.tipo_evento), limpio(t.titulo), limpio(t.bajada)].filter(Boolean).join("\n"),
+    DATOS_POSTER.map(([campo, icono]) => (limpio(t[campo]) ? [icono, limpio(t[campo])].filter(Boolean).join(" ") : ""))
+      .filter(Boolean)
+      .join("\n"),
+    [limpio(t.cta), enlace].filter(Boolean).join("\n"),
+    credito,
+  ].filter(Boolean);
+  return { titulo: null, descripcion: recortar(bloques.join("\n\n"), TOPE_DESCRIPCION[red]) };
+}
+
 export function textoParaPublicar(estado: Estado, red: Red): TextoPublicar {
   const idioma: Idioma = estado.run?.idioma_salida ?? "es";
   const frases = FRASES[idioma] ?? FRASES.es;
+  const fuente = estado.run?.fuente;
+  const credito = fuente ? `${frases.fuente}: ${limpio(fuente.atribucion)} (${limpio(fuente.licencia)}).` : "";
+  if (esPoster(estado)) return textoPoster(estado, red, credito);
   const textos = estado.lienzo.textos;
   const numeros = Object.keys(textos)
     .map(Number)
@@ -56,9 +84,6 @@ export function textoParaPublicar(estado: Estado, red: Red): TextoPublicar {
     // Un punto que ya está dentro de otro («El ruido se desvanece» y «El ruido se desvanece, queda tu espacio») sobra.
     .filter((t, _i, todos) => !todos.some((otro) => otro !== t && minuscula(otro).includes(minuscula(t))));
   const cta = cierre !== undefined ? limpio(textos[cierre]?.cta) : "";
-
-  const fuente = estado.run?.fuente;
-  const credito = fuente ? `${frases.fuente}: ${limpio(fuente.atribucion)} (${limpio(fuente.licencia)}).` : "";
 
   const bloques = [
     [gancho, subtitulo].filter(Boolean).join("\n"),

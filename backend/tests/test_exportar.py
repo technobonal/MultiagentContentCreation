@@ -8,7 +8,7 @@ from PIL import Image
 
 from app.api import rutas
 from app.main import app
-from app.render.exportar import ExportarError, armar_pdf, armar_zip, comprobar_slides, motivo_no_exportable
+from app.render.exportar import ExportarError, armar_pdf, armar_pdf_a4, armar_zip, comprobar_slides, motivo_no_exportable
 from app.runs.registro import obtener_registro_runs
 
 
@@ -95,7 +95,7 @@ def test_la_ruta_rechaza_formato_run_inexistente_y_run_sin_aprobar():
 
 
 def test_la_ruta_devuelve_el_zip_o_el_pdf_y_un_error_claro_si_la_pagina_falla(monkeypatch):
-    monkeypatch.setattr(rutas, "capturar_slides", lambda url, run_id, cookies=None: [_png("red")] * 6)
+    monkeypatch.setattr(rutas, "capturar_slides", lambda url, run_id, cookies=None, escala=1: [_png("red")] * 6)
     try:
         c = _cliente({"run_a": _Ejecucion(_final("aprobada"))})
         r = c.get("/api/runs/run_a/exportar?formato=zip")
@@ -104,11 +104,67 @@ def test_la_ruta_devuelve_el_zip_o_el_pdf_y_un_error_claro_si_la_pagina_falla(mo
         assert len(zipfile.ZipFile(io.BytesIO(r.content)).namelist()) == 6
         assert c.get("/api/runs/run_a/exportar?formato=pdf").content.startswith(b"%PDF")
 
-        def falla(url, run_id, cookies=None):
+        def falla(url, run_id, cookies=None, escala=1):
             raise ExportarError("Una foto del carrusel no se pudo cargar.")
 
         monkeypatch.setattr(rutas, "capturar_slides", falla)
         r = c.get("/api/runs/run_a/exportar")
         assert r.status_code == 502 and r.json()["detail"] == "Una foto del carrusel no se pudo cargar."
+    finally:
+        app.dependency_overrides.clear()
+
+
+def _poster_final(estado):
+    return [{"tipo": "run_iniciada", "payload": {"pieza": "poster"}},
+            {"tipo": "run_finalizada", "payload": {"estado_final": estado}}]
+
+
+def _png_escala(escala):
+    salida = io.BytesIO()
+    Image.new("RGB", (1080 * escala, 1350 * escala), "navy").save(salida, "PNG")
+    return salida.getvalue()
+
+
+def test_un_poster_es_una_sola_pagina_y_el_a4_va_al_doble():
+    comprobar_slides([_png("red")], poster=True)
+    comprobar_slides([_png_escala(2)], poster=True, escala=2)
+    try:
+        comprobar_slides([_png("red")] * 2, poster=True)
+        raise AssertionError("dos páginas no son un póster")
+    except ExportarError as exc:
+        assert "una sola página" in str(exc)
+
+
+def test_el_pdf_a4_centra_el_poster_entero_con_margen():
+    with pymupdf.open(stream=armar_pdf_a4(_png_escala(2)), filetype="pdf") as doc:
+        pagina = doc[0]
+        assert round(pagina.rect.width) == 595 and round(pagina.rect.height) == 842
+        caja = pagina.get_image_rects(pagina.get_images()[0][0])[0]
+        assert abs(caja.width / caja.height - 1080 / 1350) < 0.001
+        assert abs(caja.x0 - (pagina.rect.width - caja.x1)) < 0.01  # centrado a lo ancho
+        assert abs(caja.y0 - (pagina.rect.height - caja.y1)) < 0.01  # y a lo alto
+
+
+def test_la_ruta_del_poster_baja_png_pdf_y_a4_y_rechaza_el_zip(monkeypatch):
+    pedidos = []
+
+    def capturar(url, run_id, cookies=None, escala=1):
+        pedidos.append(escala)
+        return [_png_escala(escala)]
+
+    monkeypatch.setattr(rutas, "capturar_slides", capturar)
+    try:
+        c = _cliente({"run_p": _Ejecucion(_poster_final("aprobada"))})
+        r = c.get("/api/runs/run_p/exportar?formato=png")
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+        assert 'filename="poster-run_p.png"' in r.headers["content-disposition"]
+        assert c.get("/api/runs/run_p/exportar?formato=pdf").content.startswith(b"%PDF")
+        r = c.get("/api/runs/run_p/exportar?formato=pdf_a4")
+        assert r.content.startswith(b"%PDF") and 'filename="poster-run_p-a4.pdf"' in r.headers["content-disposition"]
+        assert pedidos == [1, 1, 2]
+        r = c.get("/api/runs/run_p/exportar?formato=zip")
+        assert r.status_code == 422 and "póster" in r.json()["detail"]
+        c2 = _cliente({"run_c": _Ejecucion(_final("aprobada"))})
+        assert c2.get("/api/runs/run_c/exportar?formato=png").status_code == 422
     finally:
         app.dependency_overrides.clear()

@@ -13,7 +13,8 @@
  */
 import { useState, type ReactNode } from "react";
 import type { Estado } from "../timeline/types.ts";
-import { IconoInstagram, IconoLinkedin } from "./IconosPlataforma.tsx";
+import { esPoster } from "./fase.ts";
+import { IconoDocumento, IconoImagen, IconoImpresora, IconoInstagram, IconoLinkedin } from "./IconosPlataforma.tsx";
 import { textoParaPublicar } from "./textoPublicar.ts";
 
 const EXPORTABLES = new Set(["aprobada", "aprobada_con_advertencias", "aprobada_sin_visto_bueno"]);
@@ -23,40 +24,81 @@ export function esExportable(estadoFinal: string | undefined): boolean {
 }
 
 export type Plataforma = "instagram" | "linkedin";
-type Formato = "zip" | "pdf";
+type Formato = "zip" | "pdf" | "png" | "pdf_a4";
 type Llamar = (url: string) => Promise<Response>;
 
 interface Destino {
-  readonly plataforma: Plataforma;
+  readonly id: string;
   readonly nombre: string;
-  readonly tipo: string; // cómo lo llama la plataforma
+  readonly tipo: string; // cómo lo llama la plataforma (o para qué sirve)
   readonly formato: Formato;
+  readonly sufijo: string; // del nombre del archivo
   readonly detalle: string; // el formato exacto, para quien quiera saberlo
   readonly icono: ReactNode;
 }
 
+/** Redes del «Texto para publicar» (pestañas). */
+export const REDES: readonly { readonly id: Plataforma; readonly nombre: string; readonly icono: ReactNode }[] = [
+  { id: "instagram", nombre: "Instagram", icono: <IconoInstagram /> },
+  { id: "linkedin", nombre: "LinkedIn", icono: <IconoLinkedin /> },
+];
+
 export const DESTINOS: readonly Destino[] = [
   {
-    plataforma: "instagram",
+    id: "instagram",
     nombre: "Instagram",
     tipo: "Carrusel",
     formato: "zip",
+    sufijo: "-instagram",
     detalle: "Carrusel · PNG\n1080×1350 px",
     icono: <IconoInstagram />,
   },
   {
-    plataforma: "linkedin",
+    id: "linkedin",
     nombre: "LinkedIn",
     tipo: "Documento",
     formato: "pdf",
+    sufijo: "-linkedin",
     detalle: "Documento · PDF\n1080×1350 px",
     icono: <IconoLinkedin />,
   },
 ];
 
-/** Nombre del archivo: dice para qué plataforma es, así no se confunden en la carpeta de descargas. */
-export function nombreArchivo(runId: string, destino: Destino): string {
-  return `carrusel-${runId}-${destino.plataforma}.${destino.formato}`;
+/** PO1-c4: el póster es UNA imagen: sirve igual para Instagram, Facebook y LinkedIn; el PDF A4 es para imprimir. */
+export const DESTINOS_POSTER: readonly Destino[] = [
+  {
+    id: "redes",
+    nombre: "Para redes",
+    tipo: "Imagen PNG",
+    formato: "png",
+    sufijo: "",
+    detalle: "PNG · 1080×1350\nInstagram, Facebook, LinkedIn",
+    icono: <IconoImagen />,
+  },
+  {
+    id: "pdf",
+    nombre: "PDF",
+    tipo: "PDF 4:5",
+    formato: "pdf",
+    sufijo: "",
+    detalle: "4:5 · 1080×1350\npara compartir",
+    icono: <IconoDocumento />,
+  },
+  {
+    id: "a4",
+    nombre: "Imprimir A4",
+    tipo: "PDF A4",
+    formato: "pdf_a4",
+    sufijo: "-a4",
+    detalle: "PDF · alta resolución\nhoja A4 con margen",
+    icono: <IconoImpresora />,
+  },
+];
+
+/** Nombre del archivo: dice qué pieza es y para qué destino, así no se confunden en la carpeta de descargas. */
+export function nombreArchivo(runId: string, destino: Destino, poster = false): string {
+  const extension = destino.formato === "pdf_a4" ? "pdf" : destino.formato;
+  return `${poster ? "poster" : "carrusel"}-${runId}${destino.sufijo}.${extension}`;
 }
 
 /** Pide el archivo y lo baja con su nombre; devuelve el motivo si el servidor no pudo armarlo. */
@@ -86,46 +128,52 @@ export async function descargar(
 }
 
 export function PanelDescarga({ estado, runId }: { estado: Estado; runId: string }) {
-  const [bajando, setBajando] = useState<Plataforma | null>(null);
-  const [listo, setListo] = useState<Plataforma | null>(null);
+  const [bajando, setBajando] = useState<string | null>(null);
+  const [listo, setListo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (!esExportable(estado.final?.estado_final)) return null;
+  const poster = esPoster(estado);
+  const destinos = poster ? DESTINOS_POSTER : DESTINOS;
 
   async function bajar(destino: Destino) {
     setError(null);
     setListo(null);
-    setBajando(destino.plataforma);
-    const motivo = await descargar(runId, destino.formato, nombreArchivo(runId, destino));
+    setBajando(destino.id);
+    const motivo = await descargar(runId, destino.formato, nombreArchivo(runId, destino, poster));
     setBajando(null);
     if (motivo) setError(motivo);
-    else setListo(destino.plataforma);
+    else setListo(destino.id);
   }
 
   return (
     <section className="panel-descarga" aria-labelledby="titulo-descarga">
       <h2 id="titulo-descarga">Descargar para publicar</h2>
-      <p className="panel-descarga-ayuda">Elegí dónde lo vas a subir: el archivo sale con el formato que pide esa red.</p>
+      <p className="panel-descarga-ayuda">
+        {poster
+          ? "Elegí qué vas a hacer con el póster: publicarlo, compartirlo o imprimirlo."
+          : "Elegí dónde lo vas a subir: el archivo sale con el formato que pide esa red."}
+      </p>
       <div className="destinos">
-        {DESTINOS.map((d) => (
+        {destinos.map((d) => (
           <button
-            key={d.plataforma}
+            key={d.id}
             type="button"
             className="destino"
-            aria-busy={bajando === d.plataforma}
+            aria-busy={bajando === d.id}
             disabled={bajando !== null}
             onClick={() => void bajar(d)}
             aria-label={`Descargar para ${d.nombre} (${d.tipo})`}
-            aria-describedby={`destino-${d.plataforma}`}
+            aria-describedby={`destino-${d.id}`}
           >
             <span className="destino-icono">{d.icono}</span>
             <span className="destino-texto">
               <span className="destino-nombre">{d.nombre}</span>
-              <span className="destino-detalle" id={`destino-${d.plataforma}`}>
+              <span className="destino-detalle" id={`destino-${d.id}`}>
                 {d.detalle}
               </span>
             </span>
             <span className="destino-accion">
-              {bajando === d.plataforma ? "Preparando…" : listo === d.plataforma ? "✓ Descargado" : "⬇ Descargar"}
+              {bajando === d.id ? "Preparando…" : listo === d.id ? "✓ Descargado" : "⬇ Descargar"}
             </span>
           </button>
         ))}
@@ -135,7 +183,7 @@ export function PanelDescarga({ estado, runId }: { estado: Estado; runId: string
           {error}
         </p>
       )}
-      <TextoParaPublicar estado={estado} />
+      <TextoParaPublicar estado={estado} poster={poster} />
     </section>
   );
 }
@@ -170,7 +218,7 @@ function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: string }) {
  * del carrusel (textoPublicar.ts): no agrega nada que la fuente no diga. Se muestra como texto (no un campo
  * editable): se corrige en el carrusel, y así la recarga por versión no lo toma por algo a medio escribir.
  */
-function TextoParaPublicar({ estado }: { estado: Estado }) {
+function TextoParaPublicar({ estado, poster }: { estado: Estado; poster: boolean }) {
   const [red, setRed] = useState<Plataforma>("instagram");
   const texto = textoParaPublicar(estado, red);
   return (
@@ -178,14 +226,14 @@ function TextoParaPublicar({ estado }: { estado: Estado }) {
       <div className="texto-publicar-cabeza">
         <h3>Texto para publicar</h3>
         <div className="segmentado" role="tablist" aria-label="Red">
-          {DESTINOS.map((d) => (
+          {REDES.map((d) => (
             <button
-              key={d.plataforma}
+              key={d.id}
               type="button"
               role="tab"
-              aria-selected={red === d.plataforma}
-              className={red === d.plataforma ? "segmentado-opcion activa" : "segmentado-opcion"}
-              onClick={() => setRed(d.plataforma)}
+              aria-selected={red === d.id}
+              className={red === d.id ? "segmentado-opcion activa" : "segmentado-opcion"}
+              onClick={() => setRed(d.id)}
             >
               {d.icono}
               {d.nombre}
@@ -214,7 +262,9 @@ function TextoParaPublicar({ estado }: { estado: Estado }) {
           ))}
         </div>
       </div>
-      <p className="panel-descarga-ayuda">Sale de los textos verificados del carrusel: no agrega nada que la fuente no diga.</p>
+      <p className="panel-descarga-ayuda">
+        Sale de los textos verificados {poster ? "del póster" : "del carrusel"}: no agrega nada que la fuente no diga.
+      </p>
     </div>
   );
 }

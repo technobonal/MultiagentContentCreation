@@ -147,6 +147,7 @@ function Pantalla({
 
   // T3: el lienzo usa exactamente el alto que queda en la ventana (sin scroll), descontando miniaturas y controles.
   const raiz = useRef<HTMLDivElement>(null);
+  const poster = esPoster(vista.estado);
   useLayoutEffect(() => {
     const el = raiz.current;
     if (!el) return;
@@ -182,17 +183,18 @@ function Pantalla({
     // T3 «estudio»: izquierda «Revisión» (el slide tocado y la aprobación), centro «Carrusel» (lienzo, miniaturas y
     // controles, siempre juntos y sin scroll), derecha «Equipo» (los agentes en vertical, en el orden del proceso).
     // En pantallas angostas se apilan: carrusel, equipo, revisión.
-    <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={esPoster(vista.estado) ? "poster" : undefined}>
+    <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={poster ? "poster" : undefined}>
       {arriba && <div className="estudio-arriba">{arriba}</div>}
       <div className="columna-revision">
         {slideManual !== null ? (
           <RevisionSlide estado={vista.estado} slide={slideManual} onVolver={soltarManual} runId={runId} />
         ) : (
           // Con el run terminado, lo primero es la descarga: la pista va debajo y la tarjeta queda a la altura del lienzo.
-          !vista.estado.final && <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
+          // PO1-c4: un póster es una sola página: no hay miniaturas que elegir y la pista sobra.
+          !vista.estado.final && !poster && <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
         )}
         {lateral}
-        {slideManual === null && vista.estado.final && (
+        {slideManual === null && vista.estado.final && !poster && (
           <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
         )}
       </div>

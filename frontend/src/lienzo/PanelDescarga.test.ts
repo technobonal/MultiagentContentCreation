@@ -1,6 +1,6 @@
 // P1 · Tests de la descarga: cuándo se ofrece y qué se muestra si el servidor no puede armarla.
 import { describe, expect, it, vi } from "vitest";
-import { DESTINOS, descargar, esExportable, nombreArchivo } from "./PanelDescarga.tsx";
+import { DESTINOS, DESTINOS_POSTER, descargar, esExportable, nombreArchivo } from "./PanelDescarga.tsx";
 
 describe("PanelDescarga", () => {
   it("solo se ofrece con el carrusel aprobado (las mismas reglas que el backend)", () => {
@@ -25,7 +25,16 @@ describe("PanelDescarga", () => {
 describe("destinos de publicación", () => {
   it("Instagram recibe imágenes (ZIP) y LinkedIn un documento (PDF), con el nombre de la red en el archivo", () => {
     const [ig, li] = DESTINOS;
-    expect([ig?.plataforma, ig?.formato, li?.plataforma, li?.formato]).toEqual(["instagram", "zip", "linkedin", "pdf"]);
+    expect([ig?.id, ig?.formato, li?.id, li?.formato]).toEqual(["instagram", "zip", "linkedin", "pdf"]);
     expect(nombreArchivo("run_1", li!)).toBe("carrusel-run_1-linkedin.pdf");
+  });
+
+  it("el póster baja como PNG para redes, PDF 4:5 y PDF A4 para imprimir, con nombres de póster", () => {
+    expect(DESTINOS_POSTER.map((d) => d.formato)).toEqual(["png", "pdf", "pdf_a4"]);
+    expect(DESTINOS_POSTER.map((d) => nombreArchivo("run_1", d, true))).toEqual([
+      "poster-run_1.png",
+      "poster-run_1.pdf",
+      "poster-run_1-a4.pdf",
+    ]);
   });
 });

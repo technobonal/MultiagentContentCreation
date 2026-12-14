@@ -55,4 +55,34 @@ describe("textoParaPublicar", () => {
     expect(t.descripcion).toContain("→ El ruido se desvanece, queda tu espacio\n→ Diseña cada momento\n\n");
     expect(t.descripcion.match(/El ruido se desvanece/g)).toHaveLength(1);
   });
+
+  it("póster: sin «deslizá» ni título de documento; título, datos con viñeta, CTA con el enlace y fuente", () => {
+    const poster = {
+      run: {
+        idioma_salida: "es",
+        pieza: "poster",
+        enlace: "https://ejemplo.org/inscripcion",
+        fuente: { tipo: "documento", atribucion: "Programa del taller", licencia: "Propio" },
+      },
+      lienzo: {
+        textos: {
+          1: {
+            tipo_evento: "Taller gratuito",
+            titulo: "Empezá a trabajar con Scrum",
+            cuando: "Jueves 12 de marzo, 18:00",
+            donde: "Auditorio Central",
+            cta: "Inscribite: cupos limitados",
+          },
+        },
+      },
+    } as unknown as Estado;
+    const t = textoParaPublicar(poster, "linkedin");
+    expect(t.titulo).toBeNull();
+    expect(t.descripcion).toBe(
+      "Taller gratuito\nEmpezá a trabajar con Scrum\n\n🗓️ Jueves 12 de marzo, 18:00\n📍 Auditorio Central\n\n" +
+        "Inscribite: cupos limitados\n🔗 https://ejemplo.org/inscripcion\n\nFuente: Programa del taller (Propio).",
+    );
+    expect(t.descripcion).not.toContain("Desliza");
+  });
 });
+

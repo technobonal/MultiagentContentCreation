@@ -38,3 +38,35 @@ export function IconoLinkedin({ tamano = 24 }: { tamano?: number }) {
     </svg>
   );
 }
+
+/** PO1-c4: imagen suelta (el póster como PNG para cualquier red). Toma el color del texto. */
+export function IconoImagen({ tamano = 24 }: { tamano?: number }) {
+  return (
+    <svg width={tamano} height={tamano} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+      <circle cx="9" cy="9" r="1.8" />
+      <path d="M4 17l5-5 4 4 3-3 4 4" />
+    </svg>
+  );
+}
+
+/** PO1-c4: documento PDF. */
+export function IconoDocumento({ tamano = 24 }: { tamano?: number }) {
+  return (
+    <svg width={tamano} height={tamano} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+      <path d="M6 3h8l4 4v14H6z" />
+      <path d="M14 3v4h4M9 12h6M9 16h6" />
+    </svg>
+  );
+}
+
+/** PO1-c4: impresora (el póster en A4). */
+export function IconoImpresora({ tamano = 24 }: { tamano?: number }) {
+  return (
+    <svg width={tamano} height={tamano} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+      <path d="M7 9V3h10v6" />
+      <rect x="3.5" y="9" width="17" height="8" rx="2" />
+      <path d="M7 14h10v7H7z" />
+    </svg>
+  );
+}
