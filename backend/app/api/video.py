@@ -122,6 +122,9 @@ _turno_render = asyncio.Semaphore(1)
 _renders: dict[str, int] = {}
 _NOMBRE_MP4 = "video-{run}-{huella}.mp4"
 _HUELLA = re.compile(r"[0-9a-f]{12}")
+# Cambia cuando cambia cómo se codifica el MP4 (render-guion.mjs): un guion ya renderizado se vuelve a hacer.
+# v2 (2026-12-14): CRF 20 + slow, ~40 % menos peso.
+_VERSION_RENDER = "v2:"
 
 
 def _ruta_mp4(run_id: str, nombre: str):
@@ -149,7 +152,8 @@ async def renderizar_mp4(
         guion = preparar_guion(cuerpo.get("guion"), run_id, textos_vigentes(ejecucion.eventos), ejecucion.obtener_imagen)
     except RenderError as exc:
         return _rechazo(422, exc.motivos)
-    huella = hashlib.sha256(json.dumps(cuerpo["guion"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+    firma = _VERSION_RENDER + json.dumps(cuerpo["guion"], sort_keys=True, ensure_ascii=False)
+    huella = hashlib.sha256(firma.encode()).hexdigest()[:12]
     nombre = _NOMBRE_MP4.format(run=run_id, huella=huella)
     url = f"/api/runs/{run_id}/video/mp4/{nombre}"
     if _ruta_mp4(run_id, nombre).is_file():

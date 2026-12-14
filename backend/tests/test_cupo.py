@@ -62,3 +62,47 @@ def test_post_runs_con_cupo_agotado_da_429_y_un_422_no_gasta(monkeypatch, tmp_pa
         assert "se libera a las" in r.json()["motivos"][0] and int(r.headers["retry-after"]) > 0
         assert cliente.get("/api/cuenta").json()["cobro"]["uso"]["usados"] == 1
     obtener_registro_runs.cache_clear()
+
+
+def test_run_fallido_por_el_sistema_devuelve_el_cupo_una_sola_vez():
+    import asyncio
+
+    from app.runs.registro import Ejecucion
+
+    async def correr():
+        llamadas = []
+        fallido = Ejecucion("run_f", {}, None, "real")
+        fallido.al_fallar = lambda: llamadas.append(1)
+        await fallido.fallar("se cayó Groq")
+        await fallido.fallar("otra vez")  # ya estaba cerrado: no devuelve dos veces
+        bien = Ejecucion("run_b", {}, None, "real")
+        bien.al_fallar = lambda: llamadas.append(2)
+        await bien.cerrar()  # terminó bien: el carrusel cuenta
+        roto = Ejecucion("run_r", {}, None, "real")
+        roto.al_fallar = lambda: 1 / 0
+        await roto.fallar("x")  # si devolver falla, el run igual queda fallido
+        return llamadas, roto.estado.value
+
+    assert asyncio.run(correr()) == ([1], "fallida")
+
+
+def test_post_runs_deja_listo_devolver_el_cupo_si_el_run_falla(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.api.sesion import obtener_cuentas
+    from app.main import app
+    from app.runs.registro import obtener_registro_runs
+    from tests.test_rutas import hacer_entrada
+
+    monkeypatch.setattr(config, "CUENTAS", True)
+    monkeypatch.setattr(config, "CUPO_DIARIO", 1)
+    cuentas = obtener_cuentas()
+    beto = cuentas.crear_usuario("beto@ejemplo.com", "Beto", "clave de prueba 1")
+    cliente = TestClient(app)
+    cliente.cookies.set(config.SESION_COOKIE, cuentas.abrir_sesion(beto))
+    with cliente:
+        run_id = cliente.post("/api/runs", json=hacer_entrada()).json()["run_id"]
+        assert cliente.get("/api/cuenta").json()["cobro"]["uso"]["usados"] == 1
+        obtener_registro_runs().obtener(run_id).al_fallar()  # lo que hace `terminar` si el run falla
+        assert cliente.get("/api/cuenta").json()["cobro"]["uso"]["usados"] == 0
+    obtener_registro_runs.cache_clear()

@@ -164,6 +164,8 @@ async def iniciar_run(
         if reserva is not None:  # no entró: el cupo se devuelve
             await asyncio.to_thread(cupos.devolver, usuario.id, reserva)
         return _rechazo(429, [str(exc)], {"Retry-After": "10"})
+    if reserva is not None:  # si el run falla por un error nuestro, el carrusel no cuenta
+        ejecucion.al_fallar = lambda: cupos.devolver(usuario.id, reserva)
 
     # Cada modo encola su orquestador (SD3a: arranca cuando haya turno); el real recibe su copia del kit de marca.
     if contexto is not None:

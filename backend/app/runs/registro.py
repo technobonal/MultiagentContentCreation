@@ -67,6 +67,8 @@ class Ejecucion:
         self.eventos: list[dict] = []  # eventos válidos; el evento de seq N está en el índice N-1
         # Si falla: {"nombre": "evento_invalido" | "run_error", "datos": {...}} para el SSE.
         self.fallo: dict | None = None
+        # Se llama una vez si el run termina FALLIDO (error del sistema, nunca de la persona): devuelve su cupo.
+        self.al_fallar: Callable[[], None] | None = None
         self._cond = asyncio.Condition()  # despierta a los lectores del SSE
         # Aprobación humana: el orquestador abre la espera, el endpoint registra la decisión y despierta al orquestador.
         self._esperando_decision = False
@@ -232,6 +234,12 @@ class Ejecucion:
             self._cond.notify_all()
         self.soltar_turno()
         self.avisar_cambio()
+        if estado == EstadoRun.FALLIDA and self.al_fallar is not None:
+            aviso, self.al_fallar = self.al_fallar, None  # una sola vez
+            try:
+                await asyncio.to_thread(aviso)
+            except Exception:  # devolver el cupo nunca tapa el error del run
+                log.exception("No se pudo devolver el cupo del run %s", self.run_id)
 
     async def cerrar(self) -> None:
         """Marca la ejecución como terminada con éxito."""
