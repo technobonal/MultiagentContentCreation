@@ -12,6 +12,7 @@ una vez (`pedir_json`); si sigue sin cumplir, falla con AgenteError y la app usa
 
 F2: también elige las fotos del carrusel por id (F1, F2…, con su slide y su texto alternativo); el código pone la ruta
 real de la foto y valida que exista, que no se repita y que no vaya en el cierre.
+DM1: elige también la música de la biblioteca por su id (`"musica"`, al final); el código valida que exista.
 
 Usa el rol «estratega» del cliente: es el planificador y comparte su cadena de modelos (sin tocar el cliente).
 """
@@ -24,7 +25,7 @@ from typing import Any
 
 from app.agentes.cliente_llm import ClienteLLM
 from app.agentes.comun import cargar_prompt, pedir_json
-from app.video.guion import numero_escrito, validar_guion
+from app.video.guion import fichas_musica, numero_escrito, pistas_de_la_biblioteca, validar_guion
 
 ESTILOS = ("tipografia_cinetica", "poster_plano")
 TIPOS = ("portada", "frase", "dato", "cierre")
@@ -36,6 +37,9 @@ NOTA_MAX = 160
 _BLOQUE_ROL = re.compile(r'\{\s*"rol"\s*:\s*"([a-z]+)"\s*,\s*"nota"\s*:\s*"((?:[^"\\]|\\.)*)"\s*\}')
 TEXTO_MAX = 220  # contracts/video/guion.schema.json: $defs/texto
 CIERRE_MAX = 80  # contracts/video/guion.schema.json: $defs/cierre
+
+# DM1: la música elegida, ya COMPLETA dentro del JSON que va llegando (la señal para mostrarla en vivo).
+_MUSICA = re.compile(r'"musica"\s*:\s*"([a-z0-9-]{1,40})"')
 
 # CTA fijos por idioma: invitan a una acción y no afirman nada del tema (no necesitan verificación).
 CATALOGO_CTA: dict[str, tuple[str, ...]] = {
@@ -111,6 +115,8 @@ def construir_mensajes(
     catalogo = "\n".join(f"{c.id}: {c.texto}" for c in lista if c.id.startswith("C"))
     lista_fotos = "\n".join(f"{f.id} (slide {f.slide}): {f.alt}" for f in fotos) or "ninguna"
     usuario = (
+        # La biblioteca no cambia entre pedidos: va primero, así el prefijo del mensaje también entra en el caché.
+        f"Música disponible:\n{lista_musica()}\n\n"
         f"Textos aprobados:\n{aprobados}\n\n"
         f"CTA del catálogo:\n{catalogo}\n\n"
         f"Fotos del carrusel:\n{lista_fotos}\n\n"
@@ -121,6 +127,30 @@ def construir_mensajes(
         {"role": "system", "content": cargar_prompt("director_video")},
         {"role": "user", "content": usuario},
     ]
+
+
+def lista_musica() -> str:
+    """DM1 · Una línea por pista: id (ánimo, BPM): título."""
+    return "\n".join(f"{p['id']} ({p['animo']}, {round(p['bpm'])} BPM): {p['titulo']}" for p in fichas_musica()) or "ninguna"
+
+
+def musica_en(texto: str) -> str | None:
+    """DM1 · La pista que el modelo ya eligió en el JSON parcial, si es de la biblioteca."""
+    m = _MUSICA.search(texto)
+    return m[1] if m and m[1] in pistas_de_la_biblioteca() else None
+
+
+class _AvisoMusica:
+    """Avisa la pista elegida apenas aparece completa (y de nuevo solo si un reintento la cambia)."""
+
+    def __init__(self, al_musica: Callable[[str], None]):
+        self.al_musica, self.avisada = al_musica, None
+
+    def __call__(self, texto: str) -> None:
+        pista = musica_en(texto)
+        if pista is not None and pista != self.avisada:
+            self.avisada = pista
+            self.al_musica(pista)
 
 
 def roles_en(texto: str) -> list[tuple[str, str]]:
@@ -330,17 +360,26 @@ def armar_guion(
                 motivos.append(f"escena {i}: la foto {foto} ya se usó")
             fotos_usadas.add(foto)
         escenas.append(_escena(e, candidato, por_foto))
+    musica = dato.get("musica")
+    if musica not in (None, "") and musica not in pistas_de_la_biblioteca():
+        motivos.append("'musica' debe ser un id de la lista de música o \"\"")
     if motivos:
         return None, motivos
     guion = {"estilo": estilo, "formato": "reel_9x16", "marca": marca, "atribucion": atribucion, "escenas": escenas}
+    if musica:
+        guion["musica"] = {"pista": musica}
     errores = validar_guion(guion)
     return (None, errores) if errores else (guion, [])
 
 
-def _al_fragmento(lista, al_rol, al_escena, fotos=()) -> Callable[[str], None] | None:
+def _al_fragmento(lista, al_rol, al_escena, fotos=(), al_musica=None) -> Callable[[str], None] | None:
     avisos = [
         a
-        for a in (_AvisoRoles(al_rol) if al_rol else None, _AvisoEscenas(lista, al_escena, fotos) if al_escena else None)
+        for a in (
+            _AvisoRoles(al_rol) if al_rol else None,
+            _AvisoEscenas(lista, al_escena, fotos) if al_escena else None,
+            _AvisoMusica(al_musica) if al_musica else None,
+        )
         if a
     ]
     if not avisos:
@@ -364,6 +403,7 @@ async def dirigir_video(
     al_rol: Callable[[str, str], None] | None = None,
     al_escena: Callable[[int, dict], None] | None = None,
     fotos: Sequence[FotoCandidata] = (),
+    al_musica: Callable[[str], None] | None = None,
 ) -> ResultadoDirector:
     """Pide el guion al Director (1 llamada, con un reintento si no cumple) y lo devuelve ya validado.
 
@@ -372,6 +412,7 @@ async def dirigir_video(
     `al_escena(indice, escena)` (opcional, VL1) se llama cuando el modelo cierra cada escena (o la cambia en un
     reintento), ya con el texto literal: la interfaz arma el video en vivo, escena por escena.
     `fotos` (F2) son las fotos del carrusel que puede elegir; sin fotos, el video va sin ellas.
+    `al_musica(pista)` (opcional, DM1) se llama en vivo cuando el modelo elige la música.
     Lanza AgenteError (respuesta inválida tras el reintento) o LLMError (cliente).
     """
     if estilo_pedido is not None and estilo_pedido not in ESTILOS:
@@ -388,7 +429,7 @@ async def dirigir_video(
         max_tokens=MAX_TOKENS_DIRECTOR,
         permitir_fallback=True,
         reintentos=1,
-        al_fragmento=_al_fragmento(lista, al_rol, al_escena, fotos),
+        al_fragmento=_al_fragmento(lista, al_rol, al_escena, fotos, al_musica),
     )
     guion, _ = armar(dato)
     assert guion is not None  # pedir_json solo devuelve datos sin motivos

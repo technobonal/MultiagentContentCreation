@@ -85,6 +85,25 @@ describe("accionEnMesa (VL2b)", () => {
   });
 });
 
+describe("música del Director (DM1)", () => {
+  it("guarda una pista conocida mientras trabaja, la anuncia en la mesa y el guion la confirma", () => {
+    let e = reducirDirector(DIRECTOR_INICIAL, { tipo: "inicio", roles: [] });
+    for (const rol of ROLES_DIRECTOR) e = reducirDirector(e, { tipo: "rol", rol, nota: "n" });
+    expect(reducirDirector(e, { tipo: "musica", pista: "no-existe" })).toBe(e);
+    e = reducirDirector(e, { tipo: "musica", pista: "sambarama" });
+    expect(accionEnMesa(e)).toMatchObject({ herramienta: "ritmo", texto: "Eligiendo la música: Sambarama" });
+    e = reducirDirector(e, { tipo: "guion", guion: { ...GUION, musica: { pista: "funky-pop" } }, modelo: "m" });
+    expect(e.musica).toBe("funky-pop");
+    expect(reducirDirector(DIRECTOR_INICIAL, { tipo: "musica", pista: "sambarama" })).toBe(DIRECTOR_INICIAL);
+  });
+  it("conRitmo pausa después de la música para verla imprimirse", async () => {
+    const log: string[] = [];
+    const entregar = conRitmo((m) => log.push(m.tipo), 10, async (ms) => void log.push(`pausa ${ms}`), 900, 700, 500);
+    await entregar({ tipo: "musica", pista: "sambarama" });
+    expect(log).toEqual(["musica", "pausa 500"]);
+  });
+});
+
 describe("conRitmo", () => {
   it("pausa después de cada escena (VL2a) y, con escenas, muestra el cierre antes del guion (VL2c)", async () => {
     const log: string[] = [];

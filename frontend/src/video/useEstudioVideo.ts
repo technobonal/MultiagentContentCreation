@@ -4,7 +4,7 @@
  * Lo comparten el escenario central (reproductor, tira de estilos, acciones) y la columna «Equipo» (el Director
  * con sus chips), por eso vive arriba de los dos. El estado sobrevive al cambiar entre Carrusel y Video.
  */
-import { useMemo, useReducer, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import type { Estilo, Guion } from "@video/guion";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { Estado } from "../timeline/types.ts";
@@ -56,6 +56,11 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
   const delDirector = director.guion?.estilo === estilo ? director.guion : null;
   // S4: la música va encima del guion (automático o del Director) y viaja igual al reproductor y al MP4.
   const [eleccionMusica, elegirMusica] = useState<EleccionMusica>(undefined);
+  // DM1: cuando llega el guion del Director con su música, esa pasa a ser la elegida (la persona puede cambiarla).
+  const musicaDirector = director.guion?.musica?.pista;
+  useEffect(() => {
+    if (musicaDirector) elegirMusica(musicaDirector);
+  }, [director.guion, musicaDirector]);
   const pista = pistaElegida(eleccionMusica, estilo);
   const base = delDirector ?? automaticos[estilo] ?? null;
   const guion = useMemo(() => (base ? conMusica(base, pista) : null), [base, pista]);

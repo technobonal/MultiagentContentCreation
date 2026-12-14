@@ -8,6 +8,7 @@
  * el orden ni el contenido.
  */
 import type { Escena, Guion } from "@video/guion";
+import { pistaPorId } from "@video/sonido/biblioteca";
 import { pedirNdjson } from "../lib/ndjson.ts";
 
 export const ROLES_DIRECTOR = [
@@ -34,6 +35,8 @@ export type MensajeDirector =
   | { readonly tipo: "rol"; readonly rol: string; readonly nota: string }
   // VL1: una escena apenas el Director la cierra (o la cambia en un reintento), ya con el texto literal.
   | { readonly tipo: "escena"; readonly indice: number; readonly escena: Escena }
+  // DM1: la pista de la biblioteca apenas el Director la elige (va después de las escenas).
+  | { readonly tipo: "musica"; readonly pista: string }
   | { readonly tipo: "guion"; readonly guion: Guion; readonly modelo: string }
   | { readonly tipo: "error"; readonly motivos: readonly string[] };
 
@@ -49,6 +52,8 @@ export interface EstadoDirector {
   readonly escenas: readonly Escena[];
   /** VL2c: el guion llegó y la mesa muestra el cierre (sigue en fase `trabajando` hasta entregarlo). */
   readonly cerrando: boolean;
+  /** DM1: la pista que eligió el Director (id de la biblioteca), o null. */
+  readonly musica: string | null;
   readonly motivos: readonly string[];
 }
 
@@ -58,6 +63,7 @@ export const DIRECTOR_INICIAL: EstadoDirector = {
   guion: null,
   escenas: [],
   cerrando: false,
+  musica: null,
   motivos: [],
 };
 
@@ -81,10 +87,13 @@ export function reducirDirector(
       // En orden: reemplaza la del mismo lugar o suma la siguiente; un salto (falta la anterior) se ignora.
       if (e.fase !== "trabajando" || m.indice < 0 || m.indice > e.escenas.length) return e;
       return { ...e, escenas: [...e.escenas.slice(0, m.indice), m.escena, ...e.escenas.slice(m.indice + 1)] };
+    case "musica":
+      // Solo una pista que esta versión conoce (la biblioteca viaja con el frontend).
+      return e.fase === "trabajando" && pistaPorId(m.pista) ? { ...e, musica: m.pista } : e;
     case "cerrando":
       return e.fase === "trabajando" ? { ...e, cerrando: true } : e;
     case "guion":
-      return { ...e, fase: "listo", cerrando: false, guion: m.guion, escenas: m.guion.escenas };
+      return { ...e, fase: "listo", cerrando: false, guion: m.guion, escenas: m.guion.escenas, musica: m.guion.musica?.pista ?? null };
     case "error":
       return {
         ...e,
@@ -130,6 +139,8 @@ export function accionEnMesa(e: EstadoDirector, conMusica = true): AccionEnMesa 
   if (e.cerrando) {
     return { herramienta: "ritmo", gesto: "aprobar", texto: conMusica ? "¡Video listo! Ahora, con música" : "¡Video listo!" };
   }
+  const pista = pistaPorId(e.musica ?? undefined);
+  if (pista) return { herramienta: "ritmo", gesto: "pintar", texto: `Eligiendo la música: ${pista.titulo}` };
   const rol = rolEnCurso(e);
   if (rol) return { herramienta: rol, gesto: GESTO[rol], texto: `Pensando como ${NOMBRE_ROL[rol].toLowerCase()}…` };
   return { herramienta: "guion", gesto: "escribir", texto: `Escribiendo la escena ${e.escenas.length + 1}…` };
@@ -150,6 +161,7 @@ export function conRitmo(
   esperar: Esperar = esperarDe,
   pausaEscenaMs = 3000, // VL2b/F2: el Director vuela, imprime la foto, escribe con el láser y vuelve (~3 s)
   pausaCierreMs = 1800, // VL2c: «¡Video listo!» y la tira se ilumina antes del reproductor
+  pausaMusicaMs = 2600, // DM1: el Director vuela a la tarjeta de la pista y la imprime con el láser
 ) {
   let cola = Promise.resolve();
   let huboEscenas = false;
@@ -161,6 +173,7 @@ export function conRitmo(
       }
       entregar(m);
       if (m.tipo === "rol") await esperar(pausaMs);
+      if (m.tipo === "musica") await esperar(pausaMusicaMs);
       if (m.tipo === "escena") {
         huboEscenas = true;
         await esperar(pausaEscenaMs);

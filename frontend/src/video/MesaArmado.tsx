@@ -8,6 +8,7 @@
  * VL2b: el avatar del Director (UN solo personaje) trabaja sobre la mesa con un globo que dice qué hace ahora y la
  * herramienta del rol en la mano. Con cada escena nueva (señal real) vuela hasta el texto y lo «escribe» con un láser.
  * F2: si la escena trae la foto que eligió el Director, el láser primero la imprime y después escribe las palabras.
+ * DM1: cuando el Director elige la música, vuela a su tarjeta y la imprime con el láser antes del cierre.
  * VL2c: cuando llega el guion, el cierre: el Director festeja, la tira se ilumina y luego entra el reproductor.
  */
 import { Player, Thumbnail, type PlayerRef } from "@remotion/player";
@@ -17,7 +18,9 @@ import { Video } from "@video/Video";
 import { Avatar } from "../lienzo/avatares.tsx";
 import type { AccionEnMesa } from "./director.ts";
 import { LaserDirector } from "./LaserDirector.tsx";
-import { FOTO_FIN_MS } from "./laser.ts";
+import { FOTO_DESDE_MS, FOTO_DURA_MS, FOTO_FIN_MS } from "./laser.ts";
+import { pistaPorId } from "@video/sonido/biblioteca";
+import { nombreAnimo, segundosPorGolpe } from "./musica.ts";
 
 const NOMBRE_TIPO: Record<Escena["tipo"], string> = { portada: "Portada", frase: "Frase", dato: "Dato", cierre: "Cierre" };
 // Cuadro de la miniatura: la escena ya entró (las escenas duran 2 s o más).
@@ -32,10 +35,13 @@ export function MesaArmado({
   armando,
   accion,
   cerrando,
+  musica = null,
 }: {
   armando: Guion;
   accion: AccionEnMesa | null;
   cerrando: boolean;
+  /** DM1: la pista que eligió el Director (se imprime en una tarjeta antes del cierre). */
+  musica?: string | null;
 }) {
   const { escenas } = armando;
   const n = escenas.length;
@@ -83,10 +89,16 @@ export function MesaArmado({
       ) : (
         <div className="mesa-vacia" aria-hidden="true" />
       )}
-      {accion && n > 0 && <LaserDirector key={`laser-${clave}`} mesaRef={mesa} manoRef={mano} hayFoto={hayFoto} />}
+      {musica && <TarjetaMusica pista={musica} />}
+      {accion && n > 0 && !musica && (
+        <LaserDirector key={`laser-${clave}`} mesaRef={mesa} manoRef={mano} hayFoto={hayFoto} />
+      )}
+      {accion && musica && !cerrando && (
+        <LaserDirector key={`laser-musica-${musica}`} mesaRef={mesa} manoRef={mano} hayFoto={false} musica />
+      )}
       {accion && (
         // Con cada escena (key) el Director vuela hasta el texto, dispara el láser y vuelve a su lado de la mesa.
-        <div key={n} className={n > 0 ? "director-en-mesa volando" : "director-en-mesa"} data-lado={lado} aria-hidden="true">
+        <div key={`${n}-${musica ?? ""}`} className={n > 0 ? "director-en-mesa volando" : "director-en-mesa"} data-lado={lado} aria-hidden="true">
           <span ref={mano} className="director-en-mesa-avatar avatar-cuerpo avatar-activo" data-accion={accion.gesto}>
             <Avatar agente="director_creativo" herramienta={accion.herramienta} tamano={48} />
           </span>
@@ -100,6 +112,37 @@ export function MesaArmado({
             ? `Escena ${n} lista: ${NOMBRE_TIPO[ultima.tipo]}`
             : "El Director está pensando el guion…"}
       </p>
+    </div>
+  );
+}
+
+/**
+ * DM1 · La pista que eligió el Director, impresa por el láser (se revela de izquierda a derecha al mismo ritmo).
+ * El ecualizador late a SU tempo real (los golpes medidos, los mismos con los que se sincroniza el video).
+ */
+function TarjetaMusica({ pista }: { pista: string }) {
+  const ficha = pistaPorId(pista);
+  if (!ficha) return null;
+  const golpe = segundosPorGolpe(ficha);
+  return (
+    <div
+      className="tarjeta-musica"
+      data-musica=""
+      aria-hidden="true"
+      style={{ animationDelay: `${FOTO_DESDE_MS}ms`, animationDuration: `${FOTO_DURA_MS}ms` } as CSSProperties}
+    >
+      <span className="tarjeta-musica-eq">
+        {[0, 1, 2, 3, 4].map((i) => (
+          // Sube y baja (alternate) en UN golpe: medio golpe por tramo.
+          <span key={i} style={{ animationDuration: `${golpe / 2}s`, animationDelay: `${-(i * golpe) / 5}s` }} />
+        ))}
+      </span>
+      <span className="tarjeta-musica-texto">
+        <strong>{ficha.titulo}</strong>
+        <span>
+          {nombreAnimo(ficha.animo)} · {Math.round(60 / golpe)} BPM
+        </span>
+      </span>
     </div>
   );
 }

@@ -86,6 +86,18 @@ def test_transmite_roles_en_orden_y_luego_el_guion():
         app.dependency_overrides.clear()
 
 
+def test_dm1_la_musica_llega_en_vivo_antes_del_guion():
+    try:
+        c = _cliente({"run_a": SimpleNamespace(eventos=_eventos())}, [json.dumps({**PLAN, "musica": "sambarama"})])
+        lineas = _lineas(c.post("/api/runs/run_a/video/guion", json={}))
+        musica = [x for x in lineas if x["tipo"] == "musica"]
+        assert musica == [{"tipo": "musica", "pista": "sambarama"}]
+        assert lineas.index(musica[0]) < len(lineas) - 1
+        assert lineas[-1]["guion"]["musica"] == {"pista": "sambarama"}
+    finally:
+        app.dependency_overrides.clear()
+
+
 def test_f2_el_director_ve_las_fotos_del_run_y_la_elegida_va_con_su_ruta():
     eventos = _eventos()
     eventos.insert(2, {"tipo": "colocar_imagen", "slide": 1, "payload": {

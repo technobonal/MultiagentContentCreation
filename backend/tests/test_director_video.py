@@ -255,3 +255,37 @@ def test_dirigir_video_con_fotos_devuelve_el_guion_con_imagen():
     cliente = ClienteFalso([json.dumps(_plan_con_fotos("F2"))])
     r = _dirigir(cliente, fotos=FOTOS)
     assert r.guion["escenas"][0]["imagen"]["src"].endswith("foto-2")
+
+
+# ---------------------------------------------------------------- DM1 · el Director elige la música
+
+from app.agentes.director_video import lista_musica, musica_en  # noqa: E402
+
+
+def test_la_musica_elegida_va_al_guion_y_una_inexistente_se_rechaza():
+    plan = json.loads(_plan())
+    guion, motivos = _armar({**plan, "musica": "sambarama"})
+    assert motivos == [] and guion["musica"] == {"pista": "sambarama"}
+    guion, _ = _armar({**plan, "musica": ""})
+    assert "musica" not in guion
+    guion, motivos = _armar({**plan, "musica": "cumbia-inventada"})
+    assert guion is None and any("'musica'" in m for m in motivos)
+
+
+def test_la_biblioteca_va_primero_en_el_mensaje_por_el_cache():
+    usuario = construir_mensajes(candidatos(TEXTOS, "es"), None)[1]["content"]
+    assert usuario.startswith("Música disponible:\nfunky-pop (energia, 123 BPM): Funky Pop\n")
+    assert len(lista_musica().splitlines()) == 20
+
+
+def test_musica_en_vivo_solo_completa_y_de_la_biblioteca():
+    assert musica_en('{"escenas": [], "musica": "funky-p') is None
+    assert musica_en('{"escenas": [], "musica": "funky-pop"') == "funky-pop"
+    assert musica_en('{"musica": "no-existe"}') is None
+
+
+def test_dirigir_video_avisa_la_musica_una_vez():
+    avisos = []
+    cliente = ClienteFalso([json.dumps({**json.loads(_plan()), "musica": "retro-synths"})])
+    r = _dirigir(cliente, al_musica=avisos.append)
+    assert avisos == ["retro-synths"] and r.guion["musica"] == {"pista": "retro-synths"}

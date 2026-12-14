@@ -9,9 +9,10 @@
  *
  * F2: si la escena trae la foto que eligió el Director (`data-foto`), primero la «imprime»: un velo la tapa y se
  * retira detrás de una línea de escaneo horizontal que baja; la mesa recién después reproduce la escena (palabras).
+ * DM1 (`musica`): apunta a la tarjeta de la pista que eligió el Director y la recorre de izquierda a derecha.
  */
 import { useEffect, useRef, type RefObject } from "react";
-import { conoDelHaz, objetivoLaser, veloDeFoto, xEscaneo, type Caja } from "./laser.ts";
+import { avanceFoto, conoDelHaz, objetivoLaser, veloDeFoto, xEscaneo, type Caja } from "./laser.ts";
 
 const DURACION_MS = 3200;
 
@@ -32,10 +33,12 @@ export function LaserDirector({
   mesaRef,
   manoRef,
   hayFoto,
+  musica = false,
 }: {
   mesaRef: RefObject<HTMLElement | null>;
   manoRef: RefObject<HTMLElement | null>;
   hayFoto: boolean;
+  musica?: boolean;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const grupo = useRef<SVGGElement>(null);
@@ -94,7 +97,15 @@ export function LaserDirector({
       const origen = { x: h.left - m.left + h.width * 0.8, y: h.top - m.top + h.height * 0.62 };
       let fin: { x: number; y: number } | null = null;
       let caja: Caja | null = null;
-      if (objetivo?.tipo === "palabra") {
+      const tarjeta = musica ? mesa.querySelector("[data-musica]") : null;
+      const impreso = avanceFoto(ms); // mismo ritmo de impreso que la foto (y que la animación de la tarjeta)
+      if (tarjeta && impreso > 0 && impreso < 1) {
+        caja = cajaEnMesa(tarjeta, m);
+        fin = { x: xEscaneo(caja, impreso), y: caja.y + caja.alto / 2 };
+        atributos(escaneo.current, { x1: fin.x, x2: fin.x, y1: caja.y, y2: caja.y + caja.alto });
+      } else if (musica) {
+        // Sin tarjeta que imprimir (todavía o ya), el láser descansa.
+      } else if (objetivo?.tipo === "palabra") {
         const palabra = palabras[objetivo.indice];
         if (palabra) {
           caja = cajaEnMesa(palabra, m);
@@ -124,7 +135,7 @@ export function LaserDirector({
     };
     cuadro = requestAnimationFrame(paso);
     return () => cancelAnimationFrame(cuadro);
-  }, [mesaRef, manoRef, hayFoto]);
+  }, [mesaRef, manoRef, hayFoto, musica]);
 
   return (
     <>

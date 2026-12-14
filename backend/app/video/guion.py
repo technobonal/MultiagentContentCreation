@@ -27,10 +27,15 @@ def numero_escrito(numero: float) -> list[str]:
 
 
 @lru_cache(maxsize=1)
-def pistas_de_la_biblioteca() -> frozenset[str]:
-    """S3: ids de video/public/sonido/musica.json (la biblioteca CC0)."""
+def fichas_musica() -> tuple[dict, ...]:
+    """Fichas de video/public/sonido/musica.json (la biblioteca CC0 / CC BY), en su orden."""
     ruta = Path(__file__).resolve().parents[3] / "video" / "public" / "sonido" / "musica.json"
-    return frozenset(p["id"] for p in json.loads(ruta.read_text(encoding="utf-8"))) if ruta.is_file() else frozenset()
+    return tuple(json.loads(ruta.read_text(encoding="utf-8"))) if ruta.is_file() else ()
+
+
+def pistas_de_la_biblioteca() -> frozenset[str]:
+    """S3: ids de la biblioteca de sonido."""
+    return frozenset(p["id"] for p in fichas_musica())
 
 
 def reglas_guion(guion: dict) -> list[str]:

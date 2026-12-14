@@ -641,3 +641,75 @@
     animation: none;
   }
 }
+
+/* DM1 · Tarjeta de la pista que eligió el Director: el láser la imprime (se revela de izquierda a derecha) y su
+   ecualizador late al tempo real de la pista (la duración de cada barra la pone el código con los golpes medidos). */
+.tarjeta-musica {
+  position: absolute;
+  left: 50%;
+  top: 9%; /* franja libre de arriba: no tapa el logo ni el CTA del cierre */
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: 14px;
+  background: rgb(11 13 24 / 0.88);
+  border: 1px solid rgb(34 211 238 / 0.6);
+  box-shadow: 0 0 24px rgb(34 211 238 / 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+  animation-name: tarjeta-imprime;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.tarjeta-musica-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+}
+.tarjeta-musica-eq span {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #22d3ee, #e879f9);
+  transform-origin: bottom;
+  animation-name: eq-late;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.tarjeta-musica-texto {
+  display: grid;
+  line-height: 1.25;
+}
+.tarjeta-musica-texto strong {
+  font-size: var(--letra-base, 1rem);
+}
+.tarjeta-musica-texto span {
+  font-size: var(--letra-chica);
+  color: var(--texto-tenue);
+}
+@keyframes tarjeta-imprime {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes eq-late {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-musica,
+  .tarjeta-musica-eq span {
+    animation: none;
+  }
+}

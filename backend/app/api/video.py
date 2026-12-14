@@ -100,6 +100,8 @@ async def _flujo(run_id, contexto, textos, idioma, atribucion, estilo, fotos=())
                 al_rol=lambda rol, nota: cola.put_nowait({"tipo": "rol", "rol": rol, "nota": nota}),
                 # VL1: cada escena apenas el modelo la cierra, para que el video se arme en vivo.
                 al_escena=lambda i, escena: cola.put_nowait({"tipo": "escena", "indice": i, "escena": escena}),
+                # DM1: la música apenas la elige (la mesa la muestra antes del cierre).
+                al_musica=lambda pista: cola.put_nowait({"tipo": "musica", "pista": pista}),
             )
             cola.put_nowait({"tipo": "guion", "guion": r.guion, "roles": [list(x) for x in r.roles], "modelo": r.modelo})
         except (AgenteError, LLMError) as exc:

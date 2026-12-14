@@ -75,8 +75,9 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
       {video.armando ? (
         <MesaArmado
           armando={video.armando}
-          accion={accionEnMesa(director, video.pista !== null)}
+          accion={accionEnMesa(director, video.pista !== null || director.musica !== null)}
           cerrando={director.cerrando}
+          musica={director.musica}
         />
       ) : (
         // VL2c: recién salido de la mesa (se monta de nuevo), el video del Director entra con su estreno de luz.

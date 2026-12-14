@@ -48,8 +48,12 @@ export function conMusica(guion: Guion, pista: Pista | null): Guion {
   return pista ? { ...resto, musica: { pista: pista.id } } : resto;
 }
 
+/** Segundos entre golpes, medidos en la pista (los mismos con los que el video se sincroniza). */
+export function segundosPorGolpe(p: Pista): number {
+  return p.golpes.length > 1 ? (p.golpes.at(-1)! - p.golpes[0]!) / (p.golpes.length - 1) : 0.5;
+}
+
 /** Texto corto de una pista: «Funky Pop · Energía · 121 BPM». */
 export function describirPista(p: Pista): string {
-  const golpe = p.golpes.length > 1 ? (p.golpes.at(-1)! - p.golpes[0]!) / (p.golpes.length - 1) : 0.5;
-  return `${p.titulo} · ${nombreAnimo(p.animo)} · ${Math.round(60 / golpe)} BPM`;
+  return `${p.titulo} · ${nombreAnimo(p.animo)} · ${Math.round(60 / segundosPorGolpe(p))} BPM`;
 }
