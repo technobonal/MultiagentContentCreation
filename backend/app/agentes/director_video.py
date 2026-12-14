@@ -153,28 +153,29 @@ class _AvisoMusica:
             self.al_musica(pista)
 
 
-def roles_en(texto: str) -> list[tuple[str, str]]:
-    """Bloques de rol completos dentro de un JSON (a medias o entero), sin repetir rol y solo roles conocidos."""
+def roles_en(texto: str, roles: tuple[str, ...] = ROLES) -> list[tuple[str, str]]:
+    """Bloques de rol completos dentro de un JSON (a medias o entero), sin repetir rol y solo roles conocidos.
+    `roles` cambia en el póster (d4), que tiene sus propias especialidades."""
     vistos: dict[str, str] = {}
     for m in _BLOQUE_ROL.finditer(texto):
         rol = m.group(1)
-        if rol in ROLES and rol not in vistos:
+        if rol in roles and rol not in vistos:
             try:
                 nota = json.loads(f'"{m.group(2)}"')
             except json.JSONDecodeError:
                 continue
             vistos[rol] = nota.strip()[:NOTA_MAX]
-    return [(r, vistos[r]) for r in ROLES if r in vistos]
+    return [(r, vistos[r]) for r in roles if r in vistos]
 
 
 class _AvisoRoles:
     """Recibe el texto acumulado del streaming y avisa cada rol nuevo UNA sola vez (aunque haya reintento)."""
 
-    def __init__(self, al_rol: Callable[[str, str], None]):
-        self.al_rol, self.avisados = al_rol, set()
+    def __init__(self, al_rol: Callable[[str, str], None], roles: tuple[str, ...] = ROLES):
+        self.al_rol, self.roles, self.avisados = al_rol, roles, set()
 
     def __call__(self, texto: str) -> None:
-        for rol, nota in roles_en(texto):
+        for rol, nota in roles_en(texto, self.roles):
             if rol not in self.avisados:
                 self.avisados.add(rol)
                 self.al_rol(rol, nota)
