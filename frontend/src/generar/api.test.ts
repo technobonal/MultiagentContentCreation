@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { armarEntrada, borrarFoto, esCarrusel, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
+import { armarEntrada, borrarFoto, esCarrusel, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
 import type { Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -159,6 +159,15 @@ describe("esCarrusel", () => {
 });
 
 // PO1-c3 · El póster sale del mismo formulario: plantilla fija de su objetivo, enlace opcional y sin fotos.
+describe("estilo del póster (PO1-d2)", () => {
+  const base = { id: "x", descripcion: "", fondos: [], num_slides: 1, formato: "poster_4x5" };
+  it("sale de la etiqueta de estilo; sin ella es el Clásico", () => {
+    expect(estiloPoster({ ...base, etiquetas: ["poster", "evento", "retro"] })).toBe("Retro");
+    expect(estiloPoster({ ...base, etiquetas: ["poster", "evento", "oscuro"] })).toBe("Clásico");
+    expect(estiloPoster(base)).toBe("Clásico");
+  });
+});
+
 describe("póster", () => {
   const POSTER: Pedido = {
     ...PEDIDO, pieza: "poster", fotos: "pendiente", fotosPorSlide: { 1: "a.jpg" },

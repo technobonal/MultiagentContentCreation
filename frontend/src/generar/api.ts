@@ -31,6 +31,7 @@ export interface Plantilla {
   num_slides: number;
   formato?: string; // PO1: "carrusel_1080x1350" | "poster_4x5" | "poster_a"
   tipo_mensaje?: string; // PO1-c3: en un póster, su objetivo («evento», «promocion», «mensaje_central»)
+  etiquetas?: string[]; // PO1-d2: en un póster, una de ellas es su estilo («retro», «urbano»…)
   // Submenú de la plantilla: paletas de color (con sus colores para la muestra) y formas. Vacío = sin submenú.
   variantes?: { id: string; nombre: string; colores: string[]; reemplazos?: Record<string, string> }[];
   composiciones?: { id: string; nombre: string }[];
@@ -42,6 +43,13 @@ export const esCarrusel = (p: Plantilla) => !p.formato || p.formato === "carruse
 
 /** PO1-c3 · ¿Es de póster? */
 export const esPosterPlantilla = (p: Plantilla) => (p.formato ?? "").startsWith("poster");
+
+/** PO1-d2 · Estilos de póster conocidos (la etiqueta de la ficha → el nombre que ve la persona). */
+const ESTILOS_POSTER: Record<string, string> = { retro: "Retro", urbano: "Urbano", minimal: "Minimal", cine: "Cine" };
+
+/** PO1-d2 · Nombre del estilo de un póster; sin etiqueta de estilo es el «Clásico». */
+export const estiloPoster = (p: Plantilla) =>
+  ESTILOS_POSTER[(p.etiquetas ?? []).find((e) => e in ESTILOS_POSTER) ?? ""] ?? "Clásico";
 
 /** PO1-c3 · Qué se crea: un carrusel de 6 slides o un póster de una página. */
 export type Pieza = "carrusel" | "poster";

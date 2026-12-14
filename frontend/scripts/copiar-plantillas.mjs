@@ -33,6 +33,11 @@ const archivos = [
     "templates/typography/jetbrains-mono/JetBrainsMono-Regular.ttf",
     "typography/jetbrains-mono/JetBrainsMono-Regular.ttf",
   ],
+  // PO1-d: tipografía de impacto del estilo Retro (OFL 1.1).
+  [
+    "templates/typography/bebas-neue/BebasNeue-Regular.ttf",
+    "typography/bebas-neue/BebasNeue-Regular.ttf",
+  ],
 ];
 
 // Un ciclo por archivo: si falta alguno se detiene con un mensaje claro.

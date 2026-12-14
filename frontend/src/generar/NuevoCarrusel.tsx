@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import {
-  descripcionCorta, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
+  descripcionCorta, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
   subirFuente, tieneSubmenu,
 } from "./api.ts";
 import type { Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
@@ -382,6 +382,13 @@ function PasosPoster({
   onCambiar: (p: Partial<Pedido>) => void;
 }) {
   const enlaceMal = !enlaceValido(pedido.enlace);
+  const elegir = (p: Plantilla) =>
+    onCambiar({ poster: { plantilla: p.id, formato: p.formato ?? "poster_4x5", objetivo: p.tipo_mensaje ?? "" } });
+  // PO1-d2: una tarjeta por TIPO (objetivo); su muestra es el estilo elegido si es de ese tipo, o el primero.
+  const tipos = [...new Set(posters.map((p) => p.tipo_mensaje ?? ""))];
+  const muestraDe = (tipo: string) =>
+    elegido?.tipo_mensaje === tipo ? elegido : posters.find((p) => p.tipo_mensaje === tipo);
+  const estilos = posters.filter((p) => p.tipo_mensaje === elegido?.tipo_mensaje);
   return (
     <>
       <fieldset className="paso paso-plantilla">
@@ -391,19 +398,15 @@ function PasosPoster({
           <VistaPrevia plantilla={elegido} variante="auto" composicion="auto" idioma={pedido.idioma}
             atribucion={pedido.atribucion} licencia={pedido.licencia} fotos={[]} />
           <div className="plantillas">
-            {posters.map((p) => {
-              const o = OBJETIVOS_POSTER[p.tipo_mensaje ?? ""] ?? { nombre: p.id, desc: p.descripcion };
+            {tipos.map((tipo) => {
+              const p = muestraDe(tipo);
+              if (!p) return null;
+              const o = OBJETIVOS_POSTER[tipo] ?? { nombre: p.id, desc: p.descripcion };
+              const activo = elegido?.tipo_mensaje === tipo;
               return (
-                <label key={p.id} className={elegido?.id === p.id ? "plantilla plantilla-elegida" : "plantilla"}>
-                  <input
-                    type="radio"
-                    name="tipo-poster"
-                    value={p.id}
-                    checked={elegido?.id === p.id}
-                    onChange={() => onCambiar({
-                      poster: { plantilla: p.id, formato: p.formato ?? "poster_4x5", objetivo: p.tipo_mensaje ?? "" },
-                    })}
-                  />
+                <label key={tipo} className={activo ? "plantilla plantilla-elegida" : "plantilla"}>
+                  <input type="radio" name="tipo-poster" value={tipo} checked={activo}
+                    onChange={() => elegir(p)} />
                   <span className="plantilla-muestra plantilla-muestra-poster" aria-hidden="true">
                     <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
                   </span>
@@ -413,6 +416,21 @@ function PasosPoster({
               );
             })}
           </div>
+          {/* Estilo: solo si el tipo elegido tiene más de uno (los datos que se verifican son los mismos). */}
+          {estilos.length > 1 && (
+            <div className="estilos-poster" role="radiogroup" aria-label="Estilo del póster">
+              <span className="estilos-poster-titulo">Estilo</span>
+              {estilos.map((p) => (
+                <label key={p.id} className={elegido?.id === p.id ? "estilo-poster estilo-poster-elegido" : "estilo-poster"}
+                  title={p.descripcion}>
+                  <input type="radio" name="estilo-poster" value={p.id} checked={elegido?.id === p.id}
+                    onChange={() => elegir(p)} />
+                  <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
+                  <span>{estiloPoster(p)}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
       </fieldset>
 

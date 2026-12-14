@@ -39,6 +39,13 @@ const EJEMPLOS: Record<Idioma, Record<string, string>> = {
     cta: "Guardalo para después",
     sello_revision: "Texto de ejemplo",
     fuente_atribucion: "Autor de la fuente",
+    // PO1-d2: campos del póster (genéricos a propósito: nunca parecen datos reales).
+    tipo_evento: "Tipo de evento",
+    cuando: "Día y hora del evento",
+    donde: "Lugar del evento",
+    quien: "Quién lo presenta",
+    bajada: "Una frase que explica el mensaje",
+    oferta: "Tu oferta",
   },
   "pt-BR": {
     titulo: "Seu título vai aqui",
@@ -47,6 +54,12 @@ const EJEMPLOS: Record<Idioma, Record<string, string>> = {
     cta: "Salve para depois",
     sello_revision: "Texto de exemplo",
     fuente_atribucion: "Autor da fonte",
+    tipo_evento: "Tipo de evento",
+    cuando: "Dia e hora do evento",
+    donde: "Local do evento",
+    quien: "Quem apresenta",
+    bajada: "Uma frase que explica a mensagem",
+    oferta: "Sua oferta",
   },
 };
 
