@@ -13,7 +13,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { AGENTES_AVATAR, Avatar } from "./avatares.tsx";
+import { AGENTES_AVATAR, AGENTES_AVATAR_POSTER, Avatar } from "./avatares.tsx";
+import { esPoster } from "./fase.ts";
 import type { IdiomaFase } from "./fase.ts";
 import { actividadDeEstado } from "./posicionAvatar.ts";
 import type { ActividadAvatar, CampoActivo } from "./posicionAvatar.ts";
@@ -58,6 +59,8 @@ interface DatosVivos {
   actividad: ActividadAvatar | null;
   campoActivo: CampoActivo | null;
   slide: number;
+  // Fila de agentes de la pieza (carrusel o póster): de ahí sale la casilla de reposo de cada uno.
+  agentes: readonly string[];
   // true = volar suavemente; false = colocar de golpe.
   suave: boolean;
   velocidad: number;
@@ -72,8 +75,8 @@ function limitar(p: Punto, ancho: number, alto: number): Punto {
 }
 
 // Lugar de reposo de un agente: su casilla en la fila del borde inferior.
-function puntoDeReposo(agente: string, alto: number): Punto {
-  const indice = Math.max(0, AGENTES_AVATAR.indexOf(agente));
+function puntoDeReposo(agente: string, alto: number, agentes: readonly string[]): Punto {
+  const indice = Math.max(0, agentes.indexOf(agente));
   return { x: MARGEN + indice * SEPARACION, y: alto - TAM - 8 };
 }
 
@@ -98,6 +101,7 @@ function puntoDeTrabajo(
   actividad: ActividadAvatar,
   campoActivo: CampoActivo | null,
   slide: number,
+  agentes: readonly string[],
 ): Punto {
   // Centro (algo por encima del medio, para no tapar el letrero grande).
   const centro = limitar({ x: m.width / 2 - TAM / 2, y: m.height * 0.2 }, m.width, m.height);
@@ -105,7 +109,7 @@ function puntoDeTrabajo(
   switch (actividad.destino) {
     case "reposo":
       // Run fallido: el avatar se queda en su casilla de reposo (con la burbuja de fallo).
-      return puntoDeReposo(actividad.agente, m.height);
+      return puntoDeReposo(actividad.agente, m.height, agentes);
 
     case "esquina":
       // Pintar el fondo: esquina superior derecha.
@@ -191,10 +195,12 @@ export function AvataresVivos({
   const elementos = useRef(new Map<string, HTMLDivElement>());
   const posiciones = useRef(new Map<string, Punto>());
   // Datos que lee el bucle por cuadro (se actualizan en cada render).
+  const agentes = esPoster(estado) ? AGENTES_AVATAR_POSTER : AGENTES_AVATAR;
   const vivo = useRef<DatosVivos>({
     actividad,
     campoActivo,
     slide: estado.slideActivo,
+    agentes,
     suave: false,
     velocidad,
   });
@@ -214,6 +220,7 @@ export function AvataresVivos({
     vivo.current.actividad = actividad;
     vivo.current.campoActivo = campoActivo;
     vivo.current.slide = estado.slideActivo;
+    vivo.current.agentes = agentes;
     vivo.current.velocidad = velocidad;
   });
 
@@ -230,17 +237,17 @@ export function AvataresVivos({
       const k = datos.suave ? Math.min(1, SUAVIDAD * datos.velocidad) : 1;
       const trabajo =
         datos.actividad !== null
-          ? puntoDeTrabajo(marcoEl, m, datos.actividad, datos.campoActivo, datos.slide)
+          ? puntoDeTrabajo(marcoEl, m, datos.actividad, datos.campoActivo, datos.slide, datos.agentes)
           : null;
 
       // Un avatar por agente.
-      for (const agente of AGENTES_AVATAR) {
+      for (const agente of datos.agentes) {
         const el = elementos.current.get(agente);
         if (!el) continue;
 
         // El activo va al trabajo; los demás, a su casilla de reposo.
         const esActivo = datos.actividad !== null && datos.actividad.agente === agente;
-        const meta = esActivo && trabajo !== null ? trabajo : puntoDeReposo(agente, m.height);
+        const meta = esActivo && trabajo !== null ? trabajo : puntoDeReposo(agente, m.height, datos.agentes);
 
         // La primera vez aparece directamente en su sitio.
         let p = posiciones.current.get(agente);
@@ -266,7 +273,7 @@ export function AvataresVivos({
   return (
     <div className="avatares" aria-hidden="true">
       {/* Un avatar por agente; el del último evento va resaltado y con burbuja. */}
-      {AGENTES_AVATAR.map((agente, i) => {
+      {agentes.map((agente, i) => {
         const propia = actividad !== null && actividad.agente === agente ? actividad : null;
         // El sistema, el asesor (a pedido) y el crítico visual (solo con fotos) se ven cuando actúan.
         const clase = [
@@ -291,12 +298,14 @@ export function AvataresVivos({
           >
             {/* El cuerpo flota con un desfase distinto por agente. */}
             <div className="avatar-cuerpo" style={{ animationDelay: `${-i * 0.6}s` }}>
-              <Avatar agente={agente} tamano={TAM} />
+              {/* El Director creativo cambia de herramienta según la especialidad que ejerce. */}
+              <Avatar agente={agente} tamano={TAM} herramienta={propia?.herramienta} />
             </div>
 
             {/* Burbuja de actividad; la clave reinicia su animación en cada evento. */}
             {propia !== null && (
-              <span key={propia.clave} className="avatar-burbuja">
+              // La nota del Director es larga: va debajo del avatar, centrada y en varias líneas.
+              <span key={propia.clave} className={propia.herramienta && propia.destino === "centro" ? "avatar-burbuja avatar-burbuja-nota" : "avatar-burbuja"}>
                 {propia.burbuja}
               </span>
             )}

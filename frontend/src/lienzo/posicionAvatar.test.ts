@@ -95,3 +95,30 @@ describe.skipIf(!hayGrabacion)("actividadDeEstado con la grabación real b5_cifr
     expect(actividadDeEstado(estado, "es")).toEqual(actividadDeEstado(estado, "es"));
   });
 });
+// PO1-c · El póster lo arma UN Director creativo: su burbuja muestra cada nota real con la herramienta de su rol.
+describe("actividadDeEstado en el póster (grabación poster_evento)", () => {
+  const eventos = cargarGrabacion("poster_evento").eventos;
+  const hasta = (tipo: string, n = 1) => {
+    let vistos = 0;
+    const corte = eventos.findIndex((e) => e.tipo === tipo && ++vistos === n);
+    return reducirTodos(crearEstadoInicial(), eventos.slice(0, corte + 1));
+  };
+
+  it("cada nota del Director lleva su especialidad, su gesto y la nota real", () => {
+    const primera = actividadDeEstado(hasta("nota_director", 1), "es")!;
+    expect(primera).toMatchObject({ agente: "director_creativo", herramienta: "mensaje", accion: "pensar", destino: "centro" });
+    expect(primera.burbuja.startsWith("Mensaje: Un solo mensaje")).toBe(true);
+    const datos = actividadDeEstado(hasta("nota_director", 3), "pt-BR")!;
+    expect(datos).toMatchObject({ herramienta: "datos", accion: "revisar" });
+    expect(datos.burbuja.startsWith("Dados: ")).toBe(true);
+    expect(datos.burbuja.length).toBeLessThanOrEqual(90);
+  });
+
+  it("escribe y compone «el póster», no un slide", () => {
+    expect(actividadDeEstado(hasta("texto_propuesto"), "es")).toMatchObject({
+      agente: "director_creativo", herramienta: "redaccion", destino: "campo", burbuja: "Escribiendo el póster…",
+    });
+    expect(actividadDeEstado(hasta("colocar_fondo"), "es")!.burbuja).toBe("Pintando el fondo del póster…");
+    expect(actividadDeEstado(hasta("escribir_texto"), "pt-BR")!.burbuja).toBe("Tipografia: compondo o pôster…");
+  });
+});

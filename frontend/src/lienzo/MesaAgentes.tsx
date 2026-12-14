@@ -6,7 +6,8 @@
  */
 import { Avatar } from "./avatares.tsx";
 import {
-  AGENTES_MESA, especialidadDeAgente, nombreAgente, nombreEspecialidad, textoEstadoAgente, textoFaseDeTipo, ultimoEvento,
+  ROLES_POSTER, agentesDeMesa, ejecucionTerminada, especialidadDeAgente, nombreAgente, nombreEspecialidad, nombreRolPoster,
+  rolEnCurso, textoEstadoAgente, textoFaseDeTipo, ultimoEvento,
 } from "./fase.ts";
 import type { IdiomaFase } from "./fase.ts";
 import type { Estado } from "../timeline/types.ts";
@@ -25,7 +26,7 @@ export function MesaAgentes({
   return (
     <div className="mesa" aria-label="Agentes">
       {/* Una ficha por agente, en orden de intervención. */}
-      {AGENTES_MESA.map((agente) => {
+      {agentesDeMesa(estado).map((agente) => {
         const entrada = estado.agentes[agente];
         const especialidad = especialidadDeAgente(estado, agente);
         const clase =
@@ -39,6 +40,23 @@ export function MesaAgentes({
               {especialidad !== null && (
                 <span key={especialidad} className="agente-especialidad">
                   {nombreEspecialidad(especialidad, idioma)}
+                </span>
+              )}
+              {/* PO1-c: las seis especialidades del Director creativo; la que ejerce, encendida, y las pensadas, hechas. */}
+              {agente === "director_creativo" && entrada !== undefined && (
+                <span className="roles-director" aria-label={idioma === "es" ? "Especialidades" : "Especialidades"}>
+                  {ROLES_POSTER.map((rol) => {
+                    const hecho = estado.notasDirector?.[rol] !== undefined;
+                    const actual = !ejecucionTerminada(estado) && activo === agente && rolEnCurso(estado) === rol
+                      && ultimoEvento(estado)?.tipo === "nota_director";
+                    return (
+                      <span key={rol} className={`rol-director${actual ? " rol-actual" : hecho ? " rol-hecho" : ""}`}
+                        title={estado.notasDirector?.[rol]}>
+                        <Avatar agente="director_creativo" herramienta={rol} tamano={14} />
+                        {nombreRolPoster(rol, idioma)}
+                      </span>
+                    );
+                  })}
                 </span>
               )}
               {/* Su última acción mientras el run avanza; su estado final cuando terminó. */}

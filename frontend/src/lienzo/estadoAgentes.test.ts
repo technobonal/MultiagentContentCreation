@@ -85,3 +85,15 @@ describe("textoEstadoAgente", () => {
     expect(textoEstadoAgente(estado, "redactor", "es")).toBe("Redactando…");
   });
 });
+describe("mesa del póster", () => {
+  it("solo el Director creativo, el de arte, el revisor y la persona; el rol en curso es la última nota", async () => {
+    const { cargarGrabacion } = await import("../lib/grabacion.ts");
+    const { agentesDeMesa, rolEnCurso } = await import("./fase.ts");
+    const eventos = cargarGrabacion("poster_evento").eventos;
+    const tresNotas = eventos.slice(0, eventos.findIndex((e) => e.tipo === "nota_director") + 3);
+    const estado = reducirTodos(crearEstadoInicial(), tresNotas);
+    expect(agentesDeMesa(estado)).toEqual(["director_creativo", "director_arte", "revisor", "humano"]);
+    expect(rolEnCurso(estado)).toBe("datos");
+    expect(agentesDeMesa(crearEstadoInicial())).toContain("redactor"); // sin run_iniciada: carrusel
+  });
+});

@@ -18,6 +18,9 @@ export const AGENTES_AVATAR: readonly string[] = [
   "sistema",
 ];
 
+// PO1-c · Fila del póster: UN Director creativo, el de arte, el revisor y la persona (el sistema aparece al actuar).
+export const AGENTES_AVATAR_POSTER: readonly string[] = ["director_creativo", "director_arte", "revisor", "humano", "sistema"];
+
 // Color propio de cada agente (se aplica con currentColor).
 export const COLOR_AGENTE: Readonly<Record<string, string>> = {
   estratega: "#A78BFA",
@@ -137,6 +140,42 @@ function Herramienta({ agente }: { agente: string }) {
         <g className="herramienta">
           <circle cx="37" cy="43" r="3.2" fill="currentColor" />
           <path d="M40 43 V31.5 L46 33.5 V37" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      );
+    // --- Especialidades del Director del póster que no comparte con el video ---
+    case "mensaje":
+      // Megáfono: UN mensaje que se oye primero.
+      return (
+        <g className="herramienta">
+          <path d="M33 36 L43 31 V45 L33 40 Z" fill="currentColor" />
+          <rect x="31" y="36" width="3" height="4" rx="1" fill="#F8FAFC" />
+          <path d="M45.5 34.5 Q47.5 38 45.5 41.5" stroke="#F8FAFC" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case "redaccion":
+      // Pluma: la misma del redactor, ahora en la mano del Director.
+      return (
+        <g className="herramienta">
+          <path d="M34 46 L36 40 L44 32 L47 35 L39 43 Z" fill="currentColor" />
+          <path d="M34 46 L36 40 L39 43 Z" fill="#F8FAFC" />
+        </g>
+      );
+    case "datos":
+      // Calendario con visto: fecha y lugar copiados de la fuente.
+      return (
+        <g className="herramienta">
+          <rect x="32" y="32" width="15" height="13" rx="2" fill="#0F172A" stroke="currentColor" strokeWidth="2" />
+          <rect x="32" y="32" width="15" height="3.5" fill="currentColor" />
+          <path d="M35.5 39.5 L38.5 42 L43.5 37" stroke="#F8FAFC" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      );
+    case "jerarquia":
+      // Barras de mayor a menor: qué se lee primero.
+      return (
+        <g className="herramienta">
+          <rect x="32" y="32" width="15" height="3.4" rx="1.2" fill="currentColor" />
+          <rect x="32" y="37.3" width="11" height="3" rx="1.2" fill="#F8FAFC" />
+          <rect x="32" y="42.2" width="7" height="2.6" rx="1.2" fill="currentColor" opacity="0.7" />
         </g>
       );
     case "plataforma":

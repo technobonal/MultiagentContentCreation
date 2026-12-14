@@ -86,11 +86,17 @@ def test_cita_no_literal_queda_no_verificada_sin_hallazgo_y_cifra_libre_inventad
     assert [(h["gravedad"], h["explicacion"]) for h in hallazgos] == [("mayor", "titulo: la cifra 3 no está en la fuente")]
 
 
-def test_en_modo_relleno_el_poster_avisa_con_422_en_vez_de_armar_un_carrusel():
-    from fastapi.testclient import TestClient
 
-    from app.main import app
+def test_en_modo_relleno_el_poster_lo_firma_el_director_y_no_se_hace_pasar_por_verificado():
+    from app.runs.relleno import construir_guion
 
-    with TestClient(app) as c:
-        r = c.post("/api/runs", json=ENTRADA)
-    assert r.status_code == 422 and "modo de prueba" in r.text
+    resolucion, _ = resolver(ENTRADA, cargar_fichas())
+    guion = construir_guion("run_rell1", ENTRADA, resolucion, "#000000")
+    tipos = [p["tipo"] for p in guion]
+    assert tipos[:2] == ["run_iniciada", "plantilla_elegida"] and "brief_emitido" not in tipos
+    inicio = guion[0]["payload"]
+    assert (inicio["pieza"], inicio["plataforma"], inicio["num_slides"]) == ("poster", "multiplataforma", 1)
+    assert inicio["enlace"] == "https://ejemplo.org/inscripcion" and inicio["verificacion"] == "sin_fuente_verificada"
+    assert [p["payload"]["rol"] for p in guion if p["tipo"] == "nota_director"] == list(ROLES_POSTER)
+    assert {p["agente"] for p in guion if p["tipo"] in ("nota_director", "texto_propuesto")} == {"director_creativo"}
+    assert guion[-1]["payload"]["estado_final"] == "requiere_humano"

@@ -20,7 +20,7 @@ import type { SesionApp } from "./cuenta/Puerta.tsx";
 import { MenuCuenta } from "./cuenta/MenuCuenta.tsx";
 import { MiCuenta, type Seccion } from "./cuenta/MiCuenta.tsx";
 import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
-import { idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
+import { esPoster, idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
 import { Lienzo } from "./lienzo/Lienzo.tsx";
 import { MesaAgentes } from "./lienzo/MesaAgentes.tsx";
@@ -182,7 +182,7 @@ function Pantalla({
     // T3 «estudio»: izquierda «Revisión» (el slide tocado y la aprobación), centro «Carrusel» (lienzo, miniaturas y
     // controles, siempre juntos y sin scroll), derecha «Equipo» (los agentes en vertical, en el orden del proceso).
     // En pantallas angostas se apilan: carrusel, equipo, revisión.
-    <div ref={raiz} className="pantalla pantalla-estudio">
+    <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={esPoster(vista.estado) ? "poster" : undefined}>
       {arriba && <div className="estudio-arriba">{arriba}</div>}
       <div className="columna-revision">
         {slideManual !== null ? (

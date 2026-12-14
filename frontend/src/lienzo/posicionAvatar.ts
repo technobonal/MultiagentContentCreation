@@ -9,8 +9,8 @@
 //  - Fallido o cortado (sin run_finalizada): quien llama pasa `runFallido = true` y el avatar del
 //    último evento vuelve a reposo con una burbuja de fallo (cierre "fallido").
 // ---------------------------------------------------------------------------
-import type { Estado } from "../timeline/types.ts";
-import { textoFaseDeTipo, ultimoEvento } from "./fase.ts";
+import type { Estado, RolDirectorPoster } from "../timeline/types.ts";
+import { esPoster, nombreRolPoster, rolEnCurso, textoFaseDeTipo, ultimoEvento } from "./fase.ts";
 import type { IdiomaFase } from "./fase.ts";
 
 // Gesto del avatar: cambia la animación de su herramienta ("reposo" = ninguna).
@@ -39,6 +39,18 @@ export interface ActividadAvatar {
   readonly burbuja: string;
   // Distinto de null cuando es la actividad de cierre del run (la burbuja dura unos segundos).
   readonly cierre: CierreAvatar | null;
+  // PO1-c: lo que el Director creativo tiene en la mano (su especialidad en curso); ausente = la propia del agente.
+  readonly herramienta?: string;
+}
+
+// Gesto de cada especialidad del Director del póster (la herramienta la dibuja avatares.tsx).
+const GESTO_POSTER: Readonly<Record<RolDirectorPoster, AccionAvatar>> = {
+  mensaje: "pensar", redaccion: "escribir", datos: "revisar", jerarquia: "pintar", plataforma: "revisar", accesibilidad: "revisar",
+};
+
+// Una nota larga no tapa el póster: la burbuja se corta con «…».
+function recortar(texto: string, max: number): string {
+  return texto.length > max ? `${texto.slice(0, max - 1).trimEnd()}…` : texto;
 }
 
 // Id de la afirmación verificada por el último evento ("" si no se encuentra).
@@ -154,7 +166,23 @@ export function actividadDeEstado(
     };
   }
 
+  // En el póster no hay slides: la burbuja nombra la pieza.
+  const poster = esPoster(estado);
+  const pieza = poster ? f("el póster", "o pôster") : f(`el slide ${n}`, `o slide ${n}`);
+  const fondo = poster ? f("Pintando el fondo del póster…", "Pintando o fundo do pôster…")
+    : f(`Pintando el fondo del slide ${n}…`, `Pintando o fundo do slide ${n}…`);
+
   switch (ultimo.tipo) {
+    case "nota_director": {
+      // PO1-c: el Director piensa como cada especialidad; la burbuja muestra su nota real (no un texto inventado).
+      const rol = rolEnCurso(estado);
+      if (rol === null) return { ...base, accion: "pensar", destino: "centro", burbuja: f("Pensando…", "Pensando…") };
+      const nota = estado.notasDirector?.[rol] ?? "";
+      return {
+        ...base, accion: GESTO_POSTER[rol], destino: "centro", herramienta: rol,
+        burbuja: recortar(`${nombreRolPoster(rol, idioma)}: ${nota}`, 90),
+      };
+    }
     case "run_iniciada":
       return { ...base, accion: "procesar", destino: "centro", burbuja: f("Iniciando la ejecución…", "Iniciando a execução…") };
     case "fuente_indexada":
@@ -164,15 +192,17 @@ export function actividadDeEstado(
     case "plantilla_elegida":
       return { ...base, accion: "pensar", destino: "centro", burbuja: f("Eligiendo plantilla…", "Escolhendo template…") };
     case "texto_propuesto":
+      if (ultimo.agente === "director_creativo")
+        return { ...base, accion: "escribir", destino: "campo", herramienta: "redaccion", burbuja: f("Escribiendo el póster…", "Escrevendo o pôster…") };
       return { ...base, accion: "escribir", destino: "campo", burbuja: f(`Redactando slide ${n}…`, `Redigindo slide ${n}…`) };
     case "colocar_fondo":
-      return { ...base, accion: "pintar", destino: "esquina", burbuja: f(`Pintando el fondo del slide ${n}…`, `Pintando o fundo do slide ${n}…`) };
+      return { ...base, accion: "pintar", destino: "esquina", burbuja: fondo };
     case "colocar_imagen":
       return { ...base, accion: "pintar", destino: "campo", burbuja: burbujaFoto(estado, n, f) };
     case "critica_visual":
       return { ...base, accion: "revisar", destino: "campo", burbuja: burbujaCritica(estado, n, f) };
     case "escribir_texto":
-      return { ...base, accion: "escribir", destino: "campo", burbuja: f(`Tipografía: componiendo el slide ${n}…`, `Tipografia: compondo o slide ${n}…`) };
+      return { ...base, accion: "escribir", destino: "campo", burbuja: f(`Tipografía: componiendo ${pieza}…`, `Tipografia: compondo ${pieza}…`) };
     case "verificacion_fidelidad":
       return { ...base, accion: "revisar", destino: "afirmacion", burbuja: `${f("Verificando", "Verificando")} ${idVerificacion(estado)}…` };
     case "hallazgo_abierto":

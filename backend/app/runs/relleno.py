@@ -12,6 +12,7 @@ aquí no se lee ninguna), declara la fuente como `sin_fuente_verificada` y no pi
 import json
 
 from app import config
+from app.agentes.director_poster import ROLES_POSTER
 from app.variantes import elegir_composicion, elegir_variante, ficha_con_variante, payload_con_variante, pedida
 
 # Origen de los eventos de relleno. "grabado" hace que el lienzo muestre su marca visible, porque
@@ -49,19 +50,25 @@ def construir_guion(run_id: str, entrada: dict, resolucion, color_fondo: str) ->
     # Valores que ya trae el usuario y que el director de arte escribe tal cual (sin redactor).
     valores_usuario = {"fuente_atribucion": fuente["atribucion"], "fuente_licencia": fuente["licencia"]}
 
-    guion = [
-        {
-            "agente": "sistema",
-            "tipo": "run_iniciada",
-            "payload": {
-                "entrada_ref": run_id,  # la entrada vive en memoria: su identificador es el run_id
-                "plataforma": entrada["destino"]["red"],
-                "idioma_salida": fuente["idioma_salida"],
-                "num_slides": resolucion.num_slides,
-                "verificacion": "sin_fuente_verificada",  # nada se verificó todavía
-                "fuente": {"tipo": fuente["tipo"], "atribucion": fuente["atribucion"], "licencia": fuente["licencia"]},
-            },
+    # RM1-d4-b3: el póster lo firma UN Director creativo (sin estratega ni redactor) y viaja con su enlace.
+    poster = str(ficha.get("formato", "")).startswith("poster")
+    enlace = (entrada.get("recursos") or {}).get("enlace")
+    inicio = {
+        "agente": "sistema",
+        "tipo": "run_iniciada",
+        "payload": {
+            "entrada_ref": run_id,  # la entrada vive en memoria: su identificador es el run_id
+            "plataforma": "multiplataforma" if poster else entrada["destino"]["red"],
+            **({"pieza": "poster"} if poster else {}),
+            "idioma_salida": fuente["idioma_salida"],
+            "num_slides": resolucion.num_slides,
+            "verificacion": "sin_fuente_verificada",  # nada se verificó todavía
+            "fuente": {"tipo": fuente["tipo"], "atribucion": fuente["atribucion"], "licencia": fuente["licencia"]},
+            **({"enlace": enlace} if poster and enlace else {}),
         },
+    }
+    guion = [
+        inicio,
         {
             "agente": "estratega",
             "tipo": "brief_emitido",
@@ -88,6 +95,13 @@ def construir_guion(run_id: str, entrada: dict, resolucion, color_fondo: str) ->
             }, variante, composicion),
         },
     ]
+    if poster:
+        del guion[1]  # en el póster no hay brief (ni estratega): la plantilla va justo después del inicio
+        guion.extend({
+            "agente": "director_creativo", "tipo": "nota_director",
+            "payload": {"rol": rol, "nota": f"Relleno: nota de {rol} (sin LLM)"},
+        } for rol in ROLES_POSTER)
+    escritor = "director_creativo" if poster else "redactor"
 
     # Por cada slide: textos propuestos, fondo y textos escritos en el lienzo.
     for slide in ficha["slides"]:
@@ -102,7 +116,7 @@ def construir_guion(run_id: str, entrada: dict, resolucion, color_fondo: str) ->
                 texto = _texto_de_relleno(numero, nombre, campo["longitud_max"])
                 # El redactor propone el texto; el director de arte lo escribe después.
                 guion.append({
-                    "agente": "redactor", "tipo": "texto_propuesto", "slide": numero,
+                    "agente": escritor, "tipo": "texto_propuesto", "slide": numero,
                     "payload": {"campo": nombre, "texto": texto},
                 })
                 textos.append((nombre, texto))

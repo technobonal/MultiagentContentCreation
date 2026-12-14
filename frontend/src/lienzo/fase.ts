@@ -3,7 +3,7 @@
 // Funciones puras: solo leen el Estado del reductor y devuelven texto en el
 // idioma pedido. No tocan el reductor ni el reproductor.
 // ---------------------------------------------------------------------------
-import type { Estado, Evento } from "../timeline/types.ts";
+import type { Estado, Evento, RolDirectorPoster } from "../timeline/types.ts";
 
 // Idiomas disponibles para las etiquetas (los mismos que acepta el contrato).
 export type IdiomaFase = "es" | "pt-BR";
@@ -53,6 +53,7 @@ const FASE_POR_TIPO: Readonly<Record<string, ClaveFase>> = {
   run_iniciada: "leyendo",
   fuente_indexada: "leyendo",
   brief_emitido: "planificando",
+  nota_director: "planificando", // PO1-c: el Director del póster piensa por especialidades
   plantilla_elegida: "plantilla",
   texto_propuesto: "redactando",
   colocar_fondo: "disenando",
@@ -94,6 +95,43 @@ export const AGENTES_MESA: readonly string[] = [
   "revisor",
   "humano",
 ];
+
+// PO1-c · El póster lo arma UN Director creativo: no hay estratega, redactor ni crítico visual en la mesa.
+export const AGENTES_MESA_POSTER: readonly string[] = ["director_creativo", "director_arte", "revisor", "humano"];
+
+// true si la ejecución es un póster (lo dice run_iniciada).
+export function esPoster(estado: Estado): boolean {
+  return estado.run?.pieza === "poster";
+}
+
+// Agentes de la mesa según la pieza.
+export function agentesDeMesa(estado: Estado): readonly string[] {
+  return esPoster(estado) ? AGENTES_MESA_POSTER : AGENTES_MESA;
+}
+
+// Las seis especialidades del Director creativo del póster, en el orden en que piensa.
+export const ROLES_POSTER: readonly RolDirectorPoster[] = [
+  "mensaje", "redaccion", "datos", "jerarquia", "plataforma", "accesibilidad",
+];
+
+const NOMBRES_ROL_POSTER: Readonly<Record<RolDirectorPoster, Readonly<Record<IdiomaFase, string>>>> = {
+  mensaje: { es: "Mensaje", "pt-BR": "Mensagem" },
+  redaccion: { es: "Redacción", "pt-BR": "Redação" },
+  datos: { es: "Datos", "pt-BR": "Dados" },
+  jerarquia: { es: "Jerarquía", "pt-BR": "Hierarquia" },
+  plataforma: { es: "Plataforma", "pt-BR": "Plataforma" },
+  accesibilidad: { es: "Accesibilidad", "pt-BR": "Acessibilidade" },
+};
+
+export function nombreRolPoster(rol: RolDirectorPoster, idioma: IdiomaFase): string {
+  return NOMBRES_ROL_POSTER[rol][idioma];
+}
+
+// Última especialidad que ejerció el Director (las notas llegan una por rol, en orden), o null si aún no pensó.
+export function rolEnCurso(estado: Estado): RolDirectorPoster | null {
+  const roles = Object.keys(estado.notasDirector ?? {}) as RolDirectorPoster[];
+  return roles.at(-1) ?? null;
+}
 
 // Último evento aplicado: qué agente lo hizo y de qué tipo era.
 export interface UltimoEvento {

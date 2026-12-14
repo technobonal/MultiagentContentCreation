@@ -1,0 +1,442 @@
+{
+  "$comment": "Secuencia grabada (origen 'grabado') del póster de evento. Generada por gen_grabacion_poster.py; no editar a mano.",
+  "version": "0.1",
+  "descripcion": "Un póster de evento que firma el Director creativo: fecha y lugar verificados con su cita y aprobación humana.",
+  "run_id": "run_poster_evento",
+  "fuente_ref": "poster_evento.fuente.txt",
+  "eventos": [
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 1,
+      "timestamp": "2026-12-14T18:00:00-03:00",
+      "origen": "grabado",
+      "agente": "sistema",
+      "tipo": "run_iniciada",
+      "payload": {
+        "entrada_ref": "run_poster_evento",
+        "plataforma": "multiplataforma",
+        "pieza": "poster",
+        "idioma_salida": "es",
+        "num_slides": 1,
+        "verificacion": "verificada",
+        "fuente": {
+          "tipo": "documento",
+          "atribucion": "Texto de ejemplo escrito para pruebas",
+          "licencia": "Propio (uso libre en el proyecto)"
+        },
+        "enlace": "https://ejemplo.org/inscripcion"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 2,
+      "timestamp": "2026-12-14T18:00:02-03:00",
+      "origen": "grabado",
+      "agente": "sistema",
+      "tipo": "fuente_indexada",
+      "payload": {
+        "num_fragmentos": 6,
+        "num_caracteres": 526,
+        "sha256": "98ad0415facc0f9ec4309672e0c1deb17b3d9707b936ea7dd1ec84ebf691f393"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 3,
+      "timestamp": "2026-12-14T18:00:04-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "plantilla_elegida",
+      "payload": {
+        "plantilla_id": "poster_evento_4x5",
+        "modo": "fijo",
+        "motivo": "Se respetó la plantilla fijada por el usuario",
+        "confianza": 1.0
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 4,
+      "timestamp": "2026-12-14T18:00:06-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "nota_director",
+      "payload": {
+        "rol": "mensaje",
+        "nota": "Un solo mensaje: hay un taller gratuito de Scrum para equipos que empiezan."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 5,
+      "timestamp": "2026-12-14T18:00:08-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "nota_director",
+      "payload": {
+        "rol": "redaccion",
+        "nota": "Título corto y con verbo; la bajada cuenta para quién es."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 6,
+      "timestamp": "2026-12-14T18:00:10-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "nota_director",
+      "payload": {
+        "rol": "datos",
+        "nota": "Fecha, hora y lugar copiados tal cual de la fuente, con su cita."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 7,
+      "timestamp": "2026-12-14T18:00:12-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "nota_director",
+      "payload": {
+        "rol": "jerarquia",
+        "nota": "Primero el título, después cuándo y dónde; el QR cierra la lectura."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 8,
+      "timestamp": "2026-12-14T18:00:14-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "nota_director",
+      "payload": {
+        "rol": "plataforma",
+        "nota": "4:5 que funciona en feed, impreso y en pantalla."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 9,
+      "timestamp": "2026-12-14T18:00:16-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "nota_director",
+      "payload": {
+        "rol": "accesibilidad",
+        "nota": "Texto claro sobre fondo oscuro y el dato clave nunca solo en color."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 10,
+      "timestamp": "2026-12-14T18:00:18-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "texto_propuesto",
+      "slide": 1,
+      "payload": {
+        "campo": "tipo_evento",
+        "texto": "Taller gratuito"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 11,
+      "timestamp": "2026-12-14T18:00:20-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "texto_propuesto",
+      "slide": 1,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Empezá a trabajar con Scrum"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 12,
+      "timestamp": "2026-12-14T18:00:22-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "texto_propuesto",
+      "slide": 1,
+      "payload": {
+        "campo": "cuando",
+        "texto": "Jueves 12 de marzo, 18:00"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 13,
+      "timestamp": "2026-12-14T18:00:24-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "texto_propuesto",
+      "slide": 1,
+      "payload": {
+        "campo": "donde",
+        "texto": "Auditorio Central, Biblioteca Municipal"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 14,
+      "timestamp": "2026-12-14T18:00:26-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "texto_propuesto",
+      "slide": 1,
+      "payload": {
+        "campo": "quien",
+        "texto": "Con Laura Méndez, Scrum Master"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 15,
+      "timestamp": "2026-12-14T18:00:28-03:00",
+      "origen": "grabado",
+      "agente": "director_creativo",
+      "tipo": "texto_propuesto",
+      "slide": 1,
+      "payload": {
+        "campo": "cta",
+        "texto": "Inscribite: cupos limitados"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 16,
+      "timestamp": "2026-12-14T18:00:30-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "colocar_fondo",
+      "slide": 1,
+      "payload": {
+        "fondo": {
+          "tipo": "color",
+          "valor": "#0F172A"
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 17,
+      "timestamp": "2026-12-14T18:00:32-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "tipo_evento",
+        "texto": "Taller gratuito"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 18,
+      "timestamp": "2026-12-14T18:00:34-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Empezá a trabajar con Scrum"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 19,
+      "timestamp": "2026-12-14T18:00:36-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "cuando",
+        "texto": "Jueves 12 de marzo, 18:00"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 20,
+      "timestamp": "2026-12-14T18:00:38-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "donde",
+        "texto": "Auditorio Central, Biblioteca Municipal"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 21,
+      "timestamp": "2026-12-14T18:00:40-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "quien",
+        "texto": "Con Laura Méndez, Scrum Master"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 22,
+      "timestamp": "2026-12-14T18:00:42-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "cta",
+        "texto": "Inscribite: cupos limitados"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 23,
+      "timestamp": "2026-12-14T18:00:44-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "fuente_atribucion",
+        "texto": "Texto de ejemplo escrito para pruebas"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 24,
+      "timestamp": "2026-12-14T18:00:46-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "fuente_licencia",
+        "texto": "Propio (uso libre en el proyecto)"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 25,
+      "timestamp": "2026-12-14T18:00:48-03:00",
+      "origen": "grabado",
+      "agente": "revisor",
+      "tipo": "verificacion_fidelidad",
+      "slide": 1,
+      "payload": {
+        "afirmacion_id": "a1",
+        "afirmacion": "Jueves 12 de marzo, 18:00",
+        "clasificacion": "factual",
+        "veredicto": "respaldada",
+        "cita": {
+          "fragmento": "el jueves 12 de marzo a las 18:00",
+          "inicio": 191,
+          "fin": 224
+        },
+        "motivo": "El dato coincide con la cita de la fuente."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 26,
+      "timestamp": "2026-12-14T18:00:50-03:00",
+      "origen": "grabado",
+      "agente": "revisor",
+      "tipo": "verificacion_fidelidad",
+      "slide": 1,
+      "payload": {
+        "afirmacion_id": "a2",
+        "afirmacion": "Auditorio Central, Biblioteca Municipal",
+        "clasificacion": "factual",
+        "veredicto": "respaldada",
+        "cita": {
+          "fragmento": "en el Auditorio Central de la Biblioteca Municipal",
+          "inicio": 225,
+          "fin": 275
+        },
+        "motivo": "El dato coincide con la cita de la fuente."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 27,
+      "timestamp": "2026-12-14T18:00:52-03:00",
+      "origen": "grabado",
+      "agente": "sistema",
+      "tipo": "aprobacion_solicitada",
+      "payload": {
+        "estado_revision": "aprobada",
+        "hallazgos_abiertos": 0,
+        "sello": {
+          "afirmaciones_respaldadas": 2,
+          "afirmaciones_totales": 2
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 28,
+      "timestamp": "2026-12-14T18:00:54-03:00",
+      "origen": "grabado",
+      "agente": "humano",
+      "tipo": "aprobada",
+      "payload": {
+        "decision": "aprobada",
+        "comentario": "Listo para imprimir y publicar"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_poster_evento",
+      "seq": 29,
+      "timestamp": "2026-12-14T18:00:56-03:00",
+      "origen": "grabado",
+      "agente": "sistema",
+      "tipo": "run_finalizada",
+      "payload": {
+        "estado_final": "aprobada",
+        "fact_ledger_ref": "poster_evento#verificacion_fidelidad",
+        "sello": {
+          "afirmaciones_respaldadas": 2,
+          "afirmaciones_totales": 2
+        }
+      }
+    }
+  ]
+}
