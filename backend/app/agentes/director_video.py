@@ -165,6 +165,85 @@ def _numero(valor: Any) -> float | int | None:
     return int(valor) if float(valor).is_integer() else float(valor)
 
 
+def _escena(e: dict, candidato: Candidato) -> dict:
+    """Una escena con el texto literal del candidato (el modelo solo dio su id) y el número decidido por código."""
+    tipo = e["tipo"]
+    segundos = _numero(e.get("segundos"))
+    escena: dict[str, Any] = {"tipo": tipo, "texto": candidato.texto, "segundos": segundos if segundos is not None else 3.5}
+    if tipo != "cierre" and isinstance(e.get("destacar"), str) and e["destacar"].strip():
+        escena["destacar"] = e["destacar"].strip()
+    if tipo == "dato":
+        escena["numero"] = _numero(e.get("numero"))
+        escena["unidad"] = str(e.get("unidad") or "")[:12]
+        escena = corregir_dato(escena)
+    return escena
+
+
+def objetos_de_lista(texto: str, clave: str) -> list[dict]:
+    """VL1 · Los objetos COMPLETOS de la lista `clave` dentro de un JSON a medias (el que llega en streaming).
+
+    Recorre el texto contando llaves fuera de las cadenas (respeta comillas y escapes): un objeto entra recién
+    cuando se cerró su llave, así nunca se usa una escena cortada. Lo que no es JSON válido se descarta.
+    """
+    m = re.search(rf'"{re.escape(clave)}"\s*:\s*\[', texto)
+    if not m:
+        return []
+    salida, profundidad, inicio, en_cadena, escape = [], 0, None, False, False
+    for i in range(m.end(), len(texto)):
+        c = texto[i]
+        if en_cadena:
+            escape, en_cadena = (False, True) if escape else (c == "\\", c != '"')
+            continue
+        if c == '"':
+            en_cadena = True
+        elif c == "{":
+            profundidad += 1
+            if profundidad == 1:
+                inicio = i
+        elif c == "}" and profundidad > 0:
+            profundidad -= 1
+            if profundidad == 0 and inicio is not None:
+                try:
+                    obj = json.loads(texto[inicio : i + 1])
+                except json.JSONDecodeError:
+                    obj = None
+                if isinstance(obj, dict):
+                    salida.append(obj)
+        elif c == "]" and profundidad == 0:
+            break
+    return salida
+
+
+def escenas_en_vivo(texto: str, lista: list[Candidato]) -> list[dict]:
+    """Las escenas que el modelo ya cerró, convertidas como en el guion final. Una escena con id desconocido o
+    tipo inválido corta la lista ahí (el orden importa: no se muestra la 3 sin la 2). Para mostrar en vivo,
+    «destacar» se quita si no es literal (el guion final lo valida y, si hace falta, reintenta)."""
+    por_id = {c.id: c for c in lista}
+    escenas = []
+    for e in objetos_de_lista(texto, "escenas"):
+        candidato = por_id.get(e.get("texto"))
+        if e.get("tipo") not in TIPOS or candidato is None:
+            break
+        escena = _escena(e, candidato)
+        if "destacar" in escena and escena["destacar"] not in escena["texto"]:
+            del escena["destacar"]
+        escenas.append(escena)
+    return escenas
+
+
+class _AvisoEscenas:
+    """Avisa cada escena cuando aparece o cambia en su lugar (un reintento puede rehacerlas); nunca repite."""
+
+    def __init__(self, lista: list[Candidato], al_escena: Callable[[int, dict], None]):
+        self.lista, self.al_escena, self.avisadas = lista, al_escena, {}
+
+    def __call__(self, texto: str) -> None:
+        for i, escena in enumerate(escenas_en_vivo(texto, self.lista)):
+            if self.avisadas.get(i) != escena:
+                self.avisadas[i] = escena
+                self.al_escena(i, escena)
+
+
 def armar_guion(
     dato: Any, lista: list[Candidato], *, marca: str, atribucion: str, estilo_pedido: str | None
 ) -> tuple[dict | None, list[str]]:
@@ -193,20 +272,24 @@ def armar_guion(
             motivos.append(f"escena {i}: el cierre debe usar un CTA (C… o un texto aprobado de tipo cta corto)")
         if tipo != "cierre" and candidato.id.startswith("C"):
             motivos.append(f"escena {i}: los CTA del catálogo solo van en el cierre")
-        segundos = _numero(e.get("segundos"))
-        escena: dict[str, Any] = {"tipo": tipo, "texto": candidato.texto, "segundos": segundos if segundos is not None else 3.5}
-        if tipo != "cierre" and isinstance(e.get("destacar"), str) and e["destacar"].strip():
-            escena["destacar"] = e["destacar"].strip()
-        if tipo == "dato":
-            escena["numero"] = _numero(e.get("numero"))
-            escena["unidad"] = str(e.get("unidad") or "")[:12]
-            escena = corregir_dato(escena)
-        escenas.append(escena)
+        escenas.append(_escena(e, candidato))
     if motivos:
         return None, motivos
     guion = {"estilo": estilo, "formato": "reel_9x16", "marca": marca, "atribucion": atribucion, "escenas": escenas}
     errores = validar_guion(guion)
     return (None, errores) if errores else (guion, [])
+
+
+def _al_fragmento(lista, al_rol, al_escena) -> Callable[[str], None] | None:
+    avisos = [a for a in (_AvisoRoles(al_rol) if al_rol else None, _AvisoEscenas(lista, al_escena) if al_escena else None) if a]
+    if not avisos:
+        return None  # sin nadie que escuche no se pide streaming
+
+    def avisar(texto: str) -> None:
+        for aviso in avisos:
+            aviso(texto)
+
+    return avisar
 
 
 async def dirigir_video(
@@ -218,11 +301,14 @@ async def dirigir_video(
     atribucion: str = "",
     estilo_pedido: str | None = None,
     al_rol: Callable[[str, str], None] | None = None,
+    al_escena: Callable[[int, dict], None] | None = None,
 ) -> ResultadoDirector:
     """Pide el guion al Director (1 llamada, con un reintento si no cumple) y lo devuelve ya validado.
 
     `al_rol(rol, nota)` (opcional) se llama en vivo cuando el modelo termina de anotar cada rol: es la señal
     real para encender su chip en la interfaz (pide la respuesta en streaming).
+    `al_escena(indice, escena)` (opcional, VL1) se llama cuando el modelo cierra cada escena (o la cambia en un
+    reintento), ya con el texto literal: la interfaz arma el video en vivo, escena por escena.
     Lanza AgenteError (respuesta inválida tras el reintento) o LLMError (cliente).
     """
     if estilo_pedido is not None and estilo_pedido not in ESTILOS:
@@ -237,7 +323,7 @@ async def dirigir_video(
         max_tokens=MAX_TOKENS_DIRECTOR,
         permitir_fallback=True,
         reintentos=1,
-        al_fragmento=_AvisoRoles(al_rol) if al_rol is not None else None,
+        al_fragmento=_al_fragmento(lista, al_rol, al_escena),
     )
     guion, _ = armar(dato)
     assert guion is not None  # pedir_json solo devuelve datos sin motivos

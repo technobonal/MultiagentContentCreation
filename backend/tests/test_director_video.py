@@ -149,3 +149,35 @@ def test_numero_del_dato_lo_decide_el_codigo():
     sin_cifra = corregir_dato({**base, "texto": "Dura doce minutos.", "destacar": "doce minutos", "numero": 12})
     assert sin_cifra == {"tipo": "frase", "texto": "Dura doce minutos.", "segundos": 4, "destacar": "doce minutos"}
     assert corregir_dato({**base, "texto": "Sube 2,5 puntos.", "destacar": "2,5", "numero": 3})["numero"] == 2.5
+
+
+# ---------------------------------------------------------------- VL1 · escenas en vivo
+
+
+def test_objetos_de_lista_solo_completos_y_respeta_comillas():
+    from app.agentes.director_video import objetos_de_lista
+
+    texto = '{"roles": [{"rol": "x"}], "escenas": [{"tipo": "frase", "texto": "T1", "destacar": "a } { \\" b"}, {"tipo": "dato", "te'
+    assert objetos_de_lista(texto, "escenas") == [{"tipo": "frase", "texto": "T1", "destacar": 'a } { " b'}]
+    assert objetos_de_lista('{"roles": [', "escenas") == []
+
+
+def test_escenas_en_vivo_con_texto_literal_y_corte_en_id_desconocido():
+    from app.agentes.director_video import escenas_en_vivo
+
+    lista = candidatos(TEXTOS, "es")
+    plan = json.loads(_plan())
+    plan["escenas"][1]["destacar"] = "no está"  # en vivo se quita; el guion final lo valida
+    plan["escenas"][2]["texto"] = "inventado"
+    escenas = escenas_en_vivo(json.dumps(plan), lista)
+    assert [e["texto"] for e in escenas] == [TEXTOS[(1, "titulo")], TEXTOS[(2, "cuerpo")]]
+    assert "destacar" not in escenas[1] and escenas[1]["numero"] == 15
+
+
+def test_escenas_en_vivo_una_vez_y_de_nuevo_si_el_reintento_las_cambia():
+    vistas = []
+    malo = _plan(escenas=[{"tipo": "portada", "texto": "T2", "segundos": 3}, {"tipo": "frase", "texto": "inventado", "segundos": 3}])
+    r = _dirigir(ClienteFalso([malo, _plan()]), al_escena=lambda i, e: vistas.append((i, e["texto"][:12])))
+    # 1.er intento: la portada con T2; el reintento la cambia a T1 y suma el resto, sin repetir nada igual.
+    assert vistas[0] == (0, TEXTOS[(2, "cuerpo")][:12])
+    assert vistas[1:] == [(i, e["texto"][:12]) for i, e in enumerate(r.guion["escenas"])]

@@ -7,7 +7,7 @@
  * Las señales llegan muy juntas (~20 ms): `conRitmo` deja cada chip encendido un mínimo para que se lea, sin cambiar
  * el orden ni el contenido.
  */
-import type { Guion } from "@video/guion";
+import type { Escena, Guion } from "@video/guion";
 import { pedirNdjson } from "../lib/ndjson.ts";
 
 export const ROLES_DIRECTOR = [
@@ -32,6 +32,8 @@ export const NOMBRE_ROL: Readonly<Record<RolDirector, string>> = {
 export type MensajeDirector =
   | { readonly tipo: "inicio"; readonly roles: readonly string[] }
   | { readonly tipo: "rol"; readonly rol: string; readonly nota: string }
+  // VL1: una escena apenas el Director la cierra (o la cambia en un reintento), ya con el texto literal.
+  | { readonly tipo: "escena"; readonly indice: number; readonly escena: Escena }
   | { readonly tipo: "guion"; readonly guion: Guion; readonly modelo: string }
   | { readonly tipo: "error"; readonly motivos: readonly string[] };
 
@@ -42,6 +44,8 @@ export interface EstadoDirector {
   readonly fase: "inactivo" | "trabajando" | "listo" | "error";
   readonly notas: Readonly<Partial<Record<RolDirector, string>>>;
   readonly guion: Guion | null;
+  /** VL1: escenas que ya llegaron, en orden (el video se arma en vivo con ellas). */
+  readonly escenas: readonly Escena[];
   readonly motivos: readonly string[];
 }
 
@@ -49,6 +53,7 @@ export const DIRECTOR_INICIAL: EstadoDirector = {
   fase: "inactivo",
   notas: {},
   guion: null,
+  escenas: [],
   motivos: [],
 };
 
@@ -68,8 +73,12 @@ export function reducirDirector(
     case "rol":
       if (!esRol(m.rol) || m.rol in e.notas) return e;
       return { ...e, notas: { ...e.notas, [m.rol]: m.nota } };
+    case "escena":
+      // En orden: reemplaza la del mismo lugar o suma la siguiente; un salto (falta la anterior) se ignora.
+      if (e.fase !== "trabajando" || m.indice < 0 || m.indice > e.escenas.length) return e;
+      return { ...e, escenas: [...e.escenas.slice(0, m.indice), m.escena, ...e.escenas.slice(m.indice + 1)] };
     case "guion":
-      return { ...e, fase: "listo", guion: m.guion };
+      return { ...e, fase: "listo", guion: m.guion, escenas: m.guion.escenas };
     case "error":
       return {
         ...e,
@@ -78,6 +87,8 @@ export function reducirDirector(
           ? m.motivos
           : ["El Director no pudo armar el guion."],
       };
+    default:
+      return e; // un mensaje nuevo del servidor que esta versión no conoce no rompe nada
   }
 }
 

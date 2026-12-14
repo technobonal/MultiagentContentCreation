@@ -43,6 +43,23 @@ describe("reducirDirector", () => {
   });
 });
 
+describe("escenas en vivo (VL1)", () => {
+  const escena = (texto: string) => ({ tipo: "frase" as const, texto, segundos: 3 });
+  it("suma en orden, reemplaza si el reintento la cambia e ignora saltos", () => {
+    let e = reducirDirector(DIRECTOR_INICIAL, { tipo: "inicio", roles: [] });
+    e = reducirDirector(e, { tipo: "escena", indice: 0, escena: escena("a") });
+    e = reducirDirector(e, { tipo: "escena", indice: 2, escena: escena("salto") }); // falta la 1: se ignora
+    e = reducirDirector(e, { tipo: "escena", indice: 1, escena: escena("b") });
+    e = reducirDirector(e, { tipo: "escena", indice: 0, escena: escena("a2") });
+    expect(e.escenas.map((x) => x.texto)).toEqual(["a2", "b"]);
+  });
+  it("fuera de trabajo no entra nada, y un mensaje desconocido no rompe el estado", () => {
+    expect(reducirDirector(DIRECTOR_INICIAL, { tipo: "escena", indice: 0, escena: escena("x") })).toBe(DIRECTOR_INICIAL);
+    const raro = { tipo: "nuevo" } as unknown as Parameters<typeof reducirDirector>[1];
+    expect(reducirDirector(DIRECTOR_INICIAL, raro)).toBe(DIRECTOR_INICIAL);
+  });
+});
+
 describe("conRitmo", () => {
   it("entrega en orden y pausa solo después de cada rol", async () => {
     const log: string[] = [];

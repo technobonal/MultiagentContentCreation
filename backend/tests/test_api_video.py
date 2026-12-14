@@ -76,6 +76,11 @@ def test_transmite_roles_en_orden_y_luego_el_guion():
         assert final["tipo"] == "guion" and final["guion"]["estilo"] == "tipografia_cinetica"
         assert final["guion"]["atribucion"] == "Fuente: Guía de Scrum"
         assert final["guion"]["escenas"][1]["texto"] == "El Daily dura 15 minutos."
+        # VL1: cada escena llega antes del guion, en orden y ya con el texto literal.
+        escenas = [x for x in lineas if x["tipo"] == "escena"]
+        assert [x["indice"] for x in escenas] == list(range(len(final["guion"]["escenas"])))
+        assert [x["escena"] for x in escenas] == final["guion"]["escenas"]
+        assert lineas.index(escenas[-1]) < len(lineas) - 1
         assert "run_a" not in video._en_curso
     finally:
         app.dependency_overrides.clear()

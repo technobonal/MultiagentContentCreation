@@ -93,6 +93,8 @@ async def _flujo(run_id, contexto, textos, idioma, atribucion, estilo) -> AsyncI
             r = await dirigir_video(
                 contexto.cliente, textos, idioma=idioma, atribucion=atribucion, estilo_pedido=estilo,
                 al_rol=lambda rol, nota: cola.put_nowait({"tipo": "rol", "rol": rol, "nota": nota}),
+                # VL1: cada escena apenas el modelo la cierra, para que el video se arme en vivo.
+                al_escena=lambda i, escena: cola.put_nowait({"tipo": "escena", "indice": i, "escena": escena}),
             )
             cola.put_nowait({"tipo": "guion", "guion": r.guion, "roles": [list(x) for x in r.roles], "modelo": r.modelo})
         except (AgenteError, LLMError) as exc:
