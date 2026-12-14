@@ -7,6 +7,7 @@
  * Accesible: una región aria-live anuncia «Escena N lista: tipo».
  * VL2b: el avatar del Director (UN solo personaje) trabaja sobre la mesa con un globo que dice qué hace ahora y la
  * herramienta del rol en la mano. Con cada escena nueva (señal real) vuela hasta el texto y lo «escribe» con un láser.
+ * F2: si la escena trae la foto que eligió el Director, el láser primero la imprime y después escribe las palabras.
  * VL2c: cuando llega el guion, el cierre: el Director festeja, la tira se ilumina y luego entra el reproductor.
  */
 import { Player, Thumbnail, type PlayerRef } from "@remotion/player";
@@ -16,6 +17,7 @@ import { Video } from "@video/Video";
 import { Avatar } from "../lienzo/avatares.tsx";
 import type { AccionEnMesa } from "./director.ts";
 import { LaserDirector } from "./LaserDirector.tsx";
+import { FOTO_FIN_MS } from "./laser.ts";
 
 const NOMBRE_TIPO: Record<Escena["tipo"], string> = { portada: "Portada", frase: "Frase", dato: "Dato", cierre: "Cierre" };
 // Cuadro de la miniatura: la escena ya entró (las escenas duran 2 s o más).
@@ -44,6 +46,14 @@ export function MesaArmado({
   const reproductor = useRef<PlayerRef>(null);
   const clave = `${n}-${ultima?.texto ?? ""}`;
   const duracion = ultima ? duracionTotal(soloEscena(armando, ultima)) : 0;
+  // F2: con la foto que eligió el Director, la escena arranca en pausa: primero el láser imprime la foto y recién
+  // después se reproduce (las palabras). Sin foto, arranca sola como siempre.
+  const hayFoto = ultima !== undefined && "imagen" in ultima && Boolean(ultima.imagen);
+  useEffect(() => {
+    if (!hayFoto) return;
+    const t = setTimeout(() => reproductor.current?.play(), FOTO_FIN_MS);
+    return () => clearTimeout(t);
+  }, [clave, hayFoto]);
   // VL2c: si el Director tarda en la escena siguiente (o en el cierre), la mesa no queda vacía: al terminar, la
   // escena vuelve a un cuadro con todo a la vista y se queda quieta ahí.
   useEffect(() => {
@@ -66,14 +76,14 @@ export function MesaArmado({
           compositionHeight={ALTO}
           durationInFrames={duracion}
           fps={FPS}
-          autoPlay
+          autoPlay={!hayFoto}
           acknowledgeRemotionLicense
           style={{ width: "100%", height: "100%" }}
         />
       ) : (
         <div className="mesa-vacia" aria-hidden="true" />
       )}
-      {accion && n > 0 && <LaserDirector key={`laser-${n}`} mesaRef={mesa} manoRef={mano} />}
+      {accion && n > 0 && <LaserDirector key={`laser-${clave}`} mesaRef={mesa} manoRef={mano} hayFoto={hayFoto} />}
       {accion && (
         // Con cada escena (key) el Director vuela hasta el texto, dispara el láser y vuelve a su lado de la mesa.
         <div key={n} className={n > 0 ? "director-en-mesa volando" : "director-en-mesa"} data-lado={lado} aria-hidden="true">

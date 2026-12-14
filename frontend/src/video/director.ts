@@ -148,7 +148,7 @@ export function conRitmo(
   entregar: (m: AccionDirector) => void,
   pausaMs = 600, // lo justo para ver el halo pasar de un chip al siguiente
   esperar: Esperar = esperarDe,
-  pausaEscenaMs = 2400, // VL2b: el Director vuela, escribe con el láser y vuelve (~2,4 s)
+  pausaEscenaMs = 3000, // VL2b/F2: el Director vuela, imprime la foto, escribe con el láser y vuelve (~3 s)
   pausaCierreMs = 1800, // VL2c: «¡Video listo!» y la tira se ilumina antes del reproductor
 ) {
   let cola = Promise.resolve();

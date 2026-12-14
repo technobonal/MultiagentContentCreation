@@ -86,6 +86,30 @@ def test_transmite_roles_en_orden_y_luego_el_guion():
         app.dependency_overrides.clear()
 
 
+def test_f2_el_director_ve_las_fotos_del_run_y_la_elegida_va_con_su_ruta():
+    eventos = _eventos()
+    eventos.insert(2, {"tipo": "colocar_imagen", "slide": 1, "payload": {
+        "campo": "imagen_producto", "referencia": "foto-1", "licencia": {}, "texto_alternativo": "Equipo reunido"}})
+    plan = json.loads(json.dumps(PLAN))
+    plan["escenas"][0]["foto"] = "F1"
+    try:
+        c = _cliente({"run_a": SimpleNamespace(eventos=eventos)}, [json.dumps(plan)])
+        cliente = app.dependency_overrides[obtener_contexto]().cliente
+        vistos = []
+        completar = cliente.completar
+
+        async def espiar(rol, mensajes, **kw):
+            vistos.append(mensajes[-1]["content"])
+            return await completar(rol, mensajes, **kw)
+
+        cliente.completar = espiar
+        final = _lineas(c.post("/api/runs/run_a/video/guion", json={}))[-1]
+        assert "F1 (slide 1): Equipo reunido" in vistos[0]
+        assert final["guion"]["escenas"][0]["imagen"] == {"src": "/api/runs/run_a/imagenes/foto-1", "alt": "Equipo reunido"}
+    finally:
+        app.dependency_overrides.clear()
+
+
 def test_respuesta_invalida_termina_en_error_visible():
     try:
         malo = json.dumps({"escenas": [{"tipo": "portada", "texto": "inventado", "segundos": 3}]})

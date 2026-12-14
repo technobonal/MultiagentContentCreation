@@ -181,3 +181,77 @@ def test_escenas_en_vivo_una_vez_y_de_nuevo_si_el_reintento_las_cambia():
     # 1.er intento: la portada con T2; el reintento la cambia a T1 y suma el resto, sin repetir nada igual.
     assert vistas[0] == (0, TEXTOS[(2, "cuerpo")][:12])
     assert vistas[1:] == [(i, e["texto"][:12]) for i, e in enumerate(r.guion["escenas"])]
+
+
+# ---------------------------------------------------------------- F2 · el Director elige las fotos
+
+from app.agentes.director_video import escenas_en_vivo, fotos_candidatas  # noqa: E402
+from app.runs.aprobacion import imagenes_vigentes  # noqa: E402
+
+_SRC = lambda ref: f"/api/runs/run_f2/imagenes/{ref}"  # noqa: E731
+FOTOS = fotos_candidatas({3: ("foto-2", "Tablero con post-its"), 1: ("foto-1", "Equipo reunido"), 2: ("foto-1", "Repetida")}, _SRC)
+
+
+def _plan_con_fotos(*fotos):
+    plan = json.loads(_plan())
+    for escena, foto in zip(plan["escenas"], fotos):
+        if foto is not None:
+            escena["foto"] = foto
+    return plan
+
+
+def _armar(plan):
+    return armar_guion(plan, candidatos(TEXTOS, "es"), marca="Fidalia", atribucion="", estilo_pedido=None, fotos=FOTOS)
+
+
+def test_fotos_candidatas_en_orden_de_slide_y_sin_repetir():
+    assert [(f.id, f.slide, f.alt) for f in FOTOS] == [("F1", 1, "Equipo reunido"), ("F2", 3, "Tablero con post-its")]
+    assert FOTOS[1].src == "/api/runs/run_f2/imagenes/foto-2"
+
+
+def test_imagenes_vigentes_la_ultima_por_campo_y_el_primer_campo_por_slide():
+    def colocar(slide, campo, ref):
+        return {"tipo": "colocar_imagen", "slide": slide, "payload": {"campo": campo, "referencia": ref, "texto_alternativo": ref.upper()}}
+
+    eventos = [colocar(1, "imagen_a", "vieja"), colocar(1, "imagen_b", "otra"), colocar(1, "imagen_a", "nueva"), colocar(2, "imagen_a", "dos")]
+    assert imagenes_vigentes(eventos) == {1: ("nueva", "NUEVA"), 2: ("dos", "DOS")}
+
+
+def test_la_foto_elegida_lleva_la_ruta_real_y_su_alt():
+    guion, motivos = _armar(_plan_con_fotos("F1", None, "F2"))
+    assert motivos == []
+    assert guion["escenas"][0]["imagen"] == {"src": "/api/runs/run_f2/imagenes/foto-1", "alt": "Equipo reunido"}
+    assert "imagen" not in guion["escenas"][1]
+    assert guion["escenas"][2]["imagen"]["alt"] == "Tablero con post-its"
+
+
+@pytest.mark.parametrize(
+    ("fotos", "motivo"),
+    [
+        (("F9",), "escena 1: 'foto' debe ser un id"),
+        (("F1", "F1"), "escena 2: la foto F1 ya se usó"),
+        ((None, None, None, "F1"), "escena 4: el cierre no lleva foto"),
+    ],
+)
+def test_foto_desconocida_repetida_o_en_el_cierre_se_rechaza(fotos, motivo):
+    guion, motivos = _armar(_plan_con_fotos(*fotos))
+    assert guion is None and any(m.startswith(motivo) for m in motivos)
+
+
+def test_mensajes_listan_las_fotos_o_dicen_ninguna():
+    lista = candidatos(TEXTOS, "es")
+    assert "Fotos del carrusel:\nF1 (slide 1): Equipo reunido\nF2 (slide 3): Tablero con post-its" in construir_mensajes(lista, None, FOTOS)[1]["content"]
+    assert "Fotos del carrusel:\nninguna" in construir_mensajes(lista, None)[1]["content"]
+
+
+def test_escenas_en_vivo_con_foto_sin_repetirla():
+    texto = json.dumps(_plan_con_fotos("F1", "F1", "F7"))
+    escenas = escenas_en_vivo(texto, candidatos(TEXTOS, "es"), FOTOS)
+    assert escenas[0]["imagen"]["src"].endswith("foto-1")
+    assert "imagen" not in escenas[1] and "imagen" not in escenas[2]
+
+
+def test_dirigir_video_con_fotos_devuelve_el_guion_con_imagen():
+    cliente = ClienteFalso([json.dumps(_plan_con_fotos("F2"))])
+    r = _dirigir(cliente, fotos=FOTOS)
+    assert r.guion["escenas"][0]["imagen"]["src"].endswith("foto-2")

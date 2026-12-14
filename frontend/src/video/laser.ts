@@ -62,3 +62,26 @@ export function conoDelHaz(origen: Punto, caja: Caja): readonly [Punto, Punto, P
 /** X de la línea de escaneo: recorre la palabra de izquierda a derecha al ritmo de su entrada. */
 export const xEscaneo = (caja: Caja, avance: number): number =>
   caja.x + Math.min(1, Math.max(0, avance)) * caja.ancho;
+
+// F2 · La foto que eligió el Director se «imprime» antes de las palabras: en la mesa, la escena arranca en pausa,
+// el láser recorre la foto de arriba abajo (un velo se retira detrás de la línea) y recién después se reproduce.
+export const FOTO_DESDE_MS = 250;
+export const FOTO_DURA_MS = 750;
+export const FOTO_FIN_MS = FOTO_DESDE_MS + FOTO_DURA_MS;
+
+/** Avance del impreso de la foto (0 → 1) según los ms desde que llegó la escena. */
+export const avanceFoto = (ms: number): number => Math.min(1, Math.max(0, (ms - FOTO_DESDE_MS) / FOTO_DURA_MS));
+
+export type Objetivo = { readonly tipo: "palabra"; readonly indice: number } | { readonly tipo: "foto"; readonly avance: number } | null;
+
+/** A qué apunta el láser ahora: la palabra que entra; si ninguna empezó todavía y hay foto, la foto que se imprime. */
+export function objetivoLaser(avances: readonly number[], hayFoto: boolean, ms: number): Objetivo {
+  const i = palabraEnCurso(avances);
+  if (i !== null) return { tipo: "palabra", indice: i };
+  const a = avanceFoto(ms);
+  if (hayFoto && a > 0 && a < 1 && !avances.some((x) => x > EMPIEZA)) return { tipo: "foto", avance: a };
+  return null;
+}
+
+/** Fracción de la foto que el velo todavía tapa (desde abajo): toda antes del impreso, nada al terminar. */
+export const veloDeFoto = (hayFoto: boolean, ms: number): number => (hayFoto ? 1 - avanceFoto(ms) : 0);

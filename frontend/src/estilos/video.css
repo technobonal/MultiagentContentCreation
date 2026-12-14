@@ -485,10 +485,10 @@
   transform: translateX(-100%);
 }
 .director-en-mesa.volando {
-  animation: director-vuela 2.4s cubic-bezier(0.45, 0, 0.2, 1) both;
+  animation: director-vuela 3s cubic-bezier(0.45, 0, 0.2, 1) both;
 }
 .director-en-mesa.volando .director-en-mesa-globo {
-  animation: globo-se-aparta 2.4s ease both;
+  animation: globo-se-aparta 3s ease both;
 }
 .director-en-mesa-avatar {
   display: inline-flex;
@@ -529,6 +529,16 @@
   overflow: visible;
   mix-blend-mode: screen; /* la luz se suma a la escena, como un haz real */
 }
+/* F2 · Velo sobre la foto que el láser todavía no imprimió (se retira detrás de la línea de escaneo). */
+.velo-foto {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 100% 8%,
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 12.5% 100%,
+    #0b0d18;
+}
 .laser-nucleo {
   stroke: #e0faff;
   stroke-width: 1.6;
@@ -567,8 +577,9 @@
   .director-en-mesa-globo {
     animation: none;
   }
-  .laser-director {
-    display: none;
+  .laser-director,
+  .velo-foto {
+    display: none !important;
   }
 }
 

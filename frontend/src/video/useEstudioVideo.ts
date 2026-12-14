@@ -9,7 +9,7 @@ import type { Estilo, Guion } from "@video/guion";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { Estado } from "../timeline/types.ts";
 import { validarGuion } from "../lib/validar.ts";
-import { conFotosDelLienzo, guionDesdeEstado } from "./guionDesdeEstado.ts";
+import { guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { reglasGuion } from "./reglasGuion.ts";
 import { useDescargaMp4, type EstadoRender } from "./mp4.ts";
 import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector, type EstadoDirector } from "./director.ts";
@@ -36,7 +36,7 @@ export interface EstudioVideo {
   readonly pista: Pista | null;
   readonly sugerida: string;
   readonly elegirMusica: (id: string | null) => void;
-  /** VL2a: mientras el Director trabaja, las escenas que ya llegaron (con las fotos del carrusel); si no, null. */
+  /** VL2a: mientras el Director trabaja, las escenas que ya llegaron (con las fotos que él eligió, F2); si no, null. */
   readonly armando: Guion | null;
 }
 
@@ -52,11 +52,8 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
     () => Object.fromEntries(CATALOGO_ESTILOS.map((f) => [f.id, guionDesdeEstado(estado, f.id)])),
     [estado],
   );
-  // El guion del Director llega sin fotos (hasta F2): se le ponen las de los slides de donde salen sus textos.
-  const delDirector = useMemo(
-    () => (director.guion?.estilo === estilo ? conFotosDelLienzo(director.guion, estado) : null),
-    [director.guion, estilo, estado],
-  );
+  // F2: el Director elige las fotos (el backend ya pone la ruta real del run): se respeta su elección tal cual.
+  const delDirector = director.guion?.estilo === estilo ? director.guion : null;
   // S4: la música va encima del guion (automático o del Director) y viaja igual al reproductor y al MP4.
   const [eleccionMusica, elegirMusica] = useState<EleccionMusica>(undefined);
   const pista = pistaElegida(eleccionMusica, estilo);
@@ -67,9 +64,9 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
   const armando = useMemo(
     () =>
       director.fase === "trabajando" && molde
-        ? conFotosDelLienzo({ ...conMusica(molde, null), estilo, escenas: [...director.escenas] }, estado)
+        ? { ...conMusica(molde, null), estilo, escenas: [...director.escenas] }
         : null,
-    [director.fase, director.escenas, molde, estilo, estado],
+    [director.fase, director.escenas, molde, estilo],
   );
   const problemas = useMemo(() => (guion ? problemasDe(guion) : []), [guion]);
   const { estado: mp4, descargar: descargarMp4 } = useDescargaMp4(runId, problemas.length ? null : guion);

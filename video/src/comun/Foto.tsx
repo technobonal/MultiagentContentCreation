@@ -15,6 +15,8 @@ export const Foto: React.FC<{ imagen: Imagen; filtro?: string; desde?: number; h
     <Img
       src={imagen.src}
       alt={imagen.alt}
+      // F2: marca para que el láser del Director «imprima» la foto en la mesa de armado (no cambia el MP4).
+      data-foto=""
       style={{
         position: "absolute",
         inset: 0,

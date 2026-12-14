@@ -114,6 +114,18 @@ def textos_vigentes(eventos: Sequence[Mapping[str, Any]]) -> dict[tuple[int, str
     return textos
 
 
+def imagenes_vigentes(eventos: Sequence[Mapping[str, Any]]) -> dict[int, tuple[str, str]]:
+    """F2 · La foto que hoy está dibujada en cada slide: (referencia, texto alternativo). Si un slide tiene más de un
+    campo de imagen, la del primero que se colocó (el mismo criterio que el lienzo, `fotoDeSlide`)."""
+    por_campo: dict[int, dict[str, tuple[str, str]]] = {}
+    for e in eventos:
+        slide = e.get("slide")
+        if e.get("tipo") == "colocar_imagen" and isinstance(slide, int):
+            p = e["payload"]
+            por_campo.setdefault(slide, {})[p["campo"]] = (p["referencia"], p["texto_alternativo"])
+    return {slide: next(iter(campos.values())) for slide, campos in por_campo.items()}
+
+
 def _limites(ficha: Mapping[str, Any]) -> dict[tuple[int, str], int]:
     """Límite de caracteres de cada campo que escribe el redactor, según la ficha."""
     return {

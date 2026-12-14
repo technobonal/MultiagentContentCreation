@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cargarGrabacion } from "../lib/grabacion.ts";
 import { crearEstadoInicial, reducirTodos } from "../timeline/reducer.ts";
-import { conFotosDelLienzo, destacarDeTitulo, escenaDeTexto, guionDesdeEstado, segundosParaLeer } from "./guionDesdeEstado.ts";
+import { destacarDeTitulo, escenaDeTexto, guionDesdeEstado, segundosParaLeer } from "./guionDesdeEstado.ts";
 
 describe("escenaDeTexto", () => {
   it("un texto con número es un dato: cuenta el número y destaca la cifra con su unidad", () => {
@@ -76,16 +76,5 @@ describe("guionDesdeEstado", () => {
     expect(sinPortada.escenas[2]).toMatchObject({ imagen: { src: "/api/runs/run_x/imagenes/foto-4" } });
     const srcs = sinPortada.escenas.flatMap((e) => ("imagen" in e && e.imagen ? [e.imagen.src] : []));
     expect(new Set(srcs).size).toBe(srcs.length);
-  });
-
-  it("F1: al guion del Director (sin fotos) se le pone la foto del slide de donde sale cada texto", () => {
-    const base = reducirTodos(crearEstadoInicial(), cargarGrabacion("b5_cifra_inventada").eventos);
-    const ficha = { referencia: "foto-4", licencia: base.run!.fuente.licencia, texto_alternativo: "Foto 4" };
-    const estado = { ...base, runId: "run_x", lienzo: { ...base.lienzo, imagenes: { 4: { foto: ficha } } } };
-    const sinFotos = guionDesdeEstado({ ...base, runId: "run_x" }, "poster_plano")!;
-    const g = conFotosDelLienzo(sinFotos, estado);
-    const delSlide4 = g.escenas.find((e) => e.texto === base.lienzo.textos[4]!.cuerpo!.replace(/\s+/g, " ").trim());
-    expect(delSlide4).toMatchObject({ imagen: { src: "/api/runs/run_x/imagenes/foto-4", alt: "Foto 4" } });
-    expect(g.escenas.filter((e) => "imagen" in e && e.imagen)).toHaveLength(1);
   });
 });

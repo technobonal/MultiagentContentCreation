@@ -146,25 +146,3 @@ export function guionDesdeEstado(estado: Estado, estilo: Estilo, marca = "Fidali
     ],
   };
 }
-
-/**
- * F1 · Pone fotos a un guion que llegó sin ellas (el del Director, hasta F2): cada escena lleva la foto del slide de
- * donde salió su texto (se busca el texto exacto en el lienzo). Sin repetir fotos; el cierre nunca lleva.
- */
-export function conFotosDelLienzo(guion: Guion, estado: Estado): Guion {
-  const textos = estado.lienzo.textos;
-  const slideDe = (texto: string) =>
-    Object.keys(textos)
-      .map(Number)
-      .find((n) => Object.values(textos[n] ?? {}).some((t) => limpio(t) === texto));
-  const usadas = new Set<string>();
-  const escenas = guion.escenas.map((e): Escena => {
-    if (e.tipo === "cierre" || e.imagen) return e;
-    const slide = slideDe(e.texto);
-    const foto = slide === undefined ? undefined : fotoDeSlide(estado, slide);
-    if (!foto || usadas.has(foto.ref)) return e;
-    usadas.add(foto.ref);
-    return { ...e, imagen: { src: foto.src, alt: foto.alt } };
-  });
-  return { ...guion, escenas };
-}

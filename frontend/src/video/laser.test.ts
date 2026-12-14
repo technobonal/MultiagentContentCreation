@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conoDelHaz, palabraEnCurso, xEscaneo } from "./laser.ts";
+import { conoDelHaz, FOTO_FIN_MS, objetivoLaser, palabraEnCurso, veloDeFoto, xEscaneo } from "./laser.ts";
 
 describe("palabraEnCurso", () => {
   it("apunta a la última palabra que está entrando; ninguna si todas esperan o ya llegaron", () => {
@@ -30,5 +30,21 @@ describe("xEscaneo", () => {
     expect(xEscaneo(caja, 0.5)).toBe(60);
     expect(xEscaneo(caja, 1.4)).toBe(110);
     expect(xEscaneo(caja, -1)).toBe(10);
+  });
+});
+
+describe("F2 · la foto se imprime antes de las palabras", () => {
+  it("el láser apunta a la foto mientras se imprime y a la palabra apenas una empieza", () => {
+    expect(objetivoLaser([0, 0], true, 100)).toBeNull(); // el Director todavía sube
+    expect(objetivoLaser([0, 0], true, 625)).toEqual({ tipo: "foto", avance: 0.5 });
+    expect(objetivoLaser([0.3, 0], true, 625)).toEqual({ tipo: "palabra", indice: 0 });
+    expect(objetivoLaser([0, 0], false, 625)).toBeNull();
+    expect(objetivoLaser([1, 1], true, 2000)).toBeNull();
+  });
+  it("el velo tapa toda la foto al llegar, se retira con el escaneo y sin foto no hay velo", () => {
+    expect(veloDeFoto(true, 0)).toBe(1);
+    expect(veloDeFoto(true, 625)).toBe(0.5);
+    expect(veloDeFoto(true, FOTO_FIN_MS)).toBe(0);
+    expect(veloDeFoto(false, 0)).toBe(0);
   });
 });
