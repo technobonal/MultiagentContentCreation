@@ -38,7 +38,8 @@ export type MensajeDirector =
   | { readonly tipo: "error"; readonly motivos: readonly string[] };
 
 /** Acción local (no viene del servidor): volver al guion automático. */
-export type AccionDirector = MensajeDirector | { readonly tipo: "reiniciar" };
+// `cerrando` es local (VL2c): el guion ya llegó y la mesa muestra el cierre antes de pasar al reproductor.
+export type AccionDirector = MensajeDirector | { readonly tipo: "reiniciar" } | { readonly tipo: "cerrando" };
 
 export interface EstadoDirector {
   readonly fase: "inactivo" | "trabajando" | "listo" | "error";
@@ -46,6 +47,8 @@ export interface EstadoDirector {
   readonly guion: Guion | null;
   /** VL1: escenas que ya llegaron, en orden (el video se arma en vivo con ellas). */
   readonly escenas: readonly Escena[];
+  /** VL2c: el guion llegó y la mesa muestra el cierre (sigue en fase `trabajando` hasta entregarlo). */
+  readonly cerrando: boolean;
   readonly motivos: readonly string[];
 }
 
@@ -54,6 +57,7 @@ export const DIRECTOR_INICIAL: EstadoDirector = {
   notas: {},
   guion: null,
   escenas: [],
+  cerrando: false,
   motivos: [],
 };
 
@@ -77,12 +81,15 @@ export function reducirDirector(
       // En orden: reemplaza la del mismo lugar o suma la siguiente; un salto (falta la anterior) se ignora.
       if (e.fase !== "trabajando" || m.indice < 0 || m.indice > e.escenas.length) return e;
       return { ...e, escenas: [...e.escenas.slice(0, m.indice), m.escena, ...e.escenas.slice(m.indice + 1)] };
+    case "cerrando":
+      return e.fase === "trabajando" ? { ...e, cerrando: true } : e;
     case "guion":
-      return { ...e, fase: "listo", guion: m.guion, escenas: m.guion.escenas };
+      return { ...e, fase: "listo", cerrando: false, guion: m.guion, escenas: m.guion.escenas };
     case "error":
       return {
         ...e,
         fase: "error",
+        cerrando: false,
         motivos: m.motivos.length
           ? m.motivos
           : ["El Director no pudo armar el guion."],
@@ -118,8 +125,11 @@ export interface AccionEnMesa {
  * VL2b · Qué está haciendo el Director AHORA, para su avatar en la mesa de armado. Solo señales reales: mientras
  * le falta anotar una especialidad, la piensa; con las seis anotadas, escribe la escena siguiente a las que llegaron.
  */
-export function accionEnMesa(e: EstadoDirector): AccionEnMesa | null {
+export function accionEnMesa(e: EstadoDirector, conMusica = true): AccionEnMesa | null {
   if (e.fase !== "trabajando") return null;
+  if (e.cerrando) {
+    return { herramienta: "ritmo", gesto: "aprobar", texto: conMusica ? "¡Video listo! Ahora, con música" : "¡Video listo!" };
+  }
   const rol = rolEnCurso(e);
   if (rol) return { herramienta: rol, gesto: GESTO[rol], texto: `Pensando como ${NOMBRE_ROL[rol].toLowerCase()}…` };
   return { herramienta: "guion", gesto: "escribir", texto: `Escribiendo la escena ${e.escenas.length + 1}…` };
@@ -132,19 +142,29 @@ const esperarDe: Esperar = (ms) => new Promise((r) => setTimeout(r, ms));
  * Entrega los mensajes en el mismo orden, con una pausa mínima tras cada `rol` (para que el chip se lea) y tras
  * cada `escena` (VL2a: para ver su animación de entrada). Nada se inventa: cada paso es una señal real del servidor,
  * solo que se muestra con calma (el modelo real termina en ~1,5 s).
+ * VL2c: si hubo escenas en vivo, antes de entregar el `guion` avisa `cerrando` y deja ver el cierre de la mesa.
  */
 export function conRitmo(
-  entregar: (m: MensajeDirector) => void,
+  entregar: (m: AccionDirector) => void,
   pausaMs = 600, // lo justo para ver el halo pasar de un chip al siguiente
   esperar: Esperar = esperarDe,
   pausaEscenaMs = 2400, // VL2b: el Director vuela, escribe con el láser y vuelve (~2,4 s)
+  pausaCierreMs = 1800, // VL2c: «¡Video listo!» y la tira se ilumina antes del reproductor
 ) {
   let cola = Promise.resolve();
+  let huboEscenas = false;
   return (m: MensajeDirector): Promise<void> =>
     (cola = cola.then(async () => {
+      if (m.tipo === "guion" && huboEscenas) {
+        entregar({ tipo: "cerrando" });
+        await esperar(pausaCierreMs);
+      }
       entregar(m);
       if (m.tipo === "rol") await esperar(pausaMs);
-      if (m.tipo === "escena") await esperar(pausaEscenaMs);
+      if (m.tipo === "escena") {
+        huboEscenas = true;
+        await esperar(pausaEscenaMs);
+      }
     }));
 }
 

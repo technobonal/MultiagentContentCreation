@@ -7,9 +7,10 @@
  * Accesible: una región aria-live anuncia «Escena N lista: tipo».
  * VL2b: el avatar del Director (UN solo personaje) trabaja sobre la mesa con un globo que dice qué hace ahora y la
  * herramienta del rol en la mano. Con cada escena nueva (señal real) vuela hasta el texto y lo «escribe» con un láser.
+ * VL2c: cuando llega el guion, el cierre: el Director festeja, la tira se ilumina y luego entra el reproductor.
  */
-import { Player, Thumbnail } from "@remotion/player";
-import { useRef } from "react";
+import { Player, Thumbnail, type PlayerRef } from "@remotion/player";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { ALTO, ANCHO, duracionTotal, FPS, type Escena, type Guion } from "@video/guion";
 import { Video } from "@video/Video";
 import { Avatar } from "../lienzo/avatares.tsx";
@@ -20,26 +21,50 @@ const NOMBRE_TIPO: Record<Escena["tipo"], string> = { portada: "Portada", frase:
 // Cuadro de la miniatura: la escena ya entró (las escenas duran 2 s o más).
 const CUADRO_MINIATURA = 45;
 
+/** Cuadro de reposo de una escena: ya entró todo (las palabras llegan en ~2,5 s) y todavía no se va. */
+export const cuadroQuieto = (duracion: number): number => Math.max(0, Math.min(75, Math.floor(duracion * 0.6)));
+
 const soloEscena = (guion: Guion, escena: Escena): Guion => ({ ...guion, escenas: [escena] });
 
-export function MesaArmado({ armando, accion }: { armando: Guion; accion: AccionEnMesa | null }) {
+export function MesaArmado({
+  armando,
+  accion,
+  cerrando,
+}: {
+  armando: Guion;
+  accion: AccionEnMesa | null;
+  cerrando: boolean;
+}) {
   const { escenas } = armando;
   const n = escenas.length;
   const ultima = escenas[n - 1];
   const lado = n % 2 ? "derecha" : "izquierda";
   const mesa = useRef<HTMLDivElement>(null);
   const mano = useRef<HTMLSpanElement>(null);
+  const reproductor = useRef<PlayerRef>(null);
+  const clave = `${n}-${ultima?.texto ?? ""}`;
+  const duracion = ultima ? duracionTotal(soloEscena(armando, ultima)) : 0;
+  // VL2c: si el Director tarda en la escena siguiente (o en el cierre), la mesa no queda vacía: al terminar, la
+  // escena vuelve a un cuadro con todo a la vista y se queda quieta ahí.
+  useEffect(() => {
+    const r = reproductor.current;
+    if (!r) return;
+    const alTerminar = () => r.seekTo(cuadroQuieto(duracion));
+    r.addEventListener("ended", alTerminar);
+    return () => r.removeEventListener("ended", alTerminar);
+  }, [clave, duracion]);
   return (
-    <div ref={mesa} className="mesa-armado reproductor-video">
+    <div ref={mesa} className="mesa-armado reproductor-video" data-cierre={cerrando || undefined}>
       {ultima ? (
         <Player
           // Cada escena nueva (o cambiada por un reintento) vuelve a entrar desde el cuadro 0.
           key={`${n}-${ultima.texto}`}
+          ref={reproductor}
           component={Video}
           inputProps={{ guion: soloEscena(armando, ultima) }}
           compositionWidth={ANCHO}
           compositionHeight={ALTO}
-          durationInFrames={duracionTotal(soloEscena(armando, ultima))}
+          durationInFrames={duracion}
           fps={FPS}
           autoPlay
           acknowledgeRemotionLicense
@@ -59,17 +84,22 @@ export function MesaArmado({ armando, accion }: { armando: Guion; accion: Accion
         </div>
       )}
       <p className="solo-lector" aria-live="polite">
-        {ultima ? `Escena ${n} lista: ${NOMBRE_TIPO[ultima.tipo]}` : "El Director está pensando el guion…"}
+        {cerrando
+          ? "Video listo. Empieza a reproducirse."
+          : ultima
+            ? `Escena ${n} lista: ${NOMBRE_TIPO[ultima.tipo]}`
+            : "El Director está pensando el guion…"}
       </p>
     </div>
   );
 }
 
-export function TiraArmado({ armando }: { armando: Guion }) {
+export function TiraArmado({ armando, cerrando }: { armando: Guion; cerrando: boolean }) {
   return (
-    <ol className="tira-armado" aria-label="Escenas armadas">
+    <ol className="tira-armado" aria-label="Escenas armadas" data-cierre={cerrando || undefined}>
       {armando.escenas.map((escena, i) => (
-        <li key={`${i}-${escena.texto}`} className="escena-armada">
+        // VL2c: en el cierre se iluminan una tras otra (el retraso escalonado lo pone --i).
+        <li key={`${i}-${escena.texto}`} className="escena-armada" style={{ "--i": i } as CSSProperties}>
           <span className="escena-armada-miniatura">
             <Thumbnail
               component={Video}
@@ -87,9 +117,11 @@ export function TiraArmado({ armando }: { armando: Guion }) {
           </span>
         </li>
       ))}
-      <li className="escena-hueco" aria-hidden="true">
-        <span className="escena-armada-miniatura" />
-      </li>
+      {!cerrando && (
+        <li className="escena-hueco" aria-hidden="true">
+          <span className="escena-armada-miniatura" />
+        </li>
+      )}
     </ol>
   );
 }

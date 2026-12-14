@@ -73,9 +73,14 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
     <div className="escenario-video">
       {/* VL2a: mientras el Director trabaja, la mesa de armado ocupa el lugar del reproductor. */}
       {video.armando ? (
-        <MesaArmado armando={video.armando} accion={accionEnMesa(director)} />
+        <MesaArmado
+          armando={video.armando}
+          accion={accionEnMesa(director, video.pista !== null)}
+          cerrando={director.cerrando}
+        />
       ) : (
-        <div className="reproductor-video">
+        // VL2c: recién salido de la mesa (se monta de nuevo), el video del Director entra con su estreno de luz.
+        <div className={delDirector ? "reproductor-video estreno" : "reproductor-video"}>
           <Player
             // Cambiar de estilo, de guion o de pista vuelve a empezar desde el principio (con el compás nuevo).
             key={`${estilo}-${delDirector ? "director" : "auto"}-${video.pista?.id ?? "sin-musica"}`}
@@ -96,7 +101,7 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
       )}
 
       {video.armando ? (
-        <TiraArmado armando={video.armando} />
+        <TiraArmado armando={video.armando} cerrando={director.cerrando} />
       ) : (
         <div
           className="estilos-video"

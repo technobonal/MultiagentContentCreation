@@ -73,15 +73,25 @@ describe("accionEnMesa (VL2b)", () => {
     expect(accionEnMesa(e)?.texto).toBe("Escribiendo la escena 2…");
     expect(accionEnMesa(reducirDirector(e, { tipo: "error", motivos: [] }))).toBeNull();
   });
+  it("cerrando (VL2c): festeja con «¡Video listo!» y el guion lo apaga; fuera de trabajo no hace nada", () => {
+    let e = reducirDirector(DIRECTOR_INICIAL, { tipo: "inicio", roles: [] });
+    e = reducirDirector(e, { tipo: "cerrando" });
+    expect(accionEnMesa(e)).toMatchObject({ gesto: "aprobar", texto: "¡Video listo! Ahora, con música" });
+    expect(accionEnMesa(e, false)?.texto).toBe("¡Video listo!");
+    e = reducirDirector(e, { tipo: "guion", guion: GUION, modelo: "m" });
+    expect(e.cerrando).toBe(false);
+    expect(accionEnMesa(e)).toBeNull();
+    expect(reducirDirector(DIRECTOR_INICIAL, { tipo: "cerrando" })).toBe(DIRECTOR_INICIAL);
+  });
 });
 
 describe("conRitmo", () => {
-  it("también pausa después de cada escena (VL2a), no después del guion", async () => {
+  it("pausa después de cada escena (VL2a) y, con escenas, muestra el cierre antes del guion (VL2c)", async () => {
     const log: string[] = [];
-    const entregar = conRitmo((m) => log.push(m.tipo), 10, async (ms) => void log.push(`pausa ${ms}`), 900);
+    const entregar = conRitmo((m) => log.push(m.tipo), 10, async (ms) => void log.push(`pausa ${ms}`), 900, 700);
     entregar({ tipo: "escena", indice: 0, escena: { tipo: "frase", texto: "a", segundos: 3 } });
     await entregar({ tipo: "guion", guion: GUION, modelo: "m" });
-    expect(log).toEqual(["escena", "pausa 900", "guion"]);
+    expect(log).toEqual(["escena", "pausa 900", "cerrando", "pausa 700", "guion"]);
   });
   it("entrega en orden y pausa solo después de cada rol", async () => {
     const log: string[] = [];
