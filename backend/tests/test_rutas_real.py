@@ -58,7 +58,7 @@ def entorno(monkeypatch):
     # La validación y la resolución dan por buena la entrada.
     monkeypatch.setattr(rutas, "comprobar_entrada", lambda entrada: [])
     monkeypatch.setattr(rutas, "cargar_fichas", lambda: {})
-    monkeypatch.setattr(rutas, "resolver", lambda entrada, fichas: (SimpleNamespace(), []))
+    monkeypatch.setattr(rutas, "resolver", lambda entrada, fichas: (SimpleNamespace(ficha={"formato": "carrusel_4x5"}), []))
 
     fuente_falsa = object()  # basta con reconocerla por identidad
 

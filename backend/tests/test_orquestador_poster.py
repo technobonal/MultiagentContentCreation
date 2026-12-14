@@ -1,0 +1,96 @@
+"""RM1-d4-b2 · Run real del póster: el Director creativo escribe, el revisor es código y todo evento cumple el contrato."""
+
+import asyncio
+import json
+from pathlib import Path
+
+from app.agentes.director_poster import ROLES_POSTER
+from app.fuentes.cargador_fuente import FuenteCargada, fragmentar
+from app.resolution import cargar_fichas, resolver
+from app.runs.orquestador_real import Agentes, ejecutar_run_real
+from app.runs.registro import Ejecucion
+from tests.test_director_poster import TEXTO, ClienteFalso, _respuesta
+
+ENTRADA = json.loads(
+    (Path(__file__).resolve().parents[2] / "contracts" / "input" / "examples" / "valido_poster_evento.json").read_text(encoding="utf-8")
+)
+ENTRADA.pop("$comment", None)
+
+
+def _correr(respuesta: str):
+    resolucion, motivos = resolver(ENTRADA, cargar_fichas())
+    assert motivos == []
+    fuente = FuenteCargada("guia.md", TEXTO, "a" * 64, len(TEXTO), fragmentar(TEXTO))
+
+    async def dormir(_):
+        return None
+
+    async def principal():
+        ejecucion = Ejecucion("run_poster1", ENTRADA, resolucion, "real")
+        # Todo evento pasa por el validador del contrato al emitirse: si uno no cumpliera, el run quedaría FALLIDO.
+        await ejecutar_run_real(ejecucion, fuente, ClienteFalso([respuesta]), {}, Agentes(dormir=dormir),
+                                esperar_aprobacion=False)
+        return ejecucion
+
+    return asyncio.run(principal())
+
+
+def _de(ejecucion, tipo):
+    return [e for e in ejecucion.eventos if e["tipo"] == tipo]
+
+
+def test_poster_fiel_recorre_todo_el_flujo_en_verde():
+    e = _correr(_respuesta())
+    tipos = [x["tipo"] for x in e.eventos]
+    assert tipos[:3] == ["run_iniciada", "fuente_indexada", "plantilla_elegida"]
+    assert tipos[-2:] == ["aprobacion_solicitada", "run_finalizada"]
+    inicio = e.eventos[0]["payload"]
+    assert inicio["pieza"] == "poster" and inicio["num_slides"] == 1 and inicio["enlace"] == "https://ejemplo.org/inscripcion"
+    # El Director firma sus notas (en el orden de sus especialidades) y sus textos; nadie se hace pasar por él.
+    assert [x["payload"]["rol"] for x in _de(e, "nota_director")] == list(ROLES_POSTER)
+    assert {x["agente"] for x in _de(e, "texto_propuesto")} == {"director_creativo"}
+    escritos = {x["payload"]["campo"]: x["payload"]["texto"] for x in _de(e, "escribir_texto")}
+    assert escritos["cuando"] == "Jueves 12 de marzo, 18:00"
+    # Solo los datos críticos se verifican, con su cita y posición en la fuente.
+    verifs = _de(e, "verificacion_fidelidad")
+    assert [v["payload"]["veredicto"] for v in verifs] == ["respaldada", "respaldada"]
+    cita = verifs[0]["payload"]["cita"]
+    assert TEXTO[cita["inicio"] : cita["fin"]] == cita["fragmento"]
+    final = e.eventos[-1]["payload"]
+    assert final["estado_final"] == "aprobada" and final["sello"] == e.eventos[-2]["payload"]["sello"]
+
+
+def test_fecha_cambiada_abre_un_hallazgo_bloqueante_y_pide_una_persona():
+    e = _correr(_respuesta(cuando=("Viernes 13 de marzo, 19:00", "el jueves 12 de marzo a las 18:00")))
+    verif = _de(e, "verificacion_fidelidad")[0]["payload"]
+    assert verif["veredicto"] == "no_respaldada" and verif["cita"]["fragmento"] == "el jueves 12 de marzo a las 18:00"
+    hallazgos = [h["payload"] for h in _de(e, "hallazgo_abierto")]
+    assert {(h["gravedad"], h["responsable"]) for h in hallazgos} == {("bloqueante", "director_creativo")}
+    assert e.eventos[-1]["payload"]["estado_final"] == "requiere_humano"
+
+
+def test_dato_que_la_fuente_no_trae_sale_en_rojo_en_vez_de_fallar():
+    e = _correr(_respuesta(cuando=None))
+    hallazgos = [h["payload"] for h in _de(e, "hallazgo_abierto")]
+    assert [(h["dimension"], h["gravedad"]) for h in hallazgos] == [("estructura", "bloqueante")]
+    assert "cuando" not in {x["payload"]["campo"] for x in _de(e, "escribir_texto")}
+    assert e.eventos[-1]["tipo"] == "run_finalizada"
+
+
+def test_cita_no_literal_queda_no_verificada_sin_hallazgo_y_cifra_libre_inventada_es_mayor():
+    e = _correr(_respuesta(donde=("Auditorio Central", "en el gran Auditorio Central"), titulo=("Scrum en 3 horas", None)))
+    veredictos = {v["payload"]["afirmacion"]: v["payload"]["veredicto"] for v in _de(e, "verificacion_fidelidad")}
+    assert veredictos["Auditorio Central"] == "no_verificada"
+    assert veredictos["Scrum en 3 horas"] == "no_respaldada"
+    hallazgos = [h["payload"] for h in _de(e, "hallazgo_abierto")]
+    assert [(h["gravedad"], h["explicacion"]) for h in hallazgos] == [("mayor", "titulo: la cifra 3 no está en la fuente")]
+
+
+def test_en_modo_relleno_el_poster_avisa_con_422_en_vez_de_armar_un_carrusel():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as c:
+        r = c.post("/api/runs", json=ENTRADA)
+    assert r.status_code == 422 and "modo de prueba" in r.text

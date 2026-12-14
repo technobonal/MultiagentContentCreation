@@ -55,13 +55,15 @@ class CampoPoster:
 class Hallazgo:
     campo: str
     motivo: str
+    # cita_no_literal (no verificada: rojo sin hallazgo), dato_no_respaldado, cifra_sin_fuente o dato_faltante.
+    tipo: str = "dato_no_respaldado"
 
 
 @dataclass(frozen=True)
 class ResultadoPoster:
     textos: dict[str, str]
     citas: dict[str, HechoUbicado]  # solo las citas (de datos críticos) ubicadas en la fuente
-    hallazgos: tuple[Hallazgo, ...]  # vacío = verde
+    hallazgos: tuple[Hallazgo, ...]  # vacío = verde (incluye los datos críticos obligatorios que la fuente no trae)
     roles: tuple[tuple[str, str], ...]
     modelo: str
     fallback: bool
@@ -134,9 +136,20 @@ def validar_estructura(dato: Any, campos: list[CampoPoster]) -> list[str]:
         if nombre in CAMPOS_CRITICOS and (not isinstance(cita, str) or not cita.strip()):
             motivos.append(f"campo {nombre}: es un dato crítico y falta la 'cita' copiada de la fuente")
     for c in campos:
-        if c.obligatorio and c.nombre not in vistos:
+        # Un dato crítico que la fuente no trae NO se reintenta (el modelo lo inventaría): queda faltante, en rojo.
+        if c.obligatorio and c.nombre not in vistos and c.nombre not in CAMPOS_CRITICOS:
             motivos.append(f"falta el campo obligatorio {c.nombre}")
     return motivos
+
+
+def faltantes(dato: dict, campos: list[CampoPoster]) -> list[Hallazgo]:
+    """Datos críticos obligatorios que el Director no escribió porque la fuente no los trae."""
+    escritos = {e["campo"] for e in dato["campos"]}
+    return [
+        Hallazgo(c.nombre, f"la fuente no trae «{c.nombre}»: una persona tiene que completarlo", "dato_faltante")
+        for c in campos
+        if c.obligatorio and c.nombre in CAMPOS_CRITICOS and c.nombre not in escritos
+    ]
 
 
 def _sin_tildes(texto: str) -> str:
@@ -175,11 +188,11 @@ def revisar(dato: dict, fuente: FuenteCargada) -> tuple[dict[str, str], dict[str
         if campo not in CAMPOS_CRITICOS:
             faltan = sorted(_cifras(texto) - cifras_fuente)
             if faltan:
-                hallazgos.append(Hallazgo(campo, f"la cifra {', '.join(faltan)} no está en la fuente"))
+                hallazgos.append(Hallazgo(campo, f"la cifra {', '.join(faltan)} no está en la fuente", "cifra_sin_fuente"))
             continue
         ubicada = ubicar_hecho(e["cita"], fuente.fragmentos)
         if ubicada is None:
-            hallazgos.append(Hallazgo(campo, "la cita no aparece literal en la fuente"))
+            hallazgos.append(Hallazgo(campo, "la cita no aparece literal en la fuente", "cita_no_literal"))
             continue
         citas[campo] = ubicada
         hallazgos += [Hallazgo(campo, m) for m in respaldo_del_dato(campo, texto, ubicada.texto)]
@@ -215,5 +228,6 @@ async def dirigir_poster(
         al_fragmento=_AvisoRoles(al_rol, ROLES_POSTER) if al_rol else None,
     )
     textos, citas, hallazgos = revisar(dato, fuente)
+    hallazgos += faltantes(dato, campos)
     roles = tuple(roles_en(json.dumps({"roles": dato.get("roles")}, ensure_ascii=False), ROLES_POSTER))
     return ResultadoPoster(textos, citas, tuple(hallazgos), roles, resp.modelo, resp.fallback)

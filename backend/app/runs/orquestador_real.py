@@ -48,6 +48,7 @@ from app.agentes.cliente_llm import ClienteLLM, LLMError
 from app.agentes.comun import AgenteError
 from app.agentes.director_arte import componer_carrusel as _componer_carrusel
 from app.agentes.director_arte import componer_slide as _componer_slide
+from app.agentes.director_poster import dirigir_poster as _dirigir_poster
 from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.fotos_propias import preparar_fotos_propias
@@ -93,6 +94,7 @@ class Agentes:
     preparar_fotos: Callable[..., Any] = _preparar_fotos
     reasignar_fotos: Callable[..., Any] = _reasignar_fotos
     criticar_fotos: Callable[..., Any] = _criticar_fotos
+    dirigir_poster: Callable[..., Any] = _dirigir_poster  # RM1-d4: el Director creativo del póster
     dormir: Callable[..., Any] = asyncio.sleep  # inyectable: las pruebas no esperan de verdad
     ciclo: Callable[..., Any] = _ejecutar_ciclo
 
@@ -910,7 +912,11 @@ async def ejecutar_run_real(
     limite = asyncio.timeout(tope if tope > 0 else None)
     try:
         async with limite:
-            cierre = await _correr(ejecucion, fuente, cliente, kit, agentes, medidor, esperar)
+            # RM1-d4: el póster lo arma el Director creativo con su propio flujo; el cierre es el mismo.
+            from app.runs.orquestador_poster import correr_poster, es_poster
+
+            correr = correr_poster if es_poster(ejecucion.resolucion.ficha) else _correr
+            cierre = await correr(ejecucion, fuente, cliente, kit, agentes, medidor, esperar)
         hasta_aprobacion = medidor.transcurrido()  # el trabajo de los agentes, sin la espera de la persona
         # Fuera del tope de los agentes: esperar a una persona no debe agotar el tiempo del run.
         await _finalizar(ejecucion, cierre, esperar, espera_max, lambda: medidor.operativa(hasta_aprobacion))

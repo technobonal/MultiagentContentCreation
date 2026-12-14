@@ -22,7 +22,7 @@ Reglas:
 - Escribe solo los campos de la lista. Los obligatorios van siempre; un opcional va solo si la fuente lo respalda.
 - Respeta el largo máximo de cada campo (cuenta los caracteres).
 - Título, bajada, quién y CTA se escriben con libertad creativa (gancho, ritmo, beneficio), sin cita, pero sin afirmar nada que la fuente no diga.
-- Los datos críticos (cuándo, dónde, oferta) traen «cita»: un trozo COPIADO LETRA POR LETRA de la fuente (mismas palabras, tildes, mayúsculas y signos, sin comillas agregadas). Copia la fecha, la hora, el lugar o la oferta tal como aparecen; cada cifra y cada palabra del dato tiene que estar dentro de su cita. Nunca inventes ni completes un dato que falta: si la fuente no lo trae, no escribas el campo.
+- Los datos críticos (cuándo, dónde, oferta) traen «cita»: un trozo COPIADO LETRA POR LETRA de la fuente (mismas palabras, tildes, mayúsculas y signos, sin comillas agregadas). Copia la fecha, la hora, el lugar o la oferta tal como aparecen; cada cifra y cada palabra del dato tiene que estar dentro de su cita. Nunca inventes ni completes un dato que falta: si la fuente no lo trae, no escribas el campo, aunque sea obligatorio (una persona lo completará).
 - Toda cifra que escribas, en cualquier campo, tiene que estar en la fuente.
 - El CTA invita a una acción concreta (inscribirse, comprar, guardar) y no afirma nada del tema.
 

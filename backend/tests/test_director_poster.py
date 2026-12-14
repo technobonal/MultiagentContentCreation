@@ -144,3 +144,10 @@ def test_mensajes_prompt_fijo_y_fuente_con_presupuesto():
 def test_objetivo_desconocido():
     with pytest.raises(ValueError):
         asyncio.run(dirigir_poster(ClienteFalso([]), FUENTE, FICHA, objetivo="rifa"))
+
+
+def test_dato_critico_obligatorio_que_la_fuente_no_trae_queda_faltante_sin_error():
+    cliente = ClienteFalso([_respuesta(cuando=None)])
+    r = _dirigir(cliente)
+    assert len(cliente.llamadas) == 1  # no se reintenta: el modelo lo inventaría
+    assert [(h.campo, h.tipo) for h in r.hallazgos] == [("cuando", "dato_faltante")]

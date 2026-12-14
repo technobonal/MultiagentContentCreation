@@ -3,13 +3,25 @@
   "$id": "https://multiagent.local/contracts/events/run_iniciada.schema.json",
   "$comment": "Primer evento de toda ejecución. Lo emite el sistema y fija la verificación de la fuente (el usuario no puede enviarla). Referencia el esquema de entrada y arranca la línea de tiempo del panel.",
   "title": "run_iniciada",
-  "required": ["agente", "payload"],
+  "required": [
+    "agente",
+    "payload"
+  ],
   "properties": {
-    "agente": { "const": "sistema" },
+    "agente": {
+      "const": "sistema"
+    },
     "payload": {
       "$comment": "Resumen de la entrada ya validada más los datos de atribución que alimentan el slide de fuentes.",
       "type": "object",
-      "required": ["entrada_ref", "plataforma", "idioma_salida", "num_slides", "verificacion", "fuente"],
+      "required": [
+        "entrada_ref",
+        "plataforma",
+        "idioma_salida",
+        "num_slides",
+        "verificacion",
+        "fuente"
+      ],
       "additionalProperties": false,
       "properties": {
         "entrada_ref": {
@@ -19,32 +31,60 @@
         },
         "plataforma": {
           "type": "string",
-          "const": "instagram",
-          "description": "Única red del MVP."
+          "enum": [
+            "instagram",
+            "multiplataforma"
+          ],
+          "description": "Instagram en el carrusel; el póster es multiplataforma (Instagram, Facebook, LinkedIn o imprenta)."
+        },
+        "pieza": {
+          "type": "string",
+          "enum": [
+            "carrusel",
+            "poster"
+          ],
+          "description": "RM1-d4 · Qué se arma. Sin el campo, un carrusel (los runs anteriores no lo traen)."
+        },
+        "enlace": {
+          "type": "string",
+          "pattern": "^https://",
+          "maxLength": 500,
+          "description": "RM1-d4 · El enlace de recursos.enlace: el lienzo dibuja su QR (campo calculado, nunca el LLM)."
         },
         "idioma_salida": {
           "$ref": "../common.schema.json#/$defs/idioma"
         },
         "num_slides": {
           "type": "integer",
-          "minimum": 5,
+          "minimum": 1,
           "maximum": 7,
-          "description": "Número de slides resuelto, incluido el slide final de fuentes."
+          "description": "Número de slides resuelto, incluido el slide final de fuentes (5 a 7); el póster es 1 página."
         },
         "verificacion": {
           "type": "string",
-          "enum": ["verificada", "sin_fuente_verificada"],
+          "enum": [
+            "verificada",
+            "sin_fuente_verificada"
+          ],
           "description": "La fija el sistema. Con 'sin_fuente_verificada' el pack siempre pasa por aprobación humana."
         },
         "fuente": {
           "$comment": "Datos de la fuente que viajan hasta el slide final de atribución.",
           "type": "object",
-          "required": ["tipo", "atribucion", "licencia"],
+          "required": [
+            "tipo",
+            "atribucion",
+            "licencia"
+          ],
           "additionalProperties": false,
           "properties": {
             "tipo": {
               "type": "string",
-              "enum": ["documento", "url", "tema"],
+              "enum": [
+                "documento",
+                "url",
+                "tema"
+              ],
               "description": "Tipo de fuente de la entrada."
             },
             "atribucion": {
@@ -57,7 +97,45 @@
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "$comment": "El póster es UNA página multiplataforma.",
+          "if": {
+            "$comment": "pieza = poster.",
+            "required": [
+              "pieza"
+            ],
+            "properties": {
+              "pieza": {
+                "const": "poster"
+              }
+            }
+          },
+          "then": {
+            "$comment": "Una página y multiplataforma.",
+            "properties": {
+              "num_slides": {
+                "const": 1
+              },
+              "plataforma": {
+                "const": "multiplataforma"
+              }
+            }
+          },
+          "else": {
+            "$comment": "El carrusel: Instagram y de 5 a 7 slides.",
+            "properties": {
+              "num_slides": {
+                "minimum": 5
+              },
+              "plataforma": {
+                "const": "instagram"
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

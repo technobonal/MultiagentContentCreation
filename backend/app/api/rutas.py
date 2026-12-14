@@ -131,6 +131,10 @@ async def iniciar_run(
     if motivos:
         return _rechazo(422, motivos)
 
+    # RM1-d4: el póster todavía no tiene guion simulado (d4-b3): en modo relleno se avisa en vez de armar un carrusel.
+    if contexto is None and str(resolucion.ficha.get("formato", "")).startswith("poster"):
+        return _rechazo(422, ["El póster todavía no está disponible en el modo de prueba."])
+
     # SD1f-5: cada foto propia pedida tiene que existir en la carpeta de quien pide.
     pedidas = entrada.get("recursos", {}).get("imagenes", [])
     if pedidas and (perdidas := faltantes(pedidas, _carpeta_fotos(request))):

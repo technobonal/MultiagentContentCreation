@@ -943,7 +943,10 @@ def test_real_post_de_cada_ejemplo_coincide_con_su_nombre(registro, fotos_de_eje
 
     respuesta = correr(escenario())
     # El prefijo del nombre es la convención del proyecto (la misma de test_resolution.py).
-    if ruta.name.startswith("valido_"):
+    if ruta.name.startswith("valido_poster"):
+        # RM1-d4: hasta d4-b3 el modo relleno no arma pósters (ver test_orquestador_poster).
+        assert respuesta.status_code == 422 and "modo de prueba" in respuesta.text
+    elif ruta.name.startswith("valido_"):
         assert respuesta.status_code == 201, respuesta.text
         assert PATRON_RUN_ID.match(respuesta.json()["run_id"])
     else:

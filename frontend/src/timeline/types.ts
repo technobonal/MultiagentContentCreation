@@ -106,7 +106,11 @@ export type Fondo =
 // --- Payloads (uno por tipo de evento) -------------------------------------
 export interface PayloadRunIniciada {
   readonly entrada_ref: string;
-  readonly plataforma: "instagram";
+  readonly plataforma: "instagram" | "multiplataforma";
+  /** RM1-d4: ausente = carrusel. */
+  readonly pieza?: "carrusel" | "poster";
+  /** RM1-d4: el lienzo dibuja su QR (campo calculado). */
+  readonly enlace?: string;
   readonly idioma_salida: Idioma;
   readonly num_slides: number;
   readonly verificacion: "verificada" | "sin_fuente_verificada";
