@@ -208,6 +208,32 @@
 .chip-director-nombre {
   font-weight: var(--boton-peso);
 }
+/* Avatares del Director: UN personaje; en la cabecera cambia de herramienta, en cada chip muestra la de su rol. */
+.tarjeta-director-cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.director-avatar {
+  display: inline-flex;
+  flex: none;
+  filter: drop-shadow(0 0 10px rgb(232 121 249 / 0.35));
+}
+.director-avatar.avatar-activo {
+  filter: drop-shadow(0 0 14px rgb(232 121 249 / 0.7));
+}
+.chip-director-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.chip-director-avatar {
+  display: inline-flex;
+  flex: none;
+}
+.chip-director[data-fase="activo"] .chip-director-avatar {
+  animation: flotar 1.6s ease-in-out infinite;
+}
 /* El halo aurora del chip que está pensando es el mismo de los agentes del carrusel (agentes.css). */
 .chip-director[data-fase="activo"] {
   color: var(--texto);

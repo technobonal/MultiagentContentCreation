@@ -511,6 +511,7 @@ input[type="range"] {
   .tarjeta,
   .agente-activo,
   .chip-director[data-fase="activo"],
+  .chip-director[data-fase="activo"] .chip-director-avatar,
   .marca-nueva,
   .cursor-vivo::after,
   .avatar-cuerpo,
