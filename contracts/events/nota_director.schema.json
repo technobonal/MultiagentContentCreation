@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://multiagent.local/contracts/events/nota_director.schema.json",
+  "$comment": "RM1-d4 · El Director creativo (UN agente que piensa con seis especialidades en una sola llamada) terminó de anotar una de ellas. Es la señal real para encender su chip en el lienzo del póster; no cambia ningún texto.",
+  "title": "nota_director",
+  "required": ["agente", "payload"],
+  "properties": {
+    "agente": { "const": "director_creativo" },
+    "payload": {
+      "$comment": "La especialidad y su nota, una frase corta sobre ESTA pieza.",
+      "type": "object",
+      "required": ["rol", "nota"],
+      "additionalProperties": false,
+      "properties": {
+        "rol": {
+          "type": "string",
+          "enum": ["mensaje", "redaccion", "datos", "jerarquia", "plataforma", "accesibilidad"],
+          "description": "Especialidad del Director en el póster (agentes/director_poster.py, ROLES_POSTER)."
+        },
+        "nota": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Una frase corta sobre esta pieza (el código la recorta a 160)."
+        }
+      }
+    }
+  }
+}

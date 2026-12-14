@@ -36,6 +36,15 @@
       "then": { "$ref": "brief_emitido.schema.json" }
     },
     {
+      "$comment": "Si el tipo es nota_director, aplica su esquema.",
+      "if": {
+        "$comment": "Detecta el tipo nota_director.",
+        "required": ["tipo"],
+        "properties": { "tipo": { "const": "nota_director" } }
+      },
+      "then": { "$ref": "nota_director.schema.json" }
+    },
+    {
       "$comment": "Si el tipo es plantilla_elegida, aplica su esquema.",
       "if": {
         "$comment": "Detecta el tipo plantilla_elegida.",

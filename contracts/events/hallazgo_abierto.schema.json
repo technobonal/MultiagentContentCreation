@@ -34,7 +34,7 @@
         },
         "responsable": {
           "type": "string",
-          "enum": ["redactor", "director_arte", "estratega"],
+          "enum": ["redactor", "director_arte", "estratega", "director_creativo"],
           "description": "Agente que debe corregir (columna 'Quién corrige' de la rúbrica)."
         }
       }

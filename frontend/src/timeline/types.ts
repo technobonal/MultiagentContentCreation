@@ -26,6 +26,7 @@ export const TIPOS_EVENTO = [
   "rechazada",
   "editada",
   "run_finalizada",
+  "nota_director",
 ] as const;
 
 export type TipoEvento = (typeof TIPOS_EVENTO)[number];
@@ -38,6 +39,7 @@ export type Agente =
   | "revisor"
   | "asesor"
   | "critico_visual"
+  | "director_creativo"
   | "sistema"
   | "humano";
 export type Origen = "real" | "grabado";
@@ -205,6 +207,13 @@ export interface PayloadCriticaVisual {
 
 // El crítico visual miró los slides armados a pedido (F4 tanda 3): sus alertas solo ponen en rojo.
 export type TipoProblemaVisual = "recorte" | "texto_tapa" | "desentona" | "calidad";
+// RM1-d4 · El Director creativo anotó una de sus especialidades (póster).
+export type RolDirectorPoster = "mensaje" | "redaccion" | "datos" | "jerarquia" | "plataforma" | "accesibilidad";
+export interface PayloadNotaDirector {
+  readonly rol: RolDirectorPoster;
+  readonly nota: string;
+}
+
 export interface PayloadRevisionVisual {
   readonly modelo: string;
   readonly slides_revisados: number;
@@ -282,7 +291,8 @@ export type Evento =
   | Sobre<"aprobada", PayloadAprobada>
   | Sobre<"rechazada", PayloadRechazada>
   | Sobre<"editada", PayloadEditada>
-  | Sobre<"run_finalizada", PayloadRunFinalizada>;
+  | Sobre<"run_finalizada", PayloadRunFinalizada>
+  | Sobre<"nota_director", PayloadNotaDirector>;
 
 // --- Anomalías --------------------------------------------------------------
 export type CodigoAnomalia =
@@ -393,6 +403,8 @@ export interface Estado {
   readonly criticas?: Readonly<Record<number, PayloadCriticaVisual>>;
   // F4 tanda 3: la última revisión del carrusel armado. Opcional en estados viejos.
   readonly revisionVisual?: PayloadRevisionVisual & { readonly seq: number };
+  // RM1-d4: las especialidades que el Director creativo ya anotó en el póster (un chip por rol). Opcional en estados viejos.
+  readonly notasDirector?: Readonly<Partial<Record<RolDirectorPoster, string>>>;
   readonly ediciones: readonly Edicion[];
   readonly agentes: Readonly<Record<string, { readonly tipo: string; readonly seq: number }>>;
   readonly slideActivo: number;

@@ -270,7 +270,7 @@ describe("reductor: inmutabilidad", () => {
   });
 });
 
-// --- Tabla por tipo (los 20 tipos) -------------------------------------------
+// --- Tabla por tipo (los 21 tipos) -------------------------------------------
 interface CasoTipo {
   tipo: string;
   eventos: Borrador[];
@@ -336,10 +336,15 @@ const CASOS: CasoTipo[] = [
     expect(e.ediciones).toHaveLength(1);
   } },
   { tipo: "run_finalizada", eventos: [b(19)], verificar: (e) => expect(e.final?.estado_final).toBe("aprobada") },
+  { tipo: "nota_director", eventos: [d("director_creativo", "nota_director", { rol: "datos", nota: "La fecha sale literal de la fuente." })],
+    verificar: (e) => {
+      expect(e.notasDirector).toEqual({ datos: "La fecha sale literal de la fuente." }); // enciende un chip, no toca el lienzo
+      expect(e.lienzo.textos).toEqual({});
+    } },
 ];
 
 describe("reductor: un caso mínimo por tipo", () => {
-  it("la tabla cubre exactamente los 20 tipos del catálogo", () => {
+  it("la tabla cubre exactamente los 21 tipos del catálogo", () => {
     expect(CASOS.map((c) => c.tipo).sort()).toEqual([...TIPOS_EVENTO].sort());
   });
 

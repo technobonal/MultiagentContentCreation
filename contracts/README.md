@@ -38,7 +38,7 @@ python contracts/validate.py
 | `causa` | `seq` del evento que originó este (obligatorio en correcciones) |
 | `payload` | Datos propios de cada tipo |
 
-## Catálogo 0.1 (20 eventos)
+## Catálogo 0.1 (21 eventos)
 
 | Evento | Emisor | Datos clave | Notas |
 | ------ | ------ | ----------- | ----- |
@@ -46,7 +46,7 @@ python contracts/validate.py
 | `fuente_indexada` | sistema | Fragmentos, caracteres, sha256 | Huella de la fuente congelada |
 | `brief_emitido` | estratega | Ángulo, tono, slides, tipo de mensaje, roles | Último rol siempre `fuentes` |
 | `plantilla_elegida` | director_arte | Id, modo, motivo, confianza | |
-| `texto_propuesto` | redactor | Slide, campo, texto | Una reescritura lleva `causa` = hallazgo |
+| `texto_propuesto` | redactor / director_creativo | Slide, campo, texto | Una reescritura lleva `causa` = hallazgo; en el póster escribe el Director creativo |
 | `colocar_fondo` | director_arte | Slide, color o imagen con licencia | Fondo del slide |
 | `colocar_imagen` | director_arte | Slide, campo de imagen, referencia, licencia, texto alternativo | Imagen en un campo de la plantilla; la sirve el backend por referencia |
 | `critica_visual` | critico_visual | Slide, página de la foto, descripción, motivo, modelo | Elige entre fotos de la fuente; el código valida y aplica |
@@ -62,6 +62,7 @@ python contracts/validate.py
 | `rechazada` | humano | Decisión, motivo, quién falló y qué debía hacer (opcionales) | Cierra el run como `rechazada` |
 | `editada` | humano | Campo, texto antes, texto después | Diff para aprender (Fase 6) |
 | `run_finalizada` | sistema | Estado final, referencia al fact ledger, sello | |
+| `nota_director` | director_creativo | Especialidad (mensaje, redacción, datos, jerarquía, plataforma, accesibilidad) y su nota | Póster (RM1-d4): señal real para encender el chip de cada especialidad; no cambia textos |
 
 ## Reglas del canal (B.4)
 

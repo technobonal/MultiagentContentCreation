@@ -5,7 +5,10 @@
   "title": "texto_propuesto",
   "required": ["agente", "slide", "payload"],
   "properties": {
-    "agente": { "const": "redactor" },
+    "agente": {
+      "$comment": "El redactor en el carrusel; en el póster escribe el Director creativo (RM1-d4).",
+      "enum": ["redactor", "director_creativo"]
+    },
     "payload": {
       "$comment": "Campo de la plantilla y texto propuesto.",
       "type": "object",

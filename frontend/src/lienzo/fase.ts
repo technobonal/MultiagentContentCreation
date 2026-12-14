@@ -80,6 +80,7 @@ const NOMBRES_AGENTE: Readonly<Record<string, Readonly<Record<IdiomaFase, string
   revisor: { es: "Revisor", "pt-BR": "Revisor" },
   asesor: { es: "Asesor", "pt-BR": "Consultor" },
   critico_visual: { es: "Crítico visual", "pt-BR": "Crítico visual" },
+  director_creativo: { es: "Director creativo", "pt-BR": "Diretor criativo" }, // RM1-d4: el póster
   sistema: { es: "Sistema", "pt-BR": "Sistema" },
   humano: { es: "Humano", "pt-BR": "Humano" },
 };

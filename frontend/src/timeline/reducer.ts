@@ -300,6 +300,10 @@ function aplicarTipo(estado: Estado, evento: Evento): Resultado {
       if (evento.slide === undefined) return sinSlide(evento.tipo);
       return resultado({ criticas: { ...(estado.criticas ?? {}), [evento.slide]: evento.payload } });
 
+    case "nota_director":
+      // Solo enciende el chip de esa especialidad: no toca textos ni el lienzo.
+      return resultado({ notasDirector: { ...(estado.notasDirector ?? {}), [evento.payload.rol]: evento.payload.nota } });
+
     case "revision_visual":
       // Se guarda la última revisión; sus alertas las muestra el semáforo de cada slide.
       return resultado({ revisionVisual: { ...evento.payload, seq: evento.seq } });
