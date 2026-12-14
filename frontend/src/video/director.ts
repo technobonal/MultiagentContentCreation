@@ -101,17 +101,23 @@ export function rolEnCurso(e: EstadoDirector): RolDirector | null {
 type Esperar = (ms: number) => Promise<void>;
 const esperarDe: Esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Entrega los mensajes en el mismo orden, con una pausa mínima tras cada `rol` para que el chip se lea. */
+/**
+ * Entrega los mensajes en el mismo orden, con una pausa mínima tras cada `rol` (para que el chip se lea) y tras
+ * cada `escena` (VL2a: para ver su animación de entrada). Nada se inventa: cada paso es una señal real del servidor,
+ * solo que se muestra con calma (el modelo real termina en ~1,5 s).
+ */
 export function conRitmo(
   entregar: (m: MensajeDirector) => void,
   pausaMs = 600, // lo justo para ver el halo pasar de un chip al siguiente
   esperar: Esperar = esperarDe,
+  pausaEscenaMs = 1100, // una escena entra animada en ~1 s
 ) {
   let cola = Promise.resolve();
   return (m: MensajeDirector): Promise<void> =>
     (cola = cola.then(async () => {
       entregar(m);
       if (m.tipo === "rol") await esperar(pausaMs);
+      if (m.tipo === "escena") await esperar(pausaEscenaMs);
     }));
 }
 

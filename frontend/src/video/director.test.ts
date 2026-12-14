@@ -61,6 +61,13 @@ describe("escenas en vivo (VL1)", () => {
 });
 
 describe("conRitmo", () => {
+  it("también pausa después de cada escena (VL2a), no después del guion", async () => {
+    const log: string[] = [];
+    const entregar = conRitmo((m) => log.push(m.tipo), 10, async (ms) => void log.push(`pausa ${ms}`), 900);
+    entregar({ tipo: "escena", indice: 0, escena: { tipo: "frase", texto: "a", segundos: 3 } });
+    await entregar({ tipo: "guion", guion: GUION, modelo: "m" });
+    expect(log).toEqual(["escena", "pausa 900", "guion"]);
+  });
   it("entrega en orden y pausa solo después de cada rol", async () => {
     const log: string[] = [];
     const entregar = conRitmo(

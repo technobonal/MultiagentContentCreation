@@ -15,26 +15,50 @@ import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
 import { enCurso, textoBoton } from "./mp4.ts";
 import SelectorMusica from "./SelectorMusica.tsx";
+import { MesaArmado, TiraArmado } from "./MesaArmado.tsx";
 
 // Cuadro de la miniatura: la portada con el título ya entero.
 const CUADRO_MINIATURA = 75;
 
 export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
-  const { estilo, elegirEstilo, automaticos, guion, delDirector, problemas, director } = video;
+  const {
+    estilo,
+    elegirEstilo,
+    automaticos,
+    guion,
+    delDirector,
+    problemas,
+    director,
+  } = video;
   const reproductor = useRef<PlayerRef>(null);
 
   // Grupo de radio: las flechas mueven la elección y el foco (solo la tarjeta elegida entra en el orden de Tab).
   function alTeclear(e: KeyboardEvent<HTMLDivElement>) {
-    const paso = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    const paso =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? 1
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? -1
+          : 0;
     if (paso === 0) return;
     e.preventDefault();
     const i = CATALOGO_ESTILOS.findIndex((f) => f.id === estilo);
-    const siguiente = CATALOGO_ESTILOS[(i + paso + CATALOGO_ESTILOS.length) % CATALOGO_ESTILOS.length]!;
+    const siguiente =
+      CATALOGO_ESTILOS[
+        (i + paso + CATALOGO_ESTILOS.length) % CATALOGO_ESTILOS.length
+      ]!;
     elegirEstilo(siguiente.id);
-    e.currentTarget.querySelector<HTMLButtonElement>(`[data-estilo="${siguiente.id}"]`)?.focus();
+    e.currentTarget
+      .querySelector<HTMLButtonElement>(`[data-estilo="${siguiente.id}"]`)
+      ?.focus();
   }
 
-  if (!guion) return <p className="panel-video-ayuda">Todavía no hay textos para armar el video.</p>;
+  if (!guion)
+    return (
+      <p className="panel-video-ayuda">
+        Todavía no hay textos para armar el video.
+      </p>
+    );
   // Contrato (contracts/video/guion.schema.json) + reglas cruzadas: un guion que no cumple no se muestra.
   if (problemas.length > 0) {
     return (
@@ -46,63 +70,77 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
 
   return (
     <div className="escenario-video">
-      <div className="reproductor-video">
-        <Player
-          // Cambiar de estilo, de guion o de pista vuelve a empezar desde el principio (con el compás nuevo).
-          key={`${estilo}-${delDirector ? "director" : "auto"}-${video.pista?.id ?? "sin-musica"}`}
-          ref={reproductor}
-          component={Video}
-          inputProps={{ guion }}
-          compositionWidth={ANCHO}
-          compositionHeight={ALTO}
-          durationInFrames={duracionTotal(guion)}
-          fps={FPS}
-          controls
-          loop
-          autoPlay
-          acknowledgeRemotionLicense
-          style={{ width: "100%", height: "100%" }}
-        />
-      </div>
+      {/* VL2a: mientras el Director trabaja, la mesa de armado ocupa el lugar del reproductor. */}
+      {video.armando ? (
+        <MesaArmado armando={video.armando} />
+      ) : (
+        <div className="reproductor-video">
+          <Player
+            // Cambiar de estilo, de guion o de pista vuelve a empezar desde el principio (con el compás nuevo).
+            key={`${estilo}-${delDirector ? "director" : "auto"}-${video.pista?.id ?? "sin-musica"}`}
+            ref={reproductor}
+            component={Video}
+            inputProps={{ guion }}
+            compositionWidth={ANCHO}
+            compositionHeight={ALTO}
+            durationInFrames={duracionTotal(guion)}
+            fps={FPS}
+            controls
+            loop
+            autoPlay
+            acknowledgeRemotionLicense
+            style={{ width: "100%", height: "100%" }}
+          />
+        </div>
+      )}
 
-      <div className="estilos-video" role="radiogroup" aria-label="Estilo del video" onKeyDown={alTeclear}>
-        {CATALOGO_ESTILOS.map((f) => {
-          const g = automaticos[f.id];
-          const elegido = f.id === estilo;
-          return (
-            <button
-              key={f.id}
-              type="button"
-              role="radio"
-              aria-checked={elegido}
-              tabIndex={elegido ? 0 : -1}
-              data-estilo={f.id}
-              className={elegido ? "estilo-video elegido" : "estilo-video"}
-              onClick={() => elegirEstilo(f.id)}
-            >
-              {g && (
-                // El contenedor fija el tamaño: sin él, la miniatura se dibujaba a tamaño real y tapaba el lienzo.
-                <span className="estilo-video-miniatura">
-                  <Thumbnail
-                    component={Video}
-                    inputProps={{ guion: g }}
-                    compositionWidth={ANCHO}
-                    compositionHeight={ALTO}
-                    durationInFrames={duracionTotal(g)}
-                    fps={FPS}
-                    frameToDisplay={CUADRO_MINIATURA}
-                    style={{ width: "100%", height: "100%" }}
-                  />
+      {video.armando ? (
+        <TiraArmado armando={video.armando} />
+      ) : (
+        <div
+          className="estilos-video"
+          role="radiogroup"
+          aria-label="Estilo del video"
+          onKeyDown={alTeclear}
+        >
+          {CATALOGO_ESTILOS.map((f) => {
+            const g = automaticos[f.id];
+            const elegido = f.id === estilo;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                role="radio"
+                aria-checked={elegido}
+                tabIndex={elegido ? 0 : -1}
+                data-estilo={f.id}
+                className={elegido ? "estilo-video elegido" : "estilo-video"}
+                onClick={() => elegirEstilo(f.id)}
+              >
+                {g && (
+                  // El contenedor fija el tamaño: sin él, la miniatura se dibujaba a tamaño real y tapaba el lienzo.
+                  <span className="estilo-video-miniatura">
+                    <Thumbnail
+                      component={Video}
+                      inputProps={{ guion: g }}
+                      compositionWidth={ANCHO}
+                      compositionHeight={ALTO}
+                      durationInFrames={duracionTotal(g)}
+                      fps={FPS}
+                      frameToDisplay={CUADRO_MINIATURA}
+                      style={{ width: "100%", height: "100%" }}
+                    />
+                  </span>
+                )}
+                <span className="estilo-video-texto">
+                  <span className="estilo-video-nombre">{f.nombre}</span>
+                  <span className="estilo-video-detalle">{f.descripcion}</span>
                 </span>
-              )}
-              <span className="estilo-video-texto">
-                <span className="estilo-video-nombre">{f.nombre}</span>
-                <span className="estilo-video-detalle">{f.descripcion}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <SelectorMusica
         pista={video.pista}
@@ -118,10 +156,16 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
           onClick={video.pedirAlDirector}
           disabled={director.fase === "trabajando"}
         >
-          {director.fase === "trabajando" ? "El Director está armando el guion…" : "Que el Director lo arme"}
+          {director.fase === "trabajando"
+            ? "El Director está armando el guion…"
+            : "Que el Director lo arme"}
         </button>
         {delDirector && (
-          <button type="button" className="boton boton--secundaria" onClick={video.volverAlAutomatico}>
+          <button
+            type="button"
+            className="boton boton--secundaria"
+            onClick={video.volverAlAutomatico}
+          >
             Volver al guion automático
           </button>
         )}
@@ -135,7 +179,8 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
           <span aria-hidden="true">⬇</span> {textoBoton(video.mp4)}
         </button>
         <span className="panel-video-ayuda">
-          {delDirector ? "Guion del Director" : "Guion automático"} · {guion.escenas.length} escenas ·{" "}
+          {delDirector ? "Guion del Director" : "Guion automático"} ·{" "}
+          {guion.escenas.length} escenas ·{" "}
           {Math.round(duracionTotal(guion) / FPS)} s · Reel 9:16
         </span>
       </div>

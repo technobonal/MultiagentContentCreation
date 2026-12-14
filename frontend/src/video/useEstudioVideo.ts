@@ -36,6 +36,8 @@ export interface EstudioVideo {
   readonly pista: Pista | null;
   readonly sugerida: string;
   readonly elegirMusica: (id: string | null) => void;
+  /** VL2a: mientras el Director trabaja, las escenas que ya llegaron (con las fotos del carrusel); si no, null. */
+  readonly armando: Guion | null;
 }
 
 export function problemasDe(guion: Guion): string[] {
@@ -60,6 +62,15 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
   const pista = pistaElegida(eleccionMusica, estilo);
   const base = delDirector ?? automaticos[estilo] ?? null;
   const guion = useMemo(() => (base ? conMusica(base, pista) : null), [base, pista]);
+  // VL2a: el guion a medio armar toma marca y atribución del automático; sin música (suena al terminar).
+  const molde = automaticos[estilo];
+  const armando = useMemo(
+    () =>
+      director.fase === "trabajando" && molde
+        ? conFotosDelLienzo({ ...conMusica(molde, null), estilo, escenas: [...director.escenas] }, estado)
+        : null,
+    [director.fase, director.escenas, molde, estilo, estado],
+  );
   const problemas = useMemo(() => (guion ? problemasDe(guion) : []), [guion]);
   const { estado: mp4, descargar: descargarMp4 } = useDescargaMp4(runId, problemas.length ? null : guion);
   return {
@@ -80,5 +91,6 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
     pista,
     sugerida: SUGERIDA[estilo],
     elegirMusica,
+    armando,
   };
 }
