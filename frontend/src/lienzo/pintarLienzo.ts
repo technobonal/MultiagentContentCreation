@@ -11,6 +11,7 @@ import { ajustarTexto } from "./ajusteTexto.ts";
 import type { Medidor, ResultadoAjuste } from "./ajusteTexto.ts";
 import { textoCampoCalculado } from "./camposCalculados.ts";
 import { crearMedidorDOM } from "./medidorDOM.ts";
+import { pintarQr } from "./qr.ts";
 import type { Estado, ImagenColocada } from "../timeline/types.ts";
 
 // Crea el medidor de un campo; en pruebas se inyecta uno falso.
@@ -262,6 +263,12 @@ export function pintarLienzo(
       const nombre = nombreDeCampo(campoEl.getAttribute("data-campo") ?? "");
       const opcional = campoEl.getAttribute("data-opcional") === "true";
       const div = campoEl.querySelector<HTMLElement>("div");
+
+      // El hueco del QR lo dibuja el código desde el enlace de la corrida (PO1-c2).
+      if (campoEl.classList.contains("hueco-qr")) {
+        pintarQr(campoEl, estado.run?.enlace, opcional);
+        continue;
+      }
 
       // Sin div no es un campo de texto sino un campo de imagen: se dibuja la imagen del evento colocar_imagen.
       if (!div) {

@@ -119,7 +119,7 @@
       "additionalProperties": false,
       "properties": {
         "fuentes_tipograficas": {
-          "$comment": "Tipografías usadas; la licencia queda pendiente de V10 hasta confirmarse.",
+          "$comment": "Tipografías usadas; cada una lleva su licencia (Inter y JetBrains Mono: OFL-1.1, con su OFL.txt en templates/typography).",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -129,7 +129,7 @@
             "additionalProperties": false,
             "properties": {
               "familia": { "type": "string", "minLength": 2, "description": "Nombre de la familia tipográfica." },
-              "licencia": { "type": "string", "minLength": 2, "description": "Licencia o 'pendiente_V10'." }
+              "licencia": { "type": "string", "minLength": 2, "description": "Licencia (por ejemplo OFL-1.1)." }
             }
           }
         }

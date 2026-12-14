@@ -102,11 +102,11 @@
     "fuentes_tipograficas": [
       {
         "familia": "Inter",
-        "licencia": "pendiente_V10"
+        "licencia": "OFL-1.1"
       },
       {
         "familia": "JetBrains Mono",
-        "licencia": "pendiente_V10"
+        "licencia": "OFL-1.1"
       }
     ]
   },

@@ -41,8 +41,8 @@
   ],
   "recursos": {
     "fuentes_tipograficas": [
-      { "familia": "Inter", "licencia": "pendiente_V10" },
-      { "familia": "JetBrains Mono", "licencia": "pendiente_V10" }
+      { "familia": "Inter", "licencia": "OFL-1.1" },
+      { "familia": "JetBrains Mono", "licencia": "OFL-1.1" }
     ]
   },
   "calidad": { "autor": "Frank (technobonal)", "fecha_revision": "2026-12-10", "ejemplo_aprobado": "pendiente" }
