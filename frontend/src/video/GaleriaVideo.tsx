@@ -7,19 +7,21 @@
  * tarjeta con una miniatura REAL del video; las tarjetas son un grupo de radio (flechas, foco visible, blanco grande).
  * Lo que se ve es lo que va a salir: el reproductor usa las MISMAS escenas que el render del MP4 (video/src).
  */
-import { Player, Thumbnail } from "@remotion/player";
-import type { KeyboardEvent } from "react";
+import { Player, Thumbnail, type PlayerRef } from "@remotion/player";
+import { useRef, type KeyboardEvent } from "react";
 import { ALTO, ANCHO, duracionTotal, FPS } from "@video/guion";
 import { Video } from "@video/Video";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
 import { enCurso, textoBoton } from "./mp4.ts";
+import SelectorMusica from "./SelectorMusica.tsx";
 
 // Cuadro de la miniatura: la portada con el título ya entero.
 const CUADRO_MINIATURA = 75;
 
 export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
   const { estilo, elegirEstilo, automaticos, guion, delDirector, problemas, director } = video;
+  const reproductor = useRef<PlayerRef>(null);
 
   // Grupo de radio: las flechas mueven la elección y el foco (solo la tarjeta elegida entra en el orden de Tab).
   function alTeclear(e: KeyboardEvent<HTMLDivElement>) {
@@ -46,7 +48,9 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
     <div className="escenario-video">
       <div className="reproductor-video">
         <Player
-          key={`${estilo}-${delDirector ? "director" : "auto"}`}
+          // Cambiar de estilo, de guion o de pista vuelve a empezar desde el principio (con el compás nuevo).
+          key={`${estilo}-${delDirector ? "director" : "auto"}-${video.pista?.id ?? "sin-musica"}`}
+          ref={reproductor}
           component={Video}
           inputProps={{ guion }}
           compositionWidth={ANCHO}
@@ -99,6 +103,13 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
           );
         })}
       </div>
+
+      <SelectorMusica
+        pista={video.pista}
+        sugerida={video.sugerida}
+        elegir={video.elegirMusica}
+        alEscuchar={() => reproductor.current?.pause()}
+      />
 
       <div className="director-acciones">
         <button

@@ -3,6 +3,7 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
+import { creditoMusica } from "../sonido/biblioteca";
 import type { Imagen } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
@@ -266,6 +267,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const latido = 1 + Math.sin(frame / 9) * 0.015;
   const sombraX = interpolate(frame, [0, 90], [40, 14], { extrapolateRight: "clamp" });
   const pie = useResorte(40, 30);
+  const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   const marca: React.CSSProperties = {
     position: "absolute",
     width: "100%",
@@ -312,6 +314,23 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       >
         {guion.atribucion}
       </div>
+      {credito && (
+        <div
+          style={{
+            position: "absolute",
+            top: 1490,
+            width: "100%",
+            textAlign: "center",
+            fontFamily: MONO,
+            fontSize: 24,
+            letterSpacing: "0.08em",
+            color: CREMA,
+            opacity: pie * 0.75,
+          }}
+        >
+          {credito}
+        </div>
+      )}
     </AbsoluteFill>
   );
 };

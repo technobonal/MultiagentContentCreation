@@ -16,7 +16,7 @@ if (!propsRuta || !salida) {
 }
 const decir = (dato) => process.stdout.write(JSON.stringify(dato) + "\n");
 
-// Huella del código: la fecha más nueva de src/ y de las tipografías. Si cambia, se vuelve a empaquetar.
+// Huella del código: la fecha más nueva de src/ y de public/ (tipografías, sonido). Si cambia, se vuelve a empaquetar.
 function huella(carpeta) {
   let mayor = 0;
   for (const nombre of readdirSync(carpeta)) {
@@ -31,7 +31,7 @@ async function empaquetado() {
   await import("./copiar-fuentes.mjs");
   const carpeta = join(raiz, "out", "bundle");
   const marca = join(raiz, "out", "bundle.huella");
-  const actual = String(huella(join(raiz, "src")));
+  const actual = `${huella(join(raiz, "src"))}-${huella(join(raiz, "public"))}`; // S3: la biblioteca de sonido también
   if (existsSync(join(carpeta, "index.html")) && existsSync(marca) && readFileSync(marca, "utf8") === actual) {
     return carpeta;
   }
@@ -52,6 +52,16 @@ await renderMedia({
   inputProps,
   // Reels: H.264 + yuv420p es lo que Instagram acepta sin volver a comprimir mal.
   pixelFormat: "yuv420p",
+  // Peso (pedido de Frank, 2026-12-14: ~10 MB sin perder calidad). Medido con el folleto (19 s, fotos con zoom):
+  // CRF 18/medium/JPEG 80 = 11,6 MB; CRF 20/slow/JPEG 90 = 7,2 MB con 45,7 dB de PSNR contra el anterior
+  // (imperceptible) y el mismo tiempo de render. Los frames en JPEG 90 evitan comprimir dos veces los bordes del texto.
+  // Las variables de entorno quedan para volver a medir sin tocar el código.
+  crf: Number(process.env.VIDEO_CRF ?? 20),
+  x264Preset: process.env.VIDEO_PRESET ?? "slow",
+  jpegQuality: Number(process.env.VIDEO_JPEG ?? 90),
+  // S3: con música, AAC 128 kbps (lo que pide Instagram; ~0,3 MB por cada 20 s).
+  audioCodec: "aac",
+  audioBitrate: "128k",
   onProgress: ({ progress }) => {
     const pct = Math.floor(progress * 100);
     if (pct !== ultimo) {

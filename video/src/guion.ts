@@ -1,5 +1,7 @@
 // Tipos del guion de escenas (storyboard). En RM1-b pasa a ser un contrato
 // en contracts/video/ y lo valida el backend antes del render.
+import { FPS } from "./medidas";
+import { planDeVideo } from "./sonido/sincronia";
 
 export type Estilo = "poster_plano" | "tipografia_cinetica";
 
@@ -21,22 +23,21 @@ export type EscenaDato = {
 export type EscenaCierre = { tipo: "cierre"; texto: string; segundos: number };
 export type Escena = EscenaPortada | EscenaFrase | EscenaDato | EscenaCierre;
 
+// S3: pista de la biblioteca (video/public/sonido/musica.json). Sin `musica`, el video va callado como antes.
+export type Musica = { pista: string };
+
 export type Guion = {
   estilo: Estilo;
+  musica?: Musica;
   formato: "reel_9x16";
   marca: string;
   atribucion: string;
   escenas: Escena[];
 };
 
-export const FPS = 30;
-export const ANCHO = 1080;
-export const ALTO = 1920;
-// Cuadros que dura cada transición; se solapan con las escenas vecinas.
-export const CUADROS_TRANSICION = 14;
+export { ALTO, ANCHO, CUADROS_TRANSICION, FPS } from "./medidas";
 
 export const cuadrosDeEscena = (e: Escena): number => Math.round(e.segundos * FPS);
 
-export const duracionTotal = (g: Guion): number =>
-  g.escenas.reduce((suma, e) => suma + cuadrosDeEscena(e), 0) -
-  CUADROS_TRANSICION * Math.max(0, g.escenas.length - 1);
+// Duración en cuadros. Con música, las escenas se estiran o acortan hasta el compás más cercano (sonido/sincronia.ts).
+export const duracionTotal = (g: Guion): number => planDeVideo(g).total;

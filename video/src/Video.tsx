@@ -1,11 +1,17 @@
 // Arma el video a partir del guion: una escena por entrada, encadenadas con transiciones.
+// S3: con música, las duraciones salen del plan sincronizado (cada escena llega en un compás), la pista suena desde
+// su primer compás y un golpe suave marca cada corte. El reproductor y el MP4 usan este mismo componente.
 import React from "react";
+import { Audio, interpolate, Sequence, staticFile } from "remotion";
 import { springTiming, TransitionSeries, type TransitionPresentation } from "@remotion/transitions";
 import { slide } from "@remotion/transitions/slide";
 import { wipe } from "@remotion/transitions/wipe";
-import { CUADROS_TRANSICION, cuadrosDeEscena, type Guion } from "./guion";
+import { CUADROS_TRANSICION, FPS, type Guion } from "./guion";
 import { EscenaPosterPlano } from "./estilos/PosterPlano";
 import { EscenaTipografiaCinetica } from "./estilos/TipografiaCinetica";
+import { efectoPorId } from "./sonido/biblioteca";
+import { ProveedorPulso } from "./sonido/pulso";
+import { planDeVideo, type PlanVideo } from "./sonido/sincronia";
 import "./comun/fuentes";
 
 // Cada estilo usa una transición con props distintas; se unifican en un solo tipo.
@@ -16,19 +22,57 @@ const ESTILOS: Record<Guion["estilo"], { Escena: typeof EscenaPosterPlano; trans
   tipografia_cinetica: { Escena: EscenaTipografiaCinetica, transicion: () => slide({ direction: "from-bottom" }) as unknown as Presentacion },
 };
 
+const VOLUMEN_MUSICA = 0.8;
+const CUADROS_FUNDIDO = 30; // la música se apaga suave en el último segundo
+
+const Sonido: React.FC<{ plan: PlanVideo }> = ({ plan }) => {
+  if (!plan.pista) return null;
+  const corte = efectoPorId("golpe_suave");
+  const cierre = efectoPorId("cierre");
+  const ultima = plan.llegadas.length - 1;
+  return (
+    <>
+      <Audio
+        src={staticFile(plan.pista.archivo)}
+        startFrom={plan.inicioMusica}
+        volume={(f) =>
+          VOLUMEN_MUSICA * interpolate(f, [plan.total - CUADROS_FUNDIDO, plan.total], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+        }
+      />
+      {plan.llegadas.slice(1).map((cuadro, i) => {
+        const efecto = i + 1 === ultima ? cierre : corte;
+        return efecto ? (
+          <Sequence key={`sfx${i}`} from={cuadro} durationInFrames={Math.ceil(efecto.duracion * FPS) + 1} name={`efecto ${efecto.id}`}>
+            <Audio src={staticFile(efecto.archivo)} volume={0.6} />
+          </Sequence>
+        ) : null;
+      })}
+    </>
+  );
+};
+
 export const Video: React.FC<{ guion: Guion }> = ({ guion }) => {
   const { Escena, transicion } = ESTILOS[guion.estilo];
   const tiempo = springTiming({ config: { damping: 200 }, durationInFrames: CUADROS_TRANSICION });
+  const plan = planDeVideo(guion);
   return (
-    <TransitionSeries>
-      {guion.escenas.flatMap((escena, i) => {
-        const bloque = (
-          <TransitionSeries.Sequence key={`e${i}`} name={`${escena.tipo} ${i + 1}`} durationInFrames={cuadrosDeEscena(escena)}>
-            <Escena escena={escena} guion={guion} />
-          </TransitionSeries.Sequence>
-        );
-        return i === 0 ? [bloque] : [<TransitionSeries.Transition key={`t${i}`} presentation={transicion()} timing={tiempo} />, bloque];
-      })}
-    </TransitionSeries>
+    <>
+      <TransitionSeries>
+        {guion.escenas.flatMap((escena, i) => {
+          const inicio = plan.inicios[i] ?? 0;
+          const cuadros = plan.cuadros[i] ?? 1;
+          const golpes = plan.golpes.map((g) => g - inicio).filter((g) => g >= 0 && g < cuadros);
+          const bloque = (
+            <TransitionSeries.Sequence key={`e${i}`} name={`${escena.tipo} ${i + 1}`} durationInFrames={cuadros}>
+              <ProveedorPulso golpes={golpes}>
+                <Escena escena={escena} guion={guion} />
+              </ProveedorPulso>
+            </TransitionSeries.Sequence>
+          );
+          return i === 0 ? [bloque] : [<TransitionSeries.Transition key={`t${i}`} presentation={transicion()} timing={tiempo} />, bloque];
+        })}
+      </TransitionSeries>
+      <Sonido plan={plan} />
+    </>
   );
 };

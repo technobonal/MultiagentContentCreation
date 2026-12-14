@@ -233,3 +233,120 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* S4 · Música del video: plegada es una fila; abierta, chips de ánimo y la lista de pistas (grupo de radio). */
+.selector-musica {
+  display: grid;
+  gap: var(--esp-2);
+  padding: var(--esp-2);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: var(--radio-tarjeta);
+  background: rgb(255 255 255 / 0.04);
+}
+.selector-musica-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.selector-musica-titulo {
+  font-size: 1.25rem;
+  background: linear-gradient(100deg, #ff4d9d, #8b5cf6, #22d3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.selector-musica-actual {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-weight: 600;
+}
+.animos-musica {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-1);
+}
+.chip-animo {
+  min-height: 36px;
+  padding: var(--esp-1) var(--esp-3);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-chica);
+  cursor: pointer;
+}
+.chip-animo:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.chip-animo.elegido {
+  border-color: transparent;
+  background: linear-gradient(100deg, #ff4d9d, #8b5cf6, #4c7dff);
+  color: #fff;
+  font-weight: 700;
+}
+.lista-musica {
+  display: grid;
+  gap: var(--esp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 15rem;
+  overflow-y: auto;
+}
+.pista-musica {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--esp-1);
+  border: 1px solid transparent;
+  border-radius: calc(var(--radio-tarjeta) - 4px);
+}
+.pista-musica.elegida {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--superficie), var(--superficie)) padding-box,
+    linear-gradient(100deg, #ff4d9d, #8b5cf6, #4c7dff, #22d3ee) border-box;
+}
+.pista-musica-elegir {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--esp-1) var(--esp-2);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pista-musica-elegir:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.pista-musica-nombre {
+  font-weight: 600;
+}
+.pista-musica-detalle {
+  font-size: var(--letra-chica);
+  color: var(--texto-tenue);
+}
+.pista-musica-oir {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--texto);
+  cursor: pointer;
+}
+.pista-musica-oir[aria-pressed="true"] {
+  border-color: #22d3ee;
+  box-shadow: 0 0 16px rgb(34 211 238 / 0.45);
+}
+.chip-animo:focus-visible,
+.pista-musica-elegir:focus-visible,
+.pista-musica-oir:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}

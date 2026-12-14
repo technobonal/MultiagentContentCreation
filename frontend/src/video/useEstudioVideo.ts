@@ -13,6 +13,8 @@ import { conFotosDelLienzo, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { reglasGuion } from "./reglasGuion.ts";
 import { useDescargaMp4, type EstadoRender } from "./mp4.ts";
 import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector, type EstadoDirector } from "./director.ts";
+import type { Pista } from "@video/sonido/biblioteca";
+import { conMusica, pistaElegida, SUGERIDA, type EleccionMusica } from "./musica.ts";
 
 export interface EstudioVideo {
   readonly estilo: Estilo;
@@ -30,6 +32,10 @@ export interface EstudioVideo {
   /** RM1-e: render del guion que se ve, en el servidor. */
   readonly mp4: EstadoRender;
   readonly descargarMp4: () => void;
+  /** S4: la pista que suena (null = «Sin música»), la sugerida del estilo y cómo cambiarla. */
+  readonly pista: Pista | null;
+  readonly sugerida: string;
+  readonly elegirMusica: (id: string | null) => void;
 }
 
 export function problemasDe(guion: Guion): string[] {
@@ -49,7 +55,11 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
     () => (director.guion?.estilo === estilo ? conFotosDelLienzo(director.guion, estado) : null),
     [director.guion, estilo, estado],
   );
-  const guion = delDirector ?? automaticos[estilo] ?? null;
+  // S4: la música va encima del guion (automático o del Director) y viaja igual al reproductor y al MP4.
+  const [eleccionMusica, elegirMusica] = useState<EleccionMusica>(undefined);
+  const pista = pistaElegida(eleccionMusica, estilo);
+  const base = delDirector ?? automaticos[estilo] ?? null;
+  const guion = useMemo(() => (base ? conMusica(base, pista) : null), [base, pista]);
   const problemas = useMemo(() => (guion ? problemasDe(guion) : []), [guion]);
   const { estado: mp4, descargar: descargarMp4 } = useDescargaMp4(runId, problemas.length ? null : guion);
   return {
@@ -67,5 +77,8 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
     volverAlAutomatico: () => despachar({ tipo: "reiniciar" }),
     mp4,
     descargarMp4,
+    pista,
+    sugerida: SUGERIDA[estilo],
+    elegirMusica,
   };
 }

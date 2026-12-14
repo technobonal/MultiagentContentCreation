@@ -1,0 +1,122 @@
+[
+ {
+  "id": "palabra",
+  "uso": "Entrada de una palabra",
+  "archivo": "sonido/efectos/palabra.mp3",
+  "duracion": 0.052,
+  "licencia": {
+   "licencia": "CC0-1.0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pagina": "https://kenney.nl/assets/interface-sounds",
+   "origen": "Kenney · interface-sounds · tick_002.ogg",
+   "prueba_licencia": "License: (Creative Commons Zero, CC0) — License.txt del paquete; página: «CC0 License»",
+   "verificada": "2026-12-14",
+   "sha256_original": "869442f54214be902ec7437f79e400dc91c1bfd90d18a6dd2d5b7e41ffbf457b"
+  }
+ },
+ {
+  "id": "pop",
+  "uso": "Aparece un elemento",
+  "archivo": "sonido/efectos/pop.mp3",
+  "duracion": 0.131,
+  "licencia": {
+   "licencia": "CC0-1.0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pagina": "https://kenney.nl/assets/interface-sounds",
+   "origen": "Kenney · interface-sounds · pluck_001.ogg",
+   "prueba_licencia": "License: (Creative Commons Zero, CC0) — License.txt del paquete; página: «CC0 License»",
+   "verificada": "2026-12-14",
+   "sha256_original": "be97ec4893a02d6eccfb678daa76c83e34cb2583b834ec2593d2641def739fa4"
+  }
+ },
+ {
+  "id": "sube",
+  "uso": "Entra una escena",
+  "archivo": "sonido/efectos/sube.mp3",
+  "duracion": 0.418,
+  "licencia": {
+   "licencia": "CC0-1.0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pagina": "https://kenney.nl/assets/interface-sounds",
+   "origen": "Kenney · interface-sounds · maximize_006.ogg",
+   "prueba_licencia": "License: (Creative Commons Zero, CC0) — License.txt del paquete; página: «CC0 License»",
+   "verificada": "2026-12-14",
+   "sha256_original": "f050b3bb77cb0b901bc8df43d2cc1872c353aebae10b4030cf8ae681726ad343"
+  }
+ },
+ {
+  "id": "baja",
+  "uso": "Sale una escena",
+  "archivo": "sonido/efectos/baja.mp3",
+  "duracion": 0.418,
+  "licencia": {
+   "licencia": "CC0-1.0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pagina": "https://kenney.nl/assets/interface-sounds",
+   "origen": "Kenney · interface-sounds · minimize_006.ogg",
+   "prueba_licencia": "License: (Creative Commons Zero, CC0) — License.txt del paquete; página: «CC0 License»",
+   "verificada": "2026-12-14",
+   "sha256_original": "39d7c47855b9642f43548b7b132c20e20a1490c7eb13d10008c32fcb24da19f8"
+  }
+ },
+ {
+  "id": "golpe",
+  "uso": "Golpe fuerte: el número del dato",
+  "archivo": "sonido/efectos/golpe.mp3",
+  "duracion": 0.47,
+  "licencia": {
+   "licencia": "CC0-1.0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pagina": "https://kenney.nl/assets/impact-sounds",
+   "origen": "Kenney · impact-sounds · impactPunch_medium_000.ogg",
+   "prueba_licencia": "License: (Creative Commons Zero, CC0) — License.txt del paquete; página: «CC0 License»",
+   "verificada": "2026-12-14",
+   "sha256_original": "486988aa2d6440ffc4c62a0e8ccf3c23673ba84424bd4723378d451b7255eb5c"
+  }
+ },
+ {
+  "id": "golpe_suave",
+  "uso": "Golpe suave: corte de escena",
+  "archivo": "sonido/efectos/golpe_suave.mp3",
+  "duracion": 0.157,
+  "licencia": {
+   "licencia": "CC0-1.0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pagina": "https://kenney.nl/assets/impact-sounds",
+   "origen": "Kenney · impact-sounds · impactSoft_medium_000.ogg",
+   "prueba_licencia": "License: (Creative Commons Zero, CC0) — License.txt del paquete; página: «CC0 License»",
+   "verificada": "2026-12-14",
+   "sha256_original": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3"
+  }
+ },
+ {
+  "id": "brillo",
+  "uso": "Destaque de una palabra",
+  "archivo": "sonido/efectos/brillo.mp3",
+  "duracion": 0.313,
+  "licencia": {
+   "licencia": "CC0-1.0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pagina": "https://kenney.nl/assets/interface-sounds",
+   "origen": "Kenney · interface-sounds · glass_001.ogg",
+   "prueba_licencia": "License: (Creative Commons Zero, CC0) — License.txt del paquete; página: «CC0 License»",
+   "verificada": "2026-12-14",
+   "sha256_original": "183eebee20eb0a532b0b85104d139cbf2673eb66d95c3cc733ac9ea98362e7e8"
+  }
+ },
+ {
+  "id": "cierre",
+  "uso": "Cierre con la llamada a la acción",
+  "archivo": "sonido/efectos/cierre.mp3",
+  "duracion": 0.575,
+  "licencia": {
+   "licencia": "CC0-1.0",
+   "licencia_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "pagina": "https://kenney.nl/assets/interface-sounds",
+   "origen": "Kenney · interface-sounds · confirmation_002.ogg",
+   "prueba_licencia": "License: (Creative Commons Zero, CC0) — License.txt del paquete; página: «CC0 License»",
+   "verificada": "2026-12-14",
+   "sha256_original": "33b17a9a9a2397c62b285c52c33a907fdffb476909c99e42dde603f6a7a8b12c"
+  }
+ }
+]

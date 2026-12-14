@@ -4,7 +4,10 @@ Las reglas son las MISMAS que `reglas_guion` de contracts/validate.py y que fron
 prueba recorre contracts/video/examples con esta implementación para que no se separen.
 """
 
+import json
 import re
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from app.events.validador import obtener_validador_guion
@@ -21,6 +24,13 @@ def numero_escrito(numero: float) -> list[str]:
         return [str(int(numero))]
     texto = repr(float(numero))
     return [texto, texto.replace(".", ",")]
+
+
+@lru_cache(maxsize=1)
+def pistas_de_la_biblioteca() -> frozenset[str]:
+    """S3: ids de video/public/sonido/musica.json (la biblioteca CC0)."""
+    ruta = Path(__file__).resolve().parents[3] / "video" / "public" / "sonido" / "musica.json"
+    return frozenset(p["id"] for p in json.loads(ruta.read_text(encoding="utf-8"))) if ruta.is_file() else frozenset()
 
 
 def reglas_guion(guion: dict) -> list[str]:
@@ -43,6 +53,9 @@ def reglas_guion(guion: dict) -> list[str]:
     segundos = sum(e["segundos"] for e in escenas) - CUADROS_TRANSICION * (len(escenas) - 1) / FPS
     if segundos > MAX_SEGUNDOS:
         errores.append(f"el video dura {segundos:.1f} s y el máximo es {MAX_SEGUNDOS} s")
+    pista = (guion.get("musica") or {}).get("pista")
+    if pista is not None and pista not in pistas_de_la_biblioteca():
+        errores.append(f"la pista «{pista}» no está en la biblioteca de sonido")
     return errores
 
 

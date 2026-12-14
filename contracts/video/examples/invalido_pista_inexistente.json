@@ -1,0 +1,43 @@
+{
+  "$comment": "Inválido (regla cruzada): la pista no existe en la biblioteca de sonido.",
+  "estilo": "poster_plano",
+  "musica": {
+    "pista": "cancion-de-afuera"
+  },
+  "formato": "reel_9x16",
+  "marca": "Fidalia",
+  "atribucion": "Fuente: Guía de Scrum",
+  "escenas": [
+    {
+      "tipo": "portada",
+      "texto": "Eventos de Scrum: cuánto dura cada uno",
+      "destacar": "cuánto dura",
+      "segundos": 3.5,
+      "imagen": {
+        "src": "/api/runs/run_b5/imagenes/foto-1",
+        "alt": "Equipo reunido frente a un tablero de tareas"
+      }
+    },
+    {
+      "tipo": "dato",
+      "texto": "El Daily Scrum dura como máximo 15 minutos y se hace todos los días a la misma hora.",
+      "destacar": "como máximo 15 minutos",
+      "numero": 15,
+      "unidad": "min",
+      "segundos": 4
+    },
+    {
+      "tipo": "dato",
+      "texto": "La Retrospective dura 45 minutos para un Sprint de una semana.",
+      "destacar": "45 minutos",
+      "numero": 45,
+      "unidad": "min",
+      "segundos": 4
+    },
+    {
+      "tipo": "cierre",
+      "texto": "Guardalo para tu próximo Sprint",
+      "segundos": 3
+    }
+  ]
+}

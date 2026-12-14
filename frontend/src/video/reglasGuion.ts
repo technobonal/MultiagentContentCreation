@@ -3,6 +3,7 @@
 // para que no se separen. El esquema valida la forma; esto, el sentido.
 
 import { CUADROS_TRANSICION, FPS, type Guion } from "@video/guion";
+import { pistaPorId } from "@video/sonido/biblioteca";
 
 export const MAX_SEGUNDOS_VIDEO = 60;
 
@@ -38,5 +39,7 @@ export function reglasGuion(guion: Guion): string[] {
   if (segundos > MAX_SEGUNDOS_VIDEO) {
     errores.push(`el video dura ${segundos.toFixed(1)} s y el máximo es ${MAX_SEGUNDOS_VIDEO} s`);
   }
+  const pista = guion.musica?.pista;
+  if (pista !== undefined && !pistaPorId(pista)) errores.push(`la pista «${pista}» no está en la biblioteca de sonido`);
   return errores;
 }

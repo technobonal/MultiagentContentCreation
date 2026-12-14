@@ -1,6 +1,8 @@
 // Estilo «Tipografía cinética» con la paleta aurora 2026: palabras que entran golpeando,
 // fondo de aurora en movimiento, partículas y un barrido de luz sobre el título.
 import React from "react";
+import { creditoMusica } from "../sonido/biblioteca";
+import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
 import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import type { Imagen } from "../guion";
@@ -112,13 +114,15 @@ const PalabrasGolpe: React.FC<{ texto: string; destacar?: string; retraso: numbe
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const palabras = partirPalabras(texto, destacar);
-  const fin = retraso + palabras.length * paso + 8;
+  // S3: con música, cada palabra entra en un golpe (o subdivisión); sin música, cada `paso` cuadros.
+  const entradas = entradasDePalabras(usePulso(), palabras.length, retraso, paso);
+  const fin = (entradas.at(-1) ?? retraso) + paso + 8;
   const barrido = interpolate(frame, [fin, fin + 26], [-40, 140], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <div style={{ position: "relative" }}>
       <div style={{ display: "flex", flexWrap: "wrap", columnGap: tamano * 0.26, rowGap: tamano * 0.02 }}>
         {palabras.map((p, i) => {
-          const s = spring({ frame: frame - retraso - i * paso, fps, config: { damping: 13, mass: 0.6 } });
+          const s = spring({ frame: frame - (entradas[i] ?? retraso), fps, config: { damping: 13, mass: 0.6 } });
           return (
             <span
               key={i}
@@ -185,13 +189,15 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
 const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  // S3: la cuenta termina justo en un golpe (sin música, en el cuadro 36 como antes).
+  const llega = alGolpe(usePulso(), 30, 36);
   const cuenta = Math.round(
-    interpolate(frame, [4, 36], [0, escena.numero], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }),
+    interpolate(frame, [4, llega], [0, escena.numero], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }),
   );
   const entrada = spring({ frame, fps, config: { damping: 12 } });
   const brillo = 0.55 + Math.sin(frame / 7) * 0.2;
   // La unidad se escribe letra por letra, como en una terminal.
-  const letras = Math.floor(interpolate(frame, [36, 36 + escena.unidad.length * 3], [0, escena.unidad.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  const letras = Math.floor(interpolate(frame, [llega, llega + escena.unidad.length * 3], [0, escena.unidad.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
   const cursor = Math.floor(frame / 8) % 2 === 0;
   return (
     <AbsoluteFill>
@@ -233,6 +239,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const { fps } = useVideoConfig();
   const anillo = spring({ frame, fps, config: { damping: 14 } });
   const pie = interpolate(frame, [40, 56], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   return (
     <AbsoluteFill>
       <Aurora />
@@ -274,6 +281,11 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: TENUE, opacity: pie }}>
         {guion.atribucion}
       </div>
+      {credito && (
+        <div style={{ position: "absolute", top: 1490, left: SEGURA.izq, right: SEGURA.der, fontFamily: MONO, fontSize: 24, letterSpacing: "0.08em", color: TENUE, opacity: pie }}>
+          {credito}
+        </div>
+      )}
     </AbsoluteFill>
   );
 };

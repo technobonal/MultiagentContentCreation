@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://multiagent.local/contracts/video/guion.schema.json",
-  "$comment": "Guion de escenas de un video (RM1). Lo arma guionDesdeEstado.ts (código) o, desde RM1-d, el Director de video (1 llamada LLM). Solo reordena textos ya aprobados del carrusel. Reglas cruzadas que el esquema no expresa (las aplican validate.py y frontend/src/video/reglasGuion.ts, con los mismos ejemplos): la primera escena es la portada y la última el cierre (únicos); 'destacar' es subcadena literal de 'texto'; en un dato, el número aparece escrito en el texto; el video dura como máximo 60 s.",
+  "$comment": "Guion de escenas de un video (RM1). Lo arma guionDesdeEstado.ts (código) o, desde RM1-d, el Director de video (1 llamada LLM). Solo reordena textos ya aprobados del carrusel. Reglas cruzadas que el esquema no expresa (las aplican validate.py y frontend/src/video/reglasGuion.ts, con los mismos ejemplos): la primera escena es la portada y la última el cierre (únicos); 'destacar' es subcadena literal de 'texto'; en un dato, el número aparece escrito en el texto; el video dura como máximo 60 s; si trae música, la pista existe en la biblioteca.",
   "title": "Guion de video",
   "type": "object",
   "required": [
@@ -19,6 +19,21 @@
         "tipografia_cinetica"
       ],
       "description": "Estilo del catálogo (video/src/estilos/catalogo.ts). Sumar un estilo = sumarlo aquí y en el catálogo."
+    },
+    "musica": {
+      "$comment": "S3 (2026-12-14): pista de la biblioteca CC0 (video/public/sonido/musica.json). Opcional: sin música el video va callado. Con música, las escenas se acomodan al compás (video/src/sonido/sincronia.ts). Que la pista exista lo revisan las reglas cruzadas.",
+      "type": "object",
+      "required": [
+        "pista"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pista": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,40}$",
+          "description": "id de la pista en musica.json"
+        }
+      }
     },
     "formato": {
       "enum": [

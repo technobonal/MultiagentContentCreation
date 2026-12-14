@@ -719,6 +719,12 @@ def numero_escrito(numero):
     return [texto, texto.replace(".", ",")]
 
 
+def pistas_de_la_biblioteca():
+    """S3: ids de video/public/sonido/musica.json (la biblioteca CC0)."""
+    ruta = Path(__file__).resolve().parent.parent / "video" / "public" / "sonido" / "musica.json"
+    return {p["id"] for p in json.loads(ruta.read_text(encoding="utf-8"))} if ruta.is_file() else set()
+
+
 def reglas_guion(guion):
     """Reglas cruzadas del guion de video (las mismas que frontend/src/video/reglasGuion.ts)."""
     errores = []
@@ -739,6 +745,9 @@ def reglas_guion(guion):
     segundos = sum(e["segundos"] for e in escenas) - CUADROS_TRANSICION * (len(escenas) - 1) / FPS_VIDEO
     if segundos > MAX_SEGUNDOS_VIDEO:
         errores.append(f"el video dura {segundos:.1f} s y el máximo es {MAX_SEGUNDOS_VIDEO} s")
+    pista = (guion.get("musica") or {}).get("pista")
+    if pista is not None and pista not in pistas_de_la_biblioteca():
+        errores.append(f"la pista «{pista}» no está en la biblioteca de sonido")
     return errores
 
 

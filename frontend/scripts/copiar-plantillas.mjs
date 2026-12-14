@@ -52,3 +52,12 @@ for (const [origen, relativo] of archivos) {
 }
 
 console.log(`[copiar-plantillas] ${archivos.length} archivos copiados a ${destino}`);
+
+// S3: la biblioteca de sonido (CC0) que usa el reproductor de video. Fuente de verdad: video/public/sonido.
+const sonido = resolve(raizRepo, "video", "public", "sonido");
+if (!existsSync(sonido)) {
+  console.error(`[copiar-plantillas] No existe la biblioteca de sonido: ${sonido}`);
+  process.exit(1);
+}
+cpSync(sonido, resolve(aqui, "..", "public", "sonido"), { recursive: true });
+console.log("[copiar-plantillas] biblioteca de sonido copiada a public/sonido");
