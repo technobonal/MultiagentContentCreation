@@ -30,6 +30,7 @@ export interface Plantilla {
   fondos: string[];
   num_slides: number;
   formato?: string; // PO1: "carrusel_1080x1350" | "poster_4x5" | "poster_a"
+  tipo_mensaje?: string; // PO1-c3: en un póster, su objetivo («evento», «promocion», «mensaje_central»)
   // Submenú de la plantilla: paletas de color (con sus colores para la muestra) y formas. Vacío = sin submenú.
   variantes?: { id: string; nombre: string; colores: string[]; reemplazos?: Record<string, string> }[];
   composiciones?: { id: string; nombre: string }[];
@@ -38,6 +39,12 @@ export interface Plantilla {
 
 /** PO1 · ¿Es de carrusel? (las fichas sin `formato`, de antes de los pósters, también lo son). */
 export const esCarrusel = (p: Plantilla) => !p.formato || p.formato === "carrusel_1080x1350";
+
+/** PO1-c3 · ¿Es de póster? */
+export const esPosterPlantilla = (p: Plantilla) => (p.formato ?? "").startsWith("poster");
+
+/** PO1-c3 · Qué se crea: un carrusel de 6 slides o un póster de una página. */
+export type Pieza = "carrusel" | "poster";
 
 /** ¿La plantilla tiene algo para elegir en su submenú? */
 export const tieneSubmenu = (p: Plantilla | undefined) =>
@@ -66,7 +73,14 @@ export interface Pedido {
   fotos: PermisoFotos;
   licenciaFotos: string; // con qué licencia se usan las fotos (va en cada foto y en el slide de fuentes)
   fotosPorSlide?: FotosPorSlide; // SD1f-6: {slide: archivo} de tus fotos; los huecos sin foto tuya los llena el PDF
+  // PO1-c3 · Póster: su plantilla (cada una es de un objetivo), su formato y el enlace que se vuelve QR.
+  pieza?: Pieza;
+  poster?: { plantilla: string; formato: string; objetivo: string };
+  enlace?: string;
 }
+
+/** El enlace del QR es opcional; si se escribe, tiene que ser https (el contrato no acepta otro). */
+export const enlaceValido = (enlace: string | undefined) => !enlace?.trim() || /^https:\/\/\S+\.\S+/.test(enlace.trim());
 
 /** SD1f-5 · Tope de fotos propias por carrusel (el contrato admite 5; las plantillas tienen 5 huecos). */
 export const MAX_FOTOS_PROPIAS = 5;
@@ -152,6 +166,7 @@ export async function subirFoto(archivo: File, llamar: Llamar = fetch): Promise<
 
 /** Cuerpo de POST /api/runs. La plantilla «auto» no se manda: la elige el agente. */
 export function armarEntrada(p: Pedido): Record<string, unknown> {
+  if (p.pieza === "poster" && p.poster) return entradaPoster(p, p.poster);
   const entrada: Record<string, unknown> = {
     fuente: {
       tipo: "documento",
@@ -179,12 +194,39 @@ export function armarEntrada(p: Pedido): Record<string, unknown> {
   return entrada;
 }
 
+/**
+ * PO1-c3 · Entrada del póster: su plantilla fija (la del objetivo elegido) y, si hay, el enlace del QR.
+ * Sin fotos por ahora: el hueco de imagen del póster llega más adelante.
+ */
+function entradaPoster(p: Pedido, poster: NonNullable<Pedido["poster"]>): Record<string, unknown> {
+  const entrada: Record<string, unknown> = {
+    fuente: {
+      tipo: "documento",
+      referencia: p.fuente,
+      idioma_salida: p.idioma,
+      atribucion: p.atribucion.trim(),
+      licencia: p.licencia.trim(),
+    },
+    destino: { formato: poster.formato, objetivo: poster.objetivo },
+    diseno: { plantilla: { modo: "fijo", valor: poster.plantilla } },
+  };
+  if (p.enlace?.trim()) entrada.recursos = { enlace: p.enlace.trim() };
+  return entrada;
+}
+
 /** Lo que falta para poder lanzar (vacío = listo). Los mínimos son los del contrato de entrada. */
 export function faltantes(p: Pedido): string[] {
   const f: string[] = [];
   if (!p.fuente) f.push("Elegí o subí una fuente.");
-  if (p.atribucion.trim().length < 2) f.push("Escribí quién es el autor de la fuente (va en el último slide).");
+  if (p.atribucion.trim().length < 2)
+    f.push(`Escribí quién es el autor de la fuente (va en ${p.pieza === "poster" ? "el pie del póster" : "el último slide"}).`);
   if (p.licencia.trim().length < 2) f.push("Escribí la licencia de la fuente.");
+  if (p.pieza === "poster") {
+    // El póster no usa fotos del PDF: no hace falta decidir su permiso.
+    if (!p.poster) f.push("Elegí el tipo de póster.");
+    if (!enlaceValido(p.enlace)) f.push("El enlace tiene que empezar con https:// (o dejalo vacío).");
+    return f;
+  }
   if (esPdf(p.fuente) && p.fotos === "pendiente") f.push("Decidí si se pueden usar las fotos del PDF (botón 📷).");
   if (esPdf(p.fuente) && p.fotos === "si" && p.licenciaFotos.trim().length < 2)
     f.push("Escribí la licencia de las fotos (por ejemplo «Fotos propias del autor»).");

@@ -501,6 +501,7 @@ def plantillas() -> dict:
             "id": id_, "descripcion": ficha.get("descripcion", ""), "fondos": fondos[:2],
             "num_slides": len(ficha.get("slides", [])),
             "formato": ficha.get("formato", ""),  # PO1: carrusel o póster (el formulario muestra las del tipo elegido)
+            "tipo_mensaje": ficha.get("tipo_mensaje", ""),  # PO1-c3: en el póster es su objetivo (evento, promoción…)
             "variantes": [{"id": v["id"], "nombre": v["nombre"],
                            "colores": [{k.upper(): c for k, c in v.get("reemplazos", {}).items()}.get(b, b) for b in base],
                            # SD1f-2: la vista previa pinta la plantilla con la paleta elegida, como el lienzo.

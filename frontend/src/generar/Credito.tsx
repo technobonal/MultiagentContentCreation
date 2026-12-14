@@ -6,12 +6,14 @@ import { useState } from "react";
 import { creditoValido, LICENCIAS, OTRA, opcionLicencia, resumenCredito } from "./credito.ts";
 
 interface Props {
+  // PO1-c3: dónde se ve el crédito («el último slide» del carrusel, «el pie del póster»).
+  donde?: string;
   atribucion: string;
   licencia: string;
   onCambiar: (parcial: { atribucion?: string; licencia?: string }) => void;
 }
 
-export function Credito({ atribucion, licencia, onCambiar }: Props) {
+export function Credito({ donde = "el último slide", atribucion, licencia, onCambiar }: Props) {
   const valido = creditoValido(atribucion, licencia);
   const [abierto, setAbierto] = useState(!valido);
   // «Otra…» elegida a mano aunque el texto todavía coincida con una de la lista (o esté vacío).
@@ -24,7 +26,7 @@ export function Credito({ atribucion, licencia, onCambiar }: Props) {
       <div className="credito-resumen">
         <span className="credito-texto">
           <span className="credito-rotulo">Crédito</span> {resumenCredito(atribucion, licencia)}
-          <span className="credito-ayuda">Va en el último slide</span>
+          <span className="credito-ayuda">Va en {donde}</span>
         </span>
         <button
           type="button"
@@ -43,7 +45,7 @@ export function Credito({ atribucion, licencia, onCambiar }: Props) {
     <div className="credito-abierto" id="credito-campos">
       <div className="fila-credito">
         <label>
-          Autor de la fuente <span className="ayuda">(va en el último slide)</span>
+          Autor de la fuente <span className="ayuda">(va en {donde})</span>
           <input value={atribucion} onChange={(e) => onCambiar({ atribucion: e.currentTarget.value })} />
         </label>
         <label>

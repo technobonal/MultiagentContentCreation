@@ -792,9 +792,10 @@
     /* SD1f-6: izquierda el contenido (fuente, fotos, idioma) y derecha la plantilla con su vista previa. La fila
        de relleno (1fr) se lleva el alto que sobra de la plantilla: sin ella, ese alto se repartía como huecos
        vacíos entre los pasos de la izquierda (y las fotos caían debajo de ▶). */
-    grid-template-rows: auto auto auto auto 1fr auto;
+    grid-template-rows: auto auto auto auto auto 1fr auto;
     grid-template-areas:
       "titulo titulo"
+      "pieza pieza"
       "fuente plantilla"
       "fotos plantilla"
       "idioma plantilla"
@@ -820,8 +821,13 @@
     grid-area: idioma;
   }
 
-  .paso-fotos {
-    grid-area: fotos;
+  .paso-fotos,
+  .paso-enlace {
+    grid-area: fotos; /* PO1-c3: en el póster, el enlace del QR ocupa el lugar de las fotos */
+  }
+
+  .selector-pieza {
+    grid-area: pieza;
   }
 
   .accion-principal {
@@ -1358,5 +1364,127 @@
 @media (hover: none) {
   .biblioteca-borrar {
     opacity: 1; /* en el celular no hay hover */
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * PO1-c3 · ¿Qué querés crear? Dos tarjetas grandes, fáciles de tocar (mín. 64 px de alto).
+ * ------------------------------------------------------------------------- */
+.selector-pieza {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.pieza {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  grid-template-areas: "icono nombre" "icono desc";
+  align-items: center;
+  gap: 0 var(--esp-3);
+  min-height: 64px;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--bloque-borde);
+  border-radius: 14px;
+  background: var(--bloque-fondo);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pieza:hover {
+  border-color: rgb(139 92 246 / 0.6);
+}
+
+.pieza input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pieza:has(input:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.pieza-elegida {
+  border-color: transparent;
+  background:
+    linear-gradient(#0f1730, #0f1730) padding-box,
+    var(--acento-grad) border-box;
+  box-shadow: 0 0 18px rgb(139 92 246 / 0.22);
+}
+
+.pieza-icono {
+  grid-area: icono;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgb(139 92 246 / 0.18);
+  font-size: 1.2rem;
+}
+
+.pieza-elegida .pieza-icono {
+  background: var(--acento-grad);
+  color: #fff;
+}
+
+.pieza-nombre {
+  grid-area: nombre;
+  font-weight: 650;
+  font-size: var(--letra-base);
+}
+
+.pieza-desc {
+  grid-area: desc;
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+/* El póster es una sola página: la muestra se ve entera (no recortada como la primera de un carrusel). */
+.plantilla-muestra-poster img {
+  object-fit: contain;
+  object-position: center;
+}
+
+.campo-enlace {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--bloque-fondo);
+  color: inherit;
+  font: inherit;
+}
+
+.campo-enlace[aria-invalid="true"] {
+  border-color: #f87171;
+}
+
+.paso-opcional,
+.paso-ayuda {
+  color: var(--texto-tenue);
+  font-weight: 400;
+  font-size: var(--letra-detalle);
+}
+
+.paso-ayuda {
+  margin: calc(-1 * var(--esp-2)) 0 0;
+}
+
+.paso-ayuda-error {
+  color: #fca5a5;
+}
+
+@media (max-width: 520px) {
+  .selector-pieza {
+    grid-template-columns: 1fr;
   }
 }

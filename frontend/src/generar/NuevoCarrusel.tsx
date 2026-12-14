@@ -7,10 +7,10 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import {
-  descripcionCorta, esCarrusel, esPdf, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
+  descripcionCorta, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
   subirFuente, tieneSubmenu,
 } from "./api.ts";
-import type { Foto, Fuente, Idioma, Pedido, PermisoFotos, Plantilla } from "./api.ts";
+import type { Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
 import { FotosDelCarrusel } from "./FotosDelCarrusel.tsx";
 import { HUECOS_POR_DEFECTO, depurar, tocarFoto, urlsPorHueco } from "./tiraFotos.ts";
 import { revisarVersion } from "../lib/version.ts";
@@ -20,6 +20,14 @@ import { FuenteYFotos } from "./FuenteYFotos.tsx";
 import { Credito } from "./Credito.tsx";
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
+
+// PO1-c3 · Cómo se presenta cada objetivo del póster (la plantilla del catálogo dice su objetivo en `tipo_mensaje`).
+const OBJETIVOS_POSTER: Record<string, { nombre: string; desc: string }> = {
+  evento: { nombre: "Evento", desc: "Charla, taller o webinar: cuándo, dónde y cómo inscribirse" },
+  promocion: { nombre: "Promoción", desc: "Una oferta clara y cómo conseguirla" },
+  mensaje_central: { nombre: "Mensaje central", desc: "Una idea fuerza o un dato clave, con foto" },
+};
+const ORDEN_OBJETIVOS = Object.keys(OBJETIVOS_POSTER);
 
 const INICIAL: Pedido = {
   fuente: "",
@@ -69,7 +77,13 @@ const sugerirAutor = (nombre: string) => nombre.replace(/\.[^.]+$/, "").replace(
 export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: string) => void; enCurso: boolean }) {
   const [pedido, setPedido] = useState<Pedido>(leerGuardado);
   const [fuentes, setFuentes] = useState<Fuente[] | null>(null);
-  const [plantillas, setPlantillas] = useState<Plantilla[]>([]);
+  const [catalogo, setCatalogo] = useState<Plantilla[]>([]); // carruseles y pósters
+  const plantillas = useMemo(() => catalogo.filter(esCarrusel), [catalogo]);
+  const posters = useMemo(
+    () => catalogo.filter(esPosterPlantilla).sort(
+      (a, b) => ORDEN_OBJETIVOS.indexOf(a.tipo_mensaje ?? "") - ORDEN_OBJETIVOS.indexOf(b.tipo_mensaje ?? "")),
+    [catalogo],
+  );
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<"subiendo" | "iniciando" | null>(null);
   const [cupo, setCupo] = useState<string | null>(null); // «Te quedan 4 de 5 hoy» (solo con cuentas y con límite)
@@ -98,8 +112,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
 
   useEffect(() => {
     void cargarFuentes();
-    // PO1: los pósters ya están en el catálogo, pero el selector Carrusel/Póster llega en PO1-c.
-    void pedirPlantillas().then((r) => (r.ok ? setPlantillas(r.datos.filter(esCarrusel)) : setError(r.error)));
+    void pedirPlantillas().then((r) => (r.ok ? setCatalogo(r.datos) : setError(r.error)));
     void pedirFotos().then((r) => {
       if (!r.ok) return;
       setFotos(r.datos);
@@ -146,12 +159,41 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     onIniciado(r.datos); // pasa a la pantalla «Construcción» del run
   }
 
+  const pieza: Pieza = pedido.pieza ?? "carrusel";
+  const esPoster = pieza === "poster";
+  // Al pasar a póster sin tipo elegido, queda el primero (Evento): el ▶ nunca arranca muerto.
+  const elegirPieza = (nueva: Pieza) => {
+    const primero = posters[0];
+    cambiar(nueva === "poster" && !pedido.poster && primero
+      ? { pieza: nueva, poster: { plantilla: primero.id, formato: primero.formato ?? "poster_4x5", objetivo: primero.tipo_mensaje ?? "evento" } }
+      : { pieza: nueva });
+  };
+  const posterElegido = posters.find((p) => p.id === pedido.poster?.plantilla);
+
   const falta = faltantes(pedido);
   const listo = falta.length === 0 && ocupado === null;
 
   return (
     <section className="nuevo-carrusel" aria-labelledby="titulo-nuevo">
-      <h2 id="titulo-nuevo">Nuevo carrusel</h2>
+      <h2 id="titulo-nuevo">{esPoster ? "Nuevo póster" : "Nuevo carrusel"}</h2>
+
+      {/* PO1-c3 · Qué se crea: dos tarjetas grandes (radios nativos: teclado y lector de pantalla gratis). */}
+      <fieldset className="selector-pieza">
+        <legend className="solo-lector">¿Qué querés crear?</legend>
+        {(
+          [
+            ["carrusel", "Carrusel", "6 slides para Instagram", "▤"],
+            ["poster", "Póster", "1 página para imprimir o publicar", "▯"],
+          ] as [Pieza, string, string, string][]
+        ).map(([id, nombre, desc, icono]) => (
+          <label key={id} className={pieza === id ? "pieza pieza-elegida" : "pieza"}>
+            <input type="radio" name="pieza" checked={pieza === id} onChange={() => elegirPieza(id)} />
+            <span className="pieza-icono" aria-hidden="true">{icono}</span>
+            <span className="pieza-nombre">{nombre}</span>
+            <span className="pieza-desc">{desc}</span>
+          </label>
+        ))}
+      </fieldset>
 
       {/* 1. Fuente */}
       <div className="paso paso-fuente">
@@ -175,8 +217,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           {/* Lo que es DE la fuente, junto: su crédito y el permiso de sus fotos (antes, dos tarjetas sueltas). */}
           <div className="de-esta-fuente">
             <p className="de-esta-fuente-titulo">De esta fuente</p>
-            <Credito atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
-            {esPdf(pedido.fuente) && (
+            <Credito donde={esPoster ? "el pie del póster" : "el último slide"} atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
+            {esPdf(pedido.fuente) && !esPoster && (
               <PermisoDeFotos
                 permiso={pedido.fotos}
                 licencia={pedido.licenciaFotos}
@@ -191,7 +233,18 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         </div>
       </div>
 
+      {/* 2 y 3 del póster: su tipo (cada uno es una plantilla) y el enlace que se vuelve QR. */}
+      {esPoster && (
+        <PasosPoster
+          posters={posters}
+          elegido={posterElegido}
+          pedido={pedido}
+          onCambiar={cambiar}
+        />
+      )}
+
       {/* 2. Plantilla: tarjetas para tocar (radios nativos: teclado y lector de pantalla gratis) */}
+      {!esPoster && (
       <fieldset className="paso paso-plantilla">
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
@@ -246,8 +299,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           />
         </div>
       </fieldset>
+      )}
 
       {/* 3. Fotos del carrusel (SD1f-6): qué foto va en cada slide, a la vista */}
+      {!esPoster && (
       <div className="paso paso-fotos" role="group" aria-labelledby="titulo-fotos">
         <span className="paso-numero" aria-hidden="true">3</span>
         <div className="paso-cuerpo">
@@ -265,12 +320,13 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           />
         </div>
       </div>
+      )}
 
       {/* 4. Idioma */}
       <fieldset className="paso paso-idioma">
         <span className="paso-numero" aria-hidden="true">4</span>
         <div className="paso-cuerpo">
-          <legend className="paso-titulo">Idioma del carrusel</legend>
+          <legend className="paso-titulo">{esPoster ? "Idioma del póster" : "Idioma del carrusel"}</legend>
           <div className="segmentos">
             {(
               [
@@ -290,7 +346,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       <div className="accion-principal">
         <button type="button" className="boton-play" disabled={!listo} onClick={() => void generar()}>
           <span aria-hidden="true">▶</span>{" "}
-          {ocupado === "iniciando" ? "Iniciando…" : enCurso ? "Generar otro" : "Generar carrusel"}
+          {ocupado === "iniciando" ? "Iniciando…" : enCurso ? "Generar otro" : esPoster ? "Generar póster" : "Generar carrusel"}
         </button>
         <p className="accion-nota" aria-live="polite">
           {error ? (
@@ -301,13 +357,92 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             falta[0]
           ) : (
             <>
-              Tarda unos 2 minutos. Mirá cómo lo arman los agentes abajo, en vivo.
+              {esPoster
+                ? "Tarda menos de un minuto. Mirá cómo lo arma el Director creativo, en vivo."
+                : "Tarda unos 2 minutos. Mirá cómo lo arman los agentes abajo, en vivo."}
               {cupo && <span className="accion-cupo"> · {cupo}</span>}
             </>
           )}
         </p>
       </div>
     </section>
+  );
+}
+
+/**
+ * PO1-c3 · Pasos del póster: el tipo (tarjetas con la plantilla real, una por objetivo) y el enlace opcional del QR.
+ * El tipo decide qué datos se verifican contra la fuente (en un evento: fecha, hora y lugar).
+ */
+function PasosPoster({
+  posters, elegido, pedido, onCambiar,
+}: {
+  posters: Plantilla[];
+  elegido: Plantilla | undefined;
+  pedido: Pedido;
+  onCambiar: (p: Partial<Pedido>) => void;
+}) {
+  const enlaceMal = !enlaceValido(pedido.enlace);
+  return (
+    <>
+      <fieldset className="paso paso-plantilla">
+        <span className="paso-numero" aria-hidden="true">2</span>
+        <div className="paso-cuerpo">
+          <legend className="paso-titulo">Tipo de póster</legend>
+          <VistaPrevia plantilla={elegido} variante="auto" composicion="auto" idioma={pedido.idioma}
+            atribucion={pedido.atribucion} licencia={pedido.licencia} fotos={[]} />
+          <div className="plantillas">
+            {posters.map((p) => {
+              const o = OBJETIVOS_POSTER[p.tipo_mensaje ?? ""] ?? { nombre: p.id, desc: p.descripcion };
+              return (
+                <label key={p.id} className={elegido?.id === p.id ? "plantilla plantilla-elegida" : "plantilla"}>
+                  <input
+                    type="radio"
+                    name="tipo-poster"
+                    value={p.id}
+                    checked={elegido?.id === p.id}
+                    onChange={() => onCambiar({
+                      poster: { plantilla: p.id, formato: p.formato ?? "poster_4x5", objetivo: p.tipo_mensaje ?? "" },
+                    })}
+                  />
+                  <span className="plantilla-muestra plantilla-muestra-poster" aria-hidden="true">
+                    <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
+                  </span>
+                  <span className="plantilla-nombre">{o.nombre}</span>
+                  <span className="plantilla-desc" title={p.descripcion}>{o.desc}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </fieldset>
+
+      <div className="paso paso-enlace">
+        <span className="paso-numero" aria-hidden="true">3</span>
+        <div className="paso-cuerpo">
+          <label htmlFor="nuevo-enlace" className="paso-titulo">
+            Enlace <span className="paso-opcional">(opcional)</span>
+          </label>
+          <input
+            id="nuevo-enlace"
+            className="campo-enlace"
+            type="url"
+            inputMode="url"
+            placeholder="https://…"
+            value={pedido.enlace ?? ""}
+            aria-invalid={enlaceMal}
+            aria-describedby="nuevo-enlace-ayuda"
+            onChange={(e) => onCambiar({ enlace: e.currentTarget.value })}
+          />
+          <p id="nuevo-enlace-ayuda" className={enlaceMal ? "paso-ayuda paso-ayuda-error" : "paso-ayuda"}>
+            {enlaceMal
+              ? "Tiene que empezar con https://"
+              : pedido.poster?.objetivo === "evento"
+                ? "La inscripción: se convierte en un código QR en el póster."
+                : "Se convierte en un código QR en el póster."}
+          </p>
+        </div>
+      </div>
+    </>
   );
 }
 

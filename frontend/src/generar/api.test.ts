@@ -157,3 +157,29 @@ describe("esCarrusel", () => {
     expect(esCarrusel({ ...base, formato: "poster_4x5", num_slides: 1 })).toBe(false);
   });
 });
+
+// PO1-c3 · El póster sale del mismo formulario: plantilla fija de su objetivo, enlace opcional y sin fotos.
+describe("póster", () => {
+  const POSTER: Pedido = {
+    ...PEDIDO, pieza: "poster", fotos: "pendiente", fotosPorSlide: { 1: "a.jpg" },
+    poster: { plantilla: "poster_evento_4x5", formato: "poster_4x5", objetivo: "evento" },
+    enlace: " https://ejemplo.org/inscripcion ",
+  };
+
+  it("arma una entrada de póster que cumple el contrato", () => {
+    const e = armarEntrada(POSTER);
+    expect(comprobarEntrada(e)).toEqual([]);
+    expect(e.destino).toEqual({ formato: "poster_4x5", objetivo: "evento" });
+    expect(e.diseno).toEqual({ plantilla: { modo: "fijo", valor: "poster_evento_4x5" } });
+    expect(e.recursos).toEqual({ enlace: "https://ejemplo.org/inscripcion" }); // sin fotos del carrusel
+    expect(comprobarEntrada(armarEntrada({ ...POSTER, enlace: "" }))).toEqual([]);
+    expect(armarEntrada({ ...POSTER, enlace: "" }).recursos).toBeUndefined();
+  });
+
+  it("no pide decidir las fotos del PDF, pero sí un enlace https y el tipo de póster", () => {
+    expect(faltantes({ ...POSTER, fuente: "guia.pdf" })).toEqual([]);
+    expect(faltantes({ ...POSTER, enlace: "http://ejemplo.org" }).join()).toMatch(/https/);
+    expect(faltantes({ ...POSTER, poster: undefined }).join()).toMatch(/tipo de póster/);
+    expect(faltantes({ ...POSTER, atribucion: "" }).join()).toMatch(/pie del póster/);
+  });
+});
