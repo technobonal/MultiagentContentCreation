@@ -7,7 +7,7 @@
 //   · Portada: las palabras caen de golpe al compás sobre líneas de concentración; «¡ZAS!» en el impacto.
 //   · Dato: banda negra en diagonal, el número cuenta y en el golpe: cuadro de impacto, temblor y «¡BAM!».
 //   · Frase: recuadro de narración amarillo con las palabras que caen; la destacada en rojo.
-//   · Cierre: la marca con trazo de pincel amarillo, el CTA en un globo y «CONTINUARÁ ►».
+//   · Cierre: la marca con trazo de pincel amarillo, el CTA en un globo y «►►►» (símbolo: el guion no trae idioma).
 import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
@@ -310,7 +310,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
         </div>
       </Globo>
       <div style={{ position: "absolute", top: 1300, right: SEGURA.der - 60, transform: `translateX(${interpolate(sigue, [0, 1], [500, 0])}px) skewX(-10deg)`, background: TINTA, padding: "8px 28px 2px", border: `5px solid ${AMARILLO}` }}>
-        <span style={{ fontFamily: BEBAS, fontSize: 58, letterSpacing: "0.1em", color: AMARILLO }}>CONTINUARÁ ►</span>
+        <span style={{ fontFamily: BEBAS, fontSize: 64, letterSpacing: "0.18em", color: AMARILLO }}>►►►</span>
       </div>
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: GRIS, opacity: pie }}>
         {guion.atribucion}

@@ -27,6 +27,7 @@ export const SUGERIDA: Record<Estilo, string> = {
   shonen: "drama", // E3: tensión de batalla para los golpes de manga
   acido: "super-computer", // E4: synth electrónico para el glitch y las cintas
   subtitulos: "bouncing", // E5: ritmo divertido de creador
+  cristal: "transcendental", // E6: pop luminoso y fluido
 };
 
 /** undefined = la persona no eligió (va la sugerida del estilo); null = «Sin música»; string = la que eligió. */

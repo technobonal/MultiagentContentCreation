@@ -49,6 +49,12 @@ export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
     tonos: ["energico", "corporativo"],
   },
   {
+    id: "cristal",
+    nombre: "Cristal líquido",
+    descripcion: "Vidrio líquido que refracta una lava de color, con rebote de gelatina",
+    tonos: ["elegante", "energico"],
+  },
+  {
     id: "poster_plano",
     nombre: "Póster plano",
     descripcion: "Formas geométricas, 3 colores y sombra dura",

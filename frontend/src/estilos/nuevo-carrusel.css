@@ -1676,6 +1676,16 @@
     radial-gradient(80% 55% at 50% 45%, #3d5bff, #1636ff 55%, #0b1a99);
 }
 
+.estilo-reel-muestra--cristal {
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.1) 45%, rgb(30 0 60 / 0.25)) 50% 52% / 76% 34% no-repeat,
+    radial-gradient(circle at 20% 22%, #ff1fb4 0, rgb(255 31 180 / 0) 45%),
+    radial-gradient(circle at 92% 40%, #ff6b00 0, rgb(255 107 0 / 0) 45%),
+    radial-gradient(circle at 22% 80%, #00d9ff 0, rgb(0 217 255 / 0) 48%),
+    radial-gradient(circle at 85% 92%, #8a2bff 0, rgb(138 43 255 / 0) 48%),
+    #0e0220;
+}
+
 .estilo-reel-nombre {
   grid-area: nombre;
   font-weight: 650;

@@ -13,6 +13,7 @@ import { EscenaEfectosTexto } from "./estilos/EfectosTexto";
 import { EscenaShonen } from "./estilos/Shonen";
 import { EscenaAcido } from "./estilos/Acido";
 import { EscenaSubtitulos } from "./estilos/Subtitulos";
+import { EscenaCristal } from "./estilos/Cristal";
 import { fade } from "@remotion/transitions/fade";
 import { efectoPorId } from "./sonido/biblioteca";
 import { ProveedorPulso } from "./sonido/pulso";
@@ -33,6 +34,8 @@ const ESTILOS: Record<Guion["estilo"], { Escena: typeof EscenaPosterPlano; trans
   acido: { Escena: EscenaAcido, transicion: () => slide({ direction: "from-left" }) as unknown as Presentacion },
   // E5: fundido corto, como el corte de un creador (el ritmo lo dan los subtítulos).
   subtitulos: { Escena: EscenaSubtitulos, transicion: () => fade() as unknown as Presentacion },
+  // E6: el líquido sube y cubre la escena (barrido desde abajo).
+  cristal: { Escena: EscenaCristal, transicion: () => wipe({ direction: "from-bottom" }) as unknown as Presentacion },
 };
 
 const VOLUMEN_MUSICA = 0.8;
