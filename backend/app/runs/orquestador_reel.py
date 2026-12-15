@@ -137,4 +137,6 @@ async def correr_reel(
     )
     if esperar_aprobacion:
         ejecucion.avisar_cambio()
+    if ejecucion.al_pedir_aprobacion:  # c5-8c: el MP4 se renderiza mientras la persona mira el Reel
+        ejecucion.al_pedir_aprobacion()
     return _Cierre(estado_final, sello, None)

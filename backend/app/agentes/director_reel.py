@@ -101,7 +101,10 @@ def armar_guion(dato: dict, *, estilo: str, atribucion: str, pista: str | None) 
             escena["numero"] = numero if isinstance(numero, (int, float)) and not isinstance(numero, bool) else None
             escena["unidad"] = str(e.get("unidad") or "")[:12]
             escena = corregir_dato(escena)
-            if escena["tipo"] == "frase":  # sin cifra: frase, con su ritmo
+            if escena["tipo"] == "dato" and not isinstance(escena.get("numero"), (int, float)):
+                # Varias cifras y ninguna única para contar («1 a 4 semanas», «5-10%»): frase, nunca un run caído.
+                escena = {k: v for k, v in escena.items() if k not in ("numero", "unidad")} | {"tipo": "frase"}
+            if escena["tipo"] == "frase":  # sin cifra que contar: frase, con su ritmo
                 escena["segundos"] = _segundos("frase", texto)
         escenas.append(escena)
     elegida = pista or (dato.get("musica") if dato.get("musica") in pistas_de_la_biblioteca() else None)

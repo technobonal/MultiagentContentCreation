@@ -4,6 +4,11 @@ import asyncio
 import json
 from pathlib import Path
 
+import pytest
+
+from app import config
+from app.video import reel_auto
+
 from app.resolution import cargar_fichas, resolver
 from app.runs.orquestador_real import Agentes, ejecutar_run_real
 from app.runs.registro import Ejecucion
@@ -20,7 +25,7 @@ ENTRADA = json.loads(
 ENTRADA.pop("$comment", None)
 
 
-def _correr(respuesta: str):
+def _correr(respuesta: str, al_pedir=None):
     resolucion, motivos = resolver(ENTRADA, cargar_fichas())
     assert motivos == []
     cliente = ClienteFalso([respuesta, respuesta])  # con rojos, el Director recibe una corrección (que no mejora)
@@ -30,6 +35,7 @@ def _correr(respuesta: str):
 
     async def principal():
         ejecucion = Ejecucion("run_reel1", ENTRADA, resolucion, "real")
+        ejecucion.al_pedir_aprobacion = al_pedir
         # Todo evento pasa por el validador del contrato al emitirse: si uno no cumpliera, el run quedaría FALLIDO.
         await ejecutar_run_real(ejecucion, FUENTE, cliente, {}, Agentes(dormir=dormir), esperar_aprobacion=False)
         return ejecucion
@@ -86,3 +92,68 @@ def test_el_reel_automatico_usa_el_guion_del_director_con_las_ediciones():
     assert guion_del_reel(e, textos)["escenas"][1]["tipo"] == "frase"
     e.guion_reel = None  # tras un reinicio: lo arma el Director del video
     assert guion_del_reel(e, textos) is None
+
+
+# c5-8c · El MP4 se renderiza apenas se pide la aprobación; al aprobar se adopta, se cancela si editó o rechazó.
+class _Tarea:
+    def __init__(self, corutina):
+        self.corutina, self.cancelada = corutina, False
+
+    def cancel(self):
+        self.cancelada = True
+        self.corutina.close()
+
+
+class _Render:
+    def __init__(self):
+        self.guiones = []
+
+    async def __call__(self, guion, salida, al_progreso):
+        self.guiones.append(guion)
+        salida.write_bytes(b"mp4")
+
+
+@pytest.fixture
+def _videos(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "VIDEOS_DIR", tmp_path)
+    reel_auto._reels.clear()
+    reel_auto._previas.clear()
+    yield
+    reel_auto._reels.clear()
+    reel_auto._previas.clear()
+
+
+def test_el_aviso_se_dispara_una_vez_al_pedir_la_aprobacion():
+    avisos = []
+    _correr(_respuesta(), al_pedir=lambda: avisos.append("aviso"))
+    assert avisos == ["aviso"]
+
+
+def test_aprobado_sin_cambios_adopta_el_render_previo(_videos):
+    e, _ = _correr(_respuesta())
+    render, tareas = _Render(), []
+    previa = reel_auto.lanzar_previa(e, object(), lambda c: tareas.append(c) or c, render=render)
+    assert previa is not None and reel_auto.lanzar_previa(e, object(), tareas.append) is None  # una sola
+    otras = []
+    assert reel_auto.lanzar_reel(e, object(), otras.append) is previa and otras == []
+    asyncio.run(tareas[0])
+    assert previa.estado == "listo" and len(render.guiones) == 1 and render.guiones[0]["escenas"][0]["texto"]
+
+
+def test_si_edito_una_escena_el_render_previo_se_cancela_y_se_hace_lo_aprobado(_videos):
+    e, _ = _correr(_respuesta())
+    tareas: list[_Tarea] = []
+    reel_auto.lanzar_previa(e, object(), lambda c: tareas.append(_Tarea(c)) or tareas[-1])
+    e.eventos.append({"tipo": "editada", "slide": 3, "payload": {"campo": "cuerpo", "texto_despues": "Scrum vive del empirismo"}})
+    nuevas = []
+    estado = reel_auto.lanzar_reel(e, object(), nuevas.append, render=_Render())
+    assert tareas[0].cancelada and len(nuevas) == 1 and estado.estado == "guion"
+    nuevas[0].close()
+
+
+def test_si_rechaza_el_render_previo_se_cancela(_videos):
+    e, _ = _correr(_respuesta())
+    tareas: list[_Tarea] = []
+    reel_auto.lanzar_previa(e, object(), lambda c: tareas.append(_Tarea(c)) or tareas[-1])
+    e.eventos[-1]["payload"]["estado_final"] = "rechazada"
+    assert reel_auto.lanzar_reel(e, object(), lambda c: c.close()) is None and tareas[0].cancelada

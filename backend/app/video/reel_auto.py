@@ -9,6 +9,10 @@ estilo y el MP4 se renderiza en segundo plano, sin pasar por la pestaña Video:
 - El estado vive en memoria (como los runs). Tras un reinicio, la primera consulta lo vuelve a lanzar y, si el MP4 de
   ese guion ya existía, no se renderiza de nuevo.
 Sin LLM (modo relleno) no se lanza: la persona usa el guion automático de la pestaña Video.
+
+c5-8c · Con «Reel» solo, el MP4 se renderiza apenas el Director del Reel pide la aprobación (`lanzar_previa`), mientras
+la persona lo mira. Al aprobar, si el guion es el mismo (no editó nada), ese render se adopta y la descarga sale al
+instante; si editó una escena, se cancela y se renderiza el guion editado; si rechaza, se cancela.
 """
 
 from __future__ import annotations
@@ -46,6 +50,18 @@ class EstadoReel:
 
 
 _reels: dict[str, EstadoReel] = {}
+
+
+@dataclass
+class _Previa:
+    """c5-8c · Un render lanzado al pedir la aprobación, antes de que la persona decida."""
+
+    nombre: str  # el MP4 por huella del guion que se está renderizando
+    estado: EstadoReel
+    tarea: Any
+
+
+_previas: dict[str, _Previa] = {}
 
 
 def pedido_video(entrada: dict | None) -> dict | None:
@@ -96,11 +112,20 @@ def lanzar_reel(
     """Lanza el Reel si corresponde (pedido, aprobado, con LLM y no lanzado ya). Devuelve su estado o None."""
     pedido = pedido_video(getattr(ejecucion, "entrada", None))
     run_id = ejecucion.run_id
+    previa = _previas.pop(run_id, None)
     if pedido is None or cliente is None or motivo_no_exportable(ejecucion.eventos):
+        if previa:  # rechazado: el render previo ya no sirve
+            previa.tarea.cancel()
         return _reels.get(run_id)
     if run_id in _reels:
         return _reels[run_id]
     musica = (pedido.get("musica") or {}).get("pista")
+    if previa:  # c5-8c: mismo guion que el aprobado → se adopta el render que ya está en marcha (o hecho)
+        final = _guion_final(ejecucion, musica)
+        if final is not None and nombre_mp4(run_id, final) == previa.nombre and previa.estado.estado != "error":
+            _reels[run_id] = previa.estado
+            return previa.estado
+        previa.tarea.cancel()  # la persona editó una escena: se renderiza lo aprobado
     estado = _reels[run_id] = EstadoReel(estilo=pedido["estilo"], musica=musica)
     lanzar(producir_reel(ejecucion, cliente, estado, **dependencias))
     return estado
@@ -117,7 +142,7 @@ async def producir_reel(
         idioma, atribucion = _datos_run(eventos)
         fotos = fotos_candidatas(imagenes_vigentes(eventos), lambda ref: f"/api/runs/{run_id}/imagenes/{ref}")
         # c5-8a: con «Reel» solo, el guion ya lo escribió el Director del Reel (con las ediciones de la persona).
-        guion = guion_del_reel(ejecucion, textos)
+        guion = _guion_final(ejecucion, None, textos)
         if guion is None:
             r = await dirigir(cliente, textos, idioma=idioma, atribucion=atribucion,
                               estilo_pedido=estado.estilo, fotos=fotos)
@@ -131,10 +156,11 @@ async def producir_reel(
             preparado = preparar_guion(guion, run_id, textos, ejecucion.obtener_imagen)
             estado.estado = "render"
             async with TURNO_RENDER:
-                temporal = salida.with_suffix(".parcial.mp4")
-                salida.parent.mkdir(parents=True, exist_ok=True)
-                await render(preparado, temporal, lambda pct: setattr(estado, "pct", pct))
-                temporal.replace(salida)  # el archivo final solo existe completo
+                if not salida.is_file():  # otro render del mismo guion pudo terminar mientras esperaba el turno
+                    temporal = salida.with_suffix(".parcial.mp4")
+                    salida.parent.mkdir(parents=True, exist_ok=True)
+                    await render(preparado, temporal, lambda pct: setattr(estado, "pct", pct))
+                    temporal.replace(salida)  # el archivo final solo existe completo
         estado.estado, estado.pct, estado.url = "listo", 100, url_mp4(run_id, nombre)
     except (AgenteError, LLMError) as exc:
         estado.estado, estado.motivos = "error", [getattr(exc, "mensaje", None) or str(exc)]
@@ -143,14 +169,41 @@ async def producir_reel(
         estado.estado, estado.motivos = "error", exc.motivos
         log.warning("Reel automático de %s: no se renderizó: %s", run_id, exc.motivos)
     except asyncio.CancelledError:
-        _reels.pop(run_id, None)  # apagado: la próxima consulta lo vuelve a lanzar
+        if _reels.get(run_id) is estado:  # apagado: la próxima consulta lo vuelve a lanzar (una previa no toca nada)
+            _reels.pop(run_id, None)
         raise
     except Exception:  # noqa: BLE001 - el run ya está cerrado: se registra y se informa
         log.exception("Falló el Reel automático de %s", run_id)
         estado.estado, estado.motivos = "error", ["No se pudo hacer el Reel."]
 
 
+def _guion_final(ejecucion: Any, musica: str | None, textos: dict | None = None) -> dict | None:
+    """El guion del Director del Reel tal como se renderiza (textos vigentes y la música pedida), o None."""
+    guion = guion_del_reel(ejecucion, textos if textos is not None else textos_vigentes(ejecucion.eventos))
+    return {**guion, "musica": {"pista": musica}} if guion is not None and musica else guion
+
+
+def lanzar_previa(
+    ejecucion: Any, cliente: Any, lanzar: Callable[[Coroutine], Any], **dependencias: Any,
+) -> EstadoReel | None:
+    """c5-8c · Al pedir la aprobación del Reel solo: renderiza YA el guion del Director del Reel (sin decidir nada)."""
+    pedido = pedido_video(getattr(ejecucion, "entrada", None))
+    run_id = ejecucion.run_id
+    if pedido is None or cliente is None or run_id in _previas or run_id in _reels:
+        return None
+    musica = (pedido.get("musica") or {}).get("pista")
+    guion = _guion_final(ejecucion, musica)
+    if guion is None:
+        return None
+    estado = EstadoReel(estilo=pedido["estilo"], musica=musica)
+    tarea = lanzar(producir_reel(ejecucion, cliente, estado, **dependencias))
+    _previas[run_id] = _Previa(nombre_mp4(run_id, guion), estado, tarea)
+    return estado
+
+
 async def finalizar_con_reel(corutina: Coroutine, ejecucion: Any, cliente: Any, lanzar: Callable[[Coroutine], Any]) -> None:
-    """Corre el orquestador y, al terminar aprobado, lanza el Reel en otra tarea (no ocupa el turno del run)."""
+    """Corre el orquestador y, al terminar aprobado, lanza el Reel en otra tarea (no ocupa el turno del run).
+    c5-8c: le deja al run el aviso para renderizar antes, apenas pida la aprobación (lo usa el Reel solo)."""
+    ejecucion.al_pedir_aprobacion = lambda: lanzar_previa(ejecucion, cliente, lanzar)
     await corutina
     lanzar_reel(ejecucion, cliente, lanzar)

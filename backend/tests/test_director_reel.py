@@ -144,3 +144,12 @@ def test_mensajes_fijos_primero_y_ritmo_de_lectura():
     b = construir_mensajes(FUENTE, "pt-BR", "tipografia_cinetica", PISTA)
     assert a[0] == b[0] and "Empirismo" not in a[0]["content"] and "empirismo" in a[1]["content"]
     assert segundos_para_leer("Corto") == 1.5 and segundos_para_leer(" ".join(["x"] * 40)) == 4
+
+
+def test_un_dato_con_varias_cifras_y_ninguna_unica_pasa_a_frase_en_vez_de_caer():
+    escenas = json.loads(_respuesta())["escenas"]
+    escenas[1] = {"tipo": "dato", "texto": "La Review: de 1 a 4 horas", "destacar": "1 a 4 horas", "numero": None,
+                  "unidad": "h", "cita": "dura como máximo cuatro horas"}
+    r = _dirigir(ClienteFalso([_respuesta(escenas)] * 3))
+    assert r.guion["escenas"][1]["tipo"] == "frase" and "numero" not in r.guion["escenas"][1]
+    assert validar_guion(r.guion) == []

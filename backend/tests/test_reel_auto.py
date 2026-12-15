@@ -69,8 +69,10 @@ class _Render:
 def _limpio(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "VIDEOS_DIR", tmp_path)
     reel_auto._reels.clear()
+    reel_auto._previas.clear()
     yield
     reel_auto._reels.clear()
+    reel_auto._previas.clear()
 
 
 def _producir(ejecucion, director, render):
