@@ -40,6 +40,7 @@ export function accionReel(estado: Estado): AccionEnMesa | null {
       return { herramienta: "retencion", gesto: "pensar", texto: "Leyendo la fuente…" };
     case "brief_emitido":
     case "plantilla_elegida":
+    case "nota_director": // c5-8a: el Director del Reel anota sus roles
       return { herramienta: "retencion", gesto: "pensar", texto: "Planificando el Reel…" };
     case "texto_propuesto":
     case "escribir_texto":

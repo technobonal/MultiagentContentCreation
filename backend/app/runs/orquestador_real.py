@@ -49,6 +49,7 @@ from app.agentes.comun import AgenteError
 from app.agentes.director_arte import componer_carrusel as _componer_carrusel
 from app.agentes.director_arte import componer_slide as _componer_slide
 from app.agentes.director_poster import dirigir_poster as _dirigir_poster
+from app.agentes.director_reel import dirigir_reel as _dirigir_reel
 from app.video.reel_auto import marca_reel
 from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
@@ -96,6 +97,7 @@ class Agentes:
     reasignar_fotos: Callable[..., Any] = _reasignar_fotos
     criticar_fotos: Callable[..., Any] = _criticar_fotos
     dirigir_poster: Callable[..., Any] = _dirigir_poster  # RM1-d4: el Director creativo del póster
+    dirigir_reel: Callable[..., Any] = _dirigir_reel  # PO1-c5 (c5-8a): el Director del Reel solo
     dormir: Callable[..., Any] = asyncio.sleep  # inyectable: las pruebas no esperan de verdad
     ciclo: Callable[..., Any] = _ejecutar_ciclo
 
@@ -916,8 +918,13 @@ async def ejecutar_run_real(
         async with limite:
             # RM1-d4: el póster lo arma el Director creativo con su propio flujo; el cierre es el mismo.
             from app.runs.orquestador_poster import correr_poster, es_poster
+            from app.runs.orquestador_reel import correr_reel, es_reel_solo
 
-            correr = correr_poster if es_poster(ejecucion.resolucion.ficha) else _correr
+            # PO1-c5 (c5-8a): «Reel» solo lo escribe el Director del Reel, sin la línea del carrusel.
+            if es_reel_solo(ejecucion.entrada):
+                correr = correr_reel
+            else:
+                correr = correr_poster if es_poster(ejecucion.resolucion.ficha) else _correr
             cierre = await correr(ejecucion, fuente, cliente, kit, agentes, medidor, esperar)
         hasta_aprobacion = medidor.transcurrido()  # el trabajo de los agentes, sin la espera de la persona
         # Fuera del tope de los agentes: esperar a una persona no debe agotar el tiempo del run.

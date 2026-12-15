@@ -21,9 +21,11 @@ from typing import Any
 
 from app.agentes.cliente_llm import LLMError
 from app.agentes.comun import AgenteError
-from app.agentes.director_video import dirigir_video, fotos_candidatas
+from app.agentes.director_reel import CAMPO_DE_TIPO
+from app.agentes.director_video import corregir_dato, dirigir_video, fotos_candidatas
 from app.render.exportar import motivo_no_exportable
 from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
+from app.video.guion import validar_guion
 from app.video.render import TURNO_RENDER, RenderError, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4
 
 log = logging.getLogger(__name__)
@@ -58,6 +60,24 @@ def marca_reel(entrada: dict | None) -> dict:
     if pedido is None:
         return {}
     return {"reel": "principal" if pedido.get("principal") else "extra", "reel_estilo": pedido["estilo"]}
+
+
+def guion_del_reel(ejecucion: Any, textos: dict[tuple[int, str], str]) -> dict | None:
+    """c5-8a · El guion del Director del Reel con los textos vigentes (si la persona editó una escena, manda su texto).
+    None si no hay (otro tipo de run, o se reinició el servidor) o si la edición lo dejó inválido: entonces lo arma el
+    Director del video desde los textos aprobados, como con Carrusel + Reel."""
+    base = getattr(ejecucion, "guion_reel", None)
+    if not base:
+        return None
+    escenas = []
+    for i, escena in enumerate(base["escenas"], start=1):
+        vigente = textos.get((i, CAMPO_DE_TIPO[escena["tipo"]]), escena["texto"]).strip()
+        nueva = {**escena, "texto": vigente}
+        if vigente != escena["texto"] and nueva.get("destacar") and nueva["destacar"] not in vigente:
+            del nueva["destacar"]  # el destacado tiene que ser literal del texto
+        escenas.append(corregir_dato(nueva) if nueva["tipo"] == "dato" else nueva)
+    guion = {**base, "escenas": escenas}
+    return None if validar_guion(guion) else guion
 
 
 def estado_reel(run_id: str) -> EstadoReel | None:
@@ -96,9 +116,12 @@ async def producir_reel(
         textos = textos_vigentes(eventos)
         idioma, atribucion = _datos_run(eventos)
         fotos = fotos_candidatas(imagenes_vigentes(eventos), lambda ref: f"/api/runs/{run_id}/imagenes/{ref}")
-        r = await dirigir(cliente, textos, idioma=idioma, atribucion=atribucion,
-                          estilo_pedido=estado.estilo, fotos=fotos)
-        guion = dict(r.guion)
+        # c5-8a: con «Reel» solo, el guion ya lo escribió el Director del Reel (con las ediciones de la persona).
+        guion = guion_del_reel(ejecucion, textos)
+        if guion is None:
+            r = await dirigir(cliente, textos, idioma=idioma, atribucion=atribucion,
+                              estilo_pedido=estado.estilo, fotos=fotos)
+            guion = dict(r.guion)
         if estado.musica:  # la música que eligió la persona manda
             guion["musica"] = {"pista": estado.musica}
         estado.musica = (guion.get("musica") or {}).get("pista")

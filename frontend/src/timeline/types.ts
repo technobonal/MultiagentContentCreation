@@ -108,7 +108,8 @@ export interface PayloadRunIniciada {
   readonly entrada_ref: string;
   readonly plataforma: "instagram" | "multiplataforma";
   /** RM1-d4: ausente = carrusel. */
-  readonly pieza?: "carrusel" | "poster";
+  /** c5-8a: «reel» = Reel solo, escrito por el Director del Reel (cada escena viaja en `slide`). */
+  readonly pieza?: "carrusel" | "poster" | "reel";
   /** PO1-c5: pidió Reel; «principal» = Reel solo (la pieza es su guion). Ausente = sin Reel. */
   readonly reel?: "principal" | "extra";
   /** PO1-c5 (c5-6a): el estilo de video pedido (con «Reel» solo, el Reel se arma en vivo con este estilo). */

@@ -14,8 +14,9 @@
       "properties": {
         "rol": {
           "type": "string",
-          "enum": ["mensaje", "redaccion", "datos", "jerarquia", "plataforma", "accesibilidad"],
-          "description": "Especialidad del Director en el póster (agentes/director_poster.py, ROLES_POSTER)."
+          "enum": ["mensaje", "redaccion", "datos", "jerarquia", "plataforma", "accesibilidad", "retencion", "guion", "motion", "ritmo"],
+          "$comment": "PO1-c5 (c5-8a): el Director del Reel suma las especialidades del video (retencion, guion, motion, ritmo; plataforma y accesibilidad se comparten).",
+          "description": "Especialidad del Director: póster (agentes/director_poster.py, ROLES_POSTER) o Reel (agentes/director_reel.py, ROLES del video)."
         },
         "nota": {
           "type": "string",

@@ -32,6 +32,23 @@ describe("reelEnVivo", () => {
     expect(r.escenas[0]).toMatchObject({ tipo: "portada", texto: "Eventos de Scrum" });
   });
 
+  it("c5-8a: las escenas del Director del Reel (portada, cuerpos, cta por slide) dan el mismo Reel", () => {
+    const textos = {
+      1: { titulo: "Scrum en 15 segundos" },
+      2: { cuerpo: "El Daily dura 15 minutos" },
+      3: { cuerpo: "Todo se basa en el empirismo" },
+      4: { cta: "Guardalo para tu equipo" },
+    };
+    const lienzo = { ...crearEstadoInicial().lienzo, textos };
+    const r = reelArmandose(estado({ lienzo } as unknown as Partial<Estado>, { pieza: "reel" }));
+    expect(r.escenas.map((e) => [e.tipo, e.texto])).toEqual([
+      ["portada", "Scrum en 15 segundos"],
+      ["dato", "El Daily dura 15 minutos"],
+      ["frase", "Todo se basa en el empirismo"],
+      ["cierre", "Guardalo para tu equipo"],
+    ]);
+  });
+
   it("está para aprobar cuando el equipo pidió la aprobación", () => {
     expect(reelParaAprobar(estado())).toBe(false);
     expect(reelParaAprobar(estado({ revision: {} } as unknown as Partial<Estado>))).toBe(true);

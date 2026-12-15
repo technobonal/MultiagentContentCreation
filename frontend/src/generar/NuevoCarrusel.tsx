@@ -391,9 +391,11 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             falta[0]
           ) : (
             <>
-              {esPoster
-                ? "Tarda menos de un minuto. Mirá cómo lo arma el Director creativo, en vivo."
-                : "Tarda unos 2 minutos. Mirá cómo lo arman los agentes abajo, en vivo."}
+              {entrega === "reel" // c5-8a: el Reel solo lo escribe UN Director, en segundos
+                ? "Tarda unos segundos. Mirá cómo el Director arma tu Reel, en vivo."
+                : esPoster
+                  ? "Tarda menos de un minuto. Mirá cómo lo arma el Director creativo, en vivo."
+                  : "Tarda unos 2 minutos. Mirá cómo lo arman los agentes abajo, en vivo."}
               {cupo && <span className="accion-cupo"> · {cupo}</span>}
             </>
           )}

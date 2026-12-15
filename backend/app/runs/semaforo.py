@@ -41,7 +41,9 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
     # Solo las ediciones de una decisión sin emitir: se aplican al aprobar y no se re-verifican.
     editados: list[tuple[int, str]] = [(e.slide, e.campo) for e in ediciones]
     generales: list[str] = []
-    poster = False  # el póster no exige un veredicto por slide (ver el docstring del módulo)
+    # El póster y el Reel solo (c5-8a) no exigen un veredicto por slide (ver el docstring del módulo): su gancho y su
+    # cierre no son afirmaciones; lo que sí afirman (datos, cifras) se verifica y abre hallazgos igual.
+    poster = False
     consultas: list[Mapping[str, Any]] = []
     revisiones: list[Mapping[str, Any]] = []  # del crítico visual (F4 tanda 3)
     # Por campo: último cambio y texto vigente. Sirven para que una alerta caduque solo si se reescribió SU campo.
@@ -55,7 +57,7 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
         if isinstance(slide, int):
             slides.add(slide)
         if tipo == "run_iniciada":
-            poster = payload.get("pieza") == "poster"
+            poster = payload.get("pieza") in ("poster", "reel")
         if tipo == "run_iniciada" and payload.get("verificacion") == "sin_fuente_verificada":
             generales.append("No hay una fuente verificada: nada se comprobó contra un documento.")
         elif tipo == "texto_propuesto":

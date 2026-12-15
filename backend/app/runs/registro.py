@@ -67,6 +67,9 @@ class Ejecucion:
         self.eventos: list[dict] = []  # eventos válidos; el evento de seq N está en el índice N-1
         # Si falla: {"nombre": "evento_invalido" | "run_error", "datos": {...}} para el SSE.
         self.fallo: dict | None = None
+        # PO1-c5 (c5-8a): con «Reel» solo, el guion que escribió el Director del Reel (va directo al MP4, sin otra
+        # llamada). Vive en memoria: tras un reinicio, el Reel automático lo vuelve a pedir al Director del video.
+        self.guion_reel: dict | None = None
         # Se llama una vez si el run termina FALLIDO (error del sistema, nunca de la persona): devuelve su cupo.
         self.al_fallar: Callable[[], None] | None = None
         self._cond = asyncio.Condition()  # despierta a los lectores del SSE

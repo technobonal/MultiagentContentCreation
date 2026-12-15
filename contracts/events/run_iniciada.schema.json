@@ -41,9 +41,10 @@
           "type": "string",
           "enum": [
             "carrusel",
-            "poster"
+            "poster",
+            "reel"
           ],
-          "description": "RM1-d4 · Qué se arma. Sin el campo, un carrusel (los runs anteriores no lo traen)."
+          "description": "RM1-d4 · Qué se arma. Sin el campo, un carrusel (los runs anteriores no lo traen). PO1-c5 (c5-8a): «reel» = Reel solo, lo escribe el Director del Reel (un agente, sin carrusel); num_slides es su número de escenas."
         },
         "reel": {
           "$comment": "PO1-c5 · La persona pidió un Reel con esta pieza (al aprobarla se hace solo). La interfaz lo usa para nombrar lo que se arma: con «principal», la pieza es el guion del Reel.",
@@ -137,6 +138,22 @@
             }
           },
           "else": {
+            "$comment": "El carrusel (y el Reel, que tiene su propia regla abajo): Instagram y de 5 a 7 slides.",
+            "if": {
+              "$comment": "pieza = reel: la regla del Reel reemplaza a la del carrusel.",
+              "required": ["pieza"],
+              "properties": { "pieza": { "const": "reel" } }
+            },
+            "then": {
+              "$comment": "PO1-c5 (c5-8a) · Reel solo: de 3 a 6 escenas, multiplataforma (Instagram, TikTok, Shorts) y marcado como Reel principal.",
+              "required": ["reel"],
+              "properties": {
+                "num_slides": { "minimum": 3, "maximum": 6 },
+                "plataforma": { "const": "multiplataforma" },
+                "reel": { "const": "principal" }
+              }
+            },
+            "else": {
             "$comment": "El carrusel: Instagram y de 5 a 7 slides.",
             "properties": {
               "num_slides": {
@@ -145,6 +162,7 @@
               "plataforma": {
                 "const": "instagram"
               }
+            }
             }
           }
         }
