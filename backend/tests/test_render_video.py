@@ -12,7 +12,7 @@ from app import config
 from app.api import video
 from app.main import app
 from app.runs.registro import obtener_registro_runs
-from app.video.render import RenderError, preparar_guion, renderizar
+from app.video.render import RenderError, Residente, preparar_guion, renderizar
 
 TEXTOS = {(1, "titulo"): "Eventos de Scrum", (2, "cuerpo"): "El Daily dura 15 minutos."}
 FOTO = (b"\x89PNGdatos", "image/png")
@@ -79,6 +79,61 @@ def test_renderizar_reenvia_progreso_y_detecta_fallas(tmp_path):
     assert vistos == [0, 50, 100] and salida.read_bytes() == b"mp4"
     with pytest.raises(RenderError, match="boom"):
         asyncio.run(renderizar({"falla": 1}, tmp_path / "b.mp4", vistos.append, node=sys.executable, script=falso))
+
+
+# R3 · Node residente falso (mismo protocolo que render-residente.mjs): escribe su pid en el «MP4».
+RESIDENTE_FALSO = (
+    "import json, os, sys\n"
+    "print(json.dumps({'tipo': 'preparado'}), flush=True)\n"
+    "for linea in sys.stdin:\n"
+    "    p = json.loads(linea)\n"
+    "    if p['tipo'] != 'render': continue\n"
+    "    guion = open(p['props'], encoding='utf-8').read()\n"
+    "    if 'muere' in guion: sys.exit(3)\n"
+    "    if 'falla' in guion:\n"
+    "        print(json.dumps({'id': p['id'], 'tipo': 'error', 'mensaje': 'Error: boom'}), flush=True); continue\n"
+    "    print(json.dumps({'id': p['id'], 'tipo': 'progreso', 'pct': 50}), flush=True)\n"
+    "    print('aviso suelto', flush=True)\n"
+    "    open(p['salida'], 'wb').write(str(os.getpid()).encode())\n"
+    "    print(json.dumps({'id': p['id'], 'tipo': 'listo'}), flush=True)\n"
+)
+UNO_FALSO = "import sys\nopen(sys.argv[2], 'wb').write(b'uno')\nprint('{\"tipo\": \"listo\"}')\n"
+
+
+def test_residente_reusa_el_proceso_y_reporta_errores(tmp_path):
+    script = tmp_path / "residente.py"
+    script.write_text(RESIDENTE_FALSO, encoding="utf-8")
+    residente = Residente(node=sys.executable, script=script)
+    vistos = []
+
+    async def correr():
+        await renderizar({"x": 1}, tmp_path / "a.mp4", vistos.append, residente=residente)
+        await renderizar({"x": 2}, tmp_path / "b.mp4", vistos.append, residente=residente)
+        with pytest.raises(RenderError, match="boom"):
+            await renderizar({"falla": 1}, tmp_path / "c.mp4", vistos.append, residente=residente)
+        await residente.cerrar()
+
+    asyncio.run(correr())
+    assert vistos == [50, 50]
+    # El mismo proceso hizo los dos renders: no se pagó el arranque dos veces.
+    assert (tmp_path / "a.mp4").read_bytes() == (tmp_path / "b.mp4").read_bytes()
+
+
+def test_residente_caido_repite_con_el_de_un_solo_uso_y_se_relanza(tmp_path):
+    script = tmp_path / "residente.py"
+    script.write_text(RESIDENTE_FALSO, encoding="utf-8")
+    uno = tmp_path / "uno.py"
+    uno.write_text(UNO_FALSO, encoding="utf-8")
+    residente = Residente(node=sys.executable, script=script)
+
+    async def correr():
+        await renderizar({"muere": 1}, tmp_path / "a.mp4", lambda _: None, node=sys.executable, script=uno, residente=residente)
+        await renderizar({"x": 1}, tmp_path / "b.mp4", lambda _: None, residente=residente)
+        await residente.cerrar()
+
+    asyncio.run(correr())
+    assert (tmp_path / "a.mp4").read_bytes() == b"uno"  # el Reel salió igual
+    assert (tmp_path / "b.mp4").read_bytes().isdigit()  # y el residente volvió a arrancar
 
 
 class _Registro:

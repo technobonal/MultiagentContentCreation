@@ -24,6 +24,7 @@ from app.api.cuenta import router_cuenta
 from app.api.sesion import router_sesion, usuario_actual
 from app.runs.contexto_real import construir_contexto
 from app.runs.registro import obtener_registro_runs
+from app.video.render import RESIDENTE
 
 
 def _configurar_log() -> None:
@@ -54,6 +55,7 @@ async def ciclo_de_vida(app: FastAPI):
     try:
         yield
     finally:
+        await RESIDENTE.cerrar()  # R3: el Node residente del render (y su Chrome) no queda huérfano
         # Si una prueba reemplazó el registro con dependency_overrides, se cancela ese y no el real.
         registro = app.dependency_overrides.get(obtener_registro_runs, obtener_registro_runs)()
         try:
