@@ -77,4 +77,16 @@ describe("guionDesdeEstado", () => {
     const srcs = sinPortada.escenas.flatMap((e) => ("imagen" in e && e.imagen ? [e.imagen.src] : []));
     expect(new Set(srcs).size).toBe(srcs.length);
   });
+
+  it("PO1-c5: un CTA más largo que el cierre del Reel (80) se cambia por el cierre fijo y el guion sigue válido", () => {
+    const base = reducirTodos(crearEstadoInicial(), cargarGrabacion("b5_cifra_inventada").eventos);
+    const slide = Number(Object.keys(base.lienzo.textos).find((n) => base.lienzo.textos[Number(n)]?.cta) ?? 6);
+    const largo = "Guarda este carrusel y descubre cómo tu hogar en Dubai puede transformar tu bienestar hoy";
+    const estado = {
+      ...base,
+      lienzo: { ...base.lienzo, textos: { ...base.lienzo.textos, [slide]: { ...base.lienzo.textos[slide], cta: largo } } },
+    };
+    const guion = guionDesdeEstado(estado, "poster_plano")!;
+    expect(guion.escenas.at(-1)).toMatchObject({ tipo: "cierre", texto: "Guardalo para después" });
+  });
 });

@@ -15,6 +15,9 @@ import type { Estado } from "../timeline/types.ts";
 
 const MAX_ESCENAS_DESARROLLO = 5;
 const CIERRE_POR_DEFECTO = "Guardalo para después";
+// Largo máximo del texto de un cierre (contracts/video/guion.schema.json). Un CTA de carrusel más largo («Guarda este
+// carrusel y descubre…») rompía el guion entero: entonces va el cierre fijo, que es del catálogo y siempre entra.
+const MAX_CIERRE = 80;
 
 // Número con unidad opcional: «15 minutos», «45 min», «30 %», «3 veces».
 // La unidad tiene que ser palabra entera: en «15 hace» la «h» no es «horas».
@@ -125,7 +128,8 @@ export function guionDesdeEstado(estado: Estado, estilo: Estilo, marca = "Fidali
     return foto && escena.tipo !== "cierre" ? { ...escena, imagen: foto } : escena;
   });
 
-  const textoCierre = cierre !== undefined ? limpio(textos[cierre]?.cta) : CIERRE_POR_DEFECTO;
+  const ctaCierre = cierre !== undefined ? limpio(textos[cierre]?.cta) : "";
+  const textoCierre = ctaCierre !== "" && ctaCierre.length <= MAX_CIERRE ? ctaCierre : CIERRE_POR_DEFECTO;
   const atribucion = limpio(estado.run?.fuente.atribucion);
 
   return {

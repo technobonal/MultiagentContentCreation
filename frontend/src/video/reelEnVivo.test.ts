@@ -1,0 +1,47 @@
+// PO1-c5 (c5-6a) · El Reel en vivo: con qué estilo se arma, cuándo está para aprobar y qué dice la mesa.
+import { describe, expect, it } from "vitest";
+import { crearEstadoInicial } from "../timeline/reducer.ts";
+import type { Estado, PayloadRunIniciada } from "../timeline/types.ts";
+import { accionReel, estiloDelReel, reelArmandose, reelParaAprobar } from "./reelEnVivo.ts";
+
+const RUN = {
+  entrada_ref: "run_1", plataforma: "instagram", idioma_salida: "es", num_slides: 6, verificacion: "verificada",
+  fuente: { tipo: "documento", atribucion: "Guía", licencia: "uso_interno" }, reel: "principal",
+} as PayloadRunIniciada;
+
+function estado(extra: Partial<Estado> = {}, run: Partial<PayloadRunIniciada> = {}): Estado {
+  return { ...crearEstadoInicial(), run: { ...RUN, ...run }, ...extra } as Estado;
+}
+
+const ultimo = (tipo: string) => ({ ultimoSeq: 5, agentes: { sistema: { seq: 5, tipo } } }) as unknown as Partial<Estado>;
+
+describe("reelEnVivo", () => {
+  it("usa el estilo pedido (y uno por defecto en runs viejos)", () => {
+    expect(estiloDelReel(estado({}, { reel_estilo: "poster_plano" }))).toBe("poster_plano");
+    expect(estiloDelReel(estado())).toBe("tipografia_cinetica");
+  });
+
+  it("sin textos todavía, la mesa recibe un Reel vacío con la atribución de la fuente", () => {
+    const r = reelArmandose(estado({}, { reel_estilo: "poster_plano" }));
+    expect(r).toMatchObject({ estilo: "poster_plano", formato: "reel_9x16", atribucion: "Fuente: Guía", escenas: [] });
+  });
+
+  it("con textos, las escenas salen de lo que ya escribieron los agentes", () => {
+    const lienzo = { ...crearEstadoInicial().lienzo, textos: { 1: { titulo: "Eventos de Scrum" } } };
+    const r = reelArmandose(estado({ lienzo } as unknown as Partial<Estado>));
+    expect(r.escenas[0]).toMatchObject({ tipo: "portada", texto: "Eventos de Scrum" });
+  });
+
+  it("está para aprobar cuando el equipo pidió la aprobación", () => {
+    expect(reelParaAprobar(estado())).toBe(false);
+    expect(reelParaAprobar(estado({ revision: {} } as unknown as Partial<Estado>))).toBe(true);
+  });
+
+  it("el globo dice qué hace el equipo, y se calla con el run cerrado", () => {
+    expect(accionReel(estado(ultimo("verificacion_fidelidad")))?.texto).toMatch(/fuente/);
+    expect(accionReel(estado(ultimo("texto_propuesto")))?.texto).toMatch(/Escribiendo/);
+    expect(accionReel(estado(ultimo("aprobacion_solicitada")))?.texto).toMatch(/aprobalo/);
+    expect(accionReel(estado())).toBeNull();
+    expect(accionReel(estado({ ...ultimo("run_finalizada"), final: { estado_final: "aprobada" } } as Partial<Estado>))).toBeNull();
+  });
+});

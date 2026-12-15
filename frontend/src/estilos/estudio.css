@@ -74,6 +74,11 @@
   content: "Póster";
 }
 
+/* PO1-c5 (c5-6a): con «Reel» solo la persona ve solo el Reel. */
+[data-pieza="reel"] .columna-carrusel::before {
+  content: "Reel";
+}
+
 /* PO1-c · Las seis especialidades del Director creativo: la que ejerce se enciende y las pensadas quedan marcadas. */
 .roles-director {
   display: flex;

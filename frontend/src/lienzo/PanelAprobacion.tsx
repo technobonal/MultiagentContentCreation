@@ -163,7 +163,7 @@ export function PanelAprobacion({
       <h2>{rechazo === null ? `Decidir el ${pieza}` : `Rechazar el ${pieza}`}</h2>
       {reel && rechazo === null && (
         <p className="panel-descarga-ayuda">
-          Estos slides son el guion verificado de tu Reel: al aprobarlos, el video se hace solo.
+          Mirá tu Reel: cada texto ya está verificado contra la fuente. Al aprobarlo, se hace el video final.
         </p>
       )}
       <p

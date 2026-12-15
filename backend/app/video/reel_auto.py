@@ -57,7 +57,7 @@ def marca_reel(entrada: dict | None) -> dict:
     pedido = pedido_video(entrada)
     if pedido is None:
         return {}
-    return {"reel": "principal" if pedido.get("principal") else "extra"}
+    return {"reel": "principal" if pedido.get("principal") else "extra", "reel_estilo": pedido["estilo"]}
 
 
 def estado_reel(run_id: str) -> EstadoReel | None:

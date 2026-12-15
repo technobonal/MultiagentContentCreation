@@ -54,6 +54,10 @@
           ],
           "description": "principal = pidió «Reel» solo (la pieza es su guion verificado); extra = «Carrusel + Reel» o «Póster + Reel». Sin el campo, no pidió Reel."
         },
+        "reel_estilo": {
+          "$comment": "PO1-c5 (c5-6a) · El estilo de video que eligió la persona: con «Reel» solo, la interfaz arma el Reel en vivo con ese estilo mientras los agentes escriben.",
+          "$ref": "https://multiagent.local/contracts/video/guion.schema.json#/properties/estilo"
+        },
         "enlace": {
           "type": "string",
           "pattern": "^https://",

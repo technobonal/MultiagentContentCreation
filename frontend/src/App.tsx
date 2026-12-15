@@ -9,7 +9,7 @@
  * 9B-3: en modo Servidor, si la conexión termina en error se avisa al lienzo (`runFallido`)
  * para que el avatar vuelva a reposo con la burbuja de fallo.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
 import { MisCarruseles } from "./generar/MisCarruseles.tsx";
@@ -49,6 +49,8 @@ import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 // Las velocidades salen del reproductor (única fuente de verdad); no hay lista local.
 import { VELOCIDADES, crearReproductor } from "./timeline/reproductor.ts";
 import type { Reproductor, VistaReproductor } from "./timeline/reproductor.ts";
+// PO1-c5 (c5-6a): el Reel en vivo carga Remotion: solo lo baja quien pidió un Reel.
+const ReelEnVivo = lazy(() => import("./video/ReelEnVivo.tsx"));
 
 // De dónde vienen los eventos.
 type ModoFuente = "grabacion" | "servidor";
@@ -149,6 +151,8 @@ function Pantalla({
   // T3: el lienzo usa exactamente el alto que queda en la ventana (sin scroll), descontando miniaturas y controles.
   const raiz = useRef<HTMLDivElement>(null);
   const poster = esPoster(vista.estado);
+  // PO1-c5: con «Reel» solo no hay miniaturas ni slides que tocar: solo el Reel.
+  const reelSolo = vista.estado.run?.reel === "principal";
   useLayoutEffect(() => {
     const el = raiz.current;
     if (!el) return;
@@ -184,7 +188,7 @@ function Pantalla({
     // T3 «estudio»: izquierda «Revisión» (el slide tocado y la aprobación), centro «Carrusel» (lienzo, miniaturas y
     // controles, siempre juntos y sin scroll), derecha «Equipo» (los agentes en vertical, en el orden del proceso).
     // En pantallas angostas se apilan: carrusel, equipo, revisión.
-    <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={poster ? "poster" : undefined}>
+    <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={poster ? "poster" : reelSolo ? "reel" : undefined}>
       {arriba && <div className="estudio-arriba">{arriba}</div>}
       <div className="columna-revision">
         {slideManual !== null ? (
@@ -192,10 +196,10 @@ function Pantalla({
         ) : (
           // Con el run terminado, lo primero es la descarga: la pista va debajo y la tarjeta queda a la altura del lienzo.
           // PO1-c4: un póster es una sola página: no hay miniaturas que elegir y la pista sobra.
-          !vista.estado.final && !poster && <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
+          !vista.estado.final && !poster && !reelSolo && <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
         )}
         {lateral}
-        {slideManual === null && vista.estado.final && !poster && (
+        {slideManual === null && vista.estado.final && !poster && !reelSolo && (
           <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
         )}
       </div>
@@ -460,9 +464,14 @@ function PantallaServidor({
           <AvisoFila estado={estado} runId={runId} />
         </>
       }
-      selector={conVideo ? <SelectorPieza pieza={pieza} alElegir={setPieza} poster={esPoster(estado)} reel={reelSolo} /> : undefined}
+      selector={conVideo && !reelSolo ? <SelectorPieza pieza={pieza} alElegir={setPieza} poster={esPoster(estado)} reel={reelSolo} /> : undefined}
       escenario={
-        pieza !== "video" ? undefined : reelSolo ? (
+        reelSolo && !conVideo ? (
+          // c5-6a: mientras se escribe y hasta aprobarlo, el Reel armándose en vivo (no el carrusel por dentro).
+          <Suspense fallback={<p className="panel-video-ayuda">Preparando tu Reel…</p>}>
+            <ReelEnVivo estado={estado} />
+          </Suspense>
+        ) : pieza !== "video" ? undefined : reelSolo ? (
           <EscenarioReel runId={runId} estudio={<EscenarioVideo video={video} />} editar={editarReel} setEditar={setEditarReel} />
         ) : (
           <EscenarioVideo video={video} />
