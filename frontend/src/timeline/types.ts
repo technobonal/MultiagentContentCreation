@@ -113,7 +113,7 @@ export interface PayloadRunIniciada {
   /** PO1-c5: pidió Reel; «principal» = Reel solo (la pieza es su guion). Ausente = sin Reel. */
   readonly reel?: "principal" | "extra";
   /** PO1-c5 (c5-6a): el estilo de video pedido (con «Reel» solo, el Reel se arma en vivo con este estilo). */
-  readonly reel_estilo?: "poster_plano" | "tipografia_cinetica" | "efectos_texto" | "shonen" | "acido";
+  readonly reel_estilo?: "poster_plano" | "tipografia_cinetica" | "efectos_texto" | "shonen" | "acido" | "subtitulos";
   /** RM1-d4: el lienzo dibuja su QR (campo calculado). */
   readonly enlace?: string;
   readonly idioma_salida: Idioma;

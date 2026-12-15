@@ -26,6 +26,7 @@ export const SUGERIDA: Record<Estilo, string> = {
   efectos_texto: "happy-dance", // E2: energía para los rebotes y los golpes del texto
   shonen: "drama", // E3: tensión de batalla para los golpes de manga
   acido: "super-computer", // E4: synth electrónico para el glitch y las cintas
+  subtitulos: "bouncing", // E5: ritmo divertido de creador
 };
 
 /** undefined = la persona no eligió (va la sugerida del estilo); null = «Sin música»; string = la que eligió. */

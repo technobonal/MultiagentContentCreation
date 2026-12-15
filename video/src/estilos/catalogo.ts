@@ -43,6 +43,12 @@ export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
     tonos: ["energico", "minimal"],
   },
   {
+    id: "subtitulos",
+    nombre: "Subtítulos virales",
+    descripcion: "Subtítulos gigantes palabra por palabra, como los creadores",
+    tonos: ["energico", "corporativo"],
+  },
+  {
     id: "poster_plano",
     nombre: "Póster plano",
     descripcion: "Formas geométricas, 3 colores y sombra dura",

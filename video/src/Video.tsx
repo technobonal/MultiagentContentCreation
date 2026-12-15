@@ -12,6 +12,8 @@ import { EscenaTipografiaCinetica } from "./estilos/TipografiaCinetica";
 import { EscenaEfectosTexto } from "./estilos/EfectosTexto";
 import { EscenaShonen } from "./estilos/Shonen";
 import { EscenaAcido } from "./estilos/Acido";
+import { EscenaSubtitulos } from "./estilos/Subtitulos";
+import { fade } from "@remotion/transitions/fade";
 import { efectoPorId } from "./sonido/biblioteca";
 import { ProveedorPulso } from "./sonido/pulso";
 import { planDeVideo, type PlanVideo } from "./sonido/sincronia";
@@ -29,6 +31,8 @@ const ESTILOS: Record<Guion["estilo"], { Escena: typeof EscenaPosterPlano; trans
   shonen: { Escena: EscenaShonen, transicion: () => wipe({ direction: "from-top-right" }) as unknown as Presentacion },
   // E4: corte lateral seco desde la izquierda (el glitch y las cintas ponen el resto).
   acido: { Escena: EscenaAcido, transicion: () => slide({ direction: "from-left" }) as unknown as Presentacion },
+  // E5: fundido corto, como el corte de un creador (el ritmo lo dan los subtítulos).
+  subtitulos: { Escena: EscenaSubtitulos, transicion: () => fade() as unknown as Presentacion },
 };
 
 const VOLUMEN_MUSICA = 0.8;

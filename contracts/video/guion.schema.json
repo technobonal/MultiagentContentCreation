@@ -19,7 +19,8 @@
         "tipografia_cinetica",
         "efectos_texto",
         "shonen",
-        "acido"
+        "acido",
+        "subtitulos"
       ],
       "description": "Estilo del catálogo (video/src/estilos/catalogo.ts). Sumar un estilo = sumarlo aquí y en el catálogo."
     },
