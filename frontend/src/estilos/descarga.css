@@ -133,6 +133,33 @@ a.destino {
   background: linear-gradient(90deg, #ff4d9d, #8b5cf6, #22d3ee);
   transition: width 0.4s ease;
 }
+/* Pantalla de descarga · «↻ Reintentar» en la fila del Reel que falló: un botón de verdad, con foco visible. */
+.destino--error {
+  background: rgb(244 114 182 / 0.08);
+}
+.destino-accion--boton {
+  cursor: pointer;
+  border-color: rgb(244 114 182 / 0.55);
+  background: rgb(244 114 182 / 0.18);
+  color: #fbcfe8;
+  font: inherit;
+  font-size: var(--letra-detalle);
+  font-weight: var(--boton-peso);
+}
+.destino-accion--boton:hover:not(:disabled) {
+  background: rgb(244 114 182 / 0.3);
+}
+.destino-accion--boton:focus-visible {
+  outline: 2px solid #f9a8d4;
+  outline-offset: 2px;
+}
+.destino-accion--boton:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.destino-aviso {
+  color: #fbcfe8;
+}
 .destino-accion--espera {
   border-color: rgb(139 92 246 / 0.5);
   background: rgb(139 92 246 / 0.16);

@@ -770,6 +770,15 @@
   justify-content: center;
   gap: var(--esp-2);
 }
+/* Pantalla de descarga · el Reel falló: el marco lo dice (sin alarmar: rosa tenue) y debajo va «↻ Reintentar». */
+.escenario-reel-error .escenario-reel-icono svg {
+  color: #f9a8d4;
+}
+.escenario-reel-titulo {
+  margin: 0;
+  font-size: var(--letra-titulo, 1.25rem);
+  font-weight: 700;
+}
 .escenario-reel-volver {
   justify-self: start;
   margin-bottom: var(--esp-2);

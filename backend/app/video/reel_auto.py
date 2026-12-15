@@ -63,6 +63,18 @@ class _Previa:
 
 _previas: dict[str, _Previa] = {}
 
+# Pantalla de descarga · «Reintentar»: un Reel en error se puede volver a lanzar hasta 3 veces por run (cuida la CPU).
+REINTENTOS_MAX = 3
+_reintentos: dict[str, int] = {}
+
+
+class SinReintentos(Exception):
+    """Ya se reintentó REINTENTOS_MAX veces este Reel."""
+
+
+def reintentos_restantes(run_id: str) -> int:
+    return REINTENTOS_MAX - _reintentos.get(run_id, 0)
+
 
 def pedido_video(entrada: dict | None) -> dict | None:
     """El bloque `video` de la entrada, o None si la persona no pidió Reel."""
@@ -129,6 +141,21 @@ def lanzar_reel(
     estado = _reels[run_id] = EstadoReel(estilo=pedido["estilo"], musica=musica)
     lanzar(producir_reel(ejecucion, cliente, estado, **dependencias))
     return estado
+
+
+def reintentar_reel(
+    ejecucion: Any, cliente: Any, lanzar: Callable[[Coroutine], Any], **dependencias: Any,
+) -> EstadoReel | None:
+    """Vuelve a lanzar un Reel que terminó en error. Si no está en error (se está armando o ya está), no relanza:
+    devuelve el estado de siempre (un doble clic no gasta dos renders). Lanza SinReintentos pasado el tope."""
+    run_id = ejecucion.run_id
+    actual = _reels.get(run_id)
+    if actual is not None and actual.estado == "error":
+        if reintentos_restantes(run_id) <= 0:
+            raise SinReintentos
+        _reintentos[run_id] = _reintentos.get(run_id, 0) + 1
+        del _reels[run_id]
+    return lanzar_reel(ejecucion, cliente, lanzar, **dependencias)
 
 
 async def producir_reel(

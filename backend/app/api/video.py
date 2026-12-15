@@ -26,7 +26,7 @@ from app.render.exportar import es_poster, motivo_no_exportable
 from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
 from app.runs.contexto_real import ContextoReal
 from app.runs.registro import RegistroRuns, obtener_registro_runs
-from app.video.reel_auto import lanzar_reel, pedido_video
+from app.video.reel_auto import SinReintentos, lanzar_reel, pedido_video, reintentar_reel, reintentos_restantes
 from app.video.render import (
     HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
 )
@@ -224,12 +224,35 @@ async def estado_reel_auto(
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
-    pedido = pedido_video(ejecucion.entrada)
-    if pedido is None:
+    if pedido_video(ejecucion.entrada) is None:
         return {"estado": "ninguno"}
-    principal = bool(pedido.get("principal"))  # «Reel» solo: la interfaz lo pone primero
-    estado = lanzar_reel(ejecucion, contexto.cliente if contexto else None, registro.lanzar)
+    return _respuesta_reel(ejecucion, lanzar_reel(ejecucion, contexto.cliente if contexto else None, registro.lanzar))
+
+
+def _respuesta_reel(ejecucion, estado) -> dict:
+    principal = bool(pedido_video(ejecucion.entrada).get("principal"))  # «Reel» solo: la interfaz lo pone primero
     if estado is None:
-        motivo = motivo_no_exportable(ejecucion.eventos) or "El Reel automático necesita el modo real: usá la pestaña Video."
+        motivo = motivo_no_exportable(ejecucion.eventos) or "El Reel automático necesita el modo real."
         return {"estado": "ninguno", "principal": principal, "motivos": [motivo]}
-    return estado.como_dict() | {"principal": principal}
+    return estado.como_dict() | {"principal": principal, "reintentos": reintentos_restantes(ejecucion.run_id)}
+
+
+@router_video.post("/runs/{run_id}/video/auto/reintentar")
+async def reintentar_reel_auto(
+    run_id: str,
+    request: Request,
+    registro: RegistroRuns = Depends(obtener_registro_runs),
+    contexto: ContextoReal | None = Depends(obtener_contexto),
+):
+    """Pantalla de descarga · «↻ Reintentar»: vuelve a hacer el Reel que falló (hasta 3 veces por run).
+    Si no está en error no relanza nada (devuelve cómo va): un doble clic no gasta dos renders."""
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    if pedido_video(ejecucion.entrada) is None:
+        return _rechazo(409, ["Este trabajo no pidió un Reel."])
+    try:
+        estado = reintentar_reel(ejecucion, contexto.cliente if contexto else None, registro.lanzar)
+    except SinReintentos:
+        return _rechazo(429, ["Ya se reintentó 3 veces. Probá armarlo con el Director."])
+    return _respuesta_reel(ejecucion, estado)

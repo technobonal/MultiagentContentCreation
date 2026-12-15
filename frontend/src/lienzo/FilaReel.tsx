@@ -3,11 +3,13 @@
  *
  * El backend lo hace solo al aprobar (c5-2); esta fila pregunta cómo va (`GET /api/runs/{id}/video/auto`) cada
  * 2 s mientras se arma y muestra el paso en palabras: «El Director arma el guion» → «Renderizando 45 %» → ⬇ MP4.
- * Design thinking: la persona no tiene que ir a la pestaña Video ni esperar mirando; la fila avisa sola cuando está.
+ * Design thinking: la persona no tiene que ir a otra pestaña ni esperar mirando; la fila avisa sola cuando está.
  * Con «Reel» solo (principal), la fila va primero: es lo que vino a buscar.
- * Si falla o no se puede (modo relleno), la fila lo dice y manda a la pestaña Video, que sigue funcionando a mano.
+ * Si falla o no se puede (modo relleno), la fila lo dice y dice dónde armarlo a mano (`dondeArmarlo`).
+ * Pantalla de descarga (2026-12-15): el progreso va en pasos («Paso 2 de 2 · Preparando tu descarga · 45 %») y, si el
+ * Reel falló, «↻ Reintentar» lo vuelve a hacer (`POST …/video/auto/reintentar`, hasta 3 veces por run).
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export interface EstadoReel {
   readonly estado: "ninguno" | "guion" | "render" | "listo" | "error";
@@ -15,9 +17,11 @@ export interface EstadoReel {
   readonly pct?: number;
   readonly url?: string | null;
   readonly motivos?: readonly string[];
+  /** Cuántas veces más se puede tocar «Reintentar» (el servidor pone el tope). */
+  readonly reintentos?: number;
 }
 
-type Llamar = (url: string) => Promise<Response>;
+type Llamar = (url: string, init?: RequestInit) => Promise<Response>;
 
 const ESPERA_MS = 2000;
 
@@ -40,18 +44,61 @@ export function sigueArmando(e: EstadoReel | null): boolean {
 export function detalleReel(e: EstadoReel): string {
   switch (e.estado) {
     case "guion":
-      return "El Director creativo arma el guion…";
+      return "Paso 1 de 2 · El Director creativo arma el guion…";
     case "render":
-      return `Renderizando el video · ${Math.max(0, Math.min(100, e.pct ?? 0))} %`;
+      return `Paso 2 de 2 · Preparando tu descarga · ${Math.max(0, Math.min(100, e.pct ?? 0))} %`;
     case "listo":
       return "MP4 · 9:16\nInstagram, TikTok, Shorts";
     default:
-      return `${e.motivos?.[0] ?? "No se pudo hacer el Reel."}\nPodés armarlo en la pestaña Video.`;
+      return e.motivos?.[0] ?? "No se pudo hacer el Reel.";
   }
 }
 
-/** Cómo va el Reel automático de este run (pregunta cada 2 s mientras se arma). `null` = todavía no se sabe. */
-export function useReelAuto(runId: string, llamar: Llamar = fetch): EstadoReel | null {
+/** Dónde armar el Reel a mano, con lo que la persona TIENE en pantalla: con «Reel» solo no hay pestañas (está el
+ * botón del Director); con Pieza + Reel, la pestaña se llama «Video para Reels». */
+export function dondeArmarlo(e: EstadoReel): string {
+  return e.principal ? "Armalo con «✎ Editarlo con el Director»." : "Armalo en la pestaña «Video para Reels».";
+}
+
+/** ¿Se puede ofrecer «Reintentar»? Solo con un Reel en error y con intentos (sin el dato, el servidor decide). */
+export function puedeReintentar(e: EstadoReel | null): boolean {
+  return e?.estado === "error" && (e.reintentos ?? 1) > 0;
+}
+
+/** Pide volver a hacer el Reel. Devuelve el motivo si el servidor no lo aceptó (o `null` si sí). */
+export async function reintentarReel(runId: string, llamar: Llamar = fetch): Promise<string | null> {
+  try {
+    const r = await llamar(`/api/runs/${encodeURIComponent(runId)}/video/auto/reintentar`, { method: "POST" });
+    if (r.ok) return null;
+    const cuerpo = (await r.json().catch(() => null)) as { motivos?: string[] } | null;
+    return cuerpo?.motivos?.[0] ?? "No se pudo reintentar. Probá de nuevo en un momento.";
+  } catch {
+    return "Sin conexión con el servidor. Probá de nuevo en un momento.";
+  }
+}
+
+/**
+ * «↻ Reintentar»: pide el reintento y, si el servidor lo acepta, sube `intento` para que `useReelAuto` vuelva a
+ * preguntar cómo va (había dejado de hacerlo al ver el error). `aviso` = por qué no se pudo (tope, sin conexión).
+ */
+export function useReintentoReel(runId: string, llamar: Llamar = fetch) {
+  const [intento, setIntento] = useState(0);
+  const [reintentando, setReintentando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const reintentar = useCallback(async () => {
+    setReintentando(true);
+    setAviso(null);
+    const motivo = await reintentarReel(runId, llamar);
+    setReintentando(false);
+    if (motivo) setAviso(motivo);
+    else setIntento((i) => i + 1);
+  }, [runId, llamar]);
+  return { intento, reintentar, reintentando, aviso };
+}
+
+/** Cómo va el Reel automático de este run (pregunta cada 2 s mientras se arma). `null` = todavía no se sabe.
+ * Cambiar `intento` (tras «Reintentar») lo hace volver a preguntar. */
+export function useReelAuto(runId: string, llamar: Llamar = fetch, intento = 0): EstadoReel | null {
   const [reel, setReel] = useState<EstadoReel | null>(null);
   useEffect(() => {
     let vivo = true;
@@ -67,7 +114,7 @@ export function useReelAuto(runId: string, llamar: Llamar = fetch): EstadoReel |
       vivo = false;
       clearTimeout(espera);
     };
-  }, [runId, llamar]);
+  }, [runId, llamar, intento]);
   return reel;
 }
 
@@ -81,7 +128,8 @@ export function IconoReel() {
 }
 
 export function FilaReel({ runId, llamar = fetch }: { runId: string; llamar?: Llamar }) {
-  const reel = useReelAuto(runId, llamar);
+  const { intento, reintentar, reintentando, aviso } = useReintentoReel(runId, llamar);
+  const reel = useReelAuto(runId, llamar, intento);
   if (!reel || reel.estado === "ninguno" && !reel.motivos) return null;
   const clase = `destino destino--reel${reel.principal ? " destino--primero" : ""}`;
   const contenido = (accion: string, busy = false) => (
@@ -92,8 +140,11 @@ export function FilaReel({ runId, llamar = fetch }: { runId: string; llamar?: Ll
       <span className="destino-texto">
         <span className="destino-nombre">Reel</span>
         <span className="destino-detalle" id="destino-reel">
-          {reel.estado === "ninguno" ? detalleReel({ ...reel, estado: "error" }) : detalleReel(reel)}
+          {reel.estado === "ninguno" || (reel.estado === "error" && !puedeReintentar(reel))
+            ? `${detalleReel({ ...reel, estado: "error" })}\n${dondeArmarlo(reel)}`
+            : detalleReel(reel)}
         </span>
+        {aviso && <span className="destino-detalle destino-aviso" role="alert">{aviso}</span>}
         {reel.estado === "render" && (
           <span className="destino-progreso" aria-hidden="true">
             <span style={{ width: `${reel.pct ?? 0}%` }} />
@@ -112,6 +163,19 @@ export function FilaReel({ runId, llamar = fetch }: { runId: string; llamar?: Ll
     );
   }
   const armando = reel.estado === "guion" || reel.estado === "render";
+  if (reel.estado === "error") {
+    // Con error la fila no queda sin salida: «↻ Reintentar» si quedan intentos; si no, el detalle dice dónde armarlo.
+    return (
+      <div className={`${clase} destino--error`} role="status">
+        {contenido("")}
+        {puedeReintentar(reel) && (
+          <button type="button" className="destino-accion destino-accion--boton" onClick={() => void reintentar()} disabled={reintentando} aria-describedby="destino-reel">
+            {reintentando ? "Reintentando…" : "↻ Reintentar"}
+          </button>
+        )}
+      </div>
+    );
+  }
   return (
     <div className={clase} role="status" aria-busy={armando}>
       {contenido(armando ? "Preparando…" : "", true)}

@@ -4,28 +4,26 @@
  *
  * Muestra el Reel que el servidor hace solo (c5-2): mientras se arma, el paso en palabras y su progreso en un marco
  * 9:16; cuando está, el MP4 reproduciéndose con «Descargar Reel». «Editarlo con el Director» abre el estudio de
- * siempre (estilos, música, Director). Si el Reel automático no existe o falló, se muestra el estudio directamente.
+ * siempre (estilos, música, Director). Si el Reel automático no existe, se muestra el estudio directamente.
+ * Pantalla de descarga (2026-12-15): si falló, el marco lo dice con su motivo y ofrece «↻ Reintentar» (acción
+ * principal, hasta 3 veces) y «✎ Armarlo con el Director» (antes la persona caía al estudio sin saber por qué).
  */
 import type { ReactNode } from "react";
-import { detalleReel, IconoReel, useReelAuto } from "../lienzo/FilaReel.tsx";
+import { detalleReel, IconoReel, puedeReintentar, useReelAuto, useReintentoReel } from "../lienzo/FilaReel.tsx";
 
-/** ¿Se muestra el Reel automático (y no el estudio)? Sin Reel o con error, va el estudio. */
+/** ¿Se muestra el escenario del Reel automático (y no el estudio)? Sin Reel automático, va el estudio. */
 export function hayReelAuto(reel: ReturnType<typeof useReelAuto>): boolean {
-  return reel !== null && reel.estado !== "ninguno" && reel.estado !== "error";
+  return reel !== null && reel.estado !== "ninguno";
 }
 
 export function EscenarioReel({
   runId, estudio, editar, setEditar,
 }: { runId: string; estudio: ReactNode; editar: boolean; setEditar: (v: boolean) => void }) {
-  const reel = useReelAuto(runId);
+  const { intento, reintentar, reintentando, aviso } = useReintentoReel(runId);
+  const reel = useReelAuto(runId, fetch, intento);
   if (editar || !reel || !hayReelAuto(reel)) {
     return (
       <>
-        {reel?.estado === "error" && !editar && (
-          <p className="revision-pista" role="alert">
-            {detalleReel(reel)}
-          </p>
-        )}
         {editar && (
           <button type="button" className="boton boton--secundaria boton--chico escenario-reel-volver" onClick={() => setEditar(false)}>
             ← Volver a mi Reel
@@ -36,10 +34,20 @@ export function EscenarioReel({
     );
   }
   const listo = reel.estado === "listo" && reel.url;
+  const fallo = reel.estado === "error";
   return (
     <section className="escenario-reel" aria-label="Tu Reel">
       <div className="escenario-reel-marco">
-        {listo ? (
+        {fallo ? (
+          <div className="escenario-reel-armando escenario-reel-error" role="alert">
+            <span className="escenario-reel-icono">
+              <IconoReel />
+            </span>
+            <p className="escenario-reel-titulo">No se pudo hacer tu Reel</p>
+            <p className="escenario-reel-nota">{detalleReel(reel)}</p>
+            {!puedeReintentar(reel) && <p className="escenario-reel-nota">Ya se reintentó varias veces: armalo con el Director.</p>}
+          </div>
+        ) : listo ? (
           <video className="escenario-reel-video" src={reel.url ?? undefined} controls autoPlay muted loop playsInline preload="auto" />
         ) : (
           <div className="escenario-reel-armando" role="status" aria-busy="true">
@@ -55,15 +63,25 @@ export function EscenarioReel({
         )}
       </div>
       <div className="escenario-reel-acciones">
+        {fallo && puedeReintentar(reel) && (
+          <button type="button" className="boton boton--decision boton--grande" onClick={() => void reintentar()} disabled={reintentando}>
+            {reintentando ? "Reintentando…" : "↻ Reintentar"}
+          </button>
+        )}
         {listo && (
           <a className="boton boton--decision boton--grande" href={reel.url ?? undefined} download>
             ⬇ Descargar Reel
           </a>
         )}
         <button type="button" className="boton boton--secundaria" onClick={() => setEditar(true)}>
-          ✎ Editarlo con el Director
+          {fallo ? "✎ Armarlo con el Director" : "✎ Editarlo con el Director"}
         </button>
       </div>
+      {aviso && (
+        <p className="revision-pista" role="alert">
+          {aviso}
+        </p>
+      )}
     </section>
   );
 }

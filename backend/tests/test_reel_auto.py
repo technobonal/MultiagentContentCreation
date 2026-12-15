@@ -70,9 +70,11 @@ def _limpio(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "VIDEOS_DIR", tmp_path)
     reel_auto._reels.clear()
     reel_auto._previas.clear()
+    reel_auto._reintentos.clear()
     yield
     reel_auto._reels.clear()
     reel_auto._previas.clear()
+    reel_auto._reintentos.clear()
 
 
 def _producir(ejecucion, director, render):
@@ -157,6 +159,32 @@ def test_finalizar_con_reel_lanza_despues_del_orquestador():
     assert orden == ["run", "reel"]
 
 
+def test_reintentar_relanza_solo_un_reel_en_error_y_hasta_3_veces():
+    ejecucion = _ejecucion({"estilo": "poster_plano"})
+    estado, _ = _producir(ejecucion, _Director(AgenteError("x", "sin cupo")), _Render())
+    assert estado.estado == "error"
+
+    def reintentar(director):
+        tareas = []
+        nuevo = reel_auto.reintentar_reel(ejecucion, object(), tareas.append, dirigir=director, render=_Render())
+        for t in tareas:
+            asyncio.run(t)
+        return nuevo, tareas
+
+    nuevo, tareas = reintentar(_Director(AgenteError("x", "otra vez")))
+    assert len(tareas) == 1 and nuevo is not estado and nuevo.motivos == ["otra vez"]
+    assert reel_auto.reintentos_restantes("run_r") == 2
+    nuevo, _ = reintentar(_Director())
+    assert nuevo.estado == "listo"
+    # Ya está listo: reintentar no relanza ni gasta un intento (un doble clic no hace dos renders).
+    otra, tareas = reintentar(_Director())
+    assert otra is nuevo and tareas == [] and reel_auto.reintentos_restantes("run_r") == 1
+    reel_auto._reels["run_r"].estado = "error"
+    reintentar(_Director(AgenteError("x", "no")))
+    with pytest.raises(reel_auto.SinReintentos):
+        reintentar(_Director())
+
+
 class _Registro:
     def __init__(self, runs):
         self.runs, self.lanzadas = runs, []
@@ -187,6 +215,16 @@ def test_ruta_estado_del_reel():
         c.get("/api/runs/con/video/auto")
         assert len(registro.lanzadas) == 1  # consultar no lo relanza
         assert c.get("/api/runs/nada/video/auto").status_code == 404
+        # «↻ Reintentar»: mientras se arma no relanza; en error sí, y avisa cuántos intentos quedan.
+        assert c.post("/api/runs/con/video/auto/reintentar").json()["reintentos"] == 3
+        assert len(registro.lanzadas) == 1
+        reel_auto._reels["con"].estado = "error"
+        r = c.post("/api/runs/con/video/auto/reintentar").json()
+        assert r["estado"] == "guion" and r["reintentos"] == 2 and len(registro.lanzadas) == 2
+        assert c.post("/api/runs/sin/video/auto/reintentar").status_code == 409
+        reel_auto._reintentos["con"] = 3
+        reel_auto._reels["con"].estado = "error"
+        assert c.post("/api/runs/con/video/auto/reintentar").status_code == 429
         c, _ = _cliente({"con": _ejecucion({"estilo": "poster_plano"}, run_id="otro")}, real=False)
         r = c.get("/api/runs/con/video/auto").json()
         assert r["estado"] == "ninguno" and "modo real" in r["motivos"][0]
