@@ -35,7 +35,7 @@ const PERFIL_BLUR: Record<number, number[]> = {
 };
 const degradadoMancha = (color: string, r: number) => {
   const [rr, gg, bb] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-  const paradas = PERFIL_BLUR[r].map((a, i) => `rgba(${rr},${gg},${bb},${a}) ${i * 10}%`);
+  const paradas = (PERFIL_BLUR[r] ?? []).map((a, i) => `rgba(${rr},${gg},${bb},${a}) ${i * 10}%`);
   return `radial-gradient(circle closest-side, ${paradas.join(", ")})`;
 };
 const MANCHAS = [
@@ -118,18 +118,24 @@ const Particulas: React.FC = () => {
 };
 
 // Cada palabra entra golpeando: grande, borrosa y transparente → su lugar.
-const PalabrasGolpe: React.FC<{ texto: string; destacar?: string; retraso: number; tamano: number; paso?: number }> = ({
+const PalabrasGolpe: React.FC<{
+  texto: string; destacar?: string; retraso: number; tamano: number; paso?: number; abreYa?: boolean;
+}> = ({
   texto,
   destacar,
   retraso,
   tamano,
   paso = 3, // c5-8b: más rápido (antes 5)
+  abreYa = false,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const palabras = partirPalabras(texto, destacar);
   // S3: con música, cada palabra entra en un golpe (o subdivisión); sin música, cada `paso` cuadros.
   const entradas = entradasDePalabras(usePulso(), palabras.length, retraso, paso);
+  // R2c · Cold open: en la portada la primera palabra ya está en su lugar en el cuadro 0 (antes el Reel abría ~0,7 s
+  // con el fondo solo: se perdía el gancho y la miniatura salía vacía). Las demás siguen golpeando al compás.
+  if (abreYa && entradas.length > 0) entradas[0] = -20;
   const fin = (entradas.at(-1) ?? retraso) + paso + 8;
   const barrido = interpolate(frame, [fin, fin + 26], [-40, 140], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
@@ -153,7 +159,10 @@ const PalabrasGolpe: React.FC<{ texto: string; destacar?: string; retraso: numbe
                 textTransform: "uppercase",
                 opacity: Math.min(1, s * 1.4),
                 transform: `scale(${interpolate(s, [0, 1], [2.1, 1])})`,
-                filter: `blur(${interpolate(s, [0, 1], [18, 0])}px)`,
+                // R2b: el golpe termina NÍTIDO. Antes, cuando el resorte se pasaba de 1, el blur daba negativo, Chrome lo
+                // descartaba y la palabra quedaba con el último blur (borrosa ya en su lugar). Ahora se acota a 0 y, en
+                // su lugar, va sin `filter` (Chrome no arma una capa por palabra: más rápido).
+                filter: s < 0.995 ? `blur(${interpolate(s, [0, 1], [18, 0], { extrapolateRight: "clamp" })}px)` : undefined,
                 ...(p.destacada ? textoGradiente : { color: BLANCO }),
               }}
             >
@@ -162,7 +171,8 @@ const PalabrasGolpe: React.FC<{ texto: string; destacar?: string; retraso: numbe
           );
         })}
       </div>
-      <div
+      {/* R2b: el brillo solo existe mientras cruza (antes y después es transparente y costaba lo mismo). */}
+      {barrido > -40 && barrido < 140 && <div
         style={{
           position: "absolute",
           inset: "-10% -5%",
@@ -170,7 +180,7 @@ const PalabrasGolpe: React.FC<{ texto: string; destacar?: string; retraso: numbe
           mixBlendMode: "overlay",
           pointerEvents: "none",
         }}
-      />
+      />}
     </div>
   );
 };
@@ -196,6 +206,7 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
         texto={escena.texto}
         destacar={escena.destacar}
         retraso={8}
+        abreYa={escena.tipo === "portada"}
         // Caja: desde top 620 hasta la zona segura de abajo (1920 − 420), entre los márgenes laterales.
         tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1500 - 620, max: 124, min: 56 })}
       />
