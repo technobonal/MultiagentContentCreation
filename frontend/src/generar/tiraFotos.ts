@@ -22,9 +22,20 @@ export const HUECOS_POR_DEFECTO: HuecoImagen[] = [
   { slide: 5, rol: "cierre" },
 ];
 
-/** Rótulo corto del hueco: «Portada» para el 1, el rol para el cierre y «Slide N» para los del medio. */
+/**
+ * c5-8f · Los lugares de foto del Reel solo: portada y escenas 2 y 3 (nunca el cierre: un Reel tiene al menos 4
+ * escenas). El mismo tope que `MAX_FOTOS_REEL` del backend y de contracts/validate.py.
+ */
+export const HUECOS_REEL: HuecoImagen[] = [
+  { slide: 1, rol: "escena" },
+  { slide: 2, rol: "escena" },
+  { slide: 3, rol: "escena" },
+];
+
+/** Rótulo corto del hueco: «Portada» para el 1, el rol para el cierre, «Escena N» en el Reel y «Slide N» si no. */
 export function rotuloHueco(h: HuecoImagen): string {
   if (h.slide === 1) return "Portada";
+  if (h.rol === "escena") return `Escena ${h.slide}`;
   if (h.rol === "cierre") return nombreRol(h.rol);
   return `Slide ${h.slide}`;
 }

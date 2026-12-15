@@ -12,14 +12,62 @@ El cierre (decisión de una persona y run_finalizada) es el mismo del carrusel (
 """
 
 import asyncio
+import logging
 from typing import Any
 
 from app.agentes.director_poster import Hallazgo
 from app.agentes.director_reel import CAMPO_DE_TIPO, MAX_ESCENAS, ResultadoReel
+from app.agentes.foto_de_fuente import Hueco
+from app.agentes.fotos_propias import preparar_fotos_propias
+from app.cuentas import carpeta_fuentes_de
+from app.fuentes.fotos import carpeta_fotos
+from app.resolution import MAX_FOTOS_REEL
 from app.fuentes.cargador_fuente import FuenteCargada
 from app.runs.registro import Ejecucion
 from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos
 from app.video.reel_auto import marca_reel, pedido_video
+
+
+log = logging.getLogger(__name__)
+
+# c5-8f · Las fotos del Reel se recortan a 9:16 (720×1280 alcanza para el video y pesa poco en el render).
+ANCHO_FOTO_REEL, ALTO_FOTO_REEL = 720, 1280
+
+
+def fotos_del_reel(ejecucion: Ejecucion) -> dict[int, Any]:
+    """c5-8f · {escena: FotoPropia} de las fotos que la persona eligió para su Reel. Nunca tumba el run."""
+    imagenes = ejecucion.entrada.get("recursos", {}).get("imagenes", [])
+    if not imagenes:
+        return {}
+    huecos = [Hueco(n, f"foto_{n}", ANCHO_FOTO_REEL, ALTO_FOTO_REEL) for n in range(1, MAX_FOTOS_REEL + 1)]
+    try:
+        carpeta = carpeta_fotos(carpeta_fuentes_de(ejecucion.dueno))
+        fotos = preparar_fotos_propias(imagenes, huecos, carpeta)
+    except Exception as exc:  # noqa: BLE001 - una foto que no se puede abrir no impide el Reel
+        log.warning("No se pudieron preparar las fotos del Reel (%s): %s", type(exc).__name__, exc)
+        return {}
+    return {int(campo.split("_")[1]): foto for campo, foto in fotos.items()}
+
+
+async def colocar_fotos_del_reel(ejecucion: Ejecucion, guion: dict, fotos: dict[int, Any]) -> dict:
+    """Guarda cada foto, la coloca en su escena (colocar_imagen) y la suma al guion. El cierre nunca lleva foto."""
+    escenas = list(guion["escenas"])
+    for i, foto in sorted(fotos.items()):
+        if i > len(escenas) or escenas[i - 1]["tipo"] == "cierre":
+            continue
+        referencia = f"foto-{i}"
+        try:
+            ejecucion.guardar_imagen(referencia, foto.datos, foto.mime)
+        except ValueError as exc:
+            log.warning("No se guardó la foto de la escena %s: %s", i, exc)
+            continue
+        await ejecucion.emitir(agente="director_arte", tipo="colocar_imagen", slide=i, payload={
+            "campo": "imagen", "referencia": referencia, "licencia": foto.licencia,
+            "texto_alternativo": foto.texto_alternativo,
+        })
+        src = f"/api/runs/{ejecucion.run_id}/imagenes/{referencia}"
+        escenas[i - 1] = {**escenas[i - 1], "imagen": {"src": src, "alt": foto.texto_alternativo[:200]}}
+    return {**guion, "escenas": escenas}
 
 
 def es_reel_solo(entrada: dict | None) -> bool:
@@ -101,6 +149,8 @@ async def correr_reel(
 
     emisor = asyncio.create_task(emitir_notas())
     atribucion = entrada["fuente"]["atribucion"].strip()
+    # c5-8f: las fotos propias se recortan mientras el Director escribe (en otro hilo, sin frenarlo).
+    preparando = asyncio.create_task(asyncio.to_thread(fotos_del_reel, ejecucion))
     try:
         with medidor.etapa("director_reel"):
             r: ResultadoReel = await agentes.dirigir_reel(
@@ -111,7 +161,7 @@ async def correr_reel(
     finally:
         cola.put_nowait(None)
         await emisor
-    ejecucion.guion_reel = r.guion
+        fotos = await preparando
 
     for i, escena in enumerate(r.guion["escenas"], start=1):
         campo = CAMPO_DE_TIPO[escena["tipo"]]
@@ -119,6 +169,7 @@ async def correr_reel(
                                payload={"campo": campo, "texto": escena["texto"]})
         await ejecucion.emitir(agente="director_arte", tipo="escribir_texto", slide=i,
                                payload={"campo": campo, "texto": escena["texto"]})
+    ejecucion.guion_reel = await colocar_fotos_del_reel(ejecucion, r.guion, fotos)
 
     verificaciones = []
     for slide, tipo, payload in revision_en_eventos(r):

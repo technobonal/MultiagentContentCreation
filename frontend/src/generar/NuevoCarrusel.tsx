@@ -7,13 +7,13 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  ENTREGAS, camposDeEntrega, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
+  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
   subirFuente, tieneSubmenu,
 } from "./api.ts";
 import type { Entrega, Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
 import { PasoVideo } from "./PasoVideo.tsx";
 import { FotosDelCarrusel } from "./FotosDelCarrusel.tsx";
-import { HUECOS_POR_DEFECTO, depurar, tocarFoto, urlsPorHueco } from "./tiraFotos.ts";
+import { HUECOS_POR_DEFECTO, HUECOS_REEL, depurar, tocarFoto, urlsPorHueco } from "./tiraFotos.ts";
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
@@ -135,6 +135,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   // PF1: en el póster, los huecos del diseño elegido (Clásico y «Foto con título» tienen uno; los demás, ninguno).
   const huecos = pedido.pieza === "poster"
     ? (posters.find((p) => p.id === pedido.poster?.plantilla)?.huecos ?? [])
+    : esReelSolo(pedido) ? HUECOS_REEL // c5-8f: portada y escenas 2 y 3
     : plantilla?.huecos?.length ? plantilla.huecos : HUECOS_POR_DEFECTO;
   const porSlide = useMemo(() => depurar(pedido.fotosPorSlide ?? {}, huecos), [pedido.fotosPorSlide, huecos]);
   const urlsFotos = useMemo(() => urlsPorHueco(porSlide, huecos), [porSlide, huecos]);
@@ -172,6 +173,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   // nunca arranca muerto.
   const entrega = entregaDe(pedido);
   const conReel = pedido.video !== undefined;
+  // c5-8e · «Reel» solo: 3 pasos (fuente, estilo y música con su vista previa, idioma), sin nada del carrusel.
+  const reelSolo = esReelSolo(pedido);
   const elegirEntrega = (nueva: Entrega) => {
     const campos = camposDeEntrega(pedido, nueva);
     const primero = posters[0];
@@ -224,8 +227,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           {/* Lo que es DE la fuente, junto: su crédito y el permiso de sus fotos (antes, dos tarjetas sueltas). */}
           <div className="de-esta-fuente">
             <p className="de-esta-fuente-titulo">De esta fuente</p>
-            <Credito donde={esPoster ? "el pie del póster" : "el último slide"} atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
-            {esPdf(pedido.fuente) && !esPoster && (
+            <Credito donde={dondeVaElCredito(pedido)} atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
+            {esPdf(pedido.fuente) && !esPoster && !reelSolo && (
               <PermisoDeFotos
                 permiso={pedido.fotos}
                 licencia={pedido.licenciaFotos}
@@ -251,19 +254,23 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         />
       )}
 
+      {/* 2 del Reel solo (c5-8e): estilo y música en la columna derecha, con la vista previa arriba: se toca un
+          estilo y se ve el cambio al lado, sin bajar. */}
+      {reelSolo && pedido.video && (
+        <PasoVideo numero={2} video={pedido.video} principal columna onCambiar={(video) => cambiar({ video })}>
+          <Suspense fallback={<p className="vista-previa-aviso">Cargando la vista previa…</p>}>
+            <VistaReel estilo={pedido.video.estilo} pista={pedido.video.pista} idioma={pedido.idioma}
+              atribucion={pedido.atribucion} fotos={urlsFotos} />
+          </Suspense>
+        </PasoVideo>
+      )}
+
       {/* 2. Plantilla: tarjetas para tocar (radios nativos: teclado y lector de pantalla gratis) */}
-      {!esPoster && (
+      {!esPoster && !reelSolo && (
       <fieldset className="paso paso-plantilla">
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Plantilla</legend>
-          {/* c5-7a · Con «Reel» solo, el panel muestra un Reel de ejemplo (el carrusel es material interno). */}
-          {entrega === "reel" && pedido.video ? (
-            <Suspense fallback={<p className="vista-previa-aviso">Cargando la vista previa…</p>}>
-              <VistaReel estilo={pedido.video.estilo} pista={pedido.video.pista} idioma={pedido.idioma}
-                atribucion={pedido.atribucion} />
-            </Suspense>
-          ) : (
           <VistaPrevia
             plantilla={plantilla}
             variante={pedido.variante}
@@ -273,7 +280,6 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             licencia={pedido.licencia}
             fotos={urlsFotos}
           />
-          )}
           <div className="plantillas">
             {[{ id: "auto", descripcion: "La elige el estratega según la fuente", fondos: [] as string[] }, ...plantillas].map(
               (p) => (
@@ -324,7 +330,11 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         <span className="paso-numero" aria-hidden="true">{esPoster ? 4 : 3}</span>
         <div className="paso-cuerpo">
           <p id="titulo-fotos" className="paso-titulo">
-            {esPoster ? (
+            {reelSolo ? (
+              <>
+                Fotos del Reel <span className="paso-opcional">(opcional)</span>
+              </>
+            ) : esPoster ? (
               <>
                 Foto del póster <span className="paso-opcional">(opcional)</span>
               </>
@@ -338,7 +348,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             onPorSlide={(fotosPorSlide) => cambiar({ fotosPorSlide })}
             fotos={fotos}
             setFotos={setFotos}
-            delPdf={!esPoster && esPdf(pedido.fuente) && pedido.fotos === "si"}
+            delPdf={!esPoster && !reelSolo && esPdf(pedido.fuente) && pedido.fotos === "si"}
             poster={esPoster}
             ocupado={ocupado === "iniciando"}
           />
@@ -348,9 +358,9 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
 
       {/* 4. Idioma (5 en el póster con foto) */}
       <fieldset className="paso paso-idioma">
-        <span className="paso-numero" aria-hidden="true">{esPoster && huecos.length > 0 ? 5 : 4}</span>
+        <span className="paso-numero" aria-hidden="true">{reelSolo ? 4 : esPoster && huecos.length > 0 ? 5 : 4}</span>
         <div className="paso-cuerpo">
-          <legend className="paso-titulo">{esPoster ? "Idioma del póster" : "Idioma del carrusel"}</legend>
+          <legend className="paso-titulo">{reelSolo ? "Idioma del Reel" : esPoster ? "Idioma del póster" : "Idioma del carrusel"}</legend>
           <div className="segmentos">
             {(
               [
@@ -368,7 +378,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       </fieldset>
 
       {/* 5 o 6. Video (PO1-c5): solo con Reel. Se arma solo cuando apruebes la pieza. */}
-      {conReel && pedido.video && (
+      {conReel && !reelSolo && pedido.video && (
         <PasoVideo
           numero={(esPoster && huecos.length > 0 ? 5 : 4) + 1}
           video={pedido.video}

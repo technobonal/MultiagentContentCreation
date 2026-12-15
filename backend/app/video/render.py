@@ -13,6 +13,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import logging
 import re
 import subprocess
 import tempfile
@@ -35,6 +36,17 @@ HUELLA = re.compile(r"[0-9a-f]{12}")
 # Cambia cuando cambia cómo se codifica el MP4 (render-guion.mjs): un guion ya renderizado se vuelve a hacer.
 # v2 (2026-12-14): CRF 20 + slow, ~40 % menos peso.
 VERSION_RENDER = "v2:"
+
+_log = logging.getLogger(__name__)
+
+
+def _causa(error: str) -> str:
+    """La línea que explica la falla: la de «Error:» si la hay (no el «Node.js vX» con que Node cierra)."""
+    lineas = [l.strip() for l in error.strip().splitlines() if l.strip()]
+    for linea in reversed(lineas):
+        if "Error" in linea and not linea.startswith("at "):
+            return linea
+    return next((l for l in reversed(lineas) if not l.startswith("Node.js")), "")
 
 
 def nombre_mp4(run_id: str, guion: dict) -> str:
@@ -132,5 +144,7 @@ async def renderizar(
             await proceso.wait()
             raise
     if codigo != 0 or not listo or not salida.is_file():
-        ultima = error.strip().splitlines()[-1] if error.strip() else f"código {codigo}"
+        # La última línea de Node suele ser solo «Node.js vX»: la causa va al log del servidor, con su traza.
+        _log.warning("Render de video falló (código %s):\n%s", codigo, "\n".join(error.strip().splitlines()[-25:]))
+        ultima = _causa(error) or f"código {codigo}"
         raise RenderError([f"No se pudo renderizar el video ({ultima[:200]})."])

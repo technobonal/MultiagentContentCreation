@@ -46,6 +46,28 @@ FAMILIAS_GENERICAS = {"sans-serif", "serif", "monospace", "cursive", "fantasy", 
 RESULTADOS = []
 
 
+# PO1-c5 (c5-8f): fotos propias del Reel solo, una por escena (portada, 2 y 3: nunca el cierre, porque un Reel tiene al menos 4 escenas).
+MAX_FOTOS_REEL = 3
+
+
+def errores_fotos_reel(entrada: dict) -> list[str]:
+    """PO1-c5 (c5-8f) · «Reel» solo: hasta MAX_FOTOS_REEL fotos, cada una en su escena (1 = portada; el cierre no
+    lleva foto). Misma regla en contracts/validate.py y backend/app/resolution.py."""
+    if not (entrada.get("video") or {}).get("principal"):
+        return []
+    imagenes = entrada.get("recursos", {}).get("imagenes", [])
+    errores = []
+    if len(imagenes) > MAX_FOTOS_REEL:
+        errores.append(f"el Reel lleva hasta {MAX_FOTOS_REEL} fotos y llegaron {len(imagenes)}")
+    for imagen in imagenes:
+        if imagen.get("rol") is not None or imagen.get("slide") not in range(1, MAX_FOTOS_REEL + 1):
+            errores.append(f"la imagen {imagen['archivo']} del Reel tiene que ir en una escena de 1 a {MAX_FOTOS_REEL}")
+    slides = [imagen.get("slide") for imagen in imagenes]
+    if len(set(slides)) != len(slides):
+        errores.append("dos fotos del Reel van en la misma escena")
+    return errores
+
+
 def registrar(estado, titulo, detalles=()):
     """Guarda el resultado de una comprobación para imprimirlo al final."""
     RESULTADOS.append((estado, titulo, list(detalles)))
@@ -206,6 +228,7 @@ def reglas_cruzadas(entrada, fichas):
     pista = ((entrada.get("video") or {}).get("musica") or {}).get("pista")
     if pista is not None and pista not in pistas_de_la_biblioteca():
         errores.append(f"la pista «{pista}» del Reel no está en la biblioteca de sonido")
+    errores.extend(errores_fotos_reel(entrada))  # c5-8f: vale con plantilla fija o automática
     plantilla = entrada.get("diseno", {}).get("plantilla", {})
     if plantilla.get("modo") != "fijo":  # con plantilla en auto no hay nada que cruzar
         return errores
@@ -232,6 +255,10 @@ def reglas_cruzadas(entrada, fichas):
     idioma = entrada.get("fuente", {}).get("idioma_salida")
     if idioma not in ficha["idiomas"]:
         errores.append(f"la plantilla {pid} no fue probada en el idioma {idioma}")
+    # PO1-c5 (c5-8f): el Reel solo no usa plantilla: sus fotos van una por escena (portada a escena 4; el cierre no
+    # lleva foto) y no se miden contra los huecos del carrusel.
+    if (entrada.get("video") or {}).get("principal"):
+        return errores  # sus fotos las revisa `errores_fotos_reel`
     # Cada imagen del usuario debe apuntar a un campo de imagen declarado en la ficha.
     campos_imagen = {
         c["nombre"].strip("{}") for s in ficha["slides"] for c in s["campos"] if c["tipo"] == "imagen"

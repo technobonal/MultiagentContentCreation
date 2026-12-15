@@ -8,7 +8,7 @@
  *     galería de video (ánimos, ▶ muestra de 10 s).
  * El video se arma solo cuando una persona aprueba la pieza, con sus textos ya verificados.
  */
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import { PISTAS, pistaPorId } from "@video/sonido/biblioteca";
 import type { EstiloVideo, PedidoVideo } from "./api.ts";
@@ -21,20 +21,24 @@ interface Props {
   video: PedidoVideo;
   principal: boolean; // «Reel» solo: el MP4 es la entrega principal
   onCambiar: (video: PedidoVideo) => void;
+  /** c5-8e: en la columna derecha (Reel solo), con la vista previa arriba (`children`). */
+  columna?: boolean;
+  children?: ReactNode;
 }
 
-export function PasoVideo({ numero, video, principal, onCambiar }: Props) {
+export function PasoVideo({ numero, video, principal, onCambiar, columna = false, children }: Props) {
   const elijoYo = video.pista !== null;
   return (
-    <fieldset className="paso paso-video">
+    <fieldset className={columna ? "paso paso-video paso-video--columna" : "paso paso-video"}>
       <span className="paso-numero" aria-hidden="true">{numero}</span>
       <div className="paso-cuerpo">
-        <legend className="paso-titulo">Video para Reels</legend>
+        <legend className="paso-titulo">{principal ? "Estilo y música" : "Video para Reels"}</legend>
         <p className="paso-ayuda">
           {principal
-            ? "Se arma con los textos verificados de la fuente: primero los agentes los escriben y los revisan, y al aprobar sale tu Reel."
+            ? "El Director del Reel lo escribe desde tu fuente en segundos, con cada dato verificado. Lo mirás, lo aprobás y se descarga."
             : "Cuando apruebes la pieza, el Director arma el Reel solo, con sus textos ya verificados."}
         </p>
+        {children}
 
         <div className="estilos-reel" role="radiogroup" aria-label="Estilo del video">
           {CATALOGO_ESTILOS.map((e) => (

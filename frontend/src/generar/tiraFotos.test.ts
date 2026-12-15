@@ -10,6 +10,7 @@ import {
   ponerEn,
   quitar,
   rotuloHueco,
+  HUECOS_REEL,
   sinArchivo,
   slideDe,
   tocarFoto,
@@ -80,5 +81,6 @@ describe("tiraFotos", () => {
 
   it("rótulos cortos", () => {
     expect(H.map(rotuloHueco)).toEqual(["Portada", "Slide 2", "Slide 3", "Slide 4", expect.any(String)]);
+    expect(HUECOS_REEL.map(rotuloHueco)).toEqual(["Portada", "Escena 2", "Escena 3"]); // c5-8f: nunca el cierre
   });
 });

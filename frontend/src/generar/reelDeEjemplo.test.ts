@@ -20,3 +20,12 @@ describe("reelDeEjemplo (c5-7a)", () => {
     expect(reelDeEjemplo("poster_plano", "pt-BR", null, "").atribucion).toBe("Fuente: tu documento");
   });
 });
+
+describe("reelDeEjemplo con tus fotos (c5-8f)", () => {
+  it("pone cada foto en su escena y el cierre nunca lleva", () => {
+    const g = reelDeEjemplo("tipografia_cinetica", "es", null, "", ["/api/fotos/a.jpg", null, "/api/fotos/c.jpg"]);
+    expect(g.escenas.map((e) => ("imagen" in e ? e.imagen?.src : null))).toEqual([
+      "/api/fotos/a.jpg", null, "/api/fotos/c.jpg", null,
+    ]);
+  });
+});

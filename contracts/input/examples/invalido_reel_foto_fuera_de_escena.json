@@ -1,0 +1,26 @@
+{
+  "$comment": "PO1-c5 (c5-8f) · Inválido: el Reel lleva fotos en la portada y las escenas 2 y 3 (nunca en el cierre), y esta apunta a la 5.",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "red": "instagram",
+    "formato": "carrusel_1080x1350"
+  },
+  "video": {
+    "estilo": "poster_plano",
+    "principal": true
+  },
+  "recursos": {
+    "imagenes": [
+      {
+        "archivo": "equipo.jpg",
+        "slide": 5
+      }
+    ]
+  }
+}

@@ -18,14 +18,20 @@ interface Props {
   pista: string | null;
   idioma: Idioma;
   atribucion: string;
+  fotos?: readonly (string | null)[]; // c5-8f: tus fotos (portada, escena 2 y 3) también en la muestra
 }
+
+const SIN_FOTOS: readonly (string | null)[] = [];
 
 const reducirMovimiento = () =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export default function VistaReel({ estilo, pista, idioma, atribucion }: Props) {
+export default function VistaReel({ estilo, pista, idioma, atribucion, fotos = SIN_FOTOS }: Props) {
   const [abiertaMovil, setAbiertaMovil] = useState(false);
-  const guion = useMemo(() => reelDeEjemplo(estilo, idioma, pista, atribucion), [estilo, idioma, pista, atribucion]);
+  const guion = useMemo(
+    () => reelDeEjemplo(estilo, idioma, pista, atribucion, fotos),
+    [estilo, idioma, pista, atribucion, fotos],
+  );
   return (
     <div className={abiertaMovil ? "vista-previa vista-previa-abierta" : "vista-previa"}>
       <button

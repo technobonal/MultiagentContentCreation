@@ -26,17 +26,24 @@ const TEXTOS: Record<Idioma, { portada: string; destacar: string; dato: string; 
   },
 };
 
-export function reelDeEjemplo(estilo: Estilo, idioma: Idioma, pista: string | null, atribucion: string): Guion {
+/** `fotos` (c5-8f): la URL de la foto elegida para la portada y las escenas 2 y 3, en ese orden (null = sin foto). */
+export function reelDeEjemplo(
+  estilo: Estilo, idioma: Idioma, pista: string | null, atribucion: string, fotos: readonly (string | null)[] = [],
+): Guion {
   const t = TEXTOS[idioma];
+  const conFoto = <E extends object>(escena: E, i: number): E => {
+    const src = fotos[i];
+    return src ? { ...escena, imagen: { src, alt: "Tu foto" } } : escena;
+  };
   const guion: Guion = {
     estilo,
     formato: "reel_9x16",
     marca: "Fidalia",
     atribucion: atribucion.trim() ? `Fuente: ${atribucion.trim()}` : "Fuente: tu documento",
     escenas: [
-      { tipo: "portada", texto: t.portada, destacar: t.destacar, segundos: 2 },
-      { tipo: "dato", texto: t.dato, destacar: "100", numero: 100, unidad: "%", segundos: 2.5 },
-      { tipo: "frase", texto: t.frase, segundos: 2.5 },
+      conFoto({ tipo: "portada" as const, texto: t.portada, destacar: t.destacar, segundos: 2 }, 0),
+      conFoto({ tipo: "dato" as const, texto: t.dato, destacar: "100", numero: 100, unidad: "%", segundos: 2.5 }, 1),
+      conFoto({ tipo: "frase" as const, texto: t.frase, segundos: 2.5 }, 2),
       { tipo: "cierre", texto: t.cierre, segundos: 2.5 },
     ],
   };

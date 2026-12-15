@@ -1654,3 +1654,18 @@
   width: min(100%, 260px);
   background: #000;
 }
+
+/* c5-8e · Reel solo: «Estilo y música» ocupa la columna derecha (donde va la plantilla), con la vista previa arriba. */
+@media (min-width: 960px) {
+  .paso-video.paso-video--columna {
+    grid-area: plantilla;
+  }
+}
+
+/* c5-8e · En pantallas angostas las dos tarjetas de estilo no entran lado a lado (el texto se cortaba): una debajo
+   de la otra, con todo su texto. */
+@media (max-width: 520px) {
+  .estilos-reel {
+    grid-template-columns: 1fr;
+  }
+}

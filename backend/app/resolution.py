@@ -23,6 +23,28 @@ class Resolucion:
     num_slides: int  # número de slides resuelto (incluye el de fuentes)
 
 
+# PO1-c5 (c5-8f): fotos propias del Reel solo, una por escena (portada, 2 y 3: nunca el cierre, porque un Reel tiene al menos 4 escenas).
+MAX_FOTOS_REEL = 3
+
+
+def errores_fotos_reel(entrada: dict) -> list[str]:
+    """PO1-c5 (c5-8f) · «Reel» solo: hasta MAX_FOTOS_REEL fotos, cada una en su escena (1 = portada; el cierre no
+    lleva foto). Misma regla en contracts/validate.py y backend/app/resolution.py."""
+    if not (entrada.get("video") or {}).get("principal"):
+        return []
+    imagenes = entrada.get("recursos", {}).get("imagenes", [])
+    errores = []
+    if len(imagenes) > MAX_FOTOS_REEL:
+        errores.append(f"el Reel lleva hasta {MAX_FOTOS_REEL} fotos y llegaron {len(imagenes)}")
+    for imagen in imagenes:
+        if imagen.get("rol") is not None or imagen.get("slide") not in range(1, MAX_FOTOS_REEL + 1):
+            errores.append(f"la imagen {imagen['archivo']} del Reel tiene que ir en una escena de 1 a {MAX_FOTOS_REEL}")
+    slides = [imagen.get("slide") for imagen in imagenes]
+    if len(set(slides)) != len(slides):
+        errores.append("dos fotos del Reel van en la misma escena")
+    return errores
+
+
 def cargar_fichas(carpeta: Path | None = None) -> dict[str, dict]:
     """Carga las fichas card.json del catálogo, indexadas por su id.
 
@@ -60,6 +82,10 @@ def errores_de_plantilla(entrada: dict, ficha: dict) -> list[str]:
     idioma = entrada.get("fuente", {}).get("idioma_salida")
     if idioma not in ficha["idiomas"]:
         errores.append(f"la plantilla {ficha['id']} no fue probada en el idioma {idioma}")
+    # PO1-c5 (c5-8f): el Reel solo no usa plantilla: sus fotos van una por escena (portada a escena 4; el cierre no
+    # lleva foto) y no se miden contra los huecos del carrusel.
+    if (entrada.get("video") or {}).get("principal"):
+        return errores  # sus fotos las revisa `errores_fotos_reel`
     # Cada imagen del usuario debe apuntar a un campo de imagen declarado en la ficha.
     campos_imagen = {
         c["nombre"].strip("{}") for s in ficha["slides"] for c in s["campos"] if c["tipo"] == "imagen"
@@ -92,6 +118,9 @@ def resolver(entrada: dict, fichas: dict[str, dict]) -> tuple[Resolucion | None,
 
     Con errores la resolución es None. La entrada ya debe haber pasado el esquema.
     """
+    errores_reel = errores_fotos_reel(entrada)  # c5-8f: las fotos del Reel solo, una por escena
+    if errores_reel:
+        return None, errores_reel
     # PO1-c5: la música pedida para el Reel tiene que existir en la biblioteca (misma regla que validate.py).
     pista = ((entrada.get("video") or {}).get("musica") or {}).get("pista")
     if pista is not None:

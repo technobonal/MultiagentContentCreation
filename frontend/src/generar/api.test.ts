@@ -4,6 +4,7 @@ import type { Entrega, Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { ESQUEMAS } from "../lib/esquemas.ts";
+import { armarEntrada as armarEntradaReel, dondeVaElCredito, esReelSolo, faltantes as faltantesReel } from "./api.ts";
 
 const ID_ENTRADA = "https://multiagent.local/contracts/input/input.schema.json";
 
@@ -227,5 +228,37 @@ describe("PO1-c5 · qué se entrega", () => {
     expect(e.video).toEqual({ estilo: "tipografia_cinetica" });
     expect(comprobarEntrada(e)).toEqual([]);
     expect(rotuloGenerar(entregaDe(poster))).toBe("Generar póster + Reel");
+  });
+});
+
+// c5-8e · El Reel solo no pide nada del carrusel: ni permiso de fotos del PDF, ni plantilla, ni fotos.
+
+describe("Reel solo (c5-8e)", () => {
+  const reel = {
+    fuente: "folleto.pdf", atribucion: "Autor", licencia: "Uso interno", idioma: "es", plantilla: "capsula",
+    variante: "celeste", composicion: "auto", fotos: "pendiente", licenciaFotos: "", pieza: "carrusel",
+    fotosPorSlide: { 2: "mia.jpg" }, video: { estilo: "tipografia_cinetica", pista: null }, reelPrincipal: true,
+  } as unknown as Parameters<typeof faltantesReel>[0];
+
+  it("no exige decidir las fotos del PDF y el crédito va al pie del Reel", () => {
+    expect(esReelSolo(reel)).toBe(true);
+    expect(faltantesReel(reel)).toEqual([]);
+    expect(dondeVaElCredito(reel)).toBe("el pie del Reel");
+    expect(faltantesReel({ ...reel, atribucion: "" })[0]).toContain("el pie del Reel");
+  });
+
+  it("no manda plantilla ni fotos del PDF; sí sus fotos propias de la portada y las escenas 2 y 3 (c5-8f)", () => {
+    const e = armarEntradaReel({ ...reel, fotosPorSlide: { 2: "mia.jpg", 5: "vieja.jpg" } } as typeof reel);
+    expect(e.diseno).toBeUndefined();
+    expect(e.recursos).toEqual({ imagenes: [expect.objectContaining({ archivo: "mia.jpg", slide: 2 })] });
+    expect(armarEntradaReel({ ...reel, fotosPorSlide: {} } as typeof reel).recursos).toBeUndefined();
+    expect((e.fuente as Record<string, unknown>).licencia_fotos).toBeUndefined();
+    expect(e.video).toMatchObject({ estilo: "tipografia_cinetica", principal: true });
+  });
+
+  it("con Carrusel + Reel todo sigue como antes", () => {
+    const combo = { ...reel, reelPrincipal: false, fotos: "pendiente" } as typeof reel;
+    expect(esReelSolo(combo)).toBe(false);
+    expect(faltantesReel(combo).some((f) => f.includes("fotos del PDF"))).toBe(true);
   });
 });

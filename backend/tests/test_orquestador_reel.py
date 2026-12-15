@@ -157,3 +157,27 @@ def test_si_rechaza_el_render_previo_se_cancela(_videos):
     reel_auto.lanzar_previa(e, object(), lambda c: tareas.append(_Tarea(c)) or tareas[-1])
     e.eventos[-1]["payload"]["estado_final"] = "rechazada"
     assert reel_auto.lanzar_reel(e, object(), lambda c: c.close()) is None and tareas[0].cancelada
+
+
+# c5-8f · Fotos propias en el Reel: una por escena (portada, 2 y 3), nunca en el cierre, dentro del guion del MP4.
+def test_las_fotos_van_a_su_escena_y_al_guion_y_el_cierre_no_lleva(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.runs import orquestador_reel
+
+    foto = SimpleNamespace(datos=b"\xff\xd8jpg", mime="image/jpeg", texto_alternativo="Foto propia: equipo",
+                           licencia="Fotos propias del autor")
+    monkeypatch.setattr(orquestador_reel, "fotos_del_reel", lambda ejecucion: {1: foto, 3: foto, 4: foto})
+    e, _ = _correr(_respuesta())
+    colocadas = [(x["slide"], x["payload"]["referencia"]) for x in _de(e, "colocar_imagen")]
+    assert colocadas == [(1, "foto-1"), (3, "foto-3")]  # la 4 es el cierre: no lleva foto
+    escenas = e.guion_reel["escenas"]
+    assert escenas[0]["imagen"] == {"src": "/api/runs/run_reel1/imagenes/foto-1", "alt": "Foto propia: equipo"}
+    assert "imagen" not in escenas[1] and "imagen" in escenas[2] and "imagen" not in escenas[3]
+    assert validar_guion(e.guion_reel) == [] and e.obtener_imagen("foto-3") == (b"\xff\xd8jpg", "image/jpeg")
+    assert e.fallo is None
+
+
+def test_sin_fotos_el_reel_sale_igual():
+    e, _ = _correr(_respuesta())
+    assert _de(e, "colocar_imagen") == [] and all("imagen" not in x for x in e.guion_reel["escenas"])

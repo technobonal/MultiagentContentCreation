@@ -1,0 +1,31 @@
+{
+  "$comment": "PO1-c5 (c5-8f) · «Reel» solo con fotos propias: una por escena (la 1 es la portada), sin plantilla; la escena 3 sin foto.",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "red": "instagram",
+    "formato": "carrusel_1080x1350"
+  },
+  "video": {
+    "estilo": "poster_plano",
+    "principal": true
+  },
+  "recursos": {
+    "imagenes": [
+      {
+        "archivo": "equipo.jpg",
+        "slide": 1,
+        "licencia": "Fotos propias del autor"
+      },
+      {
+        "archivo": "producto.png",
+        "slide": 2
+      }
+    ]
+  }
+}
