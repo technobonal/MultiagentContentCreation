@@ -79,46 +79,183 @@
   content: "Reel";
 }
 
-/* PO1-c · Las seis especialidades del Director creativo: la que ejerce se enciende y las pensadas quedan marcadas. */
+/* PO1-c · Las seis especialidades del Director creativo (UX 2026-12-15): progreso «n de 6» + lista vertical tipo
+   stepper; al terminar, una línea que se despliega con las notas. Paleta aurora: magenta = pensando, verde = hecho. */
 .roles-director {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 4px 0 2px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px var(--esp-2);
+  margin: 6px 0 4px;
+  text-align: left;
 }
 
-.rol-director {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 6px 1px 3px;
-  border: 1px solid rgb(232 121 249 / 0.25);
+.roles-progreso {
+  height: 4px;
   border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+
+.roles-progreso > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acento-grad);
+  transition: width 0.4s ease-out;
+}
+
+.roles-cuenta {
   color: var(--texto-tenue);
   font-size: var(--letra-mini);
-  opacity: 0.55;
-  transition: opacity 0.3s, background-color 0.3s, border-color 0.3s;
+  font-variant-numeric: tabular-nums;
 }
 
-.rol-hecho {
-  opacity: 0.9;
+.roles-lista {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.rol-actual {
-  opacity: 1;
-  color: var(--texto, #f8fafc);
+.rol-paso {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  align-items: center;
+  column-gap: 6px;
+  min-height: 22px;
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}
+
+.rol-marca {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid rgb(255 255 255 / 0.22);
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.rol-paso--hecho {
+  color: var(--texto);
+}
+
+.rol-paso--hecho .rol-marca {
+  border-color: transparent;
+  background: var(--estado-ok);
+  color: #06281c;
+  font-weight: 800;
+}
+
+.rol-paso--actual {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.rol-paso--actual .rol-marca {
   border-color: #e879f9;
-  background: rgb(232 121 249 / 0.18);
-  animation: rol-enciende 0.6s ease-out;
+  background: radial-gradient(circle, #e879f9 0 3px, transparent 4px);
+  animation: rol-late 1.1s ease-in-out infinite;
 }
 
-@keyframes rol-enciende {
-  from { transform: scale(0.9); box-shadow: 0 0 0 0 rgb(232 121 249 / 0.6); }
-  to { transform: scale(1); box-shadow: 0 0 0 6px rgb(232 121 249 / 0); }
+@keyframes rol-late {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(232 121 249 / 0.55); }
+  50% { box-shadow: 0 0 0 5px rgb(232 121 249 / 0); }
+}
+
+.rol-nota {
+  grid-column: 2;
+  color: var(--texto-tenue);
+  font-size: var(--letra-mini);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.rol-nota--viva {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Terminado: una línea con el resultado; se despliega para leer cada decisión. */
+.roles-notas {
+  margin: 6px 0 4px;
+  text-align: left;
+  font-size: var(--letra-detalle);
+}
+
+.roles-notas > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--texto);
+}
+
+.roles-notas > summary::-webkit-details-marker {
+  display: none;
+}
+
+.roles-notas > summary:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.roles-check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--estado-ok);
+  color: #06281c;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.roles-ver {
+  color: var(--link);
+}
+
+.roles-ver {
+  white-space: nowrap;
+}
+
+.roles-ver::after {
+  content: " ▾";
+}
+
+/* Con la lista de especialidades la ficha es alta: el avatar va arriba, junto al nombre (no flotando al medio). */
+.agente:has(.roles-director, .roles-notas) {
+  align-items: flex-start;
+}
+
+.roles-notas[open] .roles-ver::after {
+  content: " ▴";
+}
+
+.roles-notas .rol-paso {
+  grid-template-columns: 1fr;
+  padding: 4px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.06);
+}
+
+.roles-notas .rol-nota {
+  grid-column: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rol-actual { animation: none; }
+  .rol-paso--actual .rol-marca { animation: none; }
+  .roles-progreso > span { transition: none; }
 }
 
 /* Franja de arriba con alto FIJO: el aviso de espera entra y sale sin empujar las columnas (sin titileo). */

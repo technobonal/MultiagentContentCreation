@@ -407,6 +407,11 @@ function PantallaServidor({
   const reelSolo = estado.run?.reel === "principal";
   const [piezaElegida, setPieza] = useState<Pieza | null>(null);
   const conVideo = videoDisponible(estado);
+  // Pedido de Frank (2026-12-15): con «Póster» o «Carrusel» solo no aparece la pestaña del Reel (la persona decidió en
+  // el formulario). Queda «＋ Hacer un Reel con este…» en la descarga: al tocarlo aparecen las pestañas y se abre el Reel.
+  const pidioReel = estado.run?.reel !== undefined;
+  const [reelAPedido, setReelAPedido] = useState(false);
+  const conPestanas = conVideo && !reelSolo && (pidioReel || reelAPedido);
   const pieza: Pieza = conVideo ? (piezaElegida ?? (reelSolo ? "video" : "carrusel")) : "carrusel";
   // «Editarlo con el Director»: el escenario pasa al estudio y el equipo muestra al Director (si no, su consigna
   // «Tocá "Que el Director lo arme"» confundía: el Reel ya se hizo solo).
@@ -464,7 +469,7 @@ function PantallaServidor({
           <AvisoFila estado={estado} runId={runId} />
         </>
       }
-      selector={conVideo && !reelSolo ? <SelectorPieza pieza={pieza} alElegir={setPieza} poster={esPoster(estado)} reel={reelSolo} /> : undefined}
+      selector={conPestanas ? <SelectorPieza pieza={pieza} alElegir={setPieza} poster={esPoster(estado)} reel={reelSolo} /> : undefined}
       escenario={
         reelSolo && !conVideo ? (
           // c5-6a: mientras se escribe y hasta aprobarlo, el Reel armándose en vivo (no el carrusel por dentro).
@@ -481,7 +486,18 @@ function PantallaServidor({
       lateral={
         <>
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
-          <PanelDescarga estado={estado} runId={runId} />
+          <PanelDescarga
+            estado={estado}
+            runId={runId}
+            alHacerReel={
+              conVideo && !reelSolo && !pidioReel && !reelAPedido
+                ? () => {
+                    setReelAPedido(true);
+                    setPieza("video");
+                  }
+                : undefined
+            }
+          />
           <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
           {/* M4: el respaldo de lo publicado; su botón va arriba a la derecha, en la barra del run. */}
           <ReporteImpresion estado={estado} destino={accionesRun} />

@@ -128,7 +128,9 @@ export async function descargar(
   return null;
 }
 
-export function PanelDescarga({ estado, runId }: { estado: Estado; runId: string }) {
+export function PanelDescarga({
+  estado, runId, alHacerReel,
+}: { estado: Estado; runId: string; /** Sin Reel pedido: ofrece hacerlo después (venta cruzada, secundaria). */ alHacerReel?: () => void }) {
   const [bajando, setBajando] = useState<string | null>(null);
   const [listo, setListo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -182,6 +184,15 @@ export function PanelDescarga({ estado, runId }: { estado: Estado; runId: string
         ))}
         {/* PO1-c5: el Reel pedido en el formulario (no aparece si no se pidió). */}
         <FilaReel runId={runId} />
+        {alHacerReel && (
+          <button type="button" className="destino destino-extra" onClick={alHacerReel}>
+            <span className="destino-icono" aria-hidden="true">＋</span>
+            <span className="destino-texto">
+              <span className="destino-nombre">Hacer un Reel con {poster ? "este póster" : "este carrusel"}</span>
+              <span className="destino-detalle">Con los mismos textos verificados, en segundos</span>
+            </span>
+          </button>
+        )}
       </div>
       {error && (
         <p role="alert" className="panel-aprobacion-errores">

@@ -252,3 +252,19 @@ a.destino {
 .texto-publicar .panel-descarga-ayuda {
   font-size: var(--letra-chica);
 }
+
+/* Pedido de Frank (2026-12-15): sin Reel pedido, la oferta de hacerlo va última y se distingue de las descargas
+   (violeta de enlace, sin «⬇ Descargar»): es una acción secundaria, no algo que falte bajar. */
+.destino-extra {
+  grid-template-columns: auto 1fr;
+}
+.destino-extra .destino-icono,
+.destino-extra .destino-nombre {
+  color: var(--link);
+}
+.destino-extra .destino-icono {
+  width: 32px;
+  place-items: center;
+  font-size: 1.75rem;
+  line-height: 1;
+}
