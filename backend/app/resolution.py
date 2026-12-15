@@ -92,6 +92,12 @@ def resolver(entrada: dict, fichas: dict[str, dict]) -> tuple[Resolucion | None,
 
     Con errores la resolución es None. La entrada ya debe haber pasado el esquema.
     """
+    # PO1-c5: la música pedida para el Reel tiene que existir en la biblioteca (misma regla que validate.py).
+    pista = ((entrada.get("video") or {}).get("musica") or {}).get("pista")
+    if pista is not None:
+        from app.video.guion import pistas_de_la_biblioteca  # diferido: solo cuando se pide un Reel con música
+        if pista not in pistas_de_la_biblioteca():
+            return None, [f"la pista «{pista}» del Reel no está en la biblioteca de sonido"]
     plantilla = entrada.get("diseno", {}).get("plantilla", {})
     if plantilla.get("modo") == "fijo":
         pid = plantilla.get("valor")

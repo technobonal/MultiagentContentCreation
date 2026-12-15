@@ -1,0 +1,17 @@
+{
+  "$comment": "PO1-c5 · El estilo del Reel tiene que estar en el catálogo de video.",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "red": "instagram",
+    "formato": "carrusel_1080x1350"
+  },
+  "video": {
+    "estilo": "acuarela"
+  }
+}

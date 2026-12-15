@@ -56,6 +56,66 @@ export const estiloPoster = (p: Plantilla) =>
 /** PO1-c3 · Qué se crea: un carrusel de 6 slides o un póster de una página. */
 export type Pieza = "carrusel" | "poster";
 
+/** PO1-c5 · Estilos de video que se pueden pedir junto con la pieza (los del catálogo de video). */
+export type EstiloVideo = "tipografia_cinetica" | "poster_plano";
+
+/** PO1-c5 · El Reel pedido en el formulario: estilo y pista (null = la elige el Director). */
+export interface PedidoVideo {
+  estilo: EstiloVideo;
+  pista: string | null;
+}
+
+/**
+ * PO1-c5 · Lo que la persona quiere ENTREGAR. El Reel siempre sale de una pieza verificada (sus textos son el guion
+ * fiel), así que «Reel» solo corre el carrusel por dentro y deja el MP4 como entrega principal.
+ */
+export type Entrega = "carrusel" | "reel" | "carrusel_reel" | "poster" | "poster_reel";
+
+export const ENTREGAS: readonly { id: Entrega; nombre: string; desc: string; icono: string }[] = [
+  { id: "carrusel", nombre: "Carrusel", desc: "6 slides", icono: "▤" },
+  { id: "reel", nombre: "Reel", desc: "Video 9:16", icono: "▶" },
+  { id: "carrusel_reel", nombre: "Carrusel + Reel", desc: "6 slides y su video", icono: "▤▶" },
+  { id: "poster", nombre: "Póster", desc: "1 página", icono: "▯" },
+  { id: "poster_reel", nombre: "Póster + Reel", desc: "1 página y su video", icono: "▯▶" },
+];
+
+export const VIDEO_POR_DEFECTO: PedidoVideo = { estilo: "tipografia_cinetica", pista: null };
+
+/** La entrega que describe el pedido (pieza + si lleva Reel y si el Reel es lo principal). */
+export function entregaDe(p: Pedido): Entrega {
+  const poster = p.pieza === "poster";
+  if (!p.video) return poster ? "poster" : "carrusel";
+  if (poster) return "poster_reel";
+  return p.reelPrincipal ? "reel" : "carrusel_reel";
+}
+
+/** Los campos del pedido para una entrega (conserva el estilo y la música ya elegidos). */
+export function camposDeEntrega(p: Pedido, e: Entrega): Pick<Pedido, "pieza" | "video" | "reelPrincipal"> {
+  const conReel = e === "reel" || e === "carrusel_reel" || e === "poster_reel";
+  return {
+    pieza: e === "poster" || e === "poster_reel" ? "poster" : "carrusel",
+    video: conReel ? (p.video ?? VIDEO_POR_DEFECTO) : undefined,
+    reelPrincipal: e === "reel",
+  };
+}
+
+/** Título del formulario: «Nuevo carrusel», «Nuevo Reel», «Nuevo póster + Reel»… (Reel es un nombre propio). */
+export function tituloEntrega(e: Entrega): string {
+  const nombre = ENTREGAS.find((x) => x.id === e)?.nombre ?? "Carrusel";
+  return `Nuevo ${nombre.replace(/^(Carrusel|Póster)/, (m) => m.toLocaleLowerCase())}`;
+}
+
+/** Texto del botón ▶ según lo que se entrega. */
+export function rotuloGenerar(e: Entrega): string {
+  return {
+    carrusel: "Generar carrusel",
+    reel: "Generar Reel",
+    carrusel_reel: "Generar carrusel + Reel",
+    poster: "Generar póster",
+    poster_reel: "Generar póster + Reel",
+  }[e];
+}
+
 /** ¿La plantilla tiene algo para elegir en su submenú? */
 export const tieneSubmenu = (p: Plantilla | undefined) =>
   (p?.variantes?.length ?? 0) > 1 || (p?.composiciones?.length ?? 0) > 1;
@@ -87,6 +147,19 @@ export interface Pedido {
   pieza?: Pieza;
   poster?: { plantilla: string; formato: string; objetivo: string };
   enlace?: string;
+  // PO1-c5 · El Reel que se arma solo al aprobar (ausente = sin Reel automático).
+  video?: PedidoVideo;
+  reelPrincipal?: boolean;
+}
+
+/** PO1-c5 · El bloque `video` de la entrada (contrato): estilo, la pista si se eligió y si es la entrega principal. */
+function videoDeEntrada(p: Pedido): Record<string, unknown> | undefined {
+  if (!p.video) return undefined;
+  return {
+    estilo: p.video.estilo,
+    ...(p.video.pista ? { musica: { pista: p.video.pista } } : {}),
+    ...(p.reelPrincipal && p.pieza !== "poster" ? { principal: true } : {}),
+  };
 }
 
 /** El enlace del QR es opcional; si se escribe, tiene que ser https (el contrato no acepta otro). */
@@ -176,6 +249,13 @@ export async function subirFoto(archivo: File, llamar: Llamar = fetch): Promise<
 
 /** Cuerpo de POST /api/runs. La plantilla «auto» no se manda: la elige el agente. */
 export function armarEntrada(p: Pedido): Record<string, unknown> {
+  const entrada = armarEntradaPieza(p);
+  const video = videoDeEntrada(p);
+  if (video) entrada.video = video;
+  return entrada;
+}
+
+function armarEntradaPieza(p: Pedido): Record<string, unknown> {
   if (p.pieza === "poster" && p.poster) return entradaPoster(p, p.poster);
   const entrada: Record<string, unknown> = {
     fuente: {

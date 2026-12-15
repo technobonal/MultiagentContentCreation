@@ -7,10 +7,11 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import {
-  descripcionCorta, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
+  ENTREGAS, camposDeEntrega, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
   subirFuente, tieneSubmenu,
 } from "./api.ts";
-import type { Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
+import type { Entrega, Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
+import { PasoVideo } from "./PasoVideo.tsx";
 import { FotosDelCarrusel } from "./FotosDelCarrusel.tsx";
 import { HUECOS_POR_DEFECTO, depurar, tocarFoto, urlsPorHueco } from "./tiraFotos.ts";
 import { revisarVersion } from "../lib/version.ts";
@@ -164,12 +165,16 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
 
   const pieza: Pieza = pedido.pieza ?? "carrusel";
   const esPoster = pieza === "poster";
-  // Al pasar a póster sin tipo elegido, queda el primero (Evento): el ▶ nunca arranca muerto.
-  const elegirPieza = (nueva: Pieza) => {
+  // PO1-c5: qué se entrega (pieza + Reel). Al pasar a póster sin tipo elegido, queda el primero (Evento): el ▶
+  // nunca arranca muerto.
+  const entrega = entregaDe(pedido);
+  const conReel = pedido.video !== undefined;
+  const elegirEntrega = (nueva: Entrega) => {
+    const campos = camposDeEntrega(pedido, nueva);
     const primero = posters[0];
-    cambiar(nueva === "poster" && !pedido.poster && primero
-      ? { pieza: nueva, poster: { plantilla: primero.id, formato: primero.formato ?? "poster_4x5", objetivo: primero.tipo_mensaje ?? "evento" } }
-      : { pieza: nueva });
+    cambiar(campos.pieza === "poster" && !pedido.poster && primero
+      ? { ...campos, poster: { plantilla: primero.id, formato: primero.formato ?? "poster_4x5", objetivo: primero.tipo_mensaje ?? "evento" } }
+      : campos);
   };
   const posterElegido = posters.find((p) => p.id === pedido.poster?.plantilla);
 
@@ -178,19 +183,15 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
 
   return (
     <section className="nuevo-carrusel" aria-labelledby="titulo-nuevo">
-      <h2 id="titulo-nuevo">{esPoster ? "Nuevo póster" : "Nuevo carrusel"}</h2>
+      <h2 id="titulo-nuevo">{tituloEntrega(entrega)}</h2>
 
-      {/* PO1-c3 · Qué se crea: dos tarjetas grandes (radios nativos: teclado y lector de pantalla gratis). */}
+      {/* PO1-c5 · Qué se entrega: cinco tarjetas (radios nativos: teclado y lector de pantalla gratis). El Reel sale
+          siempre de una pieza verificada: sus textos son el guion fiel del video. */}
       <fieldset className="selector-entrega">
-        <legend className="solo-lector">¿Qué querés crear?</legend>
-        {(
-          [
-            ["carrusel", "Carrusel", "6 slides para Instagram", "▤"],
-            ["poster", "Póster", "1 página para imprimir o publicar", "▯"],
-          ] as [Pieza, string, string, string][]
-        ).map(([id, nombre, desc, icono]) => (
-          <label key={id} className={pieza === id ? "pieza pieza-elegida" : "pieza"}>
-            <input type="radio" name="pieza" checked={pieza === id} onChange={() => elegirPieza(id)} />
+        <legend className="solo-lector">¿Qué querés entregar?</legend>
+        {ENTREGAS.map(({ id, nombre, desc, icono }) => (
+          <label key={id} className={entrega === id ? "pieza pieza-elegida" : "pieza"}>
+            <input type="radio" name="entrega" checked={entrega === id} onChange={() => elegirEntrega(id)} />
             <span className="pieza-icono" aria-hidden="true">{icono}</span>
             <span className="pieza-nombre">{nombre}</span>
             <span className="pieza-desc">{desc}</span>
@@ -355,10 +356,20 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         </div>
       </fieldset>
 
+      {/* 5 o 6. Video (PO1-c5): solo con Reel. Se arma solo cuando apruebes la pieza. */}
+      {conReel && pedido.video && (
+        <PasoVideo
+          numero={(esPoster && huecos.length > 0 ? 5 : 4) + 1}
+          video={pedido.video}
+          principal={entrega === "reel"}
+          onCambiar={(video) => cambiar({ video })}
+        />
+      )}
+
       <div className="accion-principal">
         <button type="button" className="boton-play" disabled={!listo} onClick={() => void generar()}>
           <span aria-hidden="true">▶</span>{" "}
-          {ocupado === "iniciando" ? "Iniciando…" : enCurso ? "Generar otro" : esPoster ? "Generar póster" : "Generar carrusel"}
+          {ocupado === "iniciando" ? "Iniciando…" : enCurso ? "Generar otro" : rotuloGenerar(entrega)}
         </button>
         <p className="accion-nota" aria-live="polite">
           {error ? (

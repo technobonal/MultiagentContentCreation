@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { LICENCIA_FOTOS_PROPIAS, armarEntrada, borrarFoto, esCarrusel, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
-import type { Pedido } from "./api.ts";
+import { ENTREGAS, LICENCIA_FOTOS_PROPIAS, armarEntrada, camposDeEntrega, entregaDe, rotuloGenerar, borrarFoto, esCarrusel, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
+import type { Entrega, Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { ESQUEMAS } from "../lib/esquemas.ts";
@@ -194,5 +194,38 @@ describe("póster", () => {
     expect(faltantes({ ...POSTER, enlace: "http://ejemplo.org" }).join()).toMatch(/https/);
     expect(faltantes({ ...POSTER, poster: undefined }).join()).toMatch(/tipo de póster/);
     expect(faltantes({ ...POSTER, atribucion: "" }).join()).toMatch(/pie del póster/);
+  });
+});
+
+describe("PO1-c5 · qué se entrega", () => {
+  const conEntrega = (base: Pedido, e: Entrega): Pedido => ({ ...base, ...camposDeEntrega(base, e) });
+
+  it("cada entrega se lee igual que se eligió y el estilo elegido se conserva al cambiar", () => {
+    for (const { id } of ENTREGAS) expect(entregaDe(conEntrega(PEDIDO, id))).toBe(id);
+    const conEstilo = { ...conEntrega(PEDIDO, "carrusel_reel"), video: { estilo: "poster_plano" as const, pista: "funky-pop" } };
+    expect(conEntrega(conEstilo, "reel").video).toEqual({ estilo: "poster_plano", pista: "funky-pop" });
+    expect(conEntrega(conEstilo, "carrusel").video).toBeUndefined();
+  });
+
+  it("la entrada lleva el bloque video que cumple el contrato (música solo si se eligió)", () => {
+    const reel = armarEntrada(conEntrega(PEDIDO, "reel"));
+    expect(comprobarEntrada(reel)).toEqual([]);
+    expect(reel.video).toEqual({ estilo: "tipografia_cinetica", principal: true });
+    const conMusica = armarEntrada({ ...conEntrega(PEDIDO, "carrusel_reel"), video: { estilo: "poster_plano", pista: "funky-pop" } });
+    expect(conMusica.video).toEqual({ estilo: "poster_plano", musica: { pista: "funky-pop" } });
+    expect(comprobarEntrada(conMusica)).toEqual([]);
+    expect(armarEntrada(PEDIDO).video).toBeUndefined();
+  });
+
+  it("póster + Reel: el video viaja con la entrada del póster", () => {
+    const poster: Pedido = {
+      ...PEDIDO, ...camposDeEntrega(PEDIDO, "poster_reel"),
+      poster: { plantilla: "poster_evento_4x5", formato: "poster_4x5", objetivo: "evento" },
+    };
+    const e = armarEntrada(poster);
+    expect(e.destino).toEqual({ formato: "poster_4x5", objetivo: "evento" });
+    expect(e.video).toEqual({ estilo: "tipografia_cinetica" });
+    expect(comprobarEntrada(e)).toEqual([]);
+    expect(rotuloGenerar(entregaDe(poster))).toBe("Generar póster + Reel");
   });
 });

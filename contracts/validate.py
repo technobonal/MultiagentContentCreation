@@ -202,6 +202,10 @@ def cargar_fichas():
 def reglas_cruzadas(entrada, fichas):
     """Reglas de resolución que cruzan archivos (regla 3 del SPEC). Devuelve los errores."""
     errores = []
+    # PO1-c5: la música pedida para el Reel tiene que existir en la biblioteca de sonido.
+    pista = ((entrada.get("video") or {}).get("musica") or {}).get("pista")
+    if pista is not None and pista not in pistas_de_la_biblioteca():
+        errores.append(f"la pista «{pista}» del Reel no está en la biblioteca de sonido")
     plantilla = entrada.get("diseno", {}).get("plantilla", {})
     if plantilla.get("modo") != "fijo":  # con plantilla en auto no hay nada que cruzar
         return errores

@@ -1,0 +1,18 @@
+{
+  "$comment": "PO1-c5 · «Reel» solo: sin música elegida, la elige el Director; el MP4 es la entrega principal.",
+  "fuente": {
+    "tipo": "documento",
+    "referencia": "guia_scrum_resumida.md",
+    "idioma_salida": "es",
+    "atribucion": "Texto de ejemplo escrito para pruebas",
+    "licencia": "Propio (uso libre en el proyecto)"
+  },
+  "destino": {
+    "red": "instagram",
+    "formato": "carrusel_1080x1350"
+  },
+  "video": {
+    "estilo": "poster_plano",
+    "principal": true
+  }
+}

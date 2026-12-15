@@ -792,13 +792,14 @@
     /* SD1f-6: izquierda el contenido (fuente, fotos, idioma) y derecha la plantilla con su vista previa. La fila
        de relleno (1fr) se lleva el alto que sobra de la plantilla: sin ella, ese alto se repartía como huecos
        vacíos entre los pasos de la izquierda (y las fotos caían debajo de ▶). */
-    grid-template-rows: auto auto auto auto auto 1fr auto;
+    grid-template-rows: auto auto auto auto auto auto 1fr auto;
     grid-template-areas:
       "titulo titulo"
       "pieza pieza"
       "fuente plantilla"
       "fotos plantilla"
       "idioma plantilla"
+      "video plantilla"
       ". plantilla"
       "accion accion";
     align-items: start;
@@ -831,7 +832,7 @@
   }
 
   .nuevo-carrusel:has(.paso-enlace) {
-    grid-template-rows: auto auto auto auto auto auto 1fr auto;
+    grid-template-rows: auto auto auto auto auto auto auto 1fr auto;
     grid-template-areas:
       "titulo titulo"
       "pieza pieza"
@@ -839,12 +840,17 @@
       "enlace plantilla"
       "fotos plantilla"
       "idioma plantilla"
+      "video plantilla"
       ". plantilla"
       "accion accion";
   }
 
   .selector-entrega {
     grid-area: pieza;
+  }
+
+  .paso-video {
+    grid-area: video;
   }
 
   .accion-principal {
@@ -1394,7 +1400,7 @@
  * ------------------------------------------------------------------------- */
 .selector-entrega {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--esp-3);
   margin: 0;
   padding: 0;
@@ -1507,7 +1513,7 @@
 
 @media (max-width: 520px) {
   .selector-entrega {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1540,4 +1546,105 @@
 .campo-diseno:disabled {
   cursor: default;
   opacity: 0.7;
+}
+
+/* PO1-c5 · Cinco entregas en una fila: cada tarjeta apila ícono, nombre y detalle (centrados, blanco grande). */
+.selector-entrega .pieza {
+  grid-template-columns: 1fr;
+  grid-template-areas: "icono" "nombre" "desc";
+  justify-items: center;
+  text-align: center;
+  gap: var(--esp-1);
+}
+
+.selector-entrega .pieza-icono {
+  width: auto;
+  min-width: 36px;
+  padding: 0 var(--esp-2);
+  letter-spacing: .08em;
+}
+
+/* PO1-c5 · Paso «Video para Reels»: dos estilos como tarjetas con una muestra que evoca cada uno. */
+.estilos-reel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp-3);
+  margin: var(--esp-3) 0;
+}
+
+.estilo-reel {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  grid-template-areas: "muestra nombre" "muestra desc";
+  align-items: center;
+  gap: 0 var(--esp-3);
+  padding: var(--esp-3);
+  border: 1px solid var(--bloque-borde);
+  border-radius: 14px;
+  background: var(--bloque-fondo);
+  cursor: pointer;
+}
+
+.estilo-reel:hover {
+  border-color: rgb(139 92 246 / 0.6);
+}
+
+.estilo-reel input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.estilo-reel:has(input:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.estilo-reel-elegido {
+  border-color: transparent;
+  background:
+    linear-gradient(#0f1730, #0f1730) padding-box,
+    var(--acento-grad) border-box;
+  box-shadow: 0 0 18px rgb(139 92 246 / 0.22);
+}
+
+/* Muestra 9:16 de cada estilo (CSS puro: el reproductor de Remotion no se carga en el formulario). */
+.estilo-reel-muestra {
+  grid-area: muestra;
+  width: 56px;
+  aspect-ratio: 9 / 16;
+  border-radius: 8px;
+}
+
+.estilo-reel-muestra--tipografia_cinetica {
+  background:
+    linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.9) 31% 62%, transparent 63%) center 38% / 80% 6px no-repeat,
+    linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.7) 21% 72%, transparent 73%) center 50% / 80% 6px no-repeat,
+    radial-gradient(circle at 30% 20%, #ff4d9d 0, transparent 55%),
+    radial-gradient(circle at 80% 85%, #22d3ee 0, transparent 50%),
+    linear-gradient(160deg, #8b5cf6, #0a0d18);
+}
+
+.estilo-reel-muestra--poster_plano {
+  background:
+    radial-gradient(circle at 70% 30%, #ff4d9d 0 22%, transparent 23%),
+    linear-gradient(#22d3ee, #22d3ee) 20% 70% / 40% 18% no-repeat,
+    #f2ede4;
+  box-shadow: 4px 4px 0 #0a0d18;
+}
+
+.estilo-reel-nombre {
+  grid-area: nombre;
+  font-weight: 650;
+}
+
+.estilo-reel-desc {
+  grid-area: desc;
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.musica-reel {
+  margin-bottom: var(--esp-2);
 }
