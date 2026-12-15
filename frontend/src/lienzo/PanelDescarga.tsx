@@ -14,6 +14,7 @@
 import { useState, type ReactNode } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { esPoster } from "./fase.ts";
+import { FilaReel } from "./FilaReel.tsx";
 import { IconoDocumento, IconoImagen, IconoImpresora, IconoInstagram, IconoLinkedin } from "./IconosPlataforma.tsx";
 import { textoParaPublicar } from "./textoPublicar.ts";
 
@@ -177,6 +178,8 @@ export function PanelDescarga({ estado, runId }: { estado: Estado; runId: string
             </span>
           </button>
         ))}
+        {/* PO1-c5: el Reel pedido en el formulario (no aparece si no se pidió). */}
+        <FilaReel runId={runId} />
       </div>
       {error && (
         <p role="alert" className="panel-aprobacion-errores">

@@ -102,6 +102,48 @@
   transition: background 0.15s ease;
 }
 
+/* PO1-c5 (c5-3) · La fila del Reel: se arma sola en el servidor; mientras tanto muestra el paso y el progreso. */
+a.destino {
+  text-decoration: none;
+}
+.destino--reel[role="status"] {
+  cursor: default;
+}
+.destino--reel[aria-busy="true"] {
+  background: rgb(139 92 246 / 0.1);
+}
+/* «Reel» solo: va primero (es lo que la persona vino a buscar); la fila que queda segunda recupera su línea. */
+.destino--primero {
+  order: -1;
+  border-top: 0 !important;
+}
+.destinos:has(> .destino--primero) > .destino:first-child:not(.destino--primero) {
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.destino-progreso {
+  height: 4px;
+  margin-top: var(--esp-1, 4px);
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.1);
+  overflow: hidden;
+}
+.destino-progreso > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff4d9d, #8b5cf6, #22d3ee);
+  transition: width 0.4s ease;
+}
+.destino-accion--espera {
+  border-color: rgb(139 92 246 / 0.5);
+  background: rgb(139 92 246 / 0.16);
+  color: #c4b5fd;
+}
+@media (prefers-reduced-motion: reduce) {
+  .destino-progreso > span {
+    transition: none;
+  }
+}
+
 /* P2a · Run que ya no existe en el servidor: aviso claro (no un error técnico en rojo). */
 .aviso-run-perdido {
   margin: 0;

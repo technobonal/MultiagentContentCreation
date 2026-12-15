@@ -181,6 +181,7 @@ def test_ruta_estado_del_reel():
         assert c.get("/api/runs/sin/video/auto").json() == {"estado": "ninguno"}
         r = c.get("/api/runs/con/video/auto").json()
         assert r["estado"] == "guion" and r["estilo"] == "poster_plano" and len(registro.lanzadas) == 1
+        assert r["principal"] is False
         c.get("/api/runs/con/video/auto")
         assert len(registro.lanzadas) == 1  # consultar no lo relanza
         assert c.get("/api/runs/nada/video/auto").status_code == 404

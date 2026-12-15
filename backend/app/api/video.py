@@ -222,10 +222,12 @@ async def estado_reel_auto(
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
-    if pedido_video(ejecucion.entrada) is None:
+    pedido = pedido_video(ejecucion.entrada)
+    if pedido is None:
         return {"estado": "ninguno"}
+    principal = bool(pedido.get("principal"))  # «Reel» solo: la interfaz lo pone primero
     estado = lanzar_reel(ejecucion, contexto.cliente if contexto else None, registro.lanzar)
     if estado is None:
         motivo = motivo_no_exportable(ejecucion.eventos) or "El Reel automático necesita el modo real: usá la pestaña Video."
-        return {"estado": "ninguno", "motivos": [motivo]}
-    return estado.como_dict()
+        return {"estado": "ninguno", "principal": principal, "motivos": [motivo]}
+    return estado.como_dict() | {"principal": principal}
