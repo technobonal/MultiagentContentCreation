@@ -6,9 +6,11 @@
 // cierre · invitación a deslizar · fuente y licencia. LinkedIn además pide un título para el documento.
 // PO1-c4: el póster es UNA imagen: sin «deslizá» ni título de documento; lleva título y bajada, los datos (cuándo,
 // dónde, quién, oferta), el CTA con el enlace del QR y la fuente.
+// c5-8d-1: el Reel solo es un VIDEO: sin «deslizá» ni título de documento; gancho (portada), un punto por escena del
+// medio (su texto va en `cuerpo`, no en `titulo`), el CTA del cierre, «▶ Miralo hasta el final» y la fuente.
 
 import type { Estado, Idioma } from "../timeline/types.ts";
-import { esPoster } from "./fase.ts";
+import { esPoster, piezaVisible } from "./fase.ts";
 
 export type Red = "instagram" | "linkedin";
 
@@ -17,9 +19,9 @@ export interface TextoPublicar {
   readonly descripcion: string;
 }
 
-const FRASES: Record<Idioma, { deslizar: string; fuente: string }> = {
-  es: { deslizar: "👉 Desliza para ver el carrusel completo.", fuente: "Fuente" },
-  "pt-BR": { deslizar: "👉 Deslize para ver o carrossel completo.", fuente: "Fonte" },
+const FRASES: Record<Idioma, { deslizar: string; mirar: string; fuente: string }> = {
+  es: { deslizar: "👉 Desliza para ver el carrusel completo.", mirar: "▶ Miralo hasta el final.", fuente: "Fuente" },
+  "pt-BR": { deslizar: "👉 Deslize para ver o carrossel completo.", mirar: "▶ Assista até o final.", fuente: "Fonte" },
 };
 
 // Topes de cada red (2026): Instagram, 2.200 caracteres de descripción; LinkedIn, 3.000 y el título del documento,
@@ -61,12 +63,28 @@ function textoPoster(estado: Estado, red: Red, credito: string): TextoPublicar {
   return { titulo: null, descripcion: recortar(bloques.join("\n\n"), TOPE_DESCRIPCION[red]) };
 }
 
+/** Reel solo: cada escena es un slide (portada → titulo, dato y frase → cuerpo, cierre → cta). */
+function textoReel(estado: Estado, red: Red, mirar: string, credito: string): TextoPublicar {
+  const textos = estado.lienzo.textos;
+  const numeros = Object.keys(textos).map(Number).sort((a, b) => a - b);
+  const gancho = limpio(textos[numeros[0] ?? 1]?.titulo);
+  const cierre = numeros.find((n) => limpio(textos[n]?.cta) !== "");
+  const puntos = numeros
+    .filter((n) => n !== numeros[0] && n !== cierre)
+    .map((n) => limpio(textos[n]?.cuerpo) || limpio(textos[n]?.titulo))
+    .filter((t, i, todos) => t !== "" && t !== gancho && todos.indexOf(t) === i);
+  const cta = cierre !== undefined ? limpio(textos[cierre]?.cta) : "";
+  const bloques = [gancho, puntos.map((p) => `→ ${p}`).join("\n"), [cta, mirar].filter(Boolean).join("\n"), credito].filter(Boolean);
+  return { titulo: null, descripcion: recortar(bloques.join("\n\n"), TOPE_DESCRIPCION[red]) };
+}
+
 export function textoParaPublicar(estado: Estado, red: Red): TextoPublicar {
   const idioma: Idioma = estado.run?.idioma_salida ?? "es";
   const frases = FRASES[idioma] ?? FRASES.es;
   const fuente = estado.run?.fuente;
   const credito = fuente ? `${frases.fuente}: ${limpio(fuente.atribucion)} (${limpio(fuente.licencia)}).` : "";
   if (esPoster(estado)) return textoPoster(estado, red, credito);
+  if (piezaVisible(estado) === "reel") return textoReel(estado, red, frases.mirar, credito);
   const textos = estado.lienzo.textos;
   const numeros = Object.keys(textos)
     .map(Number)

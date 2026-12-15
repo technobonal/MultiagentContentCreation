@@ -8,12 +8,14 @@
  *   · LinkedIn  → un PDF de una página por slide, 4:5 (en LinkedIn un carrusel se sube como documento).
  * El backend comprueba antes de entregar que cumple lo que acepta cada una (2 a 20 slides, 1080×1350, RGB).
  * Aparece solo con el run aprobado (mismas reglas que `app/render/exportar.py`).
+ * c5-8d-1: con «Reel» solo se descarga solo el Reel (las imágenes de las escenas no son algo que se publique) y el
+ * texto para publicar es el de un video.
  * System design (SPEC §11): cada fila entera es un botón (blanco grande para el dedo, foco visible, `aria-busy` con
  * el indicador «trabajando»); una sola descarga a la vez. Sumar un destino es sumar una fila.
  */
 import { useState, type ReactNode } from "react";
 import type { Estado } from "../timeline/types.ts";
-import { esPoster } from "./fase.ts";
+import { esPoster, piezaVisible } from "./fase.ts";
 import { FilaReel } from "./FilaReel.tsx";
 import { IconoDocumento, IconoImagen, IconoImpresora, IconoInstagram, IconoLinkedin } from "./IconosPlataforma.tsx";
 import { textoParaPublicar } from "./textoPublicar.ts";
@@ -136,7 +138,8 @@ export function PanelDescarga({
   const [error, setError] = useState<string | null>(null);
   if (!esExportable(estado.final?.estado_final)) return null;
   const poster = esPoster(estado);
-  const destinos = poster ? DESTINOS_POSTER : DESTINOS;
+  const reelSolo = piezaVisible(estado) === "reel";
+  const destinos = reelSolo ? [] : poster ? DESTINOS_POSTER : DESTINOS;
 
   async function bajar(destino: Destino) {
     setError(null);
@@ -152,8 +155,8 @@ export function PanelDescarga({
     <section className="panel-descarga" aria-labelledby="titulo-descarga">
       <h2 id="titulo-descarga">Descargar para publicar</h2>
       <p className="panel-descarga-ayuda">
-        {estado.run?.reel === "principal"
-          ? "Tu Reel se hace solo y aparece primero; también te quedan las imágenes de su guion."
+        {reelSolo
+          ? "Tu Reel se hace solo: descargalo y subilo a Instagram, TikTok o YouTube Shorts."
           : poster
           ? "Elegí qué vas a hacer con el póster: publicarlo, compartirlo o imprimirlo."
           : "Elegí dónde lo vas a subir: el archivo sale con el formato que pide esa red."}
@@ -199,7 +202,7 @@ export function PanelDescarga({
           {error}
         </p>
       )}
-      <TextoParaPublicar estado={estado} poster={poster} />
+      <TextoParaPublicar estado={estado} pieza={reelSolo ? "del Reel" : poster ? "del póster" : "del carrusel"} />
     </section>
   );
 }
@@ -234,7 +237,7 @@ function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: string }) {
  * del carrusel (textoPublicar.ts): no agrega nada que la fuente no diga. Se muestra como texto (no un campo
  * editable): se corrige en el carrusel, y así la recarga por versión no lo toma por algo a medio escribir.
  */
-function TextoParaPublicar({ estado, poster }: { estado: Estado; poster: boolean }) {
+function TextoParaPublicar({ estado, pieza }: { estado: Estado; pieza: string }) {
   const [red, setRed] = useState<Plataforma>("instagram");
   const texto = textoParaPublicar(estado, red);
   return (
@@ -279,7 +282,7 @@ function TextoParaPublicar({ estado, poster }: { estado: Estado; poster: boolean
         </div>
       </div>
       <p className="panel-descarga-ayuda">
-        Sale de los textos verificados {poster ? "del póster" : "del carrusel"}: no agrega nada que la fuente no diga.
+        Sale de los textos verificados {pieza}: no agrega nada que la fuente no diga.
       </p>
     </div>
   );
