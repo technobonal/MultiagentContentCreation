@@ -9,7 +9,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
   <title>Póster de promoción · Geométrico (4:5)</title>
   <style>
-  :root { --fondo:#F2EDE4; --texto:#111111; --acento:#D7263D; --texto-sobre-acento:#F2EDE4; }
+  :root { --fondo:#0A0D18; --texto:#F4F6FB; --acento:#8B5CF6; --texto-sobre-acento:#FFFFFF; }
 
   /* Inter (variable): todos los textos (pesos 400, 600 y 800). */
   @font-face {
@@ -35,39 +35,52 @@
        font-family:"Inter", "Segoe UI", Arial, sans-serif; }
   .negra { font-weight:800; letter-spacing:-.02em; }
   .fuerte { font-weight:600; }
-  .cuerpo { font-weight:400; }
+  .cuerpo { font-weight:400; color:#C4CBDA; }
+  /* Título aurora: arranca blanco y el remate barre magenta → violeta → azul → cian (color sólido de respaldo). */
+  .aurora { background-image:linear-gradient(180deg,rgba(255,255,255,.28),transparent 55%),
+              linear-gradient(100deg,#FFFFFF 0 40%,#FF4D9D 56%,#8B5CF6 70%,#4C7DFF 85%,#22D3EE 100%);
+            -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
   .mono { font-family:"JetBrains Mono", Consolas, monospace; }
 </style>
 
   <defs>
-    <!-- PF2 · Foto en blanco y negro multiplicada sobre el círculo rojo (duotono rojo y tinta). -->
+    <!-- Aurora: degradés de las formas, la barra y las reglas; luces desenfocadas y trama de puntos. -->
+    <linearGradient id="circulo-aurora" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D9D"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient>
+    <linearGradient id="barra-aurora" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D63384"/><stop offset=".55" stop-color="#7C4DEB"/><stop offset="1" stop-color="#3D6BEF"/></linearGradient>
+    <linearGradient id="regla-aurora" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF4D9D"/><stop offset=".5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+    <filter id="luz-aurora" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter>
+    <pattern id="puntos-aurora" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#F4F6FB" fill-opacity=".07"/></pattern>
+    <!-- PF2 · Foto en blanco y negro multiplicada sobre el círculo aurora (duotono magenta y tinta). -->
     <filter id="foto-geometrico" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.15" intercept="-.05"/><feFuncG type="linear" slope="1.15" intercept="-.05"/><feFuncB type="linear" slope="1.15" intercept="-.05"/></feComponentTransfer></filter>
     <clipPath id="recorte-foto-geometrico"><circle cx="850" cy="230" r="170"/></clipPath>
   </defs>
 
   <g id="slide-1" class="slide activo" data-rol="poster">
-    <rect id="fondo" width="1080" height="1350" fill="#F2EDE4"/>
+    <rect id="fondo" width="1080" height="1350" fill="#0A0D18"/>
+    <circle cx="880" cy="220" r="300" fill="#8B5CF6" opacity=".38" filter="url(#luz-aurora)"/>
+    <circle cx="120" cy="1180" r="320" fill="#22D3EE" opacity=".14" filter="url(#luz-aurora)"/>
+    <rect width="1080" height="1350" fill="url(#puntos-aurora)"/>
     <!-- Composición de formas (arriba a la derecha, lejos de los textos). -->
-    <circle data-foto="imagen_poster" cx="850" cy="230" r="170" fill="#D7263D"/>
+    <circle data-foto="imagen_poster" cx="850" cy="230" r="170" fill="url(#circulo-aurora)"/>
     <!-- Foto del póster (PF2): opcional; sin foto el diseño queda como está. -->
     <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true">
       <title>Foto del póster</title>
       <g clip-path="url(#recorte-foto-geometrico)" style="mix-blend-mode:multiply"><image x="680" y="60" width="340" height="340" preserveAspectRatio="xMidYMid slice" filter="url(#foto-geometrico)" href="{{imagen_poster}}"/></g>
     </g>
-    <rect x="640" y="300" width="130" height="130" fill="#1B4DFF"/>
-    <path d="M1080 330 A110 110 0 0 0 1080 550 Z" fill="#F6C90E"/>
-    <rect x="80" y="404" width="120" height="12" fill="#111111"/>
+    <rect x="640" y="300" width="130" height="130" fill="#22D3EE"/>
+    <path d="M1080 330 A110 110 0 0 0 1080 550 Z" fill="#4C7DFF"/>
+    <rect x="80" y="404" width="120" height="12" fill="url(#regla-aurora)"/>
 
 
     <!-- Título enorme a la izquierda. -->
     <foreignObject x="80" y="440" width="860" height="330" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="60">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="font-size:100px;line-height:108px;height:330px;">{{titulo}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra aurora" style="font-size:100px;line-height:108px;height:330px;">{{titulo}}</div>
     </foreignObject>
 
-    <!-- Barra negra con el CUÁNDO (dato crítico). -->
-    <rect data-acompana="oferta" x="0" y="796" width="1000" height="104" fill="#111111"/>
+    <!-- Barra aurora con el CUÁNDO (dato crítico). -->
+    <rect data-acompana="oferta" x="0" y="796" width="1000" height="104" fill="url(#barra-aurora)"/>
     <foreignObject x="80" y="808" width="900" height="80" data-campo="{{oferta}}" data-lineas-max="1" data-opcional="true" data-fuente-min="30">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="font-size:46px;line-height:80px;height:80px;color:#F2EDE4;letter-spacing:0;">{{oferta}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="font-size:46px;line-height:80px;height:80px;color:#FFFFFF;letter-spacing:0;">{{oferta}}</div>
     </foreignObject>
 
     <!-- Dónde (dato crítico) y quién. -->
@@ -75,19 +88,19 @@
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:28px;line-height:42px;height:84px;">{{bajada}}</div>
     </foreignObject>
 
-    <!-- Llamada a la acción subrayada en rojo y QR con marco de tinta. -->
+    <!-- Llamada a la acción subrayada en aurora y QR con marco violeta. -->
     <foreignObject x="80" y="1084" width="700" height="56" data-campo="{{cta}}" data-lineas-max="1" data-fuente-min="28" data-opcional="true">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="font-size:38px;line-height:56px;height:56px;">{{cta}}</div>
     </foreignObject>
-    <rect x="80" y="1138" width="80" height="8" fill="#D7263D"/>
+    <rect x="80" y="1138" width="80" height="8" fill="url(#regla-aurora)"/>
     <g id="qr" class="hueco-qr" data-campo="{{qr_enlace}}" data-opcional="true">
       <title>Código QR del enlace</title>
-      <rect x="820" y="940" width="180" height="180" fill="#FFFFFF" stroke="#111111" stroke-width="6"/>
+      <rect x="820" y="940" width="180" height="180" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="6"/>
       <rect x="834" y="954" width="152" height="152" fill="none" stroke="#111111" stroke-opacity=".25" stroke-width="3" stroke-dasharray="10 8"/>
     </g>
 
     <!-- Pie: atribución, licencia y sello. -->
-    <rect x="80" y="1166" width="920" height="2" fill="#111111" fill-opacity=".25"/>
+    <rect x="80" y="1166" width="920" height="2" fill="#F4F6FB" fill-opacity=".15"/>
     <foreignObject x="80" y="1178" width="920" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;height:32px;opacity:.85;">{{fuente_atribucion}}</div>
     </foreignObject>

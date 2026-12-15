@@ -9,7 +9,7 @@
     "pt-BR"
   ],
   "tipo_mensaje": "evento",
-  "descripcion": "Póster geométrico de inspiración Bauhaus: formas planas, título enorme y la fecha en una barra negra",
+  "descripcion": "Póster geométrico de inspiración Bauhaus en paleta aurora: formas planas, título enorme y la fecha en una barra degradada",
   "etiquetas": [
     "poster",
     "evento",
@@ -24,7 +24,7 @@
   "slides": [
     {
       "numero": 1,
-      "fondo": "#F2EDE4",
+      "fondo": "#0A0D18",
       "rol": "poster",
       "campos": [
         {
