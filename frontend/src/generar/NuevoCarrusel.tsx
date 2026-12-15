@@ -5,7 +5,7 @@
  * lo que falta se dice al lado del botón (no un botón muerto sin explicación); la última elección se recuerda
  * para repetir con un toque («▶ Generar otro»).
  */
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   ENTREGAS, camposDeEntrega, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
   subirFuente, tieneSubmenu,
@@ -19,6 +19,9 @@ import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
 import { Credito } from "./Credito.tsx";
+
+// c5-7a · Remotion pesa: el panel del Reel se baja solo si se elige Reel.
+const VistaReel = lazy(() => import("./VistaReel.tsx"));
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
 
@@ -254,6 +257,13 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Plantilla</legend>
+          {/* c5-7a · Con «Reel» solo, el panel muestra un Reel de ejemplo (el carrusel es material interno). */}
+          {entrega === "reel" && pedido.video ? (
+            <Suspense fallback={<p className="vista-previa-aviso">Cargando la vista previa…</p>}>
+              <VistaReel estilo={pedido.video.estilo} pista={pedido.video.pista} idioma={pedido.idioma}
+                atribucion={pedido.atribucion} />
+            </Suspense>
+          ) : (
           <VistaPrevia
             plantilla={plantilla}
             variante={pedido.variante}
@@ -263,6 +273,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             licencia={pedido.licencia}
             fotos={urlsFotos}
           />
+          )}
           <div className="plantillas">
             {[{ id: "auto", descripcion: "La elige el estratega según la fuente", fondos: [] as string[] }, ...plantillas].map(
               (p) => (

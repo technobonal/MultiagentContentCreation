@@ -1648,3 +1648,9 @@
 .musica-reel {
   margin-bottom: var(--esp-2);
 }
+
+/* c5-7a · El Reel de ejemplo: 9:16 es alto, el marco se angosta para no estirar la columna. */
+.vista-previa-marco.vista-previa-reel {
+  width: min(100%, 260px);
+  background: #000;
+}
