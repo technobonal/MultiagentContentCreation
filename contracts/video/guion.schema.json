@@ -17,7 +17,9 @@
       "enum": [
         "poster_plano",
         "tipografia_cinetica",
-        "efectos_texto"
+        "efectos_texto",
+        "shonen",
+        "acido"
       ],
       "description": "Estilo del catálogo (video/src/estilos/catalogo.ts). Sumar un estilo = sumarlo aquí y en el catálogo."
     },

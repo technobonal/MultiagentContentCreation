@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const destino = join(raiz, "video", "public", "plantillas", "typography");
-for (const [carpeta, archivo] of [["inter", "Inter-Variable.ttf"], ["jetbrains-mono", "JetBrainsMono-Regular.ttf"]]) {
+for (const [carpeta, archivo] of [["inter", "Inter-Variable.ttf"], ["jetbrains-mono", "JetBrainsMono-Regular.ttf"], ["bebas-neue", "BebasNeue-Regular.ttf"]]) {
   mkdirSync(join(destino, carpeta), { recursive: true });
   cpSync(join(raiz, "templates", "typography", carpeta, archivo), join(destino, carpeta, archivo));
 }

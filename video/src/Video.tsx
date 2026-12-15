@@ -10,6 +10,8 @@ import { CUADROS_TRANSICION, FPS, type Guion } from "./guion";
 import { EscenaPosterPlano } from "./estilos/PosterPlano";
 import { EscenaTipografiaCinetica } from "./estilos/TipografiaCinetica";
 import { EscenaEfectosTexto } from "./estilos/EfectosTexto";
+import { EscenaShonen } from "./estilos/Shonen";
+import { EscenaAcido } from "./estilos/Acido";
 import { efectoPorId } from "./sonido/biblioteca";
 import { ProveedorPulso } from "./sonido/pulso";
 import { planDeVideo, type PlanVideo } from "./sonido/sincronia";
@@ -23,6 +25,10 @@ const ESTILOS: Record<Guion["estilo"], { Escena: typeof EscenaPosterPlano; trans
   tipografia_cinetica: { Escena: EscenaTipografiaCinetica, transicion: () => slide({ direction: "from-bottom" }) as unknown as Presentacion },
   // E2: corte lateral rápido (el golpe lo dan los efectos del texto, no la transición).
   efectos_texto: { Escena: EscenaEfectosTexto, transicion: () => slide({ direction: "from-right" }) as unknown as Presentacion },
+  // E3: el corte de viñeta de manga, un barrido diagonal seco.
+  shonen: { Escena: EscenaShonen, transicion: () => wipe({ direction: "from-top-right" }) as unknown as Presentacion },
+  // E4: corte lateral seco desde la izquierda (el glitch y las cintas ponen el resto).
+  acido: { Escena: EscenaAcido, transicion: () => slide({ direction: "from-left" }) as unknown as Presentacion },
 };
 
 const VOLUMEN_MUSICA = 0.8;

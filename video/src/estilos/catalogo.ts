@@ -31,6 +31,18 @@ export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
     tonos: ["energico", "elegante"],
   },
   {
+    id: "shonen",
+    nombre: "Shōnen",
+    descripcion: "Manga de acción: líneas de impacto, onomatopeyas y globos",
+    tonos: ["energico"],
+  },
+  {
+    id: "acido",
+    nombre: "Ácido",
+    descripcion: "Brutalismo lima y negro: letras estiradas, cintas y glitch",
+    tonos: ["energico", "minimal"],
+  },
+  {
     id: "poster_plano",
     nombre: "Póster plano",
     descripcion: "Formas geométricas, 3 colores y sombra dura",

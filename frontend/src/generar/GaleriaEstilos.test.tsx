@@ -35,10 +35,10 @@ describe("GaleriaEstilos", () => {
     expect(contenedor.querySelector("dialog")).toBeNull();
   });
 
-  it("E2: con el catálogo real (3 estilos) ya aparece «Más estilos (3)»", () => {
+  it("E2: con el catálogo real (5 estilos) aparece «Más estilos (5)»", () => {
     montar(<GaleriaEstilos elegido={CATALOGO_ESTILOS[0]!.id} onElegir={() => undefined} />);
     expect(nombresDestacados()).toHaveLength(2);
-    expect(contenedor.querySelector(".mas-estilos")?.textContent).toContain("Más estilos (3)");
+    expect(contenedor.querySelector(".mas-estilos")?.textContent).toContain("Más estilos (5)");
   });
 
   it("con más estilos: 2 destacadas + «Más estilos (5)», y la elegida en la galería queda a la vista", () => {

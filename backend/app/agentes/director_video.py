@@ -29,7 +29,7 @@ from app.video.guion import (
     DURACION_POR_PIEZA, ajustar_duracion, fichas_musica, numero_escrito, pistas_de_la_biblioteca, validar_guion,
 )
 
-ESTILOS = ("tipografia_cinetica", "poster_plano", "efectos_texto")
+ESTILOS = ("tipografia_cinetica", "poster_plano", "efectos_texto", "shonen", "acido")
 TIPOS = ("portada", "frase", "dato", "cierre")
 MAX_TOKENS_DIRECTOR = 700  # salida real medida ~350; Groq descuenta el tope entero del OTPM de qwen (1000/min)
 # Roles del prompt, en el orden en que el modelo los anota (el frontend enciende un chip por rol).
