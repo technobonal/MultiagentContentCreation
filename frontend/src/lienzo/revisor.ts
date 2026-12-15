@@ -4,7 +4,7 @@
 // (puro, sin DOM), así que también funciona al mover el slider.
 // ---------------------------------------------------------------------------
 import type { Estado, Gravedad, Veredicto } from "../timeline/types.ts";
-import { ultimoEvento } from "./fase.ts";
+import { estadoDePieza, ultimoEvento } from "./fase.ts";
 import type { IdiomaFase } from "./fase.ts";
 
 // Color semántico de la tarjeta y del subrayado.
@@ -72,9 +72,8 @@ const T = {
   corregido: { es: "Hallazgo corregido", "pt-BR": "Achado corrigido" },
   persiste: { es: "El hallazgo persiste", "pt-BR": "O achado persiste" },
   esperando: { es: "Esperando aprobación humana", "pt-BR": "Aguardando aprovação humana" },
-  aprobadaHumano: { es: "Aprobada por el humano", "pt-BR": "Aprovada pelo humano" },
-  sinVistoBueno: { es: "Aprobada por una persona, sin visto bueno", "pt-BR": "Aprovada por uma pessoa, sem aval" },
-  rechazadaHumano: { es: "Rechazada por el humano", "pt-BR": "Rejeitada pelo humano" },
+  porPersona: { es: "por una persona", "pt-BR": "por uma pessoa" },
+  sinVistoBueno: { es: "sin visto bueno", "pt-BR": "sem aval" },
   respaldadas: { es: "afirmaciones respaldadas", "pt-BR": "afirmações respaldadas" },
   abiertos: { es: "hallazgos abiertos", "pt-BR": "achados abertos" },
 } as const satisfies Record<string, Textos>;
@@ -181,7 +180,7 @@ export function tarjetaDeRevisor(estado: Estado, idioma: IdiomaFase): TarjetaRev
     return {
       clave,
       tono: "aviso",
-      titulo: T.rechazadaHumano[idioma],
+      titulo: `${estadoDePieza(estado, false, idioma)} ${T.porPersona[idioma]}`,
       lineas: rechazo.esperado === undefined ? [rechazo.motivo] : [rechazo.motivo, rechazo.esperado],
       cita: null,
       slide: null,
@@ -196,7 +195,10 @@ export function tarjetaDeRevisor(estado: Estado, idioma: IdiomaFase): TarjetaRev
     return {
       clave,
       tono: d.excepcion === undefined ? "ok" : "aviso",
-      titulo: (d.excepcion === undefined ? T.aprobadaHumano : T.sinVistoBueno)[idioma],
+      // PO1-c5: dice qué se aprobó («Póster aprobado por una persona»), no un «Aprobada» suelto.
+      titulo:
+        `${estadoDePieza(estado, true, idioma)} ${T.porPersona[idioma]}` +
+        (d.excepcion === undefined ? "" : `, ${T.sinVistoBueno[idioma]}`),
       lineas: [d.excepcion?.motivo, d.comentario].filter((l): l is string => l !== undefined),
       cita: null,
       slide: null,

@@ -190,3 +190,18 @@ def test_ruta_estado_del_reel():
         assert r["estado"] == "ninguno" and "modo real" in r["motivos"][0]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_marca_reel_de_run_iniciada():
+    assert reel_auto.marca_reel({"pieza": "carrusel"}) == {}
+    assert reel_auto.marca_reel({"video": {"estilo": "poster_plano"}}) == {"reel": "extra"}
+    assert reel_auto.marca_reel({"video": {"estilo": "poster_plano", "principal": True}}) == {"reel": "principal"}
+    # Con la marca puesta, el run_iniciada de una grabación sigue cumpliendo el contrato; un valor raro, no.
+    import json
+    from pathlib import Path
+
+    from app.events.validador import comprobar_evento
+    grabacion = json.loads((Path(__file__).resolve().parents[2] / "contracts/recordings/b5_cifra_inventada.json").read_text("utf-8"))
+    evento = next(e for e in grabacion["eventos"] if e["tipo"] == "run_iniciada")
+    assert comprobar_evento({**evento, "payload": {**evento["payload"], "reel": "principal"}}) == []
+    assert comprobar_evento({**evento, "payload": {**evento["payload"], "reel": "otro"}}) != []

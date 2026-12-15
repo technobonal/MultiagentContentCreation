@@ -52,6 +52,14 @@ def pedido_video(entrada: dict | None) -> dict | None:
     return video if isinstance(video, dict) and video.get("estilo") else None
 
 
+def marca_reel(entrada: dict | None) -> dict:
+    """Campo `reel` de run_iniciada (PO1-c5): «principal» si pidió Reel solo, «extra» si lo sumó a la pieza."""
+    pedido = pedido_video(entrada)
+    if pedido is None:
+        return {}
+    return {"reel": "principal" if pedido.get("principal") else "extra"}
+
+
 def estado_reel(run_id: str) -> EstadoReel | None:
     return _reels.get(run_id)
 

@@ -26,6 +26,7 @@ from app.agentes.verificar_hechos import HechoUbicado
 from app.fuentes.cargador_fuente import FuenteCargada
 from app.runs.registro import Ejecucion
 from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos
+from app.video.reel_auto import marca_reel
 
 SLIDE = 1  # el póster es una sola página
 
@@ -48,6 +49,7 @@ def payload_run_iniciada(ejecucion: Ejecucion) -> dict:
         "verificacion": "verificada",
         "fuente": {"tipo": fuente["tipo"], "atribucion": fuente["atribucion"], "licencia": fuente["licencia"]},
         **({"enlace": enlace} if enlace else {}),
+        **marca_reel(entrada),  # PO1-c5: «Póster + Reel»
     }
 
 

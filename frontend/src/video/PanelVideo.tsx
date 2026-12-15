@@ -26,10 +26,11 @@ export function videoDisponible(estado: Estado): boolean {
   return esExportable(estado.final?.estado_final);
 }
 
-/** En un póster la primera pestaña dice «Póster» (pedido de Frank: volver al póster desde el video). */
+/** La primera pestaña dice qué pieza es: «Póster» (pedido de Frank: volver al póster desde el video) o, con «Reel»
+ * solo, «Guion del Reel» (PO1-c5). */
 export function SelectorPieza({
-  pieza, alElegir, poster = false,
-}: { pieza: Pieza; alElegir: (p: Pieza) => void; poster?: boolean }) {
+  pieza, alElegir, poster = false, reel = false,
+}: { pieza: Pieza; alElegir: (p: Pieza) => void; poster?: boolean; reel?: boolean }) {
   // Pestañas: las flechas cambian de pieza (patrón WAI-ARIA tabs con activación automática).
   function alTeclear(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -51,7 +52,7 @@ export function SelectorPieza({
           className="selector-pieza-opcion"
           onClick={() => alElegir(p.id)}
         >
-          {poster && p.id === "carrusel" ? "Póster" : p.nombre}
+          {p.id !== "carrusel" ? p.nombre : poster ? "Póster" : reel ? "Guion del Reel" : p.nombre}
         </button>
       ))}
     </div>

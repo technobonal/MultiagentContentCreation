@@ -25,6 +25,7 @@ import type { CuerpoDecision, CuerpoRechazo, Informe } from "./aprobacion.ts";
 import { InformeSemaforo } from "./InformeSemaforo.tsx";
 import { FormularioRechazo } from "./FormularioRechazo.tsx";
 import { BarraDecision } from "./BarraDecision.tsx";
+import { NombrePieza, nombrePieza, piezaVisible } from "./fase.ts";
 
 export function PanelAprobacion({
   estado,
@@ -86,7 +87,7 @@ export function PanelAprobacion({
     if (rechazado !== undefined) {
       return (
         <aside className="panel-aprobacion panel-aprobacion-cerrado" role="status">
-          Carrusel rechazado{rechazado.slide === undefined ? "" : ` (slide ${rechazado.slide})`}: {rechazado.motivo}
+          {NombrePieza(estado)} rechazado{rechazado.slide === undefined ? "" : ` (slide ${rechazado.slide})`}: {rechazado.motivo}
         </aside>
       );
     }
@@ -152,10 +153,19 @@ export function PanelAprobacion({
   // Solo se ofrece si el carrusel tiene alguna foto (si no, no hay nada que mirar).
   const conFotos = Object.values(estado.lienzo.imagenes).some((campos) => Object.keys(campos ?? {}).length > 0);
   const trabajando = enviando || consejo === "consultando" || mirando;
+  // PO1-c5: la pantalla nombra lo que la persona pidió (carrusel, póster o Reel).
+  const pieza = nombrePieza(estado);
+  const reel = piezaVisible(estado) === "reel";
+  const aprobar = reel ? "✓ Aprobar y hacer el Reel" : `✓ Aprobar ${pieza}`;
 
   return (
     <aside className="panel-aprobacion" aria-label="Aprobación">
-      <h2>{rechazo === null ? "Decidir el carrusel" : "Rechazar el carrusel"}</h2>
+      <h2>{rechazo === null ? `Decidir el ${pieza}` : `Rechazar el ${pieza}`}</h2>
+      {reel && rechazo === null && (
+        <p className="panel-descarga-ayuda">
+          Estos slides son el guion verificado de tu Reel: al aprobarlos, el video se hace solo.
+        </p>
+      )}
       <p
         className="panel-aprobacion-sello"
         title={`${sello.afirmaciones_respaldadas} de ${sello.afirmaciones_totales} afirmaciones respaldadas por la fuente`}
@@ -169,6 +179,7 @@ export function PanelAprobacion({
         <FormularioRechazo
           valor={rechazo}
           slides={[...new Set(campos.map((c) => c.slide))]}
+          pieza={pieza}
           deshabilitado={enviando}
           alCambiar={setRechazo}
         />
@@ -185,7 +196,7 @@ export function PanelAprobacion({
       )}
       {informe?.reanudada && (
         <p className="panel-aprobacion-aviso" role="status">
-          El servidor se reinició mientras este carrusel esperaba tu decisión: podés aprobarlo, editarlo o rechazarlo,
+          El servidor se reinició mientras este {pieza} esperaba tu decisión: podés aprobarlo, editarlo o rechazarlo,
           pero ya no re-verificarlo, pedir opinión al asesor ni revisar las fotos.
         </p>
       )}
@@ -259,7 +270,7 @@ export function PanelAprobacion({
         campo={
           rechazo === null && enRojo ? (
             <label className="barra-excepcion">
-              Hay slides en rojo. Para aprobar el carrusel igual, escribí por qué:
+              Hay slides en rojo. Para aprobar el {pieza} igual, escribí por qué:
               <input
                 type="text"
                 maxLength={400}
@@ -284,7 +295,7 @@ export function PanelAprobacion({
                 setRechazo(RECHAZO_VACIO);
               }}
             >
-              Rechazar carrusel
+              Rechazar {pieza}
             </button>
             {!informe?.reanudada && (
               <button
@@ -319,7 +330,7 @@ export function PanelAprobacion({
               disabled={trabajando || !informe || (enRojo && excepcion.trim() === "")}
               onClick={() => void decidir(cuerpoDecision(estado, {}, comentario, enRojo ? excepcion : ""))}
             >
-              {enviando ? "Enviando…" : enRojo ? "✓ Aprobar carrusel igual" : "✓ Aprobar carrusel"}
+              {enviando ? "Enviando…" : enRojo ? `${aprobar} igual` : aprobar}
             </button>
           </>
         ) : (

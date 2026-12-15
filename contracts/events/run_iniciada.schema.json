@@ -45,6 +45,15 @@
           ],
           "description": "RM1-d4 · Qué se arma. Sin el campo, un carrusel (los runs anteriores no lo traen)."
         },
+        "reel": {
+          "$comment": "PO1-c5 · La persona pidió un Reel con esta pieza (al aprobarla se hace solo). La interfaz lo usa para nombrar lo que se arma: con «principal», la pieza es el guion del Reel.",
+          "type": "string",
+          "enum": [
+            "principal",
+            "extra"
+          ],
+          "description": "principal = pidió «Reel» solo (la pieza es su guion verificado); extra = «Carrusel + Reel» o «Póster + Reel». Sin el campo, no pidió Reel."
+        },
         "enlace": {
           "type": "string",
           "pattern": "^https://",

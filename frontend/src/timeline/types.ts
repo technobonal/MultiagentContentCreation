@@ -109,6 +109,8 @@ export interface PayloadRunIniciada {
   readonly plataforma: "instagram" | "multiplataforma";
   /** RM1-d4: ausente = carrusel. */
   readonly pieza?: "carrusel" | "poster";
+  /** PO1-c5: pidió Reel; «principal» = Reel solo (la pieza es su guion). Ausente = sin Reel. */
+  readonly reel?: "principal" | "extra";
   /** RM1-d4: el lienzo dibuja su QR (campo calculado). */
   readonly enlace?: string;
   readonly idioma_salida: Idioma;

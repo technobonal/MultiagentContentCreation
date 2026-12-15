@@ -50,18 +50,9 @@ export function detalleReel(e: EstadoReel): string {
   }
 }
 
-function IconoReel() {
-  return (
-    <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
-      <path d="M10.5 9.5v5l4-2.5z" fill="currentColor" />
-    </svg>
-  );
-}
-
-export function FilaReel({ runId, llamar = fetch }: { runId: string; llamar?: Llamar }) {
+/** Cómo va el Reel automático de este run (pregunta cada 2 s mientras se arma). `null` = todavía no se sabe. */
+export function useReelAuto(runId: string, llamar: Llamar = fetch): EstadoReel | null {
   const [reel, setReel] = useState<EstadoReel | null>(null);
-
   useEffect(() => {
     let vivo = true;
     let espera: ReturnType<typeof setTimeout> | undefined;
@@ -77,7 +68,20 @@ export function FilaReel({ runId, llamar = fetch }: { runId: string; llamar?: Ll
       clearTimeout(espera);
     };
   }, [runId, llamar]);
+  return reel;
+}
 
+export function IconoReel() {
+  return (
+    <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+      <path d="M10.5 9.5v5l4-2.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function FilaReel({ runId, llamar = fetch }: { runId: string; llamar?: Llamar }) {
+  const reel = useReelAuto(runId, llamar);
   if (!reel || reel.estado === "ninguno" && !reel.motivos) return null;
   const clase = `destino destino--reel${reel.principal ? " destino--primero" : ""}`;
   const contenido = (accion: string, busy = false) => (

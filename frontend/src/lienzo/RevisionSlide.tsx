@@ -18,6 +18,7 @@ const SONDEO_MS = 1500;
 /** Con el resultado en verde la tarjeta se pliega sola tras este tiempo (para leerlo) y deja a la vista la decisión. */
 const PLEGAR_VERDE_MS = 4000;
 import { problemasDelSlide } from "./slideManual.ts";
+import { nombrePieza } from "./fase.ts";
 
 export function RevisionSlide({
   estado,
@@ -270,8 +271,8 @@ export function RevisionSlide({
                       </ul>
                     )}
                     <p className="revision-ayuda">
-                      Podés editar el texto arriba y tocar «Verificar mi cambio», o decidir el carrusel abajo
-                      («Aprobar carrusel igual» con un motivo, o «Rechazar carrusel»).
+                      Podés editar el texto arriba y tocar «Verificar mi cambio», o decidir el {nombrePieza(estado)} abajo
+                      («Aprobar {nombrePieza(estado)} igual» con un motivo, o «Rechazar {nombrePieza(estado)}»).
                     </p>
                   </>
                 )}
@@ -295,7 +296,7 @@ export function RevisionSlide({
               // Sin re-verificaciones no hay salida por acá: se guía a decidir el carrusel en la barra de abajo.
               <p className="revision-tope" role="status">
                 Ya no podés volver a verificar este slide en este run. Para cerrar: en la barra de abajo escribí el
-                motivo y tocá <strong>«Aprobar carrusel igual»</strong>, o <strong>«Rechazar carrusel»</strong>.
+                motivo y tocá <strong>«Aprobar {nombrePieza(estado)} igual»</strong>, o <strong>«Rechazar {nombrePieza(estado)}»</strong>.
               </p>
             ) : (
               <div className="revision-reverificar-botones">

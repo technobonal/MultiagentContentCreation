@@ -17,7 +17,9 @@ export function FormularioRechazo({
   slides,
   deshabilitado,
   alCambiar,
+  pieza = "carrusel",
 }: {
+  pieza?: string;
   valor: BorradorRechazo;
   slides: readonly number[];
   deshabilitado: boolean;
@@ -28,7 +30,7 @@ export function FormularioRechazo({
   return (
     <>
       <p className="panel-aprobacion-aviso">
-        El carrusel se cierra como rechazado. Tu motivo queda guardado en esta computadora.
+        El {pieza} se cierra como rechazado. Tu motivo queda guardado en esta computadora.
       </p>
       <label className="panel-aprobacion-campo">
         ¿Por qué lo rechazás? (obligatorio)
@@ -69,7 +71,7 @@ export function FormularioRechazo({
           disabled={deshabilitado}
           onChange={(e) => alCambiar({ ...valor, slide: e.currentTarget.value === "" ? null : Number(e.currentTarget.value) })}
         >
-          <option value="">Todo el carrusel</option>
+          <option value="">Todo el {pieza}</option>
           {slides.map((n) => (
             <option key={n} value={n}>
               Slide {n}

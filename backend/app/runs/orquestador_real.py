@@ -49,6 +49,7 @@ from app.agentes.comun import AgenteError
 from app.agentes.director_arte import componer_carrusel as _componer_carrusel
 from app.agentes.director_arte import componer_slide as _componer_slide
 from app.agentes.director_poster import dirigir_poster as _dirigir_poster
+from app.video.reel_auto import marca_reel
 from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.fotos_propias import preparar_fotos_propias
@@ -267,6 +268,7 @@ def _payload_run_iniciada(ejecucion: Ejecucion) -> dict:
         "num_slides": ejecucion.resolucion.num_slides,
         "verificacion": "verificada",  # la fuente se cargó, se indexó y tiene huella sha256
         "fuente": {"tipo": fuente["tipo"], "atribucion": fuente["atribucion"], "licencia": fuente["licencia"]},
+        **marca_reel(entrada),  # PO1-c5: la interfaz nombra la pieza («Reel aprobado», «Aprobar y hacer el Reel»)
     }
 
 

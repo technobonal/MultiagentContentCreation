@@ -40,6 +40,7 @@ import { useReproductor } from "./lienzo/useReproductor.ts";
 import { crearFuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 import { AvisoVersion } from "./lienzo/AvisoVersion.tsx";
 import { ReporteImpresion } from "./lienzo/ReporteImpresion.tsx";
+import { EscenarioReel } from "./video/EscenarioReel.tsx";
 import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
 import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
 import { useEstudioVideo } from "./video/useEstudioVideo.ts";
@@ -398,9 +399,15 @@ function PantallaServidor({
   // UX Paso 2: el slide en revisión vive acá para que la barra de decisión pueda saltar a un slide rojo.
   const [slideManual, setManual] = useState<number | null>(null);
   // LZ1 · pieza activa del escenario único. El video solo existe con el carrusel aprobado.
-  const [piezaElegida, setPieza] = useState<Pieza>("carrusel");
+  // PO1-c5: con «Reel» solo, al aprobar se va directo al Reel (la persona puede volver al guion con la pestaña).
+  const reelSolo = estado.run?.reel === "principal";
+  const [piezaElegida, setPieza] = useState<Pieza | null>(null);
   const conVideo = videoDisponible(estado);
-  const pieza: Pieza = conVideo ? piezaElegida : "carrusel";
+  const pieza: Pieza = conVideo ? (piezaElegida ?? (reelSolo ? "video" : "carrusel")) : "carrusel";
+  // «Editarlo con el Director»: el escenario pasa al estudio y el equipo muestra al Director (si no, su consigna
+  // «Tocá "Que el Director lo arme"» confundía: el Reel ya se hizo solo).
+  const [editarReel, setEditarReel] = useState(false);
+  const verReel = pieza === "video" && reelSolo && !editarReel;
   const video = useEstudioVideo(estado, runId);
   // Un evento que no cumple los contratos de ESTA pestaña puede ser solo una pestaña vieja: se pregunta la versión y,
   // si es eso, se recarga sola (el cartel lo avisa) en vez de mostrar el error. Si no, el error queda a la vista.
@@ -453,9 +460,15 @@ function PantallaServidor({
           <AvisoFila estado={estado} runId={runId} />
         </>
       }
-      selector={conVideo ? <SelectorPieza pieza={pieza} alElegir={setPieza} poster={esPoster(estado)} /> : undefined}
-      escenario={pieza === "video" ? <EscenarioVideo video={video} /> : undefined}
-      equipo={pieza === "video" ? <EquipoVideo video={video} /> : undefined}
+      selector={conVideo ? <SelectorPieza pieza={pieza} alElegir={setPieza} poster={esPoster(estado)} reel={reelSolo} /> : undefined}
+      escenario={
+        pieza !== "video" ? undefined : reelSolo ? (
+          <EscenarioReel runId={runId} estudio={<EscenarioVideo video={video} />} editar={editarReel} setEditar={setEditarReel} />
+        ) : (
+          <EscenarioVideo video={video} />
+        )
+      }
+      equipo={pieza === "video" && !verReel ? <EquipoVideo video={video} /> : undefined}
       lateral={
         <>
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}

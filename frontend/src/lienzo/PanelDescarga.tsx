@@ -150,7 +150,9 @@ export function PanelDescarga({ estado, runId }: { estado: Estado; runId: string
     <section className="panel-descarga" aria-labelledby="titulo-descarga">
       <h2 id="titulo-descarga">Descargar para publicar</h2>
       <p className="panel-descarga-ayuda">
-        {poster
+        {estado.run?.reel === "principal"
+          ? "Tu Reel se hace solo y aparece primero; también te quedan las imágenes de su guion."
+          : poster
           ? "Elegí qué vas a hacer con el póster: publicarlo, compartirlo o imprimirlo."
           : "Elegí dónde lo vas a subir: el archivo sale con el formato que pide esa red."}
       </p>

@@ -1,0 +1,69 @@
+/**
+ * EscenarioReel.tsx — PO1-c5 · Con «Reel» solo, al aprobar la pantalla va directo al Reel (pedido de Frank:
+ * «si yo pido Reel me debe llevar directo al Reel»).
+ *
+ * Muestra el Reel que el servidor hace solo (c5-2): mientras se arma, el paso en palabras y su progreso en un marco
+ * 9:16; cuando está, el MP4 reproduciéndose con «Descargar Reel». «Editarlo con el Director» abre el estudio de
+ * siempre (estilos, música, Director). Si el Reel automático no existe o falló, se muestra el estudio directamente.
+ */
+import type { ReactNode } from "react";
+import { detalleReel, IconoReel, useReelAuto } from "../lienzo/FilaReel.tsx";
+
+/** ¿Se muestra el Reel automático (y no el estudio)? Sin Reel o con error, va el estudio. */
+export function hayReelAuto(reel: ReturnType<typeof useReelAuto>): boolean {
+  return reel !== null && reel.estado !== "ninguno" && reel.estado !== "error";
+}
+
+export function EscenarioReel({
+  runId, estudio, editar, setEditar,
+}: { runId: string; estudio: ReactNode; editar: boolean; setEditar: (v: boolean) => void }) {
+  const reel = useReelAuto(runId);
+  if (editar || !reel || !hayReelAuto(reel)) {
+    return (
+      <>
+        {reel?.estado === "error" && !editar && (
+          <p className="revision-pista" role="alert">
+            {detalleReel(reel)}
+          </p>
+        )}
+        {editar && (
+          <button type="button" className="boton boton--secundaria boton--chico escenario-reel-volver" onClick={() => setEditar(false)}>
+            ← Volver a mi Reel
+          </button>
+        )}
+        {estudio}
+      </>
+    );
+  }
+  const listo = reel.estado === "listo" && reel.url;
+  return (
+    <section className="escenario-reel" aria-label="Tu Reel">
+      <div className="escenario-reel-marco">
+        {listo ? (
+          <video className="escenario-reel-video" src={reel.url ?? undefined} controls autoPlay muted loop playsInline preload="auto" />
+        ) : (
+          <div className="escenario-reel-armando" role="status" aria-busy="true">
+            <span className="escenario-reel-icono">
+              <IconoReel />
+            </span>
+            <p>{detalleReel(reel)}</p>
+            <span className="destino-progreso escenario-reel-progreso" aria-hidden="true">
+              <span style={{ width: `${reel.estado === "render" ? (reel.pct ?? 0) : 4}%` }} />
+            </span>
+            <p className="escenario-reel-nota">Se hace solo: podés quedarte acá o seguir con otra cosa.</p>
+          </div>
+        )}
+      </div>
+      <div className="escenario-reel-acciones">
+        {listo && (
+          <a className="boton boton--decision boton--grande" href={reel.url ?? undefined} download>
+            ⬇ Descargar Reel
+          </a>
+        )}
+        <button type="button" className="boton boton--secundaria" onClick={() => setEditar(true)}>
+          ✎ Editarlo con el Director
+        </button>
+      </div>
+    </section>
+  );
+}

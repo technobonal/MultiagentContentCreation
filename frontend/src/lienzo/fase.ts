@@ -104,6 +104,38 @@ export function esPoster(estado: Estado): boolean {
   return estado.run?.pieza === "poster";
 }
 
+// PO1-c5 · Cómo se llama lo que se arma, para que la pantalla diga lo que la persona pidió: un póster es «póster» y un
+// Reel solo es «Reel» (los slides verificados son su guion), aunque por dentro sea el mismo flujo del carrusel.
+export type PiezaVisible = "carrusel" | "poster" | "reel";
+
+export function piezaVisible(estado: Estado): PiezaVisible {
+  if (esPoster(estado)) return "poster";
+  return estado.run?.reel === "principal" ? "reel" : "carrusel";
+}
+
+const NOMBRES_PIEZA: Readonly<Record<PiezaVisible, Readonly<Record<IdiomaFase, string>>>> = {
+  carrusel: { es: "carrusel", "pt-BR": "carrossel" },
+  poster: { es: "póster", "pt-BR": "pôster" },
+  reel: { es: "Reel", "pt-BR": "Reel" },
+};
+
+/** Nombre de la pieza en minúscula («carrusel», «póster»; «Reel» siempre con mayúscula). */
+export function nombrePieza(estado: Estado, idioma: IdiomaFase = "es"): string {
+  return NOMBRES_PIEZA[piezaVisible(estado)][idioma];
+}
+
+/** Con mayúscula inicial, para empezar una frase o un estado: «Póster aprobado». */
+export function NombrePieza(estado: Estado, idioma: IdiomaFase = "es"): string {
+  const n = nombrePieza(estado, idioma);
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+
+/** Estado final con la pieza: «Póster aprobado», «Reel rechazado» (los tres nombres son masculinos). */
+export function estadoDePieza(estado: Estado, aprobada: boolean, idioma: IdiomaFase = "es"): string {
+  const verbo = aprobada ? (idioma === "es" ? "aprobado" : "aprovado") : idioma === "es" ? "rechazado" : "rejeitado";
+  return `${NombrePieza(estado, idioma)} ${verbo}`;
+}
+
 // Agentes de la mesa según la pieza.
 export function agentesDeMesa(estado: Estado): readonly string[] {
   return esPoster(estado) ? AGENTES_MESA_POSTER : AGENTES_MESA;
@@ -162,6 +194,11 @@ export function faseDeEstado(estado: Estado, idioma: IdiomaFase): string {
   const ultimo = ultimoEvento(estado);
   // Si no se encuentra el último evento se usa la fase genérica.
   if (ultimo === null) return TEXTOS.desconocida[idioma];
+  const final = estado.final?.estado_final;
+  if (ultimo.tipo === "aprobada" || (final !== undefined && final.startsWith("aprobada"))) {
+    return estadoDePieza(estado, true, idioma);
+  }
+  if (ultimo.tipo === "rechazada" || final === "rechazada") return estadoDePieza(estado, false, idioma);
   return textoFaseDeTipo(ultimo.tipo, idioma);
 }
 
@@ -243,6 +280,8 @@ export function detalleDeFase(estado: Estado, idioma: IdiomaFase): string | null
     case "run_iniciada": {
       const r = estado.run;
       if (r === null) return null;
+      // PO1-c5: con Reel solo, los slides son las escenas de su guion.
+      if (r.reel === "principal") return `Reel · ${r.num_slides} ${idioma === "es" ? "escenas" : "cenas"} · ${r.idioma_salida}`;
       return `${r.plataforma} · ${r.num_slides} slides · ${r.idioma_salida}`;
     }
     case "fuente_indexada": {
