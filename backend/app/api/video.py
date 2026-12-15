@@ -11,9 +11,7 @@ Los rechazos previos (sin run, modo relleno, run no exportable, ya hay uno en cu
 """
 
 import asyncio
-import hashlib
 import json
-import re
 from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
@@ -28,7 +26,10 @@ from app.render.exportar import motivo_no_exportable
 from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
 from app.runs.contexto_real import ContextoReal
 from app.runs.registro import RegistroRuns, obtener_registro_runs
-from app.video.render import RenderError, preparar_guion, renderizar
+from app.video.reel_auto import lanzar_reel, pedido_video
+from app.video.render import (
+    HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
+)
 
 router_video = APIRouter(prefix="/api")
 
@@ -126,18 +127,7 @@ async def _flujo(run_id, contexto, textos, idioma, atribucion, estilo, fotos=())
 
 # ---------------------------------------------------------------- RM1-e · descargar el MP4
 
-# Un render a la vez en todo el servidor (CPU); los demás esperan su turno y lo ven en el progreso.
-_turno_render = asyncio.Semaphore(1)
 _renders: dict[str, int] = {}
-_NOMBRE_MP4 = "video-{run}-{huella}.mp4"
-_HUELLA = re.compile(r"[0-9a-f]{12}")
-# Cambia cuando cambia cómo se codifica el MP4 (render-guion.mjs): un guion ya renderizado se vuelve a hacer.
-# v2 (2026-12-14): CRF 20 + slow, ~40 % menos peso.
-_VERSION_RENDER = "v2:"
-
-
-def _ruta_mp4(run_id: str, nombre: str):
-    return config.VIDEOS_DIR / run_id / nombre
 
 
 @router_video.post("/runs/{run_id}/video/mp4")
@@ -161,17 +151,15 @@ async def renderizar_mp4(
         guion = preparar_guion(cuerpo.get("guion"), run_id, textos_vigentes(ejecucion.eventos), ejecucion.obtener_imagen)
     except RenderError as exc:
         return _rechazo(422, exc.motivos)
-    firma = _VERSION_RENDER + json.dumps(cuerpo["guion"], sort_keys=True, ensure_ascii=False)
-    huella = hashlib.sha256(firma.encode()).hexdigest()[:12]
-    nombre = _NOMBRE_MP4.format(run=run_id, huella=huella)
-    url = f"/api/runs/{run_id}/video/mp4/{nombre}"
-    if _ruta_mp4(run_id, nombre).is_file():
+    nombre = nombre_mp4(run_id, cuerpo["guion"])
+    url = url_mp4(run_id, nombre)
+    if ruta_mp4(run_id, nombre).is_file():
         return StreamingResponse(iter([_linea({"tipo": "listo", "url": url})]), media_type="application/x-ndjson")
     if _renders.get(run_id, 0) >= config.VIDEO_RENDER_MAX:
         return _rechazo(409, [f"Ya renderizaste {config.VIDEO_RENDER_MAX} videos de este carrusel."])
     _renders[run_id] = _renders.get(run_id, 0) + 1
     return StreamingResponse(
-        _flujo_render(guion, _ruta_mp4(run_id, nombre), url),
+        _flujo_render(guion, ruta_mp4(run_id, nombre), url),
         media_type="application/x-ndjson",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
@@ -182,7 +170,7 @@ async def _flujo_render(guion: dict, salida, url: str) -> AsyncIterator[bytes]:
 
     async def trabajar() -> None:
         try:
-            async with _turno_render:
+            async with TURNO_RENDER:
                 cola.put_nowait({"tipo": "progreso", "pct": 0})
                 temporal = salida.with_suffix(".parcial.mp4")
                 await renderizar(guion, temporal, lambda pct: cola.put_nowait({"tipo": "progreso", "pct": pct}))
@@ -194,7 +182,7 @@ async def _flujo_render(guion: dict, salida, url: str) -> AsyncIterator[bytes]:
             cola.put_nowait({"tipo": "error", "motivos": ["No se pudo renderizar el video."]})
             raise
 
-    if _turno_render.locked():
+    if TURNO_RENDER.locked():
         yield _linea({"tipo": "espera"})
     tarea = asyncio.create_task(trabajar())
     try:
@@ -212,9 +200,32 @@ async def _flujo_render(guion: dict, salida, url: str) -> AsyncIterator[bytes]:
 async def descargar_mp4(run_id: str, nombre: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
     """Entrega un MP4 ya renderizado de este run (solo a su dueño)."""
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
-    if ejecucion is None or nombre != _NOMBRE_MP4.format(run=run_id, huella=nombre[-16:-4]) or not _HUELLA.fullmatch(nombre[-16:-4]):
+    if ejecucion is None or nombre != NOMBRE_MP4.format(run=run_id, huella=nombre[-16:-4]) or not HUELLA.fullmatch(nombre[-16:-4]):
         raise HTTPException(status_code=404, detail="No existe ese video")
-    ruta = _ruta_mp4(run_id, nombre)
+    ruta = ruta_mp4(run_id, nombre)
     if not ruta.is_file():
         raise HTTPException(status_code=404, detail="No existe ese video")
     return FileResponse(ruta, media_type="video/mp4", filename=nombre, headers={"Cache-Control": "private, no-store"})
+
+
+@router_video.get("/runs/{run_id}/video/auto")
+async def estado_reel_auto(
+    run_id: str,
+    request: Request,
+    registro: RegistroRuns = Depends(obtener_registro_runs),
+    contexto: ContextoReal | None = Depends(obtener_contexto),
+):
+    """PO1-c5 · Cómo va el Reel pedido en el formulario: `ninguno` | `guion` | `render` (pct) | `listo` (url) | `error`.
+
+    Si el run está aprobado y el Reel no está en memoria (reinicio), esta consulta lo vuelve a lanzar.
+    """
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    if pedido_video(ejecucion.entrada) is None:
+        return {"estado": "ninguno"}
+    estado = lanzar_reel(ejecucion, contexto.cliente if contexto else None, registro.lanzar)
+    if estado is None:
+        motivo = motivo_no_exportable(ejecucion.eventos) or "El Reel automático necesita el modo real: usá la pestaña Video."
+        return {"estado": "ninguno", "motivos": [motivo]}
+    return estado.como_dict()

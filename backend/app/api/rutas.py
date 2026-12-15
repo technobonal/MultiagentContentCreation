@@ -38,6 +38,7 @@ from app.runs.semaforo import informe
 from app.runs.contexto_real import ORIGEN_REAL, ContextoReal
 from app.runs.orquestador import ejecutar_run
 from app.runs.orquestador_real import ejecutar_run_real
+from app.video.reel_auto import finalizar_con_reel
 from app.runs.registro import EstadoRun, LimiteDeRuns, RegistroRuns, obtener_registro_runs
 from app.runs.relleno import ORIGEN_RELLENO
 from app.version import huella_actual, pagina_actual
@@ -169,7 +170,9 @@ async def iniciar_run(
 
     # Cada modo encola su orquestador (SD3a: arranca cuando haya turno); el real recibe su copia del kit de marca.
     if contexto is not None:
-        registro.encolar(ejecucion, ejecutar_run_real(ejecucion, fuente, contexto.cliente, contexto.kit_para_run()))
+        corutina = ejecutar_run_real(ejecucion, fuente, contexto.cliente, contexto.kit_para_run())
+        # PO1-c5: si pidió Reel, al aprobar se hace solo (en otra tarea: no ocupa el turno del run).
+        registro.encolar(ejecucion, finalizar_con_reel(corutina, ejecucion, contexto.cliente, registro.lanzar))
     else:
         registro.encolar(ejecucion, ejecutar_run(ejecucion, ritmo_relleno))
     return {"run_id": ejecucion.run_id, "url_eventos": f"/api/runs/{ejecucion.run_id}/eventos",

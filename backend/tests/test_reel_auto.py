@@ -1,0 +1,191 @@
+"""PO1-c5 (c5-2) · El Reel pedido en el formulario se hace solo al aprobar: guion del Director → MP4."""
+
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import config
+from app.agentes.comun import AgenteError
+from app.api.rutas import obtener_contexto
+from app.main import app
+from app.runs.registro import obtener_registro_runs
+from app.video import reel_auto
+from app.video.guion import pistas_de_la_biblioteca
+from app.video.render import nombre_mp4
+
+PISTA, DEL_DIRECTOR = sorted(pistas_de_la_biblioteca())[:2]
+
+
+def _eventos(estado="aprobada"):
+    return [
+        {"tipo": "run_iniciada", "slide": None, "payload": {"idioma_salida": "es", "fuente": {"atribucion": "Guía"}}},
+        {"tipo": "escribir_texto", "slide": 1, "payload": {"campo": "titulo", "texto": "Eventos de Scrum"}},
+        {"tipo": "escribir_texto", "slide": 2, "payload": {"campo": "cuerpo", "texto": "El Daily dura 15 minutos."}},
+        {"tipo": "run_finalizada", "slide": None, "payload": {"estado_final": estado}},
+    ]
+
+
+def _guion(estilo="tipografia_cinetica"):
+    return {
+        "estilo": estilo, "formato": "reel_9x16", "marca": "Fidalia", "atribucion": "Fuente: Guía",
+        "escenas": [
+            {"tipo": "portada", "texto": "Eventos de Scrum", "segundos": 3.5},
+            {"tipo": "dato", "texto": "El Daily dura 15 minutos.", "destacar": "15 minutos", "numero": 15,
+             "unidad": "min", "segundos": 4},
+            {"tipo": "cierre", "texto": "Guardalo para después", "segundos": 3},
+        ],
+    }
+
+
+def _ejecucion(video=None, estado="aprobada", run_id="run_r"):
+    entrada = {"pieza": "carrusel"} | ({"video": video} if video else {})
+    return SimpleNamespace(run_id=run_id, entrada=entrada, eventos=_eventos(estado), obtener_imagen=lambda ref: None)
+
+
+class _Director:
+    def __init__(self, error=None):
+        self.llamadas, self.error = [], error
+
+    async def __call__(self, cliente, textos, **kw):
+        self.llamadas.append(kw)
+        if self.error:
+            raise self.error
+        return SimpleNamespace(guion=_guion(kw["estilo_pedido"]) | {"musica": {"pista": DEL_DIRECTOR}})
+
+
+class _Render:
+    def __init__(self):
+        self.guiones = []
+
+    async def __call__(self, guion, salida, al_progreso):
+        self.guiones.append(guion)
+        al_progreso(50)
+        salida.write_bytes(b"mp4")
+
+
+@pytest.fixture(autouse=True)
+def _limpio(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "VIDEOS_DIR", tmp_path)
+    reel_auto._reels.clear()
+    yield
+    reel_auto._reels.clear()
+
+
+def _producir(ejecucion, director, render):
+    tareas = []
+    estado = reel_auto.lanzar_reel(ejecucion, object(), tareas.append, dirigir=director, render=render)
+    for t in tareas:
+        asyncio.run(t)
+    return estado, tareas
+
+
+def test_sin_reel_pedido_no_aprobado_o_sin_llm_no_se_lanza():
+    lanzadas = []
+    assert reel_auto.lanzar_reel(_ejecucion(), object(), lanzadas.append) is None
+    assert reel_auto.lanzar_reel(_ejecucion({"estilo": "poster_plano"}, "rechazada"), object(), lanzadas.append) is None
+    assert reel_auto.lanzar_reel(_ejecucion({"estilo": "poster_plano"}), None, lanzadas.append) is None
+    assert lanzadas == []
+
+
+def test_aprobado_arma_el_guion_con_el_estilo_y_renderiza():
+    director, render = _Director(), _Render()
+    estado, tareas = _producir(_ejecucion({"estilo": "tipografia_cinetica"}), director, render)
+    assert len(tareas) == 1
+    assert director.llamadas[0]["estilo_pedido"] == "tipografia_cinetica"
+    assert director.llamadas[0]["atribucion"] == "Fuente: Guía"
+    # Sin música pedida, queda la que eligió el Director.
+    assert estado.musica == DEL_DIRECTOR
+    guion = _guion() | {"musica": {"pista": DEL_DIRECTOR}}
+    assert estado.estado == "listo" and estado.pct == 100, estado.motivos
+    assert estado.url == f"/api/runs/run_r/video/mp4/{nombre_mp4('run_r', guion)}"
+    assert (config.VIDEOS_DIR / "run_r" / nombre_mp4("run_r", guion)).read_bytes() == b"mp4"
+    assert not list(config.VIDEOS_DIR.glob("run_r/*.parcial.mp4"))
+
+
+def test_la_musica_pedida_manda_sobre_la_del_director():
+    render = _Render()
+    estado, _ = _producir(_ejecucion({"estilo": "poster_plano", "musica": {"pista": PISTA}}), _Director(), render)
+    assert estado.estado == "listo" and estado.musica == PISTA
+    assert render.guiones[0]["musica"] == {"pista": PISTA}
+
+
+def test_no_se_lanza_dos_veces_y_no_se_renderiza_un_guion_ya_hecho():
+    ejecucion = _ejecucion({"estilo": "poster_plano", "musica": {"pista": PISTA}})
+    guion = _guion("poster_plano") | {"musica": {"pista": PISTA}}
+    archivo = config.VIDEOS_DIR / "run_r" / nombre_mp4("run_r", guion)
+    archivo.parent.mkdir(parents=True)
+    archivo.write_bytes(b"viejo")
+    render = _Render()
+    estado, _ = _producir(ejecucion, _Director(), render)
+    assert estado.estado == "listo" and render.guiones == [] and archivo.read_bytes() == b"viejo"
+    otras = []
+    assert reel_auto.lanzar_reel(ejecucion, object(), otras.append) is estado and otras == []
+
+
+def test_si_el_director_falla_queda_el_error():
+    estado, _ = _producir(_ejecucion({"estilo": "poster_plano"}), _Director(AgenteError("x", "sin cupo")), _Render())
+    assert estado.estado == "error" and estado.motivos == ["sin cupo"]
+
+
+def test_un_texto_que_no_es_del_carrusel_no_se_renderiza():
+    class _Infiel(_Director):
+        async def __call__(self, cliente, textos, **kw):
+            g = _guion()
+            g["escenas"][1]["texto"] = "Otra cosa de 15 minutos."
+            return SimpleNamespace(guion=g)
+
+    render = _Render()
+    estado, _ = _producir(_ejecucion({"estilo": "poster_plano"}), _Infiel(), render)
+    assert estado.estado == "error" and "aprobados" in estado.motivos[0] and render.guiones == []
+
+
+def test_finalizar_con_reel_lanza_despues_del_orquestador():
+    orden = []
+
+    async def orquestador():
+        orden.append("run")
+
+    def lanzar(corutina):
+        orden.append("reel")
+        corutina.close()
+
+    asyncio.run(reel_auto.finalizar_con_reel(orquestador(), _ejecucion({"estilo": "poster_plano"}), object(), lanzar))
+    assert orden == ["run", "reel"]
+
+
+class _Registro:
+    def __init__(self, runs):
+        self.runs, self.lanzadas = runs, []
+
+    async def obtener_o_cargar(self, run_id):
+        return self.runs.get(run_id)
+
+    def lanzar(self, corutina):
+        self.lanzadas.append(corutina)
+        corutina.close()
+
+
+def _cliente(runs, real=True):
+    registro = _Registro(runs)
+    app.dependency_overrides[obtener_registro_runs] = lambda: registro
+    contexto = SimpleNamespace(cliente=object()) if real else None
+    app.dependency_overrides[obtener_contexto] = lambda: contexto
+    return TestClient(app), registro
+
+
+def test_ruta_estado_del_reel():
+    try:
+        c, registro = _cliente({"sin": _ejecucion(), "con": _ejecucion({"estilo": "poster_plano"}, run_id="con")})
+        assert c.get("/api/runs/sin/video/auto").json() == {"estado": "ninguno"}
+        r = c.get("/api/runs/con/video/auto").json()
+        assert r["estado"] == "guion" and r["estilo"] == "poster_plano" and len(registro.lanzadas) == 1
+        c.get("/api/runs/con/video/auto")
+        assert len(registro.lanzadas) == 1  # consultar no lo relanza
+        assert c.get("/api/runs/nada/video/auto").status_code == 404
+        c, _ = _cliente({"con": _ejecucion({"estilo": "poster_plano"}, run_id="otro")}, real=False)
+        r = c.get("/api/runs/con/video/auto").json()
+        assert r["estado"] == "ninguno" and "modo real" in r["motivos"][0]
+    finally:
+        app.dependency_overrides.clear()

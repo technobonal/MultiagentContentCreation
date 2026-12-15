@@ -11,19 +11,44 @@ Node escribe una línea JSON por avance; acá se reenvían al llamador.
 
 import asyncio
 import base64
+import hashlib
 import json
 import re
+import subprocess
 import tempfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+from app import config
 from app.agentes.director_video import CATALOGO_CTA
 from app.video.guion import validar_guion
 
 RAIZ = Path(__file__).resolve().parents[3]
 SCRIPT_RENDER = RAIZ / "video" / "scripts" / "render-guion.mjs"
 _SRC = re.compile(r"^/api/runs/(?P<run>[^/]+)/imagenes/(?P<ref>[a-z0-9_-]{1,40})$")
+
+# Un render a la vez en todo el servidor (CPU): el de la pestaña Video y el automático (PO1-c5) comparten el turno.
+TURNO_RENDER = asyncio.Semaphore(1)
+NOMBRE_MP4 = "video-{run}-{huella}.mp4"
+HUELLA = re.compile(r"[0-9a-f]{12}")
+# Cambia cuando cambia cómo se codifica el MP4 (render-guion.mjs): un guion ya renderizado se vuelve a hacer.
+# v2 (2026-12-14): CRF 20 + slow, ~40 % menos peso.
+VERSION_RENDER = "v2:"
+
+
+def nombre_mp4(run_id: str, guion: dict) -> str:
+    """Nombre del MP4 de este guion: el mismo guion (antes de preparar las fotos) da el mismo archivo."""
+    firma = VERSION_RENDER + json.dumps(guion, sort_keys=True, ensure_ascii=False)
+    return NOMBRE_MP4.format(run=run_id, huella=hashlib.sha256(firma.encode()).hexdigest()[:12])
+
+
+def ruta_mp4(run_id: str, nombre: str) -> Path:
+    return config.VIDEOS_DIR / run_id / nombre
+
+
+def url_mp4(run_id: str, nombre: str) -> str:
+    return f"/api/runs/{run_id}/video/mp4/{nombre}"
 
 
 class RenderError(Exception):
@@ -79,6 +104,10 @@ async def renderizar(
         proceso = await asyncio.create_subprocess_exec(
             node, str(script), str(props), str(salida),
             cwd=str(script.parent.parent),
+            # Bajo pythonw (servidor sin consola) Windows le daba a Node una consola propia que se cerraba al unir
+            # video y audio: Node moría con SIGHUP (código 129, al 90 %, sin mensaje). Con consola oculta, no.
+            stdin=asyncio.subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
