@@ -15,6 +15,10 @@ if (!propsRuta || !salida) {
   process.exit(2);
 }
 const decir = (dato) => process.stdout.write(JSON.stringify(dato) + "\n");
+// R1 · Medida por fase (ms desde que arrancó Node): sale al final como {"tipo":"medida",...}; el backend la anota en el log.
+const marcas = {};
+const marcar = (nombre) => { if (!(nombre in marcas)) marcas[nombre] = Math.round(performance.now()); };
+marcar("modulos");
 
 // Huella del código: la fecha más nueva de src/ y de public/ (tipografías, sonido). Si cambia, se vuelve a empaquetar.
 function huella(carpeta) {
@@ -42,7 +46,9 @@ async function empaquetado() {
 
 const inputProps = JSON.parse(readFileSync(propsRuta, "utf8"));
 const serveUrl = await empaquetado();
+marcar("bundle");
 const composition = await selectComposition({ serveUrl, id: "Guion", inputProps });
+marcar("composicion");
 let ultimo = -1;
 await renderMedia({
   composition,
@@ -62,7 +68,12 @@ await renderMedia({
   // S3: con música, AAC 128 kbps (lo que pide Instagram; ~0,3 MB por cada 20 s).
   audioCodec: "aac",
   audioBitrate: "128k",
-  onProgress: ({ progress }) => {
+  onStart: () => marcar("chrome_listo"),
+  onProgress: ({ progress, renderedFrames, encodedFrames, stitchStage }) => {
+    if (renderedFrames > 0) marcar("primer_cuadro");
+    if (renderedFrames >= composition.durationInFrames) marcar("cuadros");
+    if (encodedFrames >= composition.durationInFrames) marcar("codificado");
+    if (stitchStage === "muxing") marcar("mezcla");
     const pct = Math.floor(progress * 100);
     if (pct !== ultimo) {
       ultimo = pct;
@@ -70,4 +81,6 @@ await renderMedia({
     }
   },
 });
+marcar("fin");
+decir({ tipo: "medida", cuadros: composition.durationInFrames, fps: composition.fps, marcas });
 decir({ tipo: "listo" });

@@ -24,14 +24,30 @@ const textoGradiente: React.CSSProperties = {
   color: "#8B5CF6",
 };
 
+// R2 · Cada mancha era un círculo con `filter: blur(140px)`: Chrome lo desenfocaba de nuevo en cada cuadro y el estilo
+// tardaba ~6 veces más que Póster plano. Ahora es un degradado radial con el MISMO perfil (el de un disco de diámetro
+// r desenfocado con σ = 140 px, calculado una vez y muestreado cada 10 % del alcance = r/2 + 3σ): se ve igual y cuesta
+// lo que pintar un div.
+const PERFIL_BLUR: Record<number, number[]> = {
+  620: [0.919, 0.889, 0.798, 0.646, 0.456, 0.272, 0.133, 0.052, 0.016, 0.003, 0],
+  720: [0.968, 0.948, 0.879, 0.745, 0.552, 0.343, 0.172, 0.067, 0.02, 0.004, 0],
+  640: [0.932, 0.904, 0.817, 0.667, 0.475, 0.286, 0.14, 0.055, 0.016, 0.003, 0],
+};
+const degradadoMancha = (color: string, r: number) => {
+  const [rr, gg, bb] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  const paradas = PERFIL_BLUR[r].map((a, i) => `rgba(${rr},${gg},${bb},${a}) ${i * 10}%`);
+  return `radial-gradient(circle closest-side, ${paradas.join(", ")})`;
+};
+const MANCHAS = [
+  { color: "#FF4D9D", x: 200, y: 400, r: 620, v: 0.021, f: 0 },
+  { color: "#8B5CF6", x: 820, y: 900, r: 720, v: 0.017, f: 2 },
+  { color: "#22D3EE", x: 300, y: 1500, r: 640, v: 0.024, f: 4 },
+].map((m) => ({ ...m, alcance: Math.round(m.r / 2 + 3 * 140), fondo: degradadoMancha(m.color, m.r) }));
+
 // Tres manchas de color difuminadas que se mueven lento: la «aurora».
 const Aurora: React.FC = () => {
   const frame = useCurrentFrame();
-  const manchas = [
-    { color: "#FF4D9D", x: 200, y: 400, r: 620, v: 0.021, f: 0 },
-    { color: "#8B5CF6", x: 820, y: 900, r: 720, v: 0.017, f: 2 },
-    { color: "#22D3EE", x: 300, y: 1500, r: 640, v: 0.024, f: 4 },
-  ];
+  const manchas = MANCHAS;
   return (
     <AbsoluteFill style={{ background: TINTA, overflow: "hidden" }}>
       {manchas.map((m, i) => (
@@ -39,14 +55,12 @@ const Aurora: React.FC = () => {
           key={i}
           style={{
             position: "absolute",
-            width: m.r,
-            height: m.r,
-            left: m.x - m.r / 2 + Math.sin(frame * m.v + m.f) * 140,
-            top: m.y - m.r / 2 + Math.cos(frame * m.v * 0.8 + m.f) * 120,
-            borderRadius: "50%",
-            background: m.color,
+            width: m.alcance * 2,
+            height: m.alcance * 2,
+            left: m.x - m.alcance + Math.sin(frame * m.v + m.f) * 140,
+            top: m.y - m.alcance + Math.cos(frame * m.v * 0.8 + m.f) * 120,
+            background: m.fondo,
             opacity: 0.38,
-            filter: "blur(140px)",
           }}
         />
       ))}
@@ -199,8 +213,10 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   );
   const entrada = spring({ frame, fps, config: { damping: 12 } });
   const brillo = 0.55 + Math.sin(frame / 7) * 0.2;
-  // La unidad se escribe letra por letra, como en una terminal.
-  const letras = Math.floor(interpolate(frame, [llega, llega + escena.unidad.length * 3], [0, escena.unidad.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  // La unidad se escribe letra por letra, como en una terminal. Sin unidad ("" es válido en el contrato) no hay nada
+  // que escribir: el rango [llega, llega] tumbaba el render («inputRange must be strictly monotonically increasing»).
+  const largo = escena.unidad.length;
+  const letras = largo === 0 ? 0 : Math.floor(interpolate(frame, [llega, llega + largo * 3], [0, largo], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
   const cursor = Math.floor(frame / 8) % 2 === 0;
   return (
     <AbsoluteFill>

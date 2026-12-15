@@ -135,6 +135,8 @@ async def renderizar(
                     continue  # avisos de Remotion que no son nuestros
                 if dato.get("tipo") == "progreso":
                     al_progreso(int(dato.get("pct", 0)))
+                elif dato.get("tipo") == "medida":
+                    _log.info("Render por fase (ms): %s", json.dumps(dato, ensure_ascii=False))  # R1
                 listo = listo or dato.get("tipo") == "listo"
             error = (await lectura_error).decode("utf-8", "replace")
             codigo = await proceso.wait()
