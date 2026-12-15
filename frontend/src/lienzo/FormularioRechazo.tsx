@@ -74,7 +74,7 @@ export function FormularioRechazo({
           <option value="">Todo el {pieza}</option>
           {slides.map((n) => (
             <option key={n} value={n}>
-              Slide {n}
+              {pieza === "Reel" ? "Escena" : "Slide"} {n}
             </option>
           ))}
         </select>

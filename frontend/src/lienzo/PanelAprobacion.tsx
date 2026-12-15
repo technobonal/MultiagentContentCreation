@@ -25,7 +25,7 @@ import type { CuerpoDecision, CuerpoRechazo, Informe } from "./aprobacion.ts";
 import { InformeSemaforo } from "./InformeSemaforo.tsx";
 import { FormularioRechazo } from "./FormularioRechazo.tsx";
 import { BarraDecision } from "./BarraDecision.tsx";
-import { NombrePieza, nombrePieza, piezaVisible } from "./fase.ts";
+import { NombrePieza, nombrePieza, piezaVisible, unidadDe } from "./fase.ts";
 
 export function PanelAprobacion({
   estado,
@@ -87,7 +87,7 @@ export function PanelAprobacion({
     if (rechazado !== undefined) {
       return (
         <aside className="panel-aprobacion panel-aprobacion-cerrado" role="status">
-          {NombrePieza(estado)} rechazado{rechazado.slide === undefined ? "" : ` (slide ${rechazado.slide})`}: {rechazado.motivo}
+          {NombrePieza(estado)} rechazado{rechazado.slide === undefined ? "" : ` (${unidadDe(estado).uno.toLowerCase()} ${rechazado.slide})`}: {rechazado.motivo}
         </aside>
       );
     }
@@ -200,7 +200,7 @@ export function PanelAprobacion({
           pero ya no re-verificarlo, pedir opinión al asesor ni revisar las fotos.
         </p>
       )}
-      {informe && <InformeSemaforo informe={informe} />}
+      {informe && <InformeSemaforo informe={informe} unidad={unidadDe(estado)} />}
 
       {/* El resumen del asesor y su confirmación van en el cuerpo; el botón que lo pide vive en la barra de abajo. */}
       {rechazo === null && (asesor || revisionVisual || consejo === "confirmando") && (
@@ -209,14 +209,14 @@ export function PanelAprobacion({
             <p className={`panel-asesor-resumen ${revisionVisual.alertas.length > 0 ? "panel-asesor-con-alertas" : ""}`}>
               {revisionVisual.alertas.length === 0
                 ? `El crítico visual miró ${revisionVisual.slides_revisados} slide(s) con foto y no vio problemas. Eso no es una aprobación.`
-                : `El crítico visual marcó ${revisionVisual.alertas.length} problema(s) en las fotos: mirá cada slide en rojo.`}
+                : `El crítico visual marcó ${revisionVisual.alertas.length} problema(s) en las fotos: mirá ${unidadDe(estado).cada} en rojo.`}
             </p>
           )}
           {asesor && (
             <p className={`panel-asesor-resumen ${asesor.alertas.length > 0 ? "panel-asesor-con-alertas" : ""}`}>
               {asesor.alertas.length === 0
                 ? `El asesor revisó ${asesor.frases_revisadas} frase(s) y no marcó ninguna. Eso no es una aprobación.`
-                : `El asesor marcó ${asesor.alertas.length} frase(s): mirá cada slide en rojo para ver su consejo.`}
+                : `El asesor marcó ${asesor.alertas.length} frase(s): mirá ${unidadDe(estado).cada} en rojo para ver su consejo.`}
             </p>
           )}
           {consejo === "confirmando" && (
@@ -262,6 +262,7 @@ export function PanelAprobacion({
       {/* Barra fija al borde inferior: semáforo (salta al slide) + recuento + botones con su jerarquía. En rojo, el
           motivo de la excepción va en la barra, justo encima de «Aprobar carrusel igual»: el dato y la acción juntos. */}
       <BarraDecision
+        unidad={unidadDe(estado)}
         slides={informe?.slides.map((s) => ({ slide: s.slide, color: s.color })) ?? []}
         respaldadas={sello.afirmaciones_respaldadas}
         totales={sello.afirmaciones_totales}
@@ -270,7 +271,7 @@ export function PanelAprobacion({
         campo={
           rechazo === null && enRojo ? (
             <label className="barra-excepcion">
-              Hay slides en rojo. Para aprobar el {pieza} igual, escribí por qué:
+              Hay {unidadDe(estado).varios} en rojo. Para aprobar el {pieza} igual, escribí por qué:
               <input
                 type="text"
                 maxLength={400}

@@ -18,7 +18,7 @@ const SONDEO_MS = 1500;
 /** Con el resultado en verde la tarjeta se pliega sola tras este tiempo (para leerlo) y deja a la vista la decisión. */
 const PLEGAR_VERDE_MS = 4000;
 import { problemasDelSlide } from "./slideManual.ts";
-import { nombrePieza } from "./fase.ts";
+import { nombrePieza, nombreUnidad } from "./fase.ts";
 
 export function RevisionSlide({
   estado,
@@ -135,7 +135,7 @@ export function RevisionSlide({
     <section className="revision-slide" aria-label={`Revisión del slide ${slide}`}>
       {/* Cabecera de la tarjeta: qué slide y su color; volver al directo es la acción sutil. */}
       <header className="revision-slide-cabecera">
-        <strong>Revisión · Slide {slide}</strong>
+        <strong>Revisión · {nombreUnidad(estado)} {slide}</strong>
         {fila && <span className={`revision-chip revision-chip-${fila.color}`}>{fila.color}</span>}
         <button type="button" className="boton boton--sutil boton--chico revision-volver" onClick={onVolver}>
           Volver al directo

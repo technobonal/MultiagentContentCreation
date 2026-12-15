@@ -218,8 +218,10 @@ export interface PayloadCriticaVisual {
 export type TipoProblemaVisual = "recorte" | "texto_tapa" | "desentona" | "calidad";
 // RM1-d4 · El Director creativo anotó una de sus especialidades (póster).
 export type RolDirectorPoster = "mensaje" | "redaccion" | "datos" | "jerarquia" | "plataforma" | "accesibilidad";
+// c5-8a · El Director del Reel anota los roles del video (mismo evento, otra lista).
+export type RolDirectorReel = "retencion" | "guion" | "motion" | "ritmo" | "plataforma" | "accesibilidad";
 export interface PayloadNotaDirector {
-  readonly rol: RolDirectorPoster;
+  readonly rol: RolDirectorPoster | RolDirectorReel;
   readonly nota: string;
 }
 
@@ -413,7 +415,7 @@ export interface Estado {
   // F4 tanda 3: la última revisión del carrusel armado. Opcional en estados viejos.
   readonly revisionVisual?: PayloadRevisionVisual & { readonly seq: number };
   // RM1-d4: las especialidades que el Director creativo ya anotó en el póster (un chip por rol). Opcional en estados viejos.
-  readonly notasDirector?: Readonly<Partial<Record<RolDirectorPoster, string>>>;
+  readonly notasDirector?: Readonly<Partial<Record<RolDirectorPoster | RolDirectorReel, string>>>;
   readonly ediciones: readonly Edicion[];
   readonly agentes: Readonly<Record<string, { readonly tipo: string; readonly seq: number }>>;
   readonly slideActivo: number;

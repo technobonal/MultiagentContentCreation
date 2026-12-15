@@ -722,3 +722,177 @@
     font-size: var(--letra-mini);
   }
 }
+
+/* Reel solo · reparto del espacio (pedido de Frank, 2026-12-15, con captura):
+   · simetría: las dos columnas laterales miden lo mismo y el Reel (la pieza) queda centrado como protagonista;
+   · alineación: el selector de idioma sube a la fila del rótulo «Equipo» y las tarjetas de las tres columnas
+     arrancan a la misma altura;
+   · primero el estado, después la acción: la nota de la aprobación va arriba de «Descargar para publicar»;
+   · ritmo: el mismo aire entre tarjetas en todas las columnas.
+   Solo con «Reel» solo: en el carrusel el lienzo necesita el ancho de la columna angosta del equipo. */
+@media (min-width: 1100px) {
+  [data-pieza="reel"].pantalla-estudio {
+    grid-template-columns: minmax(300px, 1fr) auto minmax(300px, 1fr);
+  }
+  [data-pieza="reel"] .columna-revision,
+  [data-pieza="reel"] .columna-equipo {
+    width: min(320px, 100%);
+  }
+  [data-pieza="reel"] .columna-revision,
+  [data-pieza="reel"] .columna-carrusel,
+  [data-pieza="reel"] .columna-equipo {
+    gap: var(--esp-3);
+  }
+  [data-pieza="reel"] .columna-equipo {
+    position: relative;
+  }
+  /* Fila de encabezado de 34 px en las tres columnas: el rótulo centrado en vertical y, en «Equipo», el selector de
+     idioma con la misma altura a la derecha. Así «EQUIPO» y «Guía (auto)» quedan en una línea y las tarjetas arrancan
+     parejas debajo. */
+  [data-pieza="reel"] .columna-revision::before,
+  [data-pieza="reel"] .columna-carrusel::before,
+  [data-pieza="reel"] .columna-equipo::before {
+    display: flex;
+    align-items: center;
+    justify-content: center; /* los tres rótulos centrados sobre su tarjeta, como «Reel» */
+    min-height: 34px;
+    line-height: 1;
+  }
+  [data-pieza="reel"] .columna-equipo .idioma-fila {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 34px;
+    align-items: center;
+  }
+  [data-pieza="reel"] .columna-equipo .idioma-select {
+    height: 34px;
+    padding-block: 0;
+  }
+  [data-pieza="reel"] .columna-equipo .mesa {
+    width: 100%;
+  }
+  /* Fichas en vivo (mientras se arma): avatar y texto alineados a la izquierda, no un bloque flotando al centro. */
+  [data-pieza="reel"] .columna-equipo .agente {
+    justify-content: flex-start;
+    padding: var(--esp-3) var(--esp-4);
+  }
+  [data-pieza="reel"] .columna-equipo .agente .agente-texto {
+    width: auto;
+    flex: 1;
+  }
+}
+
+/* «Cómo se hizo tu Reel»: una tarjeta con línea de tiempo vertical (avatar · línea que une los pasos · qué hizo). */
+.como-se-hizo {
+  padding: var(--esp-4);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background:
+    radial-gradient(90% 60% at 0% 0%, rgb(34 211 238 / 0.12), transparent 70%),
+    var(--aurora-magenta), var(--superficie);
+}
+.como-se-hizo-titulo {
+  margin: 0 0 var(--esp-3);
+  font-size: var(--letra-cuerpo);
+  font-weight: 700;
+}
+.linea-tiempo {
+  display: grid;
+  gap: var(--esp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.linea-paso {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: var(--esp-3);
+  align-items: start;
+}
+/* La línea que une un paso con el siguiente: del avatar hacia abajo, en el degradado aurora. */
+.linea-paso:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 38px;
+  bottom: calc(-1 * var(--esp-4) + 4px);
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #ff4d9d, #8b5cf6, #22d3ee);
+  opacity: 0.55;
+}
+.linea-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.04);
+}
+.linea-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.linea-nombre {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-weight: 650;
+}
+.linea-check {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgb(34 197 94 / 0.2);
+  color: #86efac;
+  font-size: 11px;
+}
+.linea-hizo {
+  font-size: var(--letra-chica);
+  color: var(--texto-tenue);
+  line-height: 1.35;
+}
+.linea-notas {
+  display: grid;
+  gap: var(--esp-2);
+  margin: var(--esp-2) 0 0;
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.035);
+}
+.linea-nota dt {
+  font-size: var(--letra-mini);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c4b5fd;
+}
+.linea-nota dd {
+  margin: 1px 0 0;
+  font-size: var(--letra-chica);
+  line-height: 1.35;
+  color: var(--texto);
+}
+
+[data-pieza="reel"][data-fase="final"] .columna-revision::before {
+  content: "Publicar";
+}
+
+/* El rótulo de la columna va siempre primero (si no, la nota con order -1 se le adelanta y sube a la fila del
+   encabezado, desalineada con «Reel» y «Equipo»). */
+[data-pieza="reel"] .columna-revision::before {
+  order: -2;
+}
+
+[data-pieza="reel"] .columna-revision .panel-aprobacion-cerrado {
+  order: -1;
+  padding: var(--esp-2) var(--esp-3);
+  font-size: var(--letra-chica);
+}

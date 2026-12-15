@@ -9,8 +9,8 @@
 //  - Fallido o cortado (sin run_finalizada): quien llama pasa `runFallido = true` y el avatar del
 //    último evento vuelve a reposo con una burbuja de fallo (cierre "fallido").
 // ---------------------------------------------------------------------------
-import type { Estado, RolDirectorPoster } from "../timeline/types.ts";
-import { esPoster, nombreRolPoster, rolEnCurso, textoFaseDeTipo, ultimoEvento } from "./fase.ts";
+import type { Estado, RolDirectorPoster, RolDirectorReel } from "../timeline/types.ts";
+import { esPoster, nombreRolDirector, rolEnCurso, textoFaseDeTipo, ultimoEvento } from "./fase.ts";
 import type { IdiomaFase } from "./fase.ts";
 
 // Gesto del avatar: cambia la animación de su herramienta ("reposo" = ninguna).
@@ -43,9 +43,10 @@ export interface ActividadAvatar {
   readonly herramienta?: string;
 }
 
-// Gesto de cada especialidad del Director del póster (la herramienta la dibuja avatares.tsx).
-const GESTO_POSTER: Readonly<Record<RolDirectorPoster, AccionAvatar>> = {
+// Gesto de cada especialidad del Director del póster y del Director del Reel (la herramienta la dibuja avatares.tsx).
+const GESTO_POSTER: Readonly<Record<RolDirectorPoster | RolDirectorReel, AccionAvatar>> = {
   mensaje: "pensar", redaccion: "escribir", datos: "revisar", jerarquia: "pintar", plataforma: "revisar", accesibilidad: "revisar",
+  retencion: "pensar", guion: "escribir", motion: "pintar", ritmo: "revisar",
 };
 
 // Una nota larga no tapa el póster: la burbuja se corta con «…».
@@ -180,7 +181,7 @@ export function actividadDeEstado(
       const nota = estado.notasDirector?.[rol] ?? "";
       return {
         ...base, accion: GESTO_POSTER[rol], destino: "centro", herramienta: rol,
-        burbuja: recortar(`${nombreRolPoster(rol, idioma)}: ${nota}`, 90),
+        burbuja: recortar(`${nombreRolDirector(rol, idioma)}: ${nota}`, 90),
       };
     }
     case "run_iniciada":

@@ -188,7 +188,8 @@ function Pantalla({
     // T3 «estudio»: izquierda «Revisión» (el slide tocado y la aprobación), centro «Carrusel» (lienzo, miniaturas y
     // controles, siempre juntos y sin scroll), derecha «Equipo» (los agentes en vertical, en el orden del proceso).
     // En pantallas angostas se apilan: carrusel, equipo, revisión.
-    <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={poster ? "poster" : reelSolo ? "reel" : undefined}>
+    <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={poster ? "poster" : reelSolo ? "reel" : undefined}
+      data-fase={vista.estado.final ? "final" : undefined}>
       {arriba && <div className="estudio-arriba">{arriba}</div>}
       <div className="columna-revision">
         {slideManual !== null ? (

@@ -3,7 +3,7 @@
 // Funciones puras: solo leen el Estado del reductor y devuelven texto en el
 // idioma pedido. No tocan el reductor ni el reproductor.
 // ---------------------------------------------------------------------------
-import type { Estado, Evento, RolDirectorPoster } from "../timeline/types.ts";
+import type { Estado, Evento, RolDirectorPoster, RolDirectorReel } from "../timeline/types.ts";
 
 // Idiomas disponibles para las etiquetas (los mismos que acepta el contrato).
 export type IdiomaFase = "es" | "pt-BR";
@@ -137,8 +137,44 @@ export function estadoDePieza(estado: Estado, aprobada: boolean, idioma: IdiomaF
 }
 
 // Agentes de la mesa según la pieza.
+// c5-8d-2 · El Reel solo lo escribe UN Director del Reel (firma como director_creativo); el código coloca los
+// textos (sin director de arte que mostrar) y después revisan el revisor y la persona.
+export const AGENTES_MESA_REEL: readonly string[] = ["director_creativo", "revisor", "humano"];
+
 export function agentesDeMesa(estado: Estado): readonly string[] {
-  return esPoster(estado) ? AGENTES_MESA_POSTER : AGENTES_MESA;
+  if (esPoster(estado)) return AGENTES_MESA_POSTER;
+  return piezaVisible(estado) === "reel" ? AGENTES_MESA_REEL : AGENTES_MESA;
+}
+
+/** Nombre del agente en la mesa: en un Reel solo, el Director creativo es «Director del Reel». */
+export function nombreAgenteEn(estado: Estado, agente: string, idioma: IdiomaFase): string {
+  if (agente === "director_creativo" && piezaVisible(estado) === "reel") {
+    return idioma === "es" ? "Director del Reel" : "Diretor do Reel";
+  }
+  return nombreAgente(agente, idioma);
+}
+
+/** Cómo se nombra cada parte de la pieza, con sus artículos (la escena es femenina, el slide masculino). */
+export interface Unidad {
+  readonly uno: string; // «Slide» / «Escena»
+  readonly varios: string; // «slides» / «escenas»
+  readonly el: string; // «el slide» / «la escena»
+  readonly los: string; // «los slides» / «las escenas»
+  readonly al: string; // «al slide» / «a la escena»
+  readonly cada: string; // «cada slide» / «cada escena»
+}
+
+export const UNIDAD_SLIDE: Unidad = { uno: "Slide", varios: "slides", el: "el slide", los: "los slides", al: "al slide", cada: "cada slide" };
+export const UNIDAD_ESCENA: Unidad = { uno: "Escena", varios: "escenas", el: "la escena", los: "las escenas", al: "a la escena", cada: "cada escena" };
+
+/** c5-8d-2 · En un Reel solo cada escena viaja como un slide, pero la persona ve escenas. */
+export function unidadDe(estado: Estado): Unidad {
+  return piezaVisible(estado) === "reel" ? UNIDAD_ESCENA : UNIDAD_SLIDE;
+}
+
+/** «Escena» en un Reel solo, «Slide» en lo demás. */
+export function nombreUnidad(estado: Estado): string {
+  return unidadDe(estado).uno;
 }
 
 // Las seis especialidades del Director creativo del póster, en el orden en que piensa.
@@ -159,9 +195,31 @@ export function nombreRolPoster(rol: RolDirectorPoster, idioma: IdiomaFase): str
   return NOMBRES_ROL_POSTER[rol][idioma];
 }
 
+// c5-8d-2 · Los seis roles del Director del Reel (los mismos del Director del video), en el orden en que piensa.
+export const ROLES_REEL: readonly RolDirectorReel[] = ["retencion", "guion", "motion", "ritmo", "plataforma", "accesibilidad"];
+
+const NOMBRES_ROL_REEL: Readonly<Record<RolDirectorReel, Readonly<Record<IdiomaFase, string>>>> = {
+  retencion: { es: "Retención", "pt-BR": "Retenção" },
+  guion: { es: "Guion", "pt-BR": "Roteiro" },
+  motion: { es: "Motion", "pt-BR": "Motion" },
+  ritmo: { es: "Ritmo", "pt-BR": "Ritmo" },
+  plataforma: { es: "Plataforma", "pt-BR": "Plataforma" },
+  accesibilidad: { es: "Accesibilidad", "pt-BR": "Acessibilidade" },
+};
+
+/** Roles del Director según la pieza (Reel solo o póster) y su nombre visible. */
+export function rolesDelDirector(estado: Estado): readonly (RolDirectorPoster | RolDirectorReel)[] {
+  return piezaVisible(estado) === "reel" ? ROLES_REEL : ROLES_POSTER;
+}
+
+export function nombreRolDirector(rol: RolDirectorPoster | RolDirectorReel, idioma: IdiomaFase): string {
+  return (NOMBRES_ROL_REEL as Record<string, Record<IdiomaFase, string>>)[rol]?.[idioma]
+    ?? (NOMBRES_ROL_POSTER as Record<string, Record<IdiomaFase, string>>)[rol]?.[idioma] ?? rol;
+}
+
 // Última especialidad que ejerció el Director (las notas llegan una por rol, en orden), o null si aún no pensó.
-export function rolEnCurso(estado: Estado): RolDirectorPoster | null {
-  const roles = Object.keys(estado.notasDirector ?? {}) as RolDirectorPoster[];
+export function rolEnCurso(estado: Estado): RolDirectorPoster | RolDirectorReel | null {
+  const roles = Object.keys(estado.notasDirector ?? {}) as (RolDirectorPoster | RolDirectorReel)[];
   return roles.at(-1) ?? null;
 }
 
