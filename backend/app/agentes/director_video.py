@@ -25,7 +25,9 @@ from typing import Any
 
 from app.agentes.cliente_llm import ClienteLLM
 from app.agentes.comun import cargar_prompt, pedir_json
-from app.video.guion import fichas_musica, numero_escrito, pistas_de_la_biblioteca, validar_guion
+from app.video.guion import (
+    DURACION_POR_PIEZA, ajustar_duracion, fichas_musica, numero_escrito, pistas_de_la_biblioteca, validar_guion,
+)
 
 ESTILOS = ("tipografia_cinetica", "poster_plano")
 TIPOS = ("portada", "frase", "dato", "cierre")
@@ -108,12 +110,13 @@ def candidatos(textos: Mapping[tuple[int, str], str], idioma: str) -> list[Candi
 
 
 def construir_mensajes(
-    lista: list[Candidato], estilo_pedido: str | None, fotos: Sequence[FotoCandidata] = ()
+    lista: list[Candidato], estilo_pedido: str | None, fotos: Sequence[FotoCandidata] = (), pieza: str = "carrusel"
 ) -> list[dict[str, str]]:
     """Prompt fijo primero (system) y lo variable al final (user), por el caché de Groq."""
     aprobados = "\n".join(f"{c.id} (slide {c.slide}, {c.campo}): {c.texto}" for c in lista if c.id.startswith("T"))
     catalogo = "\n".join(f"{c.id}: {c.texto}" for c in lista if c.id.startswith("C"))
     lista_fotos = "\n".join(f"{f.id} (slide {f.slide}): {f.alt}" for f in fotos) or "ninguna"
+    minimo, maximo = DURACION_POR_PIEZA.get(pieza, DURACION_POR_PIEZA["carrusel"])
     usuario = (
         # La biblioteca no cambia entre pedidos: va primero, así el prefijo del mensaje también entra en el caché.
         f"Música disponible:\n{lista_musica()}\n\n"
@@ -121,7 +124,8 @@ def construir_mensajes(
         f"CTA del catálogo:\n{catalogo}\n\n"
         f"Fotos del carrusel:\n{lista_fotos}\n\n"
         f"Estilos disponibles: {', '.join(ESTILOS)}\n"
-        f"Estilo pedido: {estilo_pedido or 'ninguno (elige tú)'}"
+        f"Estilo pedido: {estilo_pedido or 'ninguno (elige tú)'}\n"
+        f"Duración del video: entre {minimo:g} y {maximo:g} segundos"
     )
     return [
         {"role": "system", "content": cargar_prompt("director_video")},
@@ -325,6 +329,7 @@ def armar_guion(
     atribucion: str,
     estilo_pedido: str | None,
     fotos: Sequence[FotoCandidata] = (),
+    pieza: str = "carrusel",
 ) -> tuple[dict | None, list[str]]:
     """Convierte la respuesta (con ids) en un guion con los textos exactos y devuelve (guion, motivos)."""
     if not isinstance(dato, dict) or not isinstance(dato.get("escenas"), list) or not dato["escenas"]:
@@ -368,6 +373,8 @@ def armar_guion(
         motivos.append("'musica' debe ser un id de la lista de música o \"\"")
     if motivos:
         return None, motivos
+    # La duración por tipo de pieza la asegura el código (el modelo solo la recibe como pedido).
+    escenas = ajustar_duracion(escenas, *DURACION_POR_PIEZA.get(pieza, DURACION_POR_PIEZA["carrusel"]))
     guion = {"estilo": estilo, "formato": "reel_9x16", "marca": marca, "atribucion": atribucion, "escenas": escenas}
     if musica:
         guion["musica"] = {"pista": musica}
@@ -407,6 +414,7 @@ async def dirigir_video(
     al_escena: Callable[[int, dict], None] | None = None,
     fotos: Sequence[FotoCandidata] = (),
     al_musica: Callable[[str], None] | None = None,
+    pieza: str = "carrusel",
 ) -> ResultadoDirector:
     """Pide el guion al Director (1 llamada, con un reintento si no cumple) y lo devuelve ya validado.
 
@@ -422,12 +430,12 @@ async def dirigir_video(
         raise ValueError(f"estilo_pedido debe ser uno de {ESTILOS}")
     lista = candidatos(textos, idioma)
     armar = lambda d: armar_guion(  # noqa: E731
-        d, lista, marca=marca, atribucion=atribucion, estilo_pedido=estilo_pedido, fotos=fotos
+        d, lista, marca=marca, atribucion=atribucion, estilo_pedido=estilo_pedido, fotos=fotos, pieza=pieza
     )
     dato, resp = await pedir_json(
         cliente,
         "estratega",
-        construir_mensajes(lista, estilo_pedido, fotos),
+        construir_mensajes(lista, estilo_pedido, fotos, pieza),
         lambda d: armar(d)[1],
         max_tokens=MAX_TOKENS_DIRECTOR,
         permitir_fallback=True,

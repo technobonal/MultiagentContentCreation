@@ -27,6 +27,18 @@ export type PlanVideo = {
 
 const segAcuadro = (s: number) => Math.round(s * FPS);
 
+/**
+ * Lo mínimo que una escena tiene que estar a la vista para que TODAS sus palabras terminen de entrar y se lean
+ * (caso run_69c410a8: el corte al compás llegaba con el título a medio escribir). Peor caso de la entrada: espera del
+ * primer golpe (~8 + 15 cuadros), las palabras en hasta 40 cuadros (3 por palabra sin música) y ~12 de asentarse;
+ * después, 0,7 s para terminar de leer.
+ */
+export function cuadrosMinimos(texto: string): number {
+  const palabras = texto.split(/\s+/).filter(Boolean).length;
+  const entrada = 8 + 15 + Math.min(40, 3 * Math.max(0, palabras - 1)) + 12;
+  return Math.max(segAcuadro(MIN_SEGUNDOS), entrada + segAcuadro(0.7));
+}
+
 /** La grilla donde pueden caer los cortes: compases (o medios compases si la pista es lenta), en cuadros del video. */
 export function grillaDeCortes(pista: Pista, inicioMusica: number): number[] {
   const primero = pista.compases[0] ?? 0;
@@ -43,7 +55,8 @@ function cercano(grilla: number[], deseado: number, minimo: number): number | un
 }
 
 export function planSinMusica(guion: Guion): PlanVideo {
-  const cuadros = guion.escenas.map((e) => segAcuadro(e.segundos));
+  // La escena 2 en adelante está a la vista desde que termina su transición: el mínimo suma esos T cuadros.
+  const cuadros = guion.escenas.map((e, i) => Math.max(segAcuadro(e.segundos), cuadrosMinimos(e.texto) + (i > 0 ? T : 0)));
   const inicios = cuadros.map((_, i) => cuadros.slice(0, i).reduce((s, c) => s + c, 0) - i * T);
   const total = cuadros.reduce((s, c) => s + c, 0) - T * Math.max(0, cuadros.length - 1);
   return { cuadros, inicios, llegadas: inicios.map((s, i) => (i === 0 ? 0 : s + T)), total, inicioMusica: 0, golpes: [] };
@@ -53,16 +66,19 @@ export function sincronizar(guion: Guion, pista: Pista): PlanVideo {
   const base = planSinMusica(guion);
   const inicioMusica = segAcuadro(pista.compases[0] ?? 0);
   const grilla = grillaDeCortes(pista, inicioMusica);
-  const minimo = segAcuadro(MIN_SEGUNDOS);
+  // Cada escena queda a la vista al menos lo que necesitan sus palabras (antes: 1,5 s fijos para todas).
+  const minimos = guion.escenas.map((e) => cuadrosMinimos(e.texto));
   const tope = Math.min(segAcuadro(MAX_SEGUNDOS), segAcuadro(pista.duracion) - inicioMusica);
   // Llegadas: la 1.ª escena ya está en el cuadro 0; las demás van al compás más cercano a lo pedido.
   const llegadas = [0];
-  for (const deseada of base.llegadas.slice(1)) {
-    const elegida = cercano(grilla, deseada, llegadas.at(-1)! + minimo);
-    if (elegida === undefined || elegida > tope - minimo) return base; // la pista no alcanza: mejor sin sincronía
+  for (const [i, deseada] of base.llegadas.slice(1).entries()) {
+    const elegida = cercano(grilla, deseada, llegadas.at(-1)! + minimos[i]!);
+    if (elegida === undefined || elegida > tope - minimos[i + 1]!) return base; // la pista no alcanza: mejor sin sincronía
     llegadas.push(elegida);
   }
-  const fin = cercano(grilla.filter((g) => g <= tope), base.total, llegadas.at(-1)! + minimo) ?? base.total;
+  const finMinimo = llegadas.at(-1)! + minimos.at(-1)!;
+  // Si ningún compás alcanza, el final igual respeta el mínimo de la última escena (aunque no caiga en un golpe).
+  const fin = cercano(grilla.filter((g) => g <= tope), base.total, finMinimo) ?? Math.max(base.total, finMinimo);
   // De llegadas a duraciones: cada escena empieza T cuadros antes de llegar (la transición se solapa).
   const inicios = llegadas.map((l, i) => (i === 0 ? 0 : l - T));
   const cuadros = inicios.map((s, i) => (i + 1 < inicios.length ? (inicios[i + 1] ?? fin) + T : fin) - s);

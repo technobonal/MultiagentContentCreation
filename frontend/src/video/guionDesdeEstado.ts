@@ -14,7 +14,30 @@ import type { Escena, Estilo, Guion, Imagen } from "@video/guion";
 import type { Estado } from "../timeline/types.ts";
 
 const MAX_ESCENAS_DESARROLLO = 5;
+// Pieza de un solo slide (póster): el desarrollo sale de sus otros campos, en este orden (lo que cuenta → los datos
+// del evento). Antes solo había portada y cierre: un Reel de ~4 s (run_69c410a8).
+const CAMPOS_PIEZA_UNICA = ["bajada", "subtitulo", "cuerpo", "oferta", "cuando", "donde", "quien"] as const;
 const CIERRE_POR_DEFECTO = "Guardalo para después";
+// Duración del Reel por tipo de pieza (la misma regla que `DURACION_POR_PIEZA` del backend, app/video/guion.py).
+export const DURACION_POR_PIEZA = { carrusel: [15, 25], poster: [7, 12] } as const;
+const SEGUNDOS_ESCENA_MAX = 4;
+
+/** Si sobra, quita escenas del medio desde la última (portada y cierre quedan); si falta, estira de a 0,5 s hasta 4. */
+export function ajustarDuracion(escenas: Escena[], minimo: number, maximo: number): Escena[] {
+  const r = escenas.map((e) => ({ ...e }));
+  const total = () => r.reduce((s, e) => s + e.segundos, 0);
+  while (total() > maximo && r.length > 2) r.splice(r.length - 2, 1);
+  let falta = minimo - total();
+  while (falta > 1e-9 && r.some((e) => e.segundos < SEGUNDOS_ESCENA_MAX)) {
+    for (const e of r) {
+      if (falta <= 1e-9) break;
+      if (e.segundos >= SEGUNDOS_ESCENA_MAX) continue;
+      e.segundos = Math.min(SEGUNDOS_ESCENA_MAX, e.segundos + 0.5);
+      falta -= 0.5;
+    }
+  }
+  return r;
+}
 // Largo máximo del texto de un cierre (contracts/video/guion.schema.json). Un CTA de carrusel más largo («Guarda este
 // carrusel y descubre…») rompía el guion entero: entonces va el cierre fijo, que es del catálogo y siempre entra.
 const MAX_CIERRE = 80;
@@ -98,10 +121,14 @@ export function guionDesdeEstado(estado: Estado, estilo: Estilo, marca = "Fidali
   if (portada === "") return null;
 
   const cierre = numeros.find((n) => limpio(textos[n]?.cta) !== "");
-  const desarrollo = numeros
+  const porSlide = numeros
     .filter((n) => n !== primero && n !== cierre)
     // El cuerpo cuenta el dato; si el slide no tiene cuerpo, alcanza con su título.
-    .map((n) => ({ slide: n, texto: limpio(textos[n]?.cuerpo) || limpio(textos[n]?.titulo) }))
+    .map((n) => ({ slide: n, texto: limpio(textos[n]?.cuerpo) || limpio(textos[n]?.titulo) }));
+  const campos = textos[primero] as Record<string, string | undefined> | undefined;
+  const desdeCampos =
+    numeros.length === 1 ? CAMPOS_PIEZA_UNICA.map((c) => ({ slide: primero, texto: limpio(campos?.[c]) })) : [];
+  const desarrollo = [...porSlide, ...desdeCampos]
     .filter((d, i, todos) => d.texto !== "" && d.texto !== portada && todos.findIndex((o) => o.texto === d.texto) === i)
     .slice(0, MAX_ESCENAS_DESARROLLO);
 
@@ -134,13 +161,14 @@ export function guionDesdeEstado(estado: Estado, estilo: Estilo, marca = "Fidali
   const ctaCierre = cierre !== undefined ? limpio(textos[cierre]?.cta) : "";
   const textoCierre = ctaCierre !== "" && ctaCierre.length <= MAX_CIERRE ? ctaCierre : CIERRE_POR_DEFECTO;
   const atribucion = limpio(estado.run?.fuente.atribucion);
+  const rango: readonly [number, number] = DURACION_POR_PIEZA[numeros.length === 1 ? "poster" : "carrusel"];
 
   return {
     estilo,
     formato: "reel_9x16",
     marca,
     atribucion: atribucion ? `Fuente: ${atribucion}` : "",
-    escenas: [
+    escenas: ajustarDuracion([
       {
         tipo: "portada",
         texto: portada,
@@ -150,6 +178,6 @@ export function guionDesdeEstado(estado: Estado, estilo: Estilo, marca = "Fidali
       },
       ...escenasDesarrollo,
       { tipo: "cierre", texto: textoCierre, segundos: 2.5 }, // la marca y el pie terminan de entrar
-    ],
+    ], ...rango),
   };
 }

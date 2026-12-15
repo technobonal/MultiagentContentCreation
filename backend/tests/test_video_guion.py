@@ -32,3 +32,43 @@ def test_hay_ejemplos_validos_e_invalidos():
 
 def test_numero_escrito():
     assert numero_escrito(15) == ["15"] and numero_escrito(2.5) == ["2.5", "2,5"]
+
+
+# --- Duración por tipo de pieza (2026-12-15) ---
+from app.agentes.director_video import Candidato, construir_mensajes  # noqa: E402
+from app.video.guion import DURACION_POR_PIEZA, SEGUNDOS_ESCENA_MAX, ajustar_duracion  # noqa: E402
+
+
+def _escenas(*segundos):
+    tipos = ["portada"] + ["frase"] * (len(segundos) - 2) + ["cierre"]
+    return [{"tipo": t, "texto": f"t{i}", "segundos": s} for i, (t, s) in enumerate(zip(tipos, segundos))]
+
+
+def test_rangos_por_pieza():
+    assert DURACION_POR_PIEZA == {"reel": (10, 15), "carrusel": (15, 25), "poster": (7, 12)}
+
+
+def test_si_sobra_quita_escenas_del_medio_desde_la_ultima_y_conserva_portada_y_cierre():
+    r = ajustar_duracion(_escenas(2, 3, 3, 3, 3, 2.5), 7, 12)
+    assert [e["texto"] for e in r] == ["t0", "t1", "t2", "t5"]
+    assert sum(e["segundos"] for e in r) <= 12
+
+
+def test_si_falta_estira_de_a_medio_segundo_sin_pasar_el_tope_por_escena():
+    r = ajustar_duracion(_escenas(1.5, 2.5), 7, 12)
+    assert sum(e["segundos"] for e in r) >= 7
+    assert all(e["segundos"] <= SEGUNDOS_ESCENA_MAX and (e["segundos"] * 2).is_integer() for e in r)
+    # Sin escenas suficientes no se estira de más: queda corto antes que lento.
+    assert all(e["segundos"] == SEGUNDOS_ESCENA_MAX for e in ajustar_duracion(_escenas(2, 2, 2.5), 15, 25))
+
+
+def test_no_modifica_la_lista_original():
+    original = _escenas(2, 3, 3, 3, 3, 2.5)
+    ajustar_duracion(original, 7, 12)
+    assert len(original) == 6
+
+
+def test_el_director_recibe_la_duracion_de_su_pieza():
+    lista = [Candidato(id="T1", texto="Hola", slide=1, campo="titulo")]
+    assert "entre 7 y 12 segundos" in construir_mensajes(lista, None, (), "poster")[1]["content"]
+    assert "entre 15 y 25 segundos" in construir_mensajes(lista, None)[1]["content"]

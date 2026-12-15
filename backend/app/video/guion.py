@@ -17,6 +17,31 @@ CUADROS_TRANSICION = 14
 FPS = 30
 MAX_SEGUNDOS = 60
 
+# Duración del Reel por tipo de pieza, en segundos (pedido de Frank, 2026-12-15; práctica de Reels: 7-15 s para un
+# golpe, 15-30 s para algo educativo). Un póster es un solo mensaje: corto y repetible; un carrusel tiene 6 ideas.
+DURACION_POR_PIEZA: dict[str, tuple[float, float]] = {"reel": (10, 15), "carrusel": (15, 25), "poster": (7, 12)}
+SEGUNDOS_ESCENA_MAX = 4.0  # estirar más una escena se siente lento
+
+
+def ajustar_duracion(escenas: list[dict], minimo: float, maximo: float) -> list[dict]:
+    """Lleva la suma de segundos al rango: si sobra, quita escenas del medio desde la última (portada y cierre
+    quedan siempre); si falta, estira las escenas por igual, cada una hasta SEGUNDOS_ESCENA_MAX. Devuelve copias."""
+    escenas = [dict(e) for e in escenas]
+    while sum(e["segundos"] for e in escenas) > maximo and len(escenas) > 2:
+        del escenas[-2]  # la última del medio (la anteúltima de la lista; el cierre es la última)
+    falta = minimo - sum(e["segundos"] for e in escenas)
+    while falta > 1e-9:
+        estirables = [e for e in escenas if e["segundos"] < SEGUNDOS_ESCENA_MAX]
+        if not estirables:
+            break
+        # De a medio segundo, por turno, empezando por la primera: queda en múltiplos de 0,5 y nunca bajo el mínimo.
+        for e in estirables:
+            if falta <= 1e-9:
+                break
+            e["segundos"] = min(SEGUNDOS_ESCENA_MAX, e["segundos"] + 0.5)
+            falta -= 0.5
+    return escenas
+
 
 def numero_escrito(numero: float) -> list[str]:
     """Formas en que un número puede aparecer escrito: 15 -> ['15']; 2.5 -> ['2.5', '2,5']."""

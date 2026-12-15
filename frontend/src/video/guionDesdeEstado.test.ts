@@ -56,6 +56,38 @@ describe("guionDesdeEstado", () => {
     for (const e of guion!.escenas.slice(0, -1)) expect(delLienzo).toContain(e.texto);
   });
 
+  it("run_69c410a8: un póster (un solo slide) suma sus otros campos al desarrollo, no solo portada y cierre", () => {
+    const base = crearEstadoInicial();
+    const poster = {
+      ...base,
+      lienzo: {
+        ...base.lienzo,
+        textos: {
+          1: {
+            titulo: "Tu derecho a la salud",
+            bajada: "Información clara para cuidarte",
+            cuando: "Sábado 20 de diciembre",
+            donde: "Centro de salud del barrio",
+            cta: "Reservá tu turno",
+          },
+        },
+      },
+    } as typeof base;
+    const g = guionDesdeEstado(poster, "tipografia_cinetica")!;
+    expect(g.escenas.map((e) => e.texto)).toEqual([
+      "Tu derecho a la salud",
+      "Información clara para cuidarte",
+      "Sábado 20 de diciembre",
+      "Centro de salud del barrio",
+      "Reservá tu turno",
+    ]);
+    expect(g.escenas[2]).toMatchObject({ tipo: "dato", numero: 20 });
+    // Póster: entre 7 y 12 s (la misma regla que el backend).
+    const total = g.escenas.reduce((s, e) => s + e.segundos, 0);
+    expect(total).toBeGreaterThanOrEqual(7);
+    expect(total).toBeLessThanOrEqual(12);
+  });
+
   it("F1: cada escena lleva la foto de su slide, sin repetir, y la portada toma una libre si la suya falta", () => {
     const base = reducirTodos(crearEstadoInicial(), cargarGrabacion("b5_cifra_inventada").eventos);
     const foto = (referencia: string) => ({

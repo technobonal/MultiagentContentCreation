@@ -22,7 +22,7 @@ from app.agentes.cliente_llm import LLMError
 from app.agentes.comun import AgenteError
 from app.agentes.director_video import ESTILOS, ROLES, dirigir_video, fotos_candidatas
 from app.api.rutas import _del_usuario, _rechazo, obtener_contexto
-from app.render.exportar import motivo_no_exportable
+from app.render.exportar import es_poster, motivo_no_exportable
 from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
 from app.runs.contexto_real import ContextoReal
 from app.runs.registro import RegistroRuns, obtener_registro_runs
@@ -80,7 +80,8 @@ async def pedir_guion_video(
     _en_curso.add(run_id)
     _pedidos[run_id] = _pedidos.get(run_id, 0) + 1
     return StreamingResponse(
-        _flujo(run_id, contexto, textos, idioma, atribucion, estilo, _fotos_del_run(run_id, ejecucion.eventos)),
+        _flujo(run_id, contexto, textos, idioma, atribucion, estilo, _fotos_del_run(run_id, ejecucion.eventos),
+              "poster" if es_poster(ejecucion.eventos) else "carrusel"),
         media_type="application/x-ndjson",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
@@ -91,13 +92,14 @@ def _fotos_del_run(run_id: str, eventos: list[dict]):
     return fotos_candidatas(imagenes_vigentes(eventos), lambda ref: f"/api/runs/{run_id}/imagenes/{ref}")
 
 
-async def _flujo(run_id, contexto, textos, idioma, atribucion, estilo, fotos=()) -> AsyncIterator[bytes]:
+async def _flujo(run_id, contexto, textos, idioma, atribucion, estilo, fotos=(), pieza="carrusel") -> AsyncIterator[bytes]:
     cola: asyncio.Queue[dict] = asyncio.Queue()
 
     async def trabajar() -> None:
         try:
             r = await dirigir_video(
                 contexto.cliente, textos, idioma=idioma, atribucion=atribucion, estilo_pedido=estilo, fotos=fotos,
+                pieza=pieza,
                 al_rol=lambda rol, nota: cola.put_nowait({"tipo": "rol", "rol": rol, "nota": nota}),
                 # VL1: cada escena apenas el modelo la cierra, para que el video se arme en vivo.
                 al_escena=lambda i, escena: cola.put_nowait({"tipo": "escena", "indice": i, "escena": escena}),

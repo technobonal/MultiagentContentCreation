@@ -27,7 +27,7 @@ from app.agentes.cliente_llm import LLMError
 from app.agentes.comun import AgenteError
 from app.agentes.director_reel import CAMPO_DE_TIPO
 from app.agentes.director_video import corregir_dato, dirigir_video, fotos_candidatas
-from app.render.exportar import motivo_no_exportable
+from app.render.exportar import es_poster, motivo_no_exportable
 from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
 from app.video.guion import validar_guion
 from app.video.render import TURNO_RENDER, RenderError, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4
@@ -145,7 +145,8 @@ async def producir_reel(
         guion = _guion_final(ejecucion, None, textos)
         if guion is None:
             r = await dirigir(cliente, textos, idioma=idioma, atribucion=atribucion,
-                              estilo_pedido=estado.estilo, fotos=fotos)
+                              estilo_pedido=estado.estilo, fotos=fotos,
+                              pieza="poster" if es_poster(eventos) else "carrusel")
             guion = dict(r.guion)
         if estado.musica:  # la música que eligió la persona manda
             guion["musica"] = {"pista": estado.musica}

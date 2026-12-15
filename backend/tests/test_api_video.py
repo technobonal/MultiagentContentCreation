@@ -79,7 +79,10 @@ def test_transmite_roles_en_orden_y_luego_el_guion():
         # VL1: cada escena llega antes del guion, en orden y ya con el texto literal.
         escenas = [x for x in lineas if x["tipo"] == "escena"]
         assert [x["indice"] for x in escenas] == list(range(len(final["guion"]["escenas"])))
-        assert [x["escena"] for x in escenas] == final["guion"]["escenas"]
+        # La escena en vivo trae el texto y el tipo definitivos; los segundos los ajusta después la duración por pieza.
+        clave = lambda e: (e["tipo"], e["texto"])  # noqa: E731
+        assert [clave(x["escena"]) for x in escenas] == [clave(e) for e in final["guion"]["escenas"]]
+        assert sum(e["segundos"] for e in final["guion"]["escenas"]) <= 25  # carrusel: 15-25 s
         assert lineas.index(escenas[-1]) < len(lineas) - 1
         assert "run_a" not in video._en_curso
     finally:

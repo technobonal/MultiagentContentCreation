@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CUADROS_TRANSICION, FPS, type Guion } from "@video/guion";
 import { PISTAS } from "@video/sonido/biblioteca";
 import { entradasDePalabras } from "@video/sonido/pulso";
-import { MIN_SEGUNDOS, planDeVideo, planSinMusica } from "@video/sonido/sincronia";
+import { cuadrosMinimos, MIN_SEGUNDOS, planDeVideo, planSinMusica } from "@video/sonido/sincronia";
 import scrum from "../../../contracts/video/examples/valido_scrum.json";
 
 const base = scrum as unknown as Guion;
@@ -44,5 +44,24 @@ describe("sincronía con la música", () => {
     expect(entradasDePalabras(golpes, 4, 8, 5)).toEqual([10, 18, 25, 33]); // más: medio golpe
     expect(entradasDePalabras(golpes, 9, 8, 5)).toEqual([10, 14, 18, 21, 25, 29, 33, 36, 40]); // muchas: cuarto de golpe
     expect(entradasDePalabras([], 3, 8, 5)).toEqual([8, 13, 18]); // sin música, como siempre
+  });
+
+  it("run_69c410a8: una escena nunca se corta antes de que su texto termine de entrar y se lea", () => {
+    // Título largo con 1,5 s pedidos (lo que da la velocidad de lectura) y un cierre: antes el corte llegaba a medio título.
+    const titulo = "Tu derecho a la salud empieza con información clara y verificada";
+    const guion: Guion = {
+      ...base,
+      escenas: [
+        { tipo: "portada", texto: titulo, segundos: 1.5 },
+        { tipo: "cierre", texto: "Guardalo para después", segundos: 2.5 },
+      ],
+    };
+    expect(cuadrosMinimos("Hola")).toBeLessThanOrEqual(2 * FPS); // un texto corto sigue siendo rápido
+    expect(cuadrosMinimos(titulo)).toBeGreaterThan(2.5 * FPS);
+    for (const plan of [planDeVideo(guion), ...PISTAS.map((p) => planDeVideo({ ...guion, musica: { pista: p.id } }))]) {
+      const vista = [...plan.llegadas.slice(1), plan.total].map((l, i) => l - (plan.llegadas[i] ?? 0));
+      expect(vista[0]).toBeGreaterThanOrEqual(cuadrosMinimos(titulo));
+      expect(vista[1]).toBeGreaterThanOrEqual(cuadrosMinimos("Guardalo para después"));
+    }
   });
 });
