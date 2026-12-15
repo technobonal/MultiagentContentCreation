@@ -1,10 +1,33 @@
 // Catálogo de estilos de video: lo que ve la persona en la galería para elegir.
-// Sumar un estilo = un componente de escenas + una entrada aquí.
+// Sumar un estilo = un componente de escenas + una entrada aquí (el orden es el de la galería: los primeros son los
+// destacados del formulario).
+// Regla de producto (2026-12-15): un estilo nuevo no puede tardar más de 1,3× lo que tarda Póster plano en dibujar los
+// cuadros (medirlo con el log «Render por fase») y evita filtros pesados por cuadro (blur grande, drop-shadow, mezclas).
 import type { Estilo } from "../guion";
 
-export type FichaEstilo = { id: Estilo; nombre: string; descripcion: string };
+/** E1 · El tono con que la galería filtra los estilos (un estilo puede tener varios). */
+export type Tono = "energico" | "elegante" | "minimal" | "corporativo";
+
+export const TONOS: readonly { id: Tono; nombre: string }[] = [
+  { id: "energico", nombre: "Enérgico" },
+  { id: "elegante", nombre: "Elegante" },
+  { id: "minimal", nombre: "Minimal" },
+  { id: "corporativo", nombre: "Corporativo" },
+];
+
+export type FichaEstilo = { id: Estilo; nombre: string; descripcion: string; tonos: readonly Tono[] };
 
 export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
-  { id: "tipografia_cinetica", nombre: "Tipografía cinética", descripcion: "Palabras que golpean sobre una aurora en movimiento" },
-  { id: "poster_plano", nombre: "Póster plano", descripcion: "Formas geométricas, 3 colores y sombra dura" },
+  {
+    id: "tipografia_cinetica",
+    nombre: "Tipografía cinética",
+    descripcion: "Palabras que golpean sobre una aurora en movimiento",
+    tonos: ["energico"],
+  },
+  {
+    id: "poster_plano",
+    nombre: "Póster plano",
+    descripcion: "Formas geométricas, 3 colores y sombra dura",
+    tonos: ["minimal", "corporativo"],
+  },
 ];

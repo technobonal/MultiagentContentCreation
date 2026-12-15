@@ -3,15 +3,16 @@
  *
  * Design thinking: la persona decide ANTES qué quiere recibir; no tiene que descubrir la pestaña «Video para Reels»
  * después de aprobar. Dos decisiones, nada más:
- *   · Estilo: dos tarjetas grandes (radios nativos: teclado, foco visible y lector de pantalla gratis).
+ *   · Estilo: tarjetas destacadas (radios nativos: teclado, foco visible y lector de pantalla gratis) y, con más
+ *     estilos, la galería con filtros por tono (E1, `GaleriaEstilos`).
  *   · Música: «La elige el Director» (recomendado, lo normal) o «La elijo yo», que abre el mismo selector de la
  *     galería de video (ánimos, ▶ muestra de 10 s).
  * El video se arma solo cuando una persona aprueba la pieza, con sus textos ya verificados.
  */
 import { lazy, Suspense, type ReactNode } from "react";
-import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import { PISTAS, pistaPorId } from "@video/sonido/biblioteca";
 import type { EstiloVideo, PedidoVideo } from "./api.ts";
+import { GaleriaEstilos } from "./GaleriaEstilos.tsx";
 
 // El selector de música (con su reproductor de muestras) se carga recién cuando la persona quiere elegir.
 const SelectorMusica = lazy(() => import("../video/SelectorMusica.tsx"));
@@ -40,21 +41,7 @@ export function PasoVideo({ numero, video, principal, onCambiar, columna = false
         </p>
         {children}
 
-        <div className="estilos-reel" role="radiogroup" aria-label="Estilo del video">
-          {CATALOGO_ESTILOS.map((e) => (
-            <label key={e.id} className={video.estilo === e.id ? "estilo-reel estilo-reel-elegido" : "estilo-reel"}>
-              <input
-                type="radio"
-                name="estilo-reel"
-                checked={video.estilo === e.id}
-                onChange={() => onCambiar({ ...video, estilo: e.id as EstiloVideo })}
-              />
-              <span className={`estilo-reel-muestra estilo-reel-muestra--${e.id}`} aria-hidden="true" />
-              <span className="estilo-reel-nombre">{e.nombre}</span>
-              <span className="estilo-reel-desc">{e.descripcion}</span>
-            </label>
-          ))}
-        </div>
+        <GaleriaEstilos elegido={video.estilo} onElegir={(id) => onCambiar({ ...video, estilo: id as EstiloVideo })} />
 
         <div className="segmentos musica-reel" role="radiogroup" aria-label="Música del video">
           <label className={!elijoYo ? "segmento segmento-activo" : "segmento"}>

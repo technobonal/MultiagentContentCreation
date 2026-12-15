@@ -1645,6 +1645,92 @@
   font-size: var(--letra-detalle);
 }
 
+/* E1 · «Más estilos»: abre la galería. Discreto (es secundario a las tarjetas), con alto táctil de botón. */
+.mas-estilos {
+  min-height: var(--boton-alto);
+  margin: calc(-1 * var(--esp-1)) 0 var(--esp-3);
+  border-color: rgb(139 92 246 / 0.45);
+  border-radius: var(--radio-pastilla);
+  color: var(--link);
+  font-weight: var(--boton-peso);
+}
+
+.mas-estilos:hover {
+  background: rgb(139 92 246 / 0.14);
+}
+
+/* La galería: hoja modal centrada en escritorio, desde abajo en celular. */
+.galeria-estilos {
+  width: min(720px, calc(100vw - 32px));
+  max-height: min(80vh, 720px);
+  padding: 0;
+  border: 1px solid var(--tarjeta-borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--tarjeta-sombra);
+}
+
+.galeria-estilos::backdrop {
+  background: rgb(5 7 14 / 0.7);
+}
+
+.galeria-estilos-hoja {
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+}
+
+.galeria-estilos-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.galeria-estilos-cabecera h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.galeria-estilos-cabecera .boton-icono {
+  min-height: var(--boton-alto);
+}
+
+.galeria-estilos-tonos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--boton-hueco);
+}
+
+.chip-tono {
+  min-height: 36px;
+  padding: 0 var(--esp-4);
+  border-radius: var(--radio-pastilla);
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.chip-tono-activo {
+  border-color: transparent;
+  background: rgb(139 92 246 / 0.28);
+  color: var(--texto);
+}
+
+.galeria-estilos-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--esp-3);
+}
+
+@media (max-width: 520px) {
+  .galeria-estilos {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+  }
+}
+
 .musica-reel {
   margin-bottom: var(--esp-2);
 }

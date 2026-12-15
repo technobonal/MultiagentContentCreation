@@ -1,0 +1,101 @@
+/**
+ * GaleriaEstilos.tsx — E1 · Elegir el estilo del Reel.
+ *
+ * UX: un dropdown escondería justo lo que se elige (cómo se ve). En el formulario van las tarjetas destacadas (la
+ * elegida siempre a la vista) y, si hay más estilos, «Más estilos (N)» abre una galería con filtros por tono.
+ * La galería es un <dialog> nativo: foco atrapado, Escape para cerrar y fondo inerte sin código propio; en celular
+ * sube como hoja desde abajo. Elegir es un toque: elige, cierra y la vista previa del panel muestra el estilo.
+ */
+import { useRef, useState } from "react";
+import { CATALOGO_ESTILOS, type FichaEstilo, type Tono } from "@video/estilos/catalogo";
+import { estilosDestacados, filtrarPorTono, hayMasEstilos, tonosDisponibles } from "./galeriaEstilos.ts";
+
+interface Props {
+  elegido: string;
+  onElegir: (id: FichaEstilo["id"]) => void;
+  catalogo?: readonly FichaEstilo[];
+}
+
+function Tarjeta({ ficha, elegida, nombre, onElegir }: {
+  ficha: FichaEstilo; elegida: boolean; nombre: string; onElegir: () => void;
+}) {
+  return (
+    <label className={elegida ? "estilo-reel estilo-reel-elegido" : "estilo-reel"}>
+      <input type="radio" name={nombre} checked={elegida} onChange={onElegir} />
+      <span className={`estilo-reel-muestra estilo-reel-muestra--${ficha.id}`} aria-hidden="true" />
+      <span className="estilo-reel-nombre">{ficha.nombre}</span>
+      <span className="estilo-reel-desc">{ficha.descripcion}</span>
+    </label>
+  );
+}
+
+export function GaleriaEstilos({ elegido, onElegir, catalogo = CATALOGO_ESTILOS }: Props) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [tono, setTono] = useState<Tono | null>(null);
+  const tonos = tonosDisponibles(catalogo);
+  const cerrar = () => dialogo.current?.close();
+
+  return (
+    <>
+      <div className="estilos-reel" role="radiogroup" aria-label="Estilo del video">
+        {estilosDestacados(catalogo, elegido).map((f) => (
+          <Tarjeta key={f.id} ficha={f} elegida={f.id === elegido} nombre="estilo-reel" onElegir={() => onElegir(f.id)} />
+        ))}
+      </div>
+      {hayMasEstilos(catalogo) && (
+        <button
+          type="button"
+          className="mas-estilos"
+          aria-haspopup="dialog"
+          onClick={() => dialogo.current?.showModal?.()}
+        >
+          Más estilos ({catalogo.length}) ›
+        </button>
+      )}
+
+      {hayMasEstilos(catalogo) && (
+        <dialog
+          ref={dialogo}
+          className="galeria-estilos"
+          aria-labelledby="galeria-estilos-titulo"
+          // Un clic en el fondo (fuera de la hoja) cierra, como en cualquier hoja modal.
+          onClick={(ev) => ev.target === ev.currentTarget && cerrar()}
+        >
+          <div className="galeria-estilos-hoja">
+            <header className="galeria-estilos-cabecera">
+              <h2 id="galeria-estilos-titulo">Elegí un estilo</h2>
+              <button type="button" className="boton-icono" aria-label="Cerrar" onClick={cerrar}>✕</button>
+            </header>
+            <div className="galeria-estilos-tonos" role="group" aria-label="Filtrar por tono">
+              {[{ id: null, nombre: "Todos" } as const, ...tonos].map((t) => (
+                <button
+                  key={t.id ?? "todos"}
+                  type="button"
+                  className={tono === t.id ? "chip-tono chip-tono-activo" : "chip-tono"}
+                  aria-pressed={tono === t.id}
+                  onClick={() => setTono(t.id)}
+                >
+                  {t.nombre}
+                </button>
+              ))}
+            </div>
+            <div className="galeria-estilos-grilla" role="radiogroup" aria-label="Todos los estilos">
+              {filtrarPorTono(catalogo, tono).map((f) => (
+                <Tarjeta
+                  key={f.id}
+                  ficha={f}
+                  elegida={f.id === elegido}
+                  nombre="estilo-galeria"
+                  onElegir={() => {
+                    onElegir(f.id);
+                    cerrar();
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        </dialog>
+      )}
+    </>
+  );
+}
