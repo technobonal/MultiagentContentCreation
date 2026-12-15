@@ -57,7 +57,7 @@ export const estiloPoster = (p: Plantilla) =>
 export type Pieza = "carrusel" | "poster";
 
 /** PO1-c5 · Estilos de video que se pueden pedir junto con la pieza (los del catálogo de video). */
-export type EstiloVideo = "tipografia_cinetica" | "poster_plano" | "efectos_texto" | "shonen" | "acido" | "subtitulos" | "cristal";
+export type EstiloVideo = "tipografia_cinetica" | "poster_plano" | "efectos_texto" | "shonen" | "acido" | "subtitulos" | "cristal" | "zine";
 
 /** PO1-c5 · El Reel pedido en el formulario: estilo y pista (null = la elige el Director). */
 export interface PedidoVideo {

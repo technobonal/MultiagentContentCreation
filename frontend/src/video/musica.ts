@@ -28,6 +28,7 @@ export const SUGERIDA: Record<Estilo, string> = {
   acido: "super-computer", // E4: synth electrónico para el glitch y las cintas
   subtitulos: "bouncing", // E5: ritmo divertido de creador
   cristal: "transcendental", // E6: pop luminoso y fluido
+  zine: "mutant-club", // E7: energía cruda, de garaje
 };
 
 /** undefined = la persona no eligió (va la sugerida del estilo); null = «Sin música»; string = la que eligió. */

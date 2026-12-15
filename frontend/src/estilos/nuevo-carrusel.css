@@ -1686,6 +1686,18 @@
     #0e0220;
 }
 
+.estilo-reel-muestra--zine {
+  background:
+    linear-gradient(#ffe600, #ffe600) 22% 36% / 16% 16% no-repeat,
+    linear-gradient(#ff2d2d, #ff2d2d) 40% 38% / 15% 17% no-repeat,
+    linear-gradient(#f3eee2, #f3eee2) 57% 35% / 14% 16% no-repeat,
+    linear-gradient(#ff4fb0, #ff4fb0) 74% 37% / 15% 15% no-repeat,
+    linear-gradient(#f3eee2, #f3eee2) 50% 62% / 62% 10% no-repeat,
+    radial-gradient(circle at 78% 82%, transparent 0 16%, #ff2d2d 16% 19%, transparent 19%),
+    linear-gradient(170deg, #ff2d2d 0 12%, transparent 12%),
+    radial-gradient(120% 80% at 50% 40%, #4a3422, #2e2015 60%, #160f09);
+}
+
 .estilo-reel-nombre {
   grid-area: nombre;
   font-weight: 650;

@@ -55,6 +55,12 @@ export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
     tonos: ["elegante", "energico"],
   },
   {
+    id: "zine",
+    nombre: "Zine",
+    descripcion: "Collage punk: letras recortadas, cinta, fotocopia y sello de tinta",
+    tonos: ["energico"],
+  },
+  {
     id: "poster_plano",
     nombre: "Póster plano",
     descripcion: "Formas geométricas, 3 colores y sombra dura",
