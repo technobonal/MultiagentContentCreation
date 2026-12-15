@@ -1,5 +1,5 @@
 {
-  "$comment": "PO1-d · Ficha del póster «Mensaje central · Geométrico: una idea fuerza en grande». Mismos campos que poster_foto_titulo_4x5 (sin foto por ahora); líneas y tamaños mínimos tomados del SVG.",
+  "$comment": "PO1-d · Ficha del póster «Mensaje central · Geométrico: una idea fuerza en grande». Mismos campos que poster_foto_titulo_4x5 y la foto del estilo (PF2); líneas y tamaños mínimos tomados del SVG.",
   "id": "poster_mensaje_geometrico_4x5",
   "version": "0.1.0",
   "plataforma": "multiplataforma",
@@ -25,6 +25,17 @@
       "fondo": "#F2EDE4",
       "rol": "poster",
       "campos": [
+        {
+          "nombre": "{{imagen_poster}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto del póster",
+          "hueco": {
+            "ancho": 340,
+            "alto": 340
+          }
+        },
         {
           "nombre": "{{titulo}}",
           "tipo": "texto",

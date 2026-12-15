@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { armarEntrada, borrarFoto, esCarrusel, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
+import { LICENCIA_FOTOS_PROPIAS, armarEntrada, borrarFoto, esCarrusel, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
 import type { Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -180,9 +180,13 @@ describe("póster", () => {
     expect(comprobarEntrada(e)).toEqual([]);
     expect(e.destino).toEqual({ formato: "poster_4x5", objetivo: "evento" });
     expect(e.diseno).toEqual({ plantilla: { modo: "fijo", valor: "poster_evento_4x5" } });
-    expect(e.recursos).toEqual({ enlace: "https://ejemplo.org/inscripcion" }); // sin fotos del carrusel
+    // PF1: la foto propia del hueco del póster viaja con su slide (el único) y la licencia de foto propia.
+    expect(e.recursos).toEqual({
+      enlace: "https://ejemplo.org/inscripcion",
+      imagenes: [{ archivo: "a.jpg", slide: 1, licencia: LICENCIA_FOTOS_PROPIAS }],
+    });
     expect(comprobarEntrada(armarEntrada({ ...POSTER, enlace: "" }))).toEqual([]);
-    expect(armarEntrada({ ...POSTER, enlace: "" }).recursos).toBeUndefined();
+    expect(armarEntrada({ ...POSTER, enlace: "", fotosPorSlide: {} }).recursos).toBeUndefined();
   });
 
   it("no pide decidir las fotos del PDF, pero sí un enlace https y el tipo de póster", () => {

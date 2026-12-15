@@ -43,9 +43,11 @@ interface Props {
   setFotos: Dispatch<SetStateAction<Foto[]>>;
   delPdf: boolean; // los huecos sin foto tuya los llena el PDF
   ocupado: boolean;
+  poster?: boolean; // PF1: un solo hueco, «la foto del póster» (sin «Portada» ni «slide»)
 }
 
-export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos, delPdf, ocupado }: Props) {
+export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos, delPdf, ocupado, poster = false }: Props) {
+  const rotuloDe = (h: HuecoImagen) => (poster ? "el póster" : rotuloHueco(h));
   const [elegido, setElegido] = useState<number | null>(null); // hueco que tocó la persona (null = el automático)
   const [aviso, setAviso] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState<string | null>(null); // «equipo.jpg (1 de 3)»
@@ -166,8 +168,8 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
     ? `Subiendo ${subiendo}…`
     : huecoCursor
       ? porSlide[huecoCursor.slide]
-        ? `Tocá la nueva foto para ${rotuloHueco(huecoCursor)}.`
-        : `Tocá una foto para ${rotuloHueco(huecoCursor)}.`
+        ? `Tocá la nueva foto para ${rotuloDe(huecoCursor)}.`
+        : `Tocá una foto para ${rotuloDe(huecoCursor)}.`
       : "Están todos los slides con foto. Tocá un slide para cambiar la suya.";
 
   return (
@@ -184,7 +186,7 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
       <ol className="tira-huecos">
         {huecos.map((h) => {
           const nombre = porSlide[h.slide];
-          const rotulo = rotuloHueco(h);
+          const rotulo = poster ? "Foto" : rotuloHueco(h);
           const esCursor = cursor === h.slide;
           return (
             <li
@@ -327,7 +329,7 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
           })}
         </ul>
         {fotos.length === 0 && !subiendo && (
-          <p className="biblioteca-vacia">Todavía no subiste fotos: tocá «Subir» o arrastralas sobre un slide.</p>
+          <p className="biblioteca-vacia">{poster ? "Todavía no subiste fotos: tocá «Subir» o arrastrá una sobre el hueco." : "Todavía no subiste fotos: tocá «Subir» o arrastralas sobre un slide."}</p>
         )}
       </div>
 

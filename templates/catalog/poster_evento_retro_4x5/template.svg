@@ -63,12 +63,21 @@
       <stop offset=".55" stop-color="#0E2A31" stop-opacity="0"/>
       <stop offset="1" stop-color="#0E2A31" stop-opacity=".55"/>
     </radialGradient>
+    <!-- PF2 · Foto en duotono petróleo que se funde hacia la cinta. -->
+    <filter id="foto-retro" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="table" tableValues=".05 .42"/><feFuncG type="table" tableValues=".16 .6"/><feFuncB type="table" tableValues=".19 .6"/></feComponentTransfer></filter>
+    <linearGradient id="fundido-foto-retro" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="mascara-foto-retro" maskContentUnits="userSpaceOnUse"><rect x="40" y="40" width="1000" height="560" fill="url(#fundido-foto-retro)"/></mask>
   </defs>
 
   <g id="slide-1" class="slide activo" data-rol="poster">
     <rect id="fondo" width="1080" height="1350" fill="#1D4E5A"/>
     <!-- Rayos de sol desde el centro de la cinta (18 cuñas alternadas). -->
-    <path fill="#F5E6C8" fill-opacity=".06" d="M540 700L1840 700L1820 926ZM540 700L1762 1145L1666 1350ZM540 700L1536 1536L1376 1696ZM540 700L1190 1826L985 1922ZM540 700L766 1980L540 2000ZM540 700L314 1980L95 1922ZM540 700L-110 1826L-296 1696ZM540 700L-456 1536L-586 1350ZM540 700L-682 1145L-740 926ZM540 700L-760 700L-740 474ZM540 700L-682 255L-586 50ZM540 700L-456 -136L-296 -296ZM540 700L-110 -426L95 -522ZM540 700L314 -580L540 -600ZM540 700L766 -580L985 -522ZM540 700L1190 -426L1376 -296ZM540 700L1536 -136L1666 50ZM540 700L1762 255L1820 474Z"/>
+    <path data-foto="imagen_poster" fill="#F5E6C8" fill-opacity=".06" d="M540 700L1840 700L1820 926ZM540 700L1762 1145L1666 1350ZM540 700L1536 1536L1376 1696ZM540 700L1190 1826L985 1922ZM540 700L766 1980L540 2000ZM540 700L314 1980L95 1922ZM540 700L-110 1826L-296 1696ZM540 700L-456 1536L-586 1350ZM540 700L-682 1145L-740 926ZM540 700L-760 700L-740 474ZM540 700L-682 255L-586 50ZM540 700L-456 -136L-296 -296ZM540 700L-110 -426L95 -522ZM540 700L314 -580L540 -600ZM540 700L766 -580L985 -522ZM540 700L1190 -426L1376 -296ZM540 700L1536 -136L1666 50ZM540 700L1762 255L1820 474Z"/>
+    <!-- Foto del póster (PF2): opcional; sin foto el diseño queda como está. -->
+    <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true">
+      <title>Foto del póster</title>
+      <image x="40" y="40" width="1000" height="560" preserveAspectRatio="xMidYMid slice" filter="url(#foto-retro)" mask="url(#mascara-foto-retro)" href="{{imagen_poster}}"/>
+    </g>
     <rect width="1080" height="1350" fill="url(#vineta-retro)"/>
     <rect width="1080" height="1350" filter="url(#grano-retro)"/>
     <!-- Marco doble, típico del cartel impreso. -->

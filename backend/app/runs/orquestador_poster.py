@@ -16,9 +16,11 @@ campos libres solo se controlan en sus cifras. Mapeo a eventos:
 """
 
 import asyncio
+from dataclasses import replace
 from typing import Any
 
 from app.agentes.director_poster import CAMPOS_CRITICOS, Hallazgo, ResultadoPoster
+from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.redactor import TextoSlide
 from app.agentes.verificar_hechos import HechoUbicado
 from app.fuentes.cargador_fuente import FuenteCargada
@@ -106,14 +108,24 @@ async def correr_poster(
 ) -> Any:
     """Del inicio a `aprobacion_solicitada` (incluida). Devuelve el `_Cierre` que termina `_finalizar`."""
     from app.runs.orquestador_real import (  # import diferido: orquestador_real despacha hacia este módulo
-        _Cierre, _emitir_arte, _payload_fuente_indexada, _payload_plantilla, disposiciones_sin_foto,
+        _Cierre, _colocar_fotos, _emitir_arte, _fotos_propias, _payload_fuente_indexada, _payload_plantilla,
+        disposiciones_sin_foto, ficha_con_disposiciones,
     )
 
     entrada, resolucion = ejecucion.entrada, ejecucion.resolucion
-    ficha = resolucion.ficha
+    ficha_plantilla = resolucion.ficha
     await ejecucion.emitir(agente="sistema", tipo="run_iniciada", payload=payload_run_iniciada(ejecucion))
     await ejecucion.emitir(agente="sistema", tipo="fuente_indexada", payload=_payload_fuente_indexada(fuente))
     await ejecucion.emitir(agente="director_arte", tipo="plantilla_elegida", payload=_payload_plantilla(resolucion))
+
+    # PF1: la foto propia (si el diseño tiene hueco y la persona eligió una) se prepara ANTES de escribir, como en el
+    # carrusel: si su forma cambia la disposición, el Director escribe con los límites de esa disposición.
+    with medidor.etapa("fotos"):
+        fotos = await asyncio.to_thread(_fotos_propias, ejecucion)
+    if any(getattr(f, "disposicion", "base") != "base" for f in fotos.values()):
+        resolucion = replace(resolucion, ficha=ficha_con_disposiciones(ficha_plantilla, huecos_de_ficha(ficha_plantilla), fotos))
+        ejecucion.resolucion = resolucion  # revisor, semáforo y reverificación miden contra el mismo espacio
+    ficha = resolucion.ficha
 
     # Las notas llegan en vivo desde el streaming (callback síncrono): una cola las emite en orden, sin cruzarse.
     cola: asyncio.Queue[tuple[str, str] | None] = asyncio.Queue()
@@ -141,7 +153,8 @@ async def correr_poster(
     texto_slide = TextoSlide(SLIDE, dict(r.textos), tuple(r.citas.values()), r.modelo, r.fallback)
     with medidor.etapa("director_arte"):
         await _emitir_arte(ejecucion, agentes.componer_slide(ficha["slides"][0], kit, texto_slide),
-                           sin_foto=disposiciones_sin_foto(ficha, {}), dormir=agentes.dormir)
+                           sin_foto=disposiciones_sin_foto(ficha_plantilla, fotos), dormir=agentes.dormir)
+        await _colocar_fotos(ejecucion, fotos, agentes, ficha_plantilla)
 
     # El revisor es código: verificaciones y hallazgos ya calculados por el Director, sin otra llamada.
     verificaciones = []

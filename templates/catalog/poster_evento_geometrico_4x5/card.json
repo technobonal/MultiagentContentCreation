@@ -28,6 +28,17 @@
       "rol": "poster",
       "campos": [
         {
+          "nombre": "{{imagen_poster}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto del póster",
+          "hueco": {
+            "ancho": 340,
+            "alto": 340
+          }
+        },
+        {
           "nombre": "{{tipo_evento}}",
           "tipo": "texto",
           "obligatorio": false,

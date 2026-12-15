@@ -1,5 +1,5 @@
 {
-  "$comment": "PO1-d · Ficha del póster «Promoción · Retro: la oferta como protagonista y QR». Mismos campos que poster_promo_4x5 (sin foto por ahora); líneas y tamaños mínimos tomados del SVG.",
+  "$comment": "PO1-d · Ficha del póster «Promoción · Retro: la oferta como protagonista y QR». Mismos campos que poster_promo_4x5 y la foto del estilo (PF2); líneas y tamaños mínimos tomados del SVG.",
   "id": "poster_promo_retro_4x5",
   "version": "0.1.0",
   "plataforma": "multiplataforma",
@@ -26,6 +26,17 @@
       "fondo": "#1D4E5A",
       "rol": "poster",
       "campos": [
+        {
+          "nombre": "{{imagen_poster}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto del póster",
+          "hueco": {
+            "ancho": 1000,
+            "alto": 560
+          }
+        },
         {
           "nombre": "{{oferta}}",
           "tipo": "texto",

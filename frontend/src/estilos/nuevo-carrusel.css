@@ -821,9 +821,26 @@
     grid-area: idioma;
   }
 
-  .paso-fotos,
+  .paso-fotos {
+    grid-area: fotos;
+  }
+
+  /* PF1: en el póster, el enlace del QR tiene su propia fila arriba de la foto (antes compartían el área y se pisaban). */
   .paso-enlace {
-    grid-area: fotos; /* PO1-c3: en el póster, el enlace del QR ocupa el lugar de las fotos */
+    grid-area: enlace;
+  }
+
+  .nuevo-carrusel:has(.paso-enlace) {
+    grid-template-rows: auto auto auto auto auto auto 1fr auto;
+    grid-template-areas:
+      "titulo titulo"
+      "pieza pieza"
+      "fuente plantilla"
+      "enlace plantilla"
+      "fotos plantilla"
+      "idioma plantilla"
+      ". plantilla"
+      "accion accion";
   }
 
   .selector-entrega {
@@ -1067,6 +1084,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* PF1: un solo hueco (el póster) no se estira a todo el ancho: queda del tamaño de una miniatura grande. */
+.tira-huecos:has(> :only-child) {
+  grid-template-columns: minmax(64px, 140px);
 }
 
 .tira-hueco {

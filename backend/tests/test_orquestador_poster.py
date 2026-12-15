@@ -100,3 +100,35 @@ def test_en_modo_relleno_el_poster_lo_firma_el_director_y_no_se_hace_pasar_por_v
     assert [p["payload"]["rol"] for p in guion if p["tipo"] == "nota_director"] == list(ROLES_POSTER)
     assert {p["agente"] for p in guion if p["tipo"] in ("nota_director", "texto_propuesto")} == {"director_creativo"}
     assert guion[-1]["payload"]["estado_final"] == "requiere_humano"
+
+
+def test_pf1_la_foto_propia_se_coloca_en_el_hueco_del_poster(monkeypatch):
+    import io
+
+    from PIL import Image
+
+    from app.agentes.fotos_propias import FotoPropia
+    from app.runs import orquestador_real
+
+    salida = io.BytesIO()
+    Image.new("RGB", (1080, 360), "teal").save(salida, "JPEG")
+    foto = FotoPropia(datos=salida.getvalue(), mime="image/jpeg", texto_alternativo="Foto propia: sala",
+                      licencia="Foto propia", disposicion="base")
+    monkeypatch.setattr(orquestador_real, "_fotos_propias", lambda ejecucion: {"imagen_evento": foto})
+    e = _correr(_respuesta())
+    [colocada] = _de(e, "colocar_imagen")
+    assert colocada["agente"] == "director_arte" and colocada["slide"] == 1
+    assert colocada["payload"]["campo"] == "imagen_evento" and colocada["payload"]["licencia"] == "Foto propia"
+    # Con foto, el fondo no lleva la disposición «sin foto»; la foto llega después del arte y antes del revisor.
+    [fondo] = _de(e, "colocar_fondo")
+    assert "disposicion" not in fondo["payload"]
+    tipos = [x["tipo"] for x in e.eventos]
+    assert tipos.index("colocar_imagen") < tipos.index("verificacion_fidelidad")
+    assert e.eventos[-1]["payload"]["estado_final"] == "aprobada"
+
+
+def test_pf1_sin_foto_el_poster_usa_la_disposicion_sin_foto():
+    e = _correr(_respuesta())
+    assert _de(e, "colocar_imagen") == []
+    [fondo] = _de(e, "colocar_fondo")
+    assert fondo["payload"]["disposicion"]["id"] == "sin_foto"

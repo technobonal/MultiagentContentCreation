@@ -39,10 +39,21 @@
   .mono { font-family:"JetBrains Mono", Consolas, monospace; }
 </style>
 
+  <defs>
+    <!-- PF2 · Foto en blanco y negro multiplicada sobre el círculo rojo (duotono rojo y tinta). -->
+    <filter id="foto-geometrico" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.15" intercept="-.05"/><feFuncG type="linear" slope="1.15" intercept="-.05"/><feFuncB type="linear" slope="1.15" intercept="-.05"/></feComponentTransfer></filter>
+    <clipPath id="recorte-foto-geometrico"><circle cx="850" cy="230" r="170"/></clipPath>
+  </defs>
+
   <g id="slide-1" class="slide activo" data-rol="poster">
     <rect id="fondo" width="1080" height="1350" fill="#F2EDE4"/>
     <!-- Composición de formas (arriba a la derecha, lejos de los textos). -->
-    <circle cx="850" cy="230" r="170" fill="#D7263D"/>
+    <circle data-foto="imagen_poster" cx="850" cy="230" r="170" fill="#D7263D"/>
+    <!-- Foto del póster (PF2): opcional; sin foto el diseño queda como está. -->
+    <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true">
+      <title>Foto del póster</title>
+      <g clip-path="url(#recorte-foto-geometrico)" style="mix-blend-mode:multiply"><image x="680" y="60" width="340" height="340" preserveAspectRatio="xMidYMid slice" filter="url(#foto-geometrico)" href="{{imagen_poster}}"/></g>
+    </g>
     <rect x="640" y="300" width="130" height="130" fill="#1B4DFF"/>
     <path d="M1080 330 A110 110 0 0 0 1080 550 Z" fill="#F6C90E"/>
     <rect x="80" y="404" width="120" height="12" fill="#111111"/>

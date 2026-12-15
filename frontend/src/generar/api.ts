@@ -206,7 +206,7 @@ export function armarEntrada(p: Pedido): Record<string, unknown> {
 
 /**
  * PO1-c3 · Entrada del póster: su plantilla fija (la del objetivo elegido) y, si hay, el enlace del QR.
- * Sin fotos por ahora: el hueco de imagen del póster llega más adelante.
+ * PF1: y la foto propia del hueco del diseño, si eligió una (la tira ya filtró los huecos de esta plantilla).
  */
 function entradaPoster(p: Pedido, poster: NonNullable<Pedido["poster"]>): Record<string, unknown> {
   const entrada: Record<string, unknown> = {
@@ -220,7 +220,11 @@ function entradaPoster(p: Pedido, poster: NonNullable<Pedido["poster"]>): Record
     destino: { formato: poster.formato, objetivo: poster.objetivo },
     diseno: { plantilla: { modo: "fijo", valor: poster.plantilla } },
   };
-  if (p.enlace?.trim()) entrada.recursos = { enlace: p.enlace.trim() };
+  const imagenes = imagenesDe(p.fotosPorSlide ?? {}, LICENCIA_FOTOS_PROPIAS).slice(0, MAX_FOTOS_PROPIAS);
+  const recursos: Record<string, unknown> = {};
+  if (p.enlace?.trim()) recursos.enlace = p.enlace.trim();
+  if (imagenes.length > 0) recursos.imagenes = imagenes;
+  if (Object.keys(recursos).length > 0) entrada.recursos = recursos;
   return entrada;
 }
 

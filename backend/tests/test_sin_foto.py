@@ -39,7 +39,9 @@ def test_el_contrato_acepta_colocar_fondo_con_disposicion():
 @pytest.mark.parametrize("carpeta", sorted(p.name for p in (Path(__file__).resolve().parents[2] / "templates/catalog").iterdir() if p.is_dir()))
 def test_ningun_hueco_de_foto_queda_como_un_agujero(carpeta):
     """Sin foto, cada hueco tiene diseño: o una disposición `sin_foto` (Oscura: el texto se centra) o una silueta de
-    relleno en la plantilla (`zona-foto`: Cápsula y Geométrica muestran el degradado o el brillo en su lugar)."""
+    relleno en la plantilla (`zona-foto`: Cápsula y Geométrica muestran el degradado o el brillo en su lugar).
+    PF2: en los estilos del póster la foto vive DENTRO de un adorno (rayos, círculo, aro, esfera, bloque coral) marcado
+    con `data-foto`: sin foto queda el adorno solo y el diseño es el de siempre."""
     raiz = Path(__file__).resolve().parents[2] / "templates/catalog" / carpeta
     ficha = json.loads((raiz / "card.json").read_text(encoding="utf-8"))
     svg = (raiz / "template.svg").read_text(encoding="utf-8")

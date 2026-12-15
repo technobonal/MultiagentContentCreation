@@ -72,6 +72,9 @@
       <stop offset=".55" stop-color="#FF8A00" stop-opacity=".55"/>
       <stop offset="1" stop-color="#FF8A00" stop-opacity="0"/>
     </radialGradient>
+    <!-- PF2 · Foto en blanco y negro dentro de la esfera, bajo la trama de puntos. -->
+    <filter id="foto-vanguardia" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.15" intercept="-.05"/><feFuncG type="linear" slope="1.15" intercept="-.05"/><feFuncB type="linear" slope="1.15" intercept="-.05"/></feComponentTransfer></filter>
+    <clipPath id="recorte-foto-vanguardia"><circle cx="650" cy="520" r="210"/></clipPath>
   </defs>
 
   <g id="slide-1" class="slide activo" data-rol="poster">
@@ -83,7 +86,12 @@
     <!-- Esfera en trama con halo naranja. -->
     <circle cx="650" cy="520" r="300" fill="url(#halo-vanguardia)"/>
     <circle cx="672" cy="542" r="212" fill="#E01E1E"/>
-    <circle cx="650" cy="520" r="210" fill="#161616"/>
+    <circle data-foto="imagen_poster" cx="650" cy="520" r="210" fill="#161616"/>
+    <!-- Foto del póster (PF2): opcional; sin foto el diseño queda como está. -->
+    <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true">
+      <title>Foto del póster</title>
+      <g clip-path="url(#recorte-foto-vanguardia)"><image x="440" y="310" width="420" height="420" preserveAspectRatio="xMidYMid slice" filter="url(#foto-vanguardia)" href="{{imagen_poster}}"/></g>
+    </g>
     <rect x="440" y="310" width="420" height="420" fill="url(#puntos-vanguardia)" mask="url(#mascara-vanguardia)"/>
 
     <!-- Tipo de evento arriba, en mayúsculas espaciadas. -->

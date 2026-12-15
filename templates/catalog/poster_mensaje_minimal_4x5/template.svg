@@ -55,6 +55,9 @@
       <stop offset=".6" stop-color="#000000" stop-opacity="0"/>
       <stop offset="1" stop-color="#000000" stop-opacity=".55"/>
     </radialGradient>
+    <!-- PF2 · Foto desaturada en un círculo, con el aro dorado como órbita. -->
+    <filter id="foto-minimal" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".45"/></filter>
+    <clipPath id="recorte-foto-minimal"><circle cx="900" cy="150" r="100"/></clipPath>
   </defs>
 
   <g id="slide-1" class="slide activo" data-rol="poster">
@@ -67,8 +70,13 @@
       <div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;font-family:'Inter', 'Segoe UI', Arial, sans-serif;font-weight:800;font-size:230px;line-height:230px;height:230px;white-space:nowrap;overflow:hidden;text-align:center;text-transform:uppercase;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:2px rgba(224,177,90,.22);">{{titulo}}</div>
     </foreignObject>
     <!-- Único adorno: un aro dorado fino que asoma por la derecha. -->
-    <circle cx="890" cy="250" r="190" fill="none" stroke="#C9A86A" stroke-opacity=".45" stroke-width="2"/>
+    <circle data-foto="imagen_poster" cx="890" cy="250" r="190" fill="none" stroke="#C9A86A" stroke-opacity=".45" stroke-width="2"/>
     <circle cx="890" cy="250" r="6" fill="#C9A86A"/>
+    <!-- Foto del póster (PF2): opcional; sin foto el diseño queda como está. -->
+    <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true">
+      <title>Foto del póster</title>
+      <g clip-path="url(#recorte-foto-minimal)"><image x="800" y="50" width="200" height="200" preserveAspectRatio="xMidYMid slice" filter="url(#foto-minimal)" href="{{imagen_poster}}"/></g><circle cx="900" cy="150" r="100" fill="none" stroke="#C9A86A" stroke-opacity=".8" stroke-width="2"/>
+    </g>
 
 
     <!-- Título apoyado sobre la línea dorada (lo de arriba queda vacío a propósito). -->

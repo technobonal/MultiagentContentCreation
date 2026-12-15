@@ -128,7 +128,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
 
   // SD1f-6: los huecos de imagen de la plantilla elegida (con «Automática», los de todas las de hoy).
   const plantilla = plantillas.find((p) => p.id === pedido.plantilla);
-  const huecos = plantilla?.huecos?.length ? plantilla.huecos : HUECOS_POR_DEFECTO;
+  // PF1: en el póster, los huecos del diseño elegido (Clásico y «Foto con título» tienen uno; los demás, ninguno).
+  const huecos = pedido.pieza === "poster"
+    ? (posters.find((p) => p.id === pedido.poster?.plantilla)?.huecos ?? [])
+    : plantilla?.huecos?.length ? plantilla.huecos : HUECOS_POR_DEFECTO;
   const porSlide = useMemo(() => depurar(pedido.fotosPorSlide ?? {}, huecos), [pedido.fotosPorSlide, huecos]);
   const urlsFotos = useMemo(() => urlsPorHueco(porSlide, huecos), [porSlide, huecos]);
 
@@ -240,6 +243,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           elegido={posterElegido}
           pedido={pedido}
           onCambiar={cambiar}
+          fotos={urlsFotos}
         />
       )}
 
@@ -301,13 +305,20 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       </fieldset>
       )}
 
-      {/* 3. Fotos del carrusel (SD1f-6): qué foto va en cada slide, a la vista */}
-      {!esPoster && (
+      {/* 3. Fotos del carrusel (SD1f-6): qué foto va en cada slide, a la vista. PF1: en el póster, solo si el diseño
+          tiene hueco de foto (paso 4, después del enlace). */}
+      {(!esPoster || huecos.length > 0) && (
       <div className="paso paso-fotos" role="group" aria-labelledby="titulo-fotos">
-        <span className="paso-numero" aria-hidden="true">3</span>
+        <span className="paso-numero" aria-hidden="true">{esPoster ? 4 : 3}</span>
         <div className="paso-cuerpo">
           <p id="titulo-fotos" className="paso-titulo">
-            Fotos del carrusel
+            {esPoster ? (
+              <>
+                Foto del póster <span className="paso-opcional">(opcional)</span>
+              </>
+            ) : (
+              "Fotos del carrusel"
+            )}
           </p>
           <FotosDelCarrusel
             huecos={huecos}
@@ -315,16 +326,17 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             onPorSlide={(fotosPorSlide) => cambiar({ fotosPorSlide })}
             fotos={fotos}
             setFotos={setFotos}
-            delPdf={esPdf(pedido.fuente) && pedido.fotos === "si"}
+            delPdf={!esPoster && esPdf(pedido.fuente) && pedido.fotos === "si"}
+            poster={esPoster}
             ocupado={ocupado === "iniciando"}
           />
         </div>
       </div>
       )}
 
-      {/* 4. Idioma */}
+      {/* 4. Idioma (5 en el póster con foto) */}
       <fieldset className="paso paso-idioma">
-        <span className="paso-numero" aria-hidden="true">4</span>
+        <span className="paso-numero" aria-hidden="true">{esPoster && huecos.length > 0 ? 5 : 4}</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">{esPoster ? "Idioma del póster" : "Idioma del carrusel"}</legend>
           <div className="segmentos">
@@ -374,12 +386,13 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
  * El tipo decide qué datos se verifican contra la fuente (en un evento: fecha, hora y lugar).
  */
 function PasosPoster({
-  posters, elegido, pedido, onCambiar,
+  posters, elegido, pedido, onCambiar, fotos,
 }: {
   posters: Plantilla[];
   elegido: Plantilla | undefined;
   pedido: Pedido;
   onCambiar: (p: Partial<Pedido>) => void;
+  fotos: (string | null)[];
 }) {
   const enlaceMal = !enlaceValido(pedido.enlace);
   const elegir = (p: Plantilla) =>
@@ -396,7 +409,7 @@ function PasosPoster({
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Tipo de póster</legend>
           <VistaPrevia plantilla={elegido} variante="auto" composicion="auto" idioma={pedido.idioma}
-            atribucion={pedido.atribucion} licencia={pedido.licencia} fotos={[]} />
+            atribucion={pedido.atribucion} licencia={pedido.licencia} fotos={fotos} />
           <div className="plantillas">
             {tipos.map((tipo) => {
               const p = muestraDe(tipo);
