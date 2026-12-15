@@ -9,6 +9,7 @@ import { wipe } from "@remotion/transitions/wipe";
 import { CUADROS_TRANSICION, FPS, type Guion } from "./guion";
 import { EscenaPosterPlano } from "./estilos/PosterPlano";
 import { EscenaTipografiaCinetica } from "./estilos/TipografiaCinetica";
+import { EscenaEfectosTexto } from "./estilos/EfectosTexto";
 import { efectoPorId } from "./sonido/biblioteca";
 import { ProveedorPulso } from "./sonido/pulso";
 import { planDeVideo, type PlanVideo } from "./sonido/sincronia";
@@ -20,6 +21,8 @@ type Presentacion = TransitionPresentation<Record<string, unknown>>;
 const ESTILOS: Record<Guion["estilo"], { Escena: typeof EscenaPosterPlano; transicion: () => Presentacion }> = {
   poster_plano: { Escena: EscenaPosterPlano, transicion: () => wipe({ direction: "from-bottom-left" }) as unknown as Presentacion },
   tipografia_cinetica: { Escena: EscenaTipografiaCinetica, transicion: () => slide({ direction: "from-bottom" }) as unknown as Presentacion },
+  // E2: corte lateral rápido (el golpe lo dan los efectos del texto, no la transición).
+  efectos_texto: { Escena: EscenaEfectosTexto, transicion: () => slide({ direction: "from-right" }) as unknown as Presentacion },
 };
 
 const VOLUMEN_MUSICA = 0.8;

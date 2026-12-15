@@ -28,11 +28,17 @@ const nombresDestacados = () =>
   [...contenedor.querySelectorAll(".estilos-reel .estilo-reel-nombre")].map((n) => n.textContent);
 
 describe("GaleriaEstilos", () => {
-  it("con el catálogo real (2 estilos) muestra las dos tarjetas y no ofrece «Más estilos»", () => {
-    montar(<GaleriaEstilos elegido={CATALOGO_ESTILOS[0]!.id} onElegir={() => undefined} />);
+  it("con 2 estilos muestra las dos tarjetas y no ofrece «Más estilos»", () => {
+    montar(<GaleriaEstilos elegido="a" onElegir={() => undefined} catalogo={CINCO.slice(0, 2)} />);
     expect(nombresDestacados()).toHaveLength(2);
     expect(contenedor.querySelector(".mas-estilos")).toBeNull();
     expect(contenedor.querySelector("dialog")).toBeNull();
+  });
+
+  it("E2: con el catálogo real (3 estilos) ya aparece «Más estilos (3)»", () => {
+    montar(<GaleriaEstilos elegido={CATALOGO_ESTILOS[0]!.id} onElegir={() => undefined} />);
+    expect(nombresDestacados()).toHaveLength(2);
+    expect(contenedor.querySelector(".mas-estilos")?.textContent).toContain("Más estilos (3)");
   });
 
   it("con más estilos: 2 destacadas + «Más estilos (5)», y la elegida en la galería queda a la vista", () => {

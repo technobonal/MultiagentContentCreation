@@ -3,7 +3,7 @@
 import { FPS } from "./medidas";
 import { planDeVideo } from "./sonido/sincronia";
 
-export type Estilo = "poster_plano" | "tipografia_cinetica";
+export type Estilo = "poster_plano" | "tipografia_cinetica" | "efectos_texto";
 
 // F1: foto REAL que el carrusel ya colocó (solo rutas del run: /api/runs/{id}/imagenes/{ref}).
 export type Imagen = { src: string; alt: string };

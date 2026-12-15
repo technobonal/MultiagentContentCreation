@@ -25,6 +25,12 @@ export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
     tonos: ["energico"],
   },
   {
+    id: "efectos_texto",
+    nombre: "Efectos de texto",
+    descripcion: "Revelados, rebotes y contornos que se rellenan",
+    tonos: ["energico", "elegante"],
+  },
+  {
     id: "poster_plano",
     nombre: "Póster plano",
     descripcion: "Formas geométricas, 3 colores y sombra dura",

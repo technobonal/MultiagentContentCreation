@@ -1634,6 +1634,17 @@
   box-shadow: 4px 4px 0 #0a0d18;
 }
 
+/* E2 · «Efectos de texto»: una palabra en contorno, otra rellena con el degradado y la línea de acento. */
+.estilo-reel-muestra--efectos_texto {
+  background:
+    linear-gradient(90deg, #ff4d9d, #22d3ee) 14% 72% / 46% 4px no-repeat,
+    linear-gradient(90deg, #ff4d9d, #8b5cf6 50%, #22d3ee) 14% 58% / 66% 9px no-repeat,
+    linear-gradient(#0a0d18, #0a0d18) 14% 58% / 66% 9px no-repeat,
+    radial-gradient(120% 70% at 90% 5%, rgb(139 92 246 / 0.45), transparent 60%),
+    #0a0d18;
+  box-shadow: inset 0 0 0 1px rgb(255 77 157 / 0.35);
+}
+
 .estilo-reel-nombre {
   grid-area: nombre;
   font-weight: 650;

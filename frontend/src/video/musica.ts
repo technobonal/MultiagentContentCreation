@@ -19,10 +19,11 @@ export const ANIMOS = [
 
 export const nombreAnimo = (id: string): string => ANIMOS.find((a) => a.id === id)?.nombre ?? id;
 
-/** La pista que mejor acompaña a cada estilo: la cinética pide pulso; el póster, algo retro. */
+/** La pista que mejor acompaña a cada estilo: la cinética pide pulso; el póster, algo retro; los efectos, energía. */
 export const SUGERIDA: Record<Estilo, string> = {
   tipografia_cinetica: "funky-pop",
   poster_plano: "retro-synths",
+  efectos_texto: "happy-dance", // E2: energía para los rebotes y los golpes del texto
 };
 
 /** undefined = la persona no eligió (va la sugerida del estilo); null = «Sin música»; string = la que eligió. */
