@@ -61,14 +61,24 @@ await renderMedia({
   // Peso (pedido de Frank, 2026-12-14: ~10 MB sin perder calidad). Medido con el folleto (19 s, fotos con zoom):
   // CRF 18/medium/JPEG 80 = 11,6 MB; CRF 20/slow/JPEG 90 = 7,2 MB con 45,7 dB de PSNR contra el anterior
   // (imperceptible) y el mismo tiempo de render. Los frames en JPEG 90 evitan comprimir dos veces los bordes del texto.
+  // R2 (2026-12-15): preset slow → veryfast. Codificar compite por la CPU con el dibujo de los cuadros: con Cristal
+  // líquido el total baja de 20,3 a 17,3 s; el peso no sube (5,3 → 5,2 MB; con fotos 1,6 → 1,3 MB) y la calidad no
+  // cambia a la vista (PSNR 43,6 dB; con fotos 47 dB contra slow).
   // Las variables de entorno quedan para volver a medir sin tocar el código.
   crf: Number(process.env.VIDEO_CRF ?? 20),
-  x264Preset: process.env.VIDEO_PRESET ?? "slow",
+  x264Preset: process.env.VIDEO_PRESET ?? "veryfast",
   jpegQuality: Number(process.env.VIDEO_JPEG ?? 90),
   // S3: con música, AAC 128 kbps (lo que pide Instagram; ~0,3 MB por cada 20 s).
   audioCodec: "aac",
   audioBitrate: "128k",
-  onStart: () => marcar("chrome_listo"),
+  // R2 · Palancas del dibujo de los cuadros (lo que más tarda). Medido en la PC de desarrollo (6 núcleos):
+  //   · concurrencia: la de Remotion (6) ya satura la CPU; 4, 8 o 10 no mejoran. Queda la de Remotion.
+  //   · gl "angle" (Chrome dibuja con la GPU vía Direct3D): Póster plano 13,6 → 12,3 s, Cristal líquido 19,0 → 16,5 s,
+  //     PSNR 43,7 dB contra el de siempre (igual a la vista). "swangle" es 3 veces más lento. Solo en Windows: en un
+  //     Linux sin GPU queda el motor por defecto de Chrome.
+  ...(process.env.VIDEO_CONCURRENCIA ? { concurrency: Number(process.env.VIDEO_CONCURRENCIA) } : {}),
+  chromiumOptions: { gl: process.env.VIDEO_GL || (process.platform === "win32" ? "angle" : null) },
+  onStart: ({ resolvedConcurrency }) => { marcar("chrome_listo"); marcas.concurrencia = resolvedConcurrency; },
   onProgress: ({ progress, renderedFrames, encodedFrames, stitchStage }) => {
     if (renderedFrames > 0) marcar("primer_cuadro");
     if (renderedFrames >= composition.durationInFrames) marcar("cuadros");
