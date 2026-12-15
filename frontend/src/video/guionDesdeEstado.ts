@@ -47,10 +47,13 @@ export function destacarDeTitulo(titulo: string): string {
   return titulo.split(" ").slice(-2).join(" ");
 }
 
-/** Segundos de una escena según cuántas palabras hay que leer (entre 3 y 5,5). */
-export function segundosParaLeer(texto: string, base = 2.6): number {
+/**
+ * Segundos de una escena según cuántas palabras hay que leer. c5-8b: ritmo de Reel (entre `minimo` y 4, antes 3 y
+ * 5,5): unas 4 palabras por segundo, en pasos de medio segundo.
+ */
+export function segundosParaLeer(texto: string, base = 1, minimo = 1.5): number {
   const palabras = texto.split(" ").filter(Boolean).length;
-  return Math.round(Math.min(5.5, Math.max(3, base + palabras * 0.12)) * 2) / 2;
+  return Math.round(Math.min(4, Math.max(minimo, base + palabras * 0.22)) * 2) / 2;
 }
 
 /** Una escena de desarrollo: «dato» si el texto trae un número, «frase» si no. */
@@ -65,7 +68,7 @@ export function escenaDeTexto(texto: string): Escena {
       destacar: m[0].trim(),
       numero,
       unidad: UNIDADES[palabraUnidad] ?? palabraUnidad,
-      segundos: segundosParaLeer(texto, 3),
+      segundos: segundosParaLeer(texto, 1.4, 2.5), // el número cuenta ~1 s y después entra el texto
     };
   }
   return { tipo: "frase", texto, destacar: destacarDeTitulo(texto), segundos: segundosParaLeer(texto) };
@@ -143,10 +146,10 @@ export function guionDesdeEstado(estado: Estado, estilo: Estilo, marca = "Fidali
         texto: portada,
         destacar: destacarDeTitulo(portada),
         ...(fotoPortada ? { imagen: fotoPortada } : {}),
-        segundos: segundosParaLeer(portada, 2.8),
+        segundos: segundosParaLeer(portada, 1.2),
       },
       ...escenasDesarrollo,
-      { tipo: "cierre", texto: textoCierre, segundos: 3 },
+      { tipo: "cierre", texto: textoCierre, segundos: 2.5 }, // la marca y el pie terminan de entrar
     ],
   };
 }

@@ -231,7 +231,9 @@ def _escena(e: dict, candidato: Candidato, fotos: Mapping[str, FotoCandidata] | 
     F2: si eligió una foto conocida (y no es el cierre), lleva la ruta real del run y su texto alternativo."""
     tipo = e["tipo"]
     segundos = _numero(e.get("segundos"))
-    escena: dict[str, Any] = {"tipo": tipo, "texto": candidato.texto, "segundos": segundos if segundos is not None else 3.5}
+    # c5-8b: ritmo de Reel. Sin dato, 2 s; fuera del rango del contrato (1,5 a 8 s), se acota en vez de fallar.
+    segundos = 2 if segundos is None else min(8, max(1.5, segundos))
+    escena: dict[str, Any] = {"tipo": tipo, "texto": candidato.texto, "segundos": segundos}
     if tipo != "cierre" and isinstance(e.get("destacar"), str) and e["destacar"].strip():
         escena["destacar"] = e["destacar"].strip()
     if tipo == "dato":

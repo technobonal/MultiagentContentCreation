@@ -39,8 +39,10 @@ describe("sincronía con la música", () => {
 
   it("las palabras entran sobre el golpe y sus subdivisiones", () => {
     const golpes = [10, 25, 40, 55, 70, 85, 100];
-    expect(entradasDePalabras(golpes, 4, 8, 5)).toEqual([10, 25, 40, 55]); // pocas palabras: una por golpe
-    expect(entradasDePalabras(golpes, 9, 8, 5)).toEqual([10, 18, 25, 33, 40, 48, 55, 63, 70]); // más: medio golpe
+    // c5-8b: todas entran en 40 cuadros (antes 75), así el texto completo se lee en una escena corta.
+    expect(entradasDePalabras(golpes, 3, 8, 5)).toEqual([10, 25, 40]); // pocas palabras: una por golpe
+    expect(entradasDePalabras(golpes, 4, 8, 5)).toEqual([10, 18, 25, 33]); // más: medio golpe
+    expect(entradasDePalabras(golpes, 9, 8, 5)).toEqual([10, 14, 18, 21, 25, 29, 33, 36, 40]); // muchas: cuarto de golpe
     expect(entradasDePalabras([], 3, 8, 5)).toEqual([8, 13, 18]); // sin música, como siempre
   });
 });

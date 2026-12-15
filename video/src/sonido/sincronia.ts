@@ -8,10 +8,12 @@ import type { Guion } from "../guion";
 import { CUADROS_TRANSICION as T, FPS } from "../medidas";
 import { pistaPorId, type Pista } from "./biblioteca";
 
-export const MIN_SEGUNDOS = 2;
+// c5-8b: 1,5 s (antes 2), el mismo mínimo que el contrato del guion: ritmo rápido.
+export const MIN_SEGUNDOS = 1.5;
 export const MAX_SEGUNDOS = 60;
-// Si el compás dura más que esto (pistas lentas), la grilla pasa a medio compás para no estirar de más.
-const COMPAS_MAX_SEG = 3;
+// Si el compás dura más que esto, la grilla pasa a medio compás para no estirar de más. c5-8b: 1,5 s (antes 3):
+// con casi todas las pistas los cortes caen cada medio compás (golpes 1 y 3), que es lo que pide un Reel rápido.
+const COMPAS_MAX_SEG = 1.5;
 
 export type PlanVideo = {
   cuadros: number[]; // duración de cada escena (con el solape de la transición, como pide TransitionSeries)

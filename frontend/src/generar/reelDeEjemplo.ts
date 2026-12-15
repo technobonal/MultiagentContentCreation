@@ -34,9 +34,9 @@ export function reelDeEjemplo(estilo: Estilo, idioma: Idioma, pista: string | nu
     marca: "Fidalia",
     atribucion: atribucion.trim() ? `Fuente: ${atribucion.trim()}` : "Fuente: tu documento",
     escenas: [
-      { tipo: "portada", texto: t.portada, destacar: t.destacar, segundos: 3 },
-      { tipo: "dato", texto: t.dato, destacar: "100", numero: 100, unidad: "%", segundos: 3 },
-      { tipo: "frase", texto: t.frase, segundos: 3 },
+      { tipo: "portada", texto: t.portada, destacar: t.destacar, segundos: 2 },
+      { tipo: "dato", texto: t.dato, destacar: "100", numero: 100, unidad: "%", segundos: 2.5 },
+      { tipo: "frase", texto: t.frase, segundos: 2.5 },
       { tipo: "cierre", texto: t.cierre, segundos: 2.5 },
     ],
   };

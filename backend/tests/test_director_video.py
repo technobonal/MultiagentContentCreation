@@ -289,3 +289,23 @@ def test_dirigir_video_avisa_la_musica_una_vez():
     cliente = ClienteFalso([json.dumps({**json.loads(_plan()), "musica": "retro-synths"})])
     r = _dirigir(cliente, al_musica=avisos.append)
     assert avisos == ["retro-synths"] and r.guion["musica"] == {"pista": "retro-synths"}
+
+
+# c5-8b · Ritmo de Reel: el mínimo del contrato baja a 1,5 s y el Director acota en vez de fallar.
+def test_segundos_fuera_de_rango_se_acotan_y_sin_dato_son_2():
+    escenas = json.loads(_plan())["escenas"]
+    escenas[0]["segundos"] = 0.5
+    escenas[1]["segundos"] = 12
+    del escenas[3]["segundos"]
+    r = _dirigir(ClienteFalso([_plan(escenas=escenas)]))
+    assert [e["segundos"] for e in r.guion["escenas"]] == [1.5, 8, 4, 2]
+
+
+def test_el_contrato_acepta_escenas_de_1_5_s_y_no_menos():
+    from app.video.guion import validar_guion
+
+    r = _dirigir(ClienteFalso([_plan()]))
+    guion = {**r.guion, "escenas": [{**e, "segundos": 1.5 if e["tipo"] != "dato" else 2} for e in r.guion["escenas"]]}
+    assert validar_guion(guion) == []
+    guion["escenas"][0]["segundos"] = 1.4
+    assert validar_guion(guion) != []

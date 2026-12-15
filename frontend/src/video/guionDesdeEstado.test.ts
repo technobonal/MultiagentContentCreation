@@ -28,9 +28,11 @@ describe("destacarDeTitulo y segundosParaLeer", () => {
     expect(destacarDeTitulo("Cómo dormir mejor")).toBe("dormir mejor");
   });
 
-  it("da más tiempo a los textos largos, entre 3 y 5,5 segundos", () => {
-    expect(segundosParaLeer("Corto")).toBe(3);
-    expect(segundosParaLeer(new Array(60).fill("palabra").join(" "))).toBe(5.5);
+  it("da más tiempo a los textos largos, entre 1,5 y 4 segundos (ritmo de Reel, c5-8b)", () => {
+    expect(segundosParaLeer("Corto")).toBe(1.5);
+    expect(segundosParaLeer("Seis palabras se leen en dos")).toBe(2.5);
+    expect(segundosParaLeer(new Array(60).fill("palabra").join(" "))).toBe(4);
+    expect(segundosParaLeer("Corto", 1.4, 2.5)).toBe(2.5);
   });
 });
 

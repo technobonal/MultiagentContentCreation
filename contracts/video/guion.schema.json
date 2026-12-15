@@ -79,8 +79,9 @@
   "$defs": {
     "segundos": {
       "type": "number",
-      "minimum": 2,
+      "minimum": 1.5,
       "maximum": 8,
+      "$comment": "PO1-c5 (c5-8b) · Mínimo 1,5 s (antes 2): el Reel tiene ritmo rápido, escenas cortas que cortan al compás.",
       "description": "Duración de la escena. Las transiciones se solapan 14 cuadros con la escena vecina."
     },
     "texto": {

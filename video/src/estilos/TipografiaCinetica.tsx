@@ -109,7 +109,7 @@ const PalabrasGolpe: React.FC<{ texto: string; destacar?: string; retraso: numbe
   destacar,
   retraso,
   tamano,
-  paso = 5,
+  paso = 3, // c5-8b: más rápido (antes 5)
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();

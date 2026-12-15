@@ -20,7 +20,7 @@ export function alGolpe(golpes: number[], cuadro: number, sinMusica = cuadro): n
  * Cuándo entra cada palabra. Sin música: retraso + i·paso. Con música: la primera en un golpe y las siguientes en
  * subdivisiones del pulso (golpe, medio o cuarto) — la más lenta que deje entrar todas en `ventana` cuadros.
  */
-export function entradasDePalabras(golpes: number[], cantidad: number, retraso: number, paso: number, ventana = 75): number[] {
+export function entradasDePalabras(golpes: number[], cantidad: number, retraso: number, paso: number, ventana = 40): number[] {
   if (golpes.length < 2 || cantidad === 0) return Array.from({ length: cantidad }, (_, i) => retraso + i * paso);
   const primero = alGolpe(golpes, retraso);
   const i0 = golpes.indexOf(primero);
