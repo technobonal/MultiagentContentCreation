@@ -38,6 +38,11 @@ const archivos = [
     "templates/typography/bebas-neue/BebasNeue-Regular.ttf",
     "typography/bebas-neue/BebasNeue-Regular.ttf",
   ],
+  // E9: letra de pincel del estilo «Garabato naif» del Reel (OFL 1.1).
+  [
+    "templates/typography/caveat-brush/CaveatBrush-Regular.ttf",
+    "typography/caveat-brush/CaveatBrush-Regular.ttf",
+  ],
 ];
 
 // Un ciclo por archivo: si falta alguno se detiene con un mensaje claro.

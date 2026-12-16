@@ -30,6 +30,7 @@ export const SUGERIDA: Record<Estilo, string> = {
   cristal: "transcendental", // E6: pop luminoso y fluido
   zine: "mutant-club", // E7: energía cruda, de garaje
   cromo: "love-love-love", // E8: pop brillante del cambio de milenio
+  garabato: "small-town-pluto", // E9: pop juguetón, hecho a mano
 };
 
 /** undefined = la persona no eligió (va la sugerida del estilo); null = «Sin música»; string = la que eligió. */

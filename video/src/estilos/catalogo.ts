@@ -67,6 +67,12 @@ export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
     tonos: ["energico", "elegante"],
   },
   {
+    id: "garabato",
+    nombre: "Garabato naif",
+    descripcion: "Cuaderno con garabatos que tiemblan y letra a mano que se escribe sola",
+    tonos: ["energico", "minimal"],
+  },
+  {
     id: "poster_plano",
     nombre: "Póster plano",
     descripcion: "Formas geométricas, 3 colores y sombra dura",

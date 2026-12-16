@@ -16,6 +16,7 @@ import { EscenaSubtitulos } from "./estilos/Subtitulos";
 import { EscenaCristal } from "./estilos/Cristal";
 import { EscenaZine } from "./estilos/Zine";
 import { EscenaCromo } from "./estilos/Cromo";
+import { EscenaGarabato } from "./estilos/Garabato";
 import { fade } from "@remotion/transitions/fade";
 import { efectoPorId } from "./sonido/biblioteca";
 import { ProveedorPulso } from "./sonido/pulso";
@@ -42,6 +43,8 @@ const ESTILOS: Record<Guion["estilo"], { Escena: typeof EscenaPosterPlano; trans
   zine: { Escena: EscenaZine, transicion: () => wipe({ direction: "from-left" }) as unknown as Presentacion },
   // E8: deslizamiento vertical brillante, como cambiar de canal en un reproductor del 2000.
   cromo: { Escena: EscenaCromo, transicion: () => slide({ direction: "from-top" }) as unknown as Presentacion },
+  // E9: pasar la hoja del cuaderno (deslizamiento lateral).
+  garabato: { Escena: EscenaGarabato, transicion: () => slide({ direction: "from-right" }) as unknown as Presentacion },
 };
 
 const VOLUMEN_MUSICA = 0.8;

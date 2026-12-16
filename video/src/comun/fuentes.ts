@@ -7,7 +7,9 @@ import { staticFile } from "remotion";
 export const INTER = "Inter";
 export const MONO = "JetBrains Mono";
 export const BEBAS = "Bebas Neue"; // OFL; estilo Shōnen (títulos y onomatopeyas)
+export const PINCEL = "Caveat Brush"; // OFL; estilo «Garabato naif» (letra a mano)
 
 loadFont({ family: INTER, url: staticFile("plantillas/typography/inter/Inter-Variable.ttf"), weight: "100 900" });
 loadFont({ family: MONO, url: staticFile("plantillas/typography/jetbrains-mono/JetBrainsMono-Regular.ttf"), weight: "400" });
 loadFont({ family: BEBAS, url: staticFile("plantillas/typography/bebas-neue/BebasNeue-Regular.ttf"), weight: "400" });
+loadFont({ family: PINCEL, url: staticFile("plantillas/typography/caveat-brush/CaveatBrush-Regular.ttf"), weight: "400" });
