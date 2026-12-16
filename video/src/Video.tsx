@@ -15,6 +15,7 @@ import { EscenaAcido } from "./estilos/Acido";
 import { EscenaSubtitulos } from "./estilos/Subtitulos";
 import { EscenaCristal } from "./estilos/Cristal";
 import { EscenaZine } from "./estilos/Zine";
+import { EscenaCromo } from "./estilos/Cromo";
 import { fade } from "@remotion/transitions/fade";
 import { efectoPorId } from "./sonido/biblioteca";
 import { ProveedorPulso } from "./sonido/pulso";
@@ -39,6 +40,8 @@ const ESTILOS: Record<Guion["estilo"], { Escena: typeof EscenaPosterPlano; trans
   cristal: { Escena: EscenaCristal, transicion: () => wipe({ direction: "from-bottom" }) as unknown as Presentacion },
   // E7: corte seco desde la izquierda, como un tijeretazo de collage.
   zine: { Escena: EscenaZine, transicion: () => wipe({ direction: "from-left" }) as unknown as Presentacion },
+  // E8: deslizamiento vertical brillante, como cambiar de canal en un reproductor del 2000.
+  cromo: { Escena: EscenaCromo, transicion: () => slide({ direction: "from-top" }) as unknown as Presentacion },
 };
 
 const VOLUMEN_MUSICA = 0.8;

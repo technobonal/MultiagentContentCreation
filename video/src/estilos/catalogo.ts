@@ -61,6 +61,12 @@ export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
     tonos: ["energico"],
   },
   {
+    id: "cromo",
+    nombre: "Y2K cromo",
+    descripcion: "Letras de cromo líquido, grilla de neón, burbujas y destellos",
+    tonos: ["energico", "elegante"],
+  },
+  {
     id: "poster_plano",
     nombre: "Póster plano",
     descripcion: "Formas geométricas, 3 colores y sombra dura",

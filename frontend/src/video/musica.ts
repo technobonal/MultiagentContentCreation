@@ -29,6 +29,7 @@ export const SUGERIDA: Record<Estilo, string> = {
   subtitulos: "bouncing", // E5: ritmo divertido de creador
   cristal: "transcendental", // E6: pop luminoso y fluido
   zine: "mutant-club", // E7: energía cruda, de garaje
+  cromo: "love-love-love", // E8: pop brillante del cambio de milenio
 };
 
 /** undefined = la persona no eligió (va la sugerida del estilo); null = «Sin música»; string = la que eligió. */

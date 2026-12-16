@@ -1698,6 +1698,16 @@
     radial-gradient(120% 80% at 50% 40%, #4a3422, #2e2015 60%, #160f09);
 }
 
+.estilo-reel-muestra--cromo {
+  background:
+    linear-gradient(180deg, #ffffff, #e6ebff 28%, #9aa2d8 46%, #1c1a48 50%, #c4ceff 54%, #ffffff 72%) 50% 38% / 64% 16% no-repeat,
+    radial-gradient(circle at 18% 22%, rgb(255 255 255 / 0.9) 0 3%, rgb(43 240 255 / 0.6) 7%, transparent 9%),
+    radial-gradient(circle at 84% 30%, #ff2bd6 0 2%, transparent 3%),
+    repeating-linear-gradient(90deg, rgb(43 240 255 / 0.7) 0 2px, transparent 2px 18%) 50% 100% / 100% 30% no-repeat,
+    linear-gradient(transparent 69%, #ff2bd6 69% 71%, transparent 71%),
+    radial-gradient(120% 70% at 50% 30%, #1e0a63, #140544 55%, #07001f);
+}
+
 .estilo-reel-nombre {
   grid-area: nombre;
   font-weight: 650;
