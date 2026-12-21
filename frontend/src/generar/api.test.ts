@@ -4,7 +4,7 @@ import type { Entrega, Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { ESQUEMAS } from "../lib/esquemas.ts";
-import { armarEntrada as armarEntradaReel, dondeVaElCredito, esReelSolo, faltantes as faltantesReel } from "./api.ts";
+import { armarEntrada as armarEntradaReel, dondeVaElCredito, esReelSolo, faltantes as faltantesReel, resumenPedido } from "./api.ts";
 
 const ID_ENTRADA = "https://multiagent.local/contracts/input/input.schema.json";
 
@@ -267,5 +267,23 @@ describe("Reel solo (c5-8e)", () => {
     const combo = { ...reel, reelPrincipal: false, fotos: "pendiente" } as typeof reel;
     expect(esReelSolo(combo)).toBe(false);
     expect(faltantesReel(combo).some((f) => f.includes("fotos del PDF"))).toBe(true);
+  });
+});
+
+describe("resumenPedido (barra fija del ▶)", () => {
+  const manga = {
+    id: "ig_carrusel_pasos_manga_6slides", descripcion: "", fondos: [], num_slides: 6,
+    variantes: [{ id: "neon", nombre: "Neón (violeta y cian)", colores: ["#7C3AED", "#22D3EE"] }],
+  };
+  it("dice diseño, colores elegidos y cantidad de slides", () => {
+    expect(resumenPedido({ ...PEDIDO, plantilla: manga.id, variante: "neon" }, manga)).toBe("Manga · Neón · 6 slides");
+  });
+  it("con colores automáticos no los nombra; sin diseño, «Diseño automático»", () => {
+    expect(resumenPedido({ ...PEDIDO, plantilla: manga.id }, manga)).toBe("Manga · 6 slides");
+    expect(resumenPedido(PEDIDO)).toBe("Diseño automático · 6 slides");
+  });
+  it("suma el Reel cuando va con video", () => {
+    const conReel = { ...PEDIDO, ...camposDeEntrega(PEDIDO, "carrusel_reel"), video: { estilo: "poster_plano" as const, pista: null } };
+    expect(resumenPedido(conReel)).toBe("Diseño automático · 6 slides + Reel");
   });
 });

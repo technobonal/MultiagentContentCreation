@@ -384,6 +384,26 @@ export function descripcionCorta(desc: string): string {
   return corta ? corta.charAt(0).toUpperCase() + corta.slice(1) : desc;
 }
 
+/** Nombre corto de una paleta: «Neón (violeta y cian)» → «Neón». */
+export const nombreCorto = (nombre: string) => nombre.split(/\s|\(/)[0] || nombre;
+
+/**
+ * Resumen de una línea de lo que se va a generar, para la barra fija del ▶: «Manga · Neón · 6 slides + Reel».
+ * Se lee de un vistazo sin volver a subir por el formulario.
+ */
+export function resumenPedido(p: Pedido, plantilla?: Plantilla): string {
+  if (esReelSolo(p)) return "Reel · video 9:16";
+  const partes: string[] = [];
+  if (p.pieza === "poster") partes.push("Póster", "1 página");
+  else {
+    partes.push(plantilla ? nombrePlantilla(plantilla.id) : "Diseño automático");
+    const v = plantilla?.variantes?.find((x) => x.id === p.variante);
+    if (v) partes.push(nombreCorto(v.nombre));
+    partes.push("6 slides");
+  }
+  return partes.join(" · ") + (p.video !== undefined ? " + Reel" : "");
+}
+
 export function nombrePlantilla(id: string): string {
   const estilo = /_pasos_([a-z]+)_/.exec(id)?.[1] ?? id;
   return NOMBRES[estilo] ?? estilo.charAt(0).toUpperCase() + estilo.slice(1);

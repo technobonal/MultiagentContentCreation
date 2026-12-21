@@ -9,6 +9,8 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
   subirFuente, tieneSubmenu,
+  nombreCorto,
+  resumenPedido,
 } from "./api.ts";
 import type { Entrega, Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
 import { PasoVideo } from "./PasoVideo.tsx";
@@ -449,6 +451,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       )}
 
       <div className="accion-principal">
+        <p className="accion-resumen">{resumenPedido(pedido, plantilla)}</p>
         <button type="button" className="boton-play" disabled={!listo} onClick={() => void generar()}>
           <span aria-hidden="true">▶</span>{" "}
           {ocupado === "iniciando" ? "Iniciando…" : enCurso ? "Generar otro" : rotuloGenerar(entrega)}
@@ -627,7 +630,6 @@ function PermisoDeFotos({
 }
 
 /** «Celeste y azul» → «Celeste», «Aurora (magenta a cian)» → «Aurora»: el nombre completo queda en el tooltip. */
-const nombreCorto = (nombre: string) => nombre.split(/\s|\(/)[0] || nombre;
 
 /**
  * Submenú de la plantilla elegida: paleta de color y forma. Se abre debajo de las tarjetas al tocar una plantilla
@@ -674,26 +676,30 @@ function SubmenuPlantilla({
     <div className="submenu-plantilla" role="group" aria-label={`Opciones de ${nombrePlantilla(plantilla.id)}`}>
       {variantes.length > 1 && (
         <div className="submenu-fila">
-          <span className="submenu-titulo">¿Qué colores?</span>
-          <div className="segmentos">
-            {[{ id: "auto", nombre: "Automático", colores: [] as string[] }, ...variantes].map((v) => (
-              <label key={v.id} className={variante === v.id ? "segmento segmento-activo" : "segmento"} title={v.nombre}>
+          {/* Una fila de puntos de color: el nombre, solo del elegido (al lado de la pregunta) y en el globo. */}
+          <span className="submenu-titulo">
+            ¿Qué colores?{" "}
+            <span className="colores-elegido">
+              {variante === "auto" ? "Automático" : nombreCorto(variantes.find((v) => v.id === variante)?.nombre ?? "")}
+            </span>
+          </span>
+          <div className="colores-puntos">
+            {[{ id: "auto", nombre: "Automático: el estratega elige", colores: [] as string[] }, ...variantes].map((v) => (
+              <label key={v.id} className={variante === v.id ? "color-punto elegido" : "color-punto"} title={v.nombre}>
                 <input
                   type="radio"
                   name="variante"
                   checked={variante === v.id}
                   onChange={() => onCambiar({ variante: v.id })}
                 />
-                <span className="submenu-opcion">
-                  {v.colores.length > 0 && (
-                    <span
-                      className="submenu-muestra"
-                      aria-hidden="true"
-                      style={{ background: `linear-gradient(90deg, ${v.colores.join(", ")})` }}
-                    />
-                  )}
-                  {v.id === "auto" ? "Automático" : nombreCorto(v.nombre)}
+                <span
+                  className={v.id === "auto" ? "color-muestra color-auto" : "color-muestra"}
+                  aria-hidden="true"
+                  style={v.colores.length > 0 ? { background: `conic-gradient(${[...v.colores, v.colores[0]].join(", ")})` } : undefined}
+                >
+                  {v.id === "auto" ? "✦" : null}
                 </span>
+                <span className="solo-lector">{v.id === "auto" ? "Automático" : nombreCorto(v.nombre)}</span>
               </label>
             ))}
           </div>
