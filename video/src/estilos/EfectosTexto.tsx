@@ -206,7 +206,7 @@ const ContornoRelleno: React.FC<{ texto: string; avance: number; estilo: React.C
 const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const linea = interpolate(frame, [10, 34], [0, 1], { ...limitar, easing: Easing.out(Easing.cubic) });
-  const tamano = tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1500 - 620, max: 128, min: 56 });
+  const tamano = tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1500 - 620, max: 128, min: 56 });
   const impacto = alGolpe(usePulso(), 8, 10);
   return (
     <AbsoluteFill>
@@ -224,7 +224,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
 };
 
 const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion }) => {
-  const tamano = tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1500 - 600, max: 104, min: 52, relacion: 0.66 });
+  const tamano = tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1500 - 600, max: 104, min: 52, relacion: 0.66 });
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
@@ -251,7 +251,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const numero: React.CSSProperties = {
     fontFamily: INTER,
     fontWeight: 900,
-    fontSize: tamanoNumero(escena.numero, 930, 380),
+    fontSize: tamanoNumero(escena, 930, 380),
     lineHeight: 1,
     letterSpacing: "-0.06em",
     fontVariantNumeric: "tabular-nums",
@@ -270,7 +270,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         {escena.unidad.toUpperCase().slice(0, letras)}
       </div>
       <div style={{ position: "absolute", top: 1000, left: SEGURA.izq, right: SEGURA.der }}>
-        <Revelar texto={escena.texto} destacar={escena.destacar} retraso={18} tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 380, max: 76, min: 44 })} />
+        <Revelar texto={escena.texto} destacar={escena.destacar} retraso={18} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 380, max: 76, min: 44 })} />
       </div>
     </AbsoluteFill>
   );
@@ -289,7 +289,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
         <ContornoRelleno texto={guion.marca} avance={relleno} estilo={marca} />
       </div>
       <div style={{ position: "absolute", top: 1000, left: SEGURA.izq, right: SEGURA.der }}>
-        <Revelar texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={14} tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 330, max: 80, min: 48 })} />
+        <Revelar texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={14} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 330, max: 80, min: 48 })} />
       </div>
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: TENUE, opacity: pie }}>
         {guion.atribucion}

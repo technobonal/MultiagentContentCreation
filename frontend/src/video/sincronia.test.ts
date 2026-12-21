@@ -2,10 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { CUADROS_TRANSICION, FPS, type Guion } from "@video/guion";
 import { PISTAS } from "@video/sonido/biblioteca";
-import { contarHasta, tamanoNumero, tamanoQueEntra } from "@video/comun/texto";
+import { cifras, contarHasta, tamanoNumero, tamanoQueEntra } from "@video/comun/texto";
 import { ventanaDePalabras } from "@video/medidas";
 import { alGolpe, entradasDePalabras, ESPERA_MAX } from "@video/sonido/pulso";
 import { cuadrosMinimos, MIN_SEGUNDOS, planDeVideo, planSinMusica } from "@video/sonido/sincronia";
+import { estadoDelNumero } from "@video/qa/medir";
+import { escenaDeTexto } from "./guionDesdeEstado.ts";
 import scrum from "../../../contracts/video/examples/valido_scrum.json";
 
 const base = scrum as unknown as Guion;
@@ -88,7 +90,7 @@ describe("tamaños y números de las escenas", () => {
     const caja = { ancho: 840, alto: 880, max: 124, min: 56 };
     expect(tamanoQueEntra("Hola equipo", caja)).toBe(124);
     expect(tamanoQueEntra("Electroencefalografista interinstitucional", caja) * 0.62 * 23).toBeLessThanOrEqual(840);
-    expect(tamanoNumero(12500, 930, 560) * 0.62 * 5).toBeLessThanOrEqual(930);
+    expect(tamanoNumero({ numero: 12500, texto: "Son 12500 km" }, 930, 560) * 0.62 * 5).toBeLessThanOrEqual(930);
   });
 
   it("el número termina en el valor exacto de la fuente: 4,5 no es 5", () => {
@@ -96,5 +98,31 @@ describe("tamaños y números de las escenas", () => {
     expect(contarHasta(1, { numero: 4.5, texto: "Cerca de 4.5 millones" })).toBe("4.5");
     expect(contarHasta(0.5, { numero: 45, texto: "Dura 45 minutos" })).toBe("23");
     expect(contarHasta(1, { numero: 1948, texto: "En 1948" })).toBe("1948");
+  });
+
+  it("los miles se leen y se cuentan como están escritos", () => {
+    const valores = (t: string) => cifras(t).map((c) => c.valor);
+    expect(valores("12.500 km, 2,050 pies, 1.250.000,5 y 4,5")).toEqual([12500, 2050, 1250000.5, 4.5]);
+    expect(valores("El 0,125 y el 0.500")).toEqual([0.125, 0.5]);
+    expect(valores("12 500 personas el 12.05.2024 a las 15.")).toEqual([15]); // con espacio es ambiguo; la fecha no cuenta
+    const escena = { numero: 12500, texto: "Son 12.500 km" };
+    expect(contarHasta(1, escena)).toBe("12.500");
+    expect(contarHasta(0.5, escena)).toBe("6.250");
+    expect(contarHasta(0.01, escena)).toBe("125");
+    expect(escenaDeTexto("Son 12.500 km")).toMatchObject({ tipo: "dato", numero: 12500, destacar: "12.500" });
+    expect(escenaDeTexto("Dura 15 minutos")).toMatchObject({ numero: 15, unidad: "min", destacar: "15 minutos" });
+  });
+
+  it("la letra achicada por la revisión achica el texto y el número", () => {
+    const caja = { ancho: 840, alto: 880, max: 124, min: 56 };
+    expect(tamanoQueEntra({ texto: "Hola equipo", letra: 0.5 }, caja)).toBe(62);
+  });
+
+  it("la revisión distingue un número tapado de un número falso", () => {
+    const escena = { numero: 12500, texto: "Son 12.500 km" };
+    expect(estadoDelNumero(escena, "12500SON12500KM", "12500SON12500KM")).toBe("bien");
+    expect(estadoDelNumero(escena, "SON12500KM", "12500SON12500KM")).toBe("tapado");
+    expect(estadoDelNumero(escena, "125SON12500KM", "125SON12500KM")).toBe("distinto");
+    expect(estadoDelNumero({ ...escena, numero: 12 }, "12SON12500KM", "12SON12500KM")).toBe("distinto");
   });
 });

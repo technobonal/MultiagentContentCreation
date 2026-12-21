@@ -5,7 +5,7 @@ import json
 import pytest
 
 from app import config
-from app.video.guion import numero_escrito, validar_guion
+from app.video.guion import cifras, validar_guion
 
 EJEMPLOS = sorted((config.CONTRATOS_DIR / "video" / "examples").glob("*.json"))
 
@@ -30,8 +30,11 @@ def test_hay_ejemplos_validos_e_invalidos():
     assert any(n.startswith("valido_") for n in nombres) and any(n.startswith("invalido_") for n in nombres)
 
 
-def test_numero_escrito():
-    assert numero_escrito(15) == ["15"] and numero_escrito(2.5) == ["2.5", "2,5"]
+def test_cifras_como_estan_escritas():
+    # Los mismos casos que frontend/src/video/sincronia.test.ts.
+    assert cifras("12.500 km, 2,050 pies, 1.250.000,5 y 4,5") == [12500, 2050, 1250000.5, 4.5]
+    assert cifras("El 0,125 y el 0.500") == [0.125, 0.5]
+    assert cifras("12 500 personas el 12.05.2024 a las 15.") == [15]
 
 
 # --- Duración por tipo de pieza (2026-12-15) ---

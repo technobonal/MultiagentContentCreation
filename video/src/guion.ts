@@ -8,10 +8,13 @@ export type Estilo = "poster_plano" | "tipografia_cinetica" | "efectos_texto" | 
 // F1: foto REAL que el carrusel ya colocó (solo rutas del run: /api/runs/{id}/imagenes/{ref}).
 export type Imagen = { src: string; alt: string };
 
-export type EscenaPortada = { tipo: "portada"; texto: string; destacar?: string; imagen?: Imagen; segundos: number };
+// Cuánto se achica la letra de una escena cuyo texto no entró (scripts/revisar.mjs). La pone el render, no el contrato.
+type Ajuste = { letra?: number };
+
+export type EscenaPortada = Ajuste & { tipo: "portada"; texto: string; destacar?: string; imagen?: Imagen; segundos: number };
 // Un slide sin número: se anima como la portada, con su frase destacada.
-export type EscenaFrase = { tipo: "frase"; texto: string; destacar?: string; imagen?: Imagen; segundos: number };
-export type EscenaDato = {
+export type EscenaFrase = Ajuste & { tipo: "frase"; texto: string; destacar?: string; imagen?: Imagen; segundos: number };
+export type EscenaDato = Ajuste & {
   tipo: "dato";
   texto: string;
   destacar: string;
@@ -20,7 +23,7 @@ export type EscenaDato = {
   imagen?: Imagen;
   segundos: number;
 };
-export type EscenaCierre = { tipo: "cierre"; texto: string; segundos: number };
+export type EscenaCierre = Ajuste & { tipo: "cierre"; texto: string; segundos: number };
 export type Escena = EscenaPortada | EscenaFrase | EscenaDato | EscenaCierre;
 
 // S3: pista de la biblioteca (video/public/sonido/musica.json). Sin `musica`, el video va callado como antes.

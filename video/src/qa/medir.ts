@@ -1,5 +1,6 @@
 // Medidas del QA de estilos (solo DOM, sin React). Regla: lo que está en `aria-hidden` es decorado (copias de sombra,
 // glitch) y no cuenta; `data-qa-cinta` marca los textos que se deslizan a propósito fuera del cuadro.
+import { cifras, contarHasta } from "../comun/texto";
 import { ALTO, ANCHO, type Escena, type Guion } from "../guion";
 
 export type Fallo = {
@@ -112,6 +113,18 @@ export function buscarPalabras(esperado: string, visible: string): { faltan: str
   return { faltan, resto: resto + visible.slice(desde) };
 }
 
+/**
+ * El número grande tiene que ser una cifra del texto y terminar en su valor exacto (4,5 no es 5; 12.500 no es 12). Se
+ * busca entero y aparte de la frase. «Tapado»: es el correcto pero no se ve completo (se corrige como cualquier texto).
+ */
+export function estadoDelNumero(escena: { texto: string; numero: number }, visible: string, todo: string): "bien" | "tapado" | "distinto" {
+  if (!cifras(escena.texto).some((c) => c.valor === escena.numero)) return "distinto";
+  const esperado = normal(contarHasta(1, escena));
+  const esta = (cadena: string) => (buscarPalabras(escena.texto, cadena).resto.match(/\d+/g) ?? []).some((n) => n === esperado);
+  if (esta(visible)) return "bien";
+  return esta(todo) ? "tapado" : "distinto";
+}
+
 const muestra = (letras: Letra[]): string => letras.map((l) => l.c).join("").slice(0, 40);
 
 export function medirPanel(panel: Element, escena: Escena, guion: Guion): Fallo[] {
@@ -129,8 +142,10 @@ export function medirPanel(panel: Element, escena: Escena, guion: Guion): Fallo[
   if (escena.tipo === "cierre") falta("atribución", guion.atribucion);
   if (escena.tipo === "dato") {
     if (escena.unidad) falta("unidad", escena.unidad);
-    // El número grande tiene que terminar en el valor exacto de la fuente (4,5 no es 5). Va aparte de la frase.
-    if (!buscarPalabras(escena.texto, cadena).resto.includes(normal(String(escena.numero)))) fallos.push({ tipo: "numero_distinto", detalle: `se esperaba ${escena.numero}` });
+    const esperado = contarHasta(1, escena);
+    const estado = estadoDelNumero(escena, cadena, letras.map((l) => l.c).join(""));
+    if (estado === "tapado") fallos.push({ tipo: "falta_texto", detalle: `número: ${esperado}` });
+    if (estado === "distinto") fallos.push({ tipo: "numero_distinto", detalle: `se esperaba ${esperado}` });
   }
 
   const afuera = letras.filter((l) => {

@@ -13,7 +13,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { INTER, MONO } from "../comun/fuentes";
-import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -36,7 +36,7 @@ const IRIS = "linear-gradient(180deg, #FFFFFF 0%, #FFC4F4 26%, #FF2BD6 46%, #3A0
 const BRILLO = "linear-gradient(105deg, transparent 0 42%, rgba(255,255,255,0.95) 49%, transparent 56%)";
 
 /** Como tamanoQueEntra, pero además la palabra más larga entra en una línea (Inter 900 en mayúsculas, con volumen). */
-function tamanoCromo(texto: string, opciones: Parameters<typeof tamanoQueEntra>[1]): number {
+function tamanoCromo(texto: Parameters<typeof tamanoQueEntra>[0], opciones: Parameters<typeof tamanoQueEntra>[1]): number {
   return tamanoQueEntra(texto, { ...opciones, anchoLetra: 0.8 });
 }
 
@@ -219,7 +219,7 @@ const Onda: React.FC<{ en: number; y: number }> = ({ en, y }) => {
 const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
   const frame = useCurrentFrame();
   const golpe = alGolpe(usePulso(), 22, 26);
-  const tamano = tamanoCromo(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 500 : 960, max: 170, min: 60, relacion: 0.82, interlineado: 1.3 });
+  const tamano = tamanoCromo(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 500 : 960, max: 170, min: 60, relacion: 0.82, interlineado: 1.3 });
   const t = frame - golpe;
   return (
     <AbsoluteFill>
@@ -234,7 +234,7 @@ const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
 };
 
 const Frase: React.FC<{ escena: EscenaFrase }> = ({ escena }) => {
-  const tamano = tamanoCromo(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 480 : 920, max: 150, min: 56, relacion: 0.8, interlineado: 1.3 });
+  const tamano = tamanoCromo(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 480 : 920, max: 150, min: 56, relacion: 0.8, interlineado: 1.3 });
   return (
     <AbsoluteFill>
       <Fondo baja={escena.imagen ? 150 : 0} />
@@ -252,11 +252,11 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
   const llega = alGolpe(usePulso(), 24, 28);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
   const cuenta = contarHasta(avance, escena);
-  const digitos = Math.max(2, String(escena.numero).length);
+  const digitos = Math.max(2, largoNumero(escena));
   const tamNumero = Math.min(escena.imagen ? 230 : 440, Math.round(900 / (0.72 * digitos)));
   const golpe = spring({ frame: frame - llega, fps, config: { damping: 9, mass: 0.5 } });
   const latido = frame >= llega ? interpolate(golpe, [0, 1], [1.25, 1]) : 1;
-  const tamano = tamanoCromo(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 250 : 420, max: 104, min: 44, relacion: 0.8, interlineado: 1.3 });
+  const tamano = tamanoCromo(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 250 : 420, max: 104, min: 44, relacion: 0.8, interlineado: 1.3 });
   const yNumero = escena.imagen ? 970 : 620;
   return (
     <AbsoluteFill>
@@ -282,7 +282,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const pie = interpolate(frame, [40, 56], [0, 1], limitar);
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   const tamMarca = tamanoCromo(guion.marca, { ancho: ANCHO - 2 * SEGURA.izq, alto: 260, max: 190, min: 70, relacion: 0.82 });
-  const tamano = tamanoCromo(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: 420, max: 112, min: 50, relacion: 0.8, interlineado: 1.3 });
+  const tamano = tamanoCromo(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 420, max: 112, min: 50, relacion: 0.8, interlineado: 1.3 });
   return (
     <AbsoluteFill>
       <Fondo />

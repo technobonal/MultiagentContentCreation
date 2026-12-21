@@ -10,6 +10,7 @@
 //   · Fotos (F1): cada escena lleva la foto REAL que el carrusel colocó en su slide (la de la fuente, con su texto
 //     alternativo). La portada, si su slide no tiene, toma la primera libre. Ninguna foto se repite.
 
+import { cifras } from "@video/comun/texto";
 import type { Escena, Estilo, Guion, Imagen } from "@video/guion";
 import type { Estado } from "../timeline/types.ts";
 
@@ -42,9 +43,9 @@ export function ajustarDuracion(escenas: Escena[], minimo: number, maximo: numbe
 // carrusel y descubre…») rompía el guion entero: entonces va el cierre fijo, que es del catálogo y siempre entra.
 const MAX_CIERRE = 80;
 
-// Número con unidad opcional: «15 minutos», «45 min», «30 %», «3 veces».
+// Unidad que puede seguir al número: «15 minutos», «45 min», «30 %», «3 veces».
 // La unidad tiene que ser palabra entera: en «15 hace» la «h» no es «horas».
-const NUMERO = /(\d+(?:[.,]\d+)?)\s*(%|por ciento|minutos?|min|horas?|h|días?|semanas?|meses|mes|años?|segundos?|veces)?(?![a-záéíóúñ])/i;
+const UNIDAD = /^\s*(%|por ciento|minutos?|min|horas?|h|días?|semanas?|meses|mes|años?|segundos?|veces)(?![a-záéíóúñ])/i;
 
 const UNIDADES: Record<string, string> = {
   "%": "%",
@@ -81,15 +82,15 @@ export function segundosParaLeer(texto: string, base = 1, minimo = 1.5): number 
 
 /** Una escena de desarrollo: «dato» si el texto trae un número, «frase» si no. */
 export function escenaDeTexto(texto: string): Escena {
-  const m = NUMERO.exec(texto);
-  if (m && m[1] !== undefined) {
-    const numero = Number(m[1].replace(",", "."));
-    const palabraUnidad = (m[2] ?? "").toLowerCase();
+  const cifra = cifras(texto)[0];
+  if (cifra) {
+    const m = UNIDAD.exec(texto.slice(cifra.fin));
+    const palabraUnidad = (m?.[1] ?? "").toLowerCase();
     return {
       tipo: "dato",
       texto,
-      destacar: m[0].trim(),
-      numero,
+      destacar: cifra.escrito + (m?.[0] ?? ""),
+      numero: cifra.valor,
       unidad: UNIDADES[palabraUnidad] ?? palabraUnidad,
       segundos: segundosParaLeer(texto, 1.4, 2.5), // el número cuenta ~1 s y después entra el texto
     };

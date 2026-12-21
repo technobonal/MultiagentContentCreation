@@ -1,0 +1,36 @@
+{
+  "$comment": "Válido: 12.500 es doce mil quinientos (miles con punto), no 12,5.",
+  "estilo": "poster_plano",
+  "formato": "reel_9x16",
+  "marca": "Fidalia",
+  "atribucion": "Fuente: Guía de Scrum",
+  "escenas": [
+    {
+      "tipo": "portada",
+      "texto": "Eventos de Scrum: cuánto dura cada uno",
+      "destacar": "cuánto dura",
+      "segundos": 3.5
+    },
+    {
+      "tipo": "dato",
+      "texto": "El equipo recorrió 12.500 kilómetros en un año.",
+      "destacar": "12.500 kilómetros",
+      "numero": 12500,
+      "unidad": "km",
+      "segundos": 4
+    },
+    {
+      "tipo": "dato",
+      "texto": "La Retrospective dura 45 minutos para un Sprint de una semana.",
+      "destacar": "45 minutos",
+      "numero": 45,
+      "unidad": "min",
+      "segundos": 4
+    },
+    {
+      "tipo": "cierre",
+      "texto": "Guardalo para tu próximo Sprint",
+      "segundos": 3
+    }
+  ]
+}

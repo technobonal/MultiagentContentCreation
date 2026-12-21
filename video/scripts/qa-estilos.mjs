@@ -3,6 +3,7 @@
 //   npm run qa                         todos los estilos
 //   npm run qa -- garabato cromo       solo esos
 //   npm run qa -- --caso=limite        un solo guion de prueba (src/qa/casos.json)
+//   npm run qa -- --guiones=ruta.json  otros guiones: [{ "nombre": "…", "guion": { … } }] (para medir falsas alarmas)
 // Deja una hoja de contacto por prueba en out/qa/ y termina con código 1 si hay fallos.
 import { openBrowser } from "@remotion/renderer";
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -23,6 +24,7 @@ const { $comment: _, ...casos } = JSON.parse(readFileSync(join(raiz, "src", "qa"
 
 const args = process.argv.slice(2);
 const soloCaso = args.find((a) => a.startsWith("--caso="))?.slice(7);
+const rutaGuiones = args.find((a) => a.startsWith("--guiones="))?.slice(10);
 const pedidos = args.filter((a) => !a.startsWith("--"));
 const malos = [...pedidos.filter((e) => !todos.includes(e)), ...(soloCaso && !casos[soloCaso] ? [soloCaso] : [])];
 if (malos.length > 0) {
@@ -53,14 +55,13 @@ await new Promise((listo) => servidor.listen(0, "127.0.0.1", listo));
 const serveUrl = `http://127.0.0.1:${servidor.address().port}/index.html`;
 const chromiumOptions = opcionesChrome();
 const navegador = await openBrowser("chrome", { chromiumOptions });
-const pruebas = (pedidos.length > 0 ? pedidos : todos).flatMap((estilo) =>
+const pruebas = rutaGuiones ? JSON.parse(readFileSync(rutaGuiones, "utf8")) : (pedidos.length > 0 ? pedidos : todos).flatMap((estilo) =>
   (soloCaso ? [soloCaso] : Object.keys(casos)).flatMap((caso) => [false, true].map((conFoto) => ({ estilo, caso, conFoto }))),
 );
 const informe = [];
 
-async function probar({ estilo, caso, conFoto }) {
-  const nombre = `${estilo}-${caso}${conFoto ? "-foto" : ""}`;
-  const inputProps = { guion: armar(estilo, caso, conFoto) };
+async function probar({ estilo, caso, conFoto, nombre = `${estilo}-${caso}${conFoto ? "-foto" : ""}`, guion = armar(estilo, caso, conFoto) }) {
+  const inputProps = { guion };
   const fallos = await revisarGuion({ serveUrl, inputProps, chromiumOptions, puppeteerInstance: navegador, output: join(salida, `${nombre}.jpg`), scale: 0.35 });
   informe.push({ nombre, estilo, caso, conFoto, fallos });
   const lineas = fallos.map((f) => `\n        escena ${f.escena} (${f.tipoEscena}) · ${f.tipo} · ${f.detalle}`);

@@ -3,14 +3,14 @@
 // Protocolo, una línea JSON por mensaje:
 //   entrada  {"tipo":"render","id":"…","props":"<props.json>","salida":"<salida.mp4>"}  |  {"tipo":"cancelar","id":"…"}
 //   salida   {"id":"…","tipo":"revision","fallos":[…]} {"id":"…","tipo":"progreso","pct":42} … {"id":"…","tipo":"medida",…} {"id":"…","tipo":"listo"}
-//            o {"id":"…","tipo":"error","mensaje":"…"}
+//            o {"id":"…","tipo":"error","mensaje":"…"}  o {"id":"…","tipo":"bloqueado","fallos":[…]} (dato falso: no hay MP4)
 // Los trabajos van de a uno (en orden). Si stdin se cierra (el servidor terminó) o pasa RENDER_OCIOSO_MS sin
 // trabajo (10 min), cierra Chrome y sale: no queda memoria tomada. Si Chrome falla, se vuelve a abrir en el próximo.
 import { makeCancelSignal, openBrowser, renderMedia, selectComposition } from "@remotion/renderer";
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { empaquetado, opcionesChrome, opcionesCodificado } from "./opciones-render.mjs";
-import { mensajeDeRevision } from "./revisar.mjs";
+import { revisarYCorregir } from "./revisar.mjs";
 
 const OCIOSO_MS = Number(process.env.RENDER_OCIOSO_MS ?? 600000);
 const decir = (dato) => process.stdout.write(JSON.stringify(dato) + "\n");
@@ -46,12 +46,14 @@ async function renderizar({ id, props, salida }) {
   const { cancelSignal, cancel } = makeCancelSignal();
   actual = { id, cancelar: cancel };
   try {
-    const inputProps = JSON.parse(readFileSync(props, "utf8"));
+    const pedido = JSON.parse(readFileSync(props, "utf8"));
     const serveUrl = await empaquetado();
     marcar("bundle");
     const puppeteerInstance = await chrome();
     marcar("chrome_listo");
-    decir({ id, ...(await mensajeDeRevision({ serveUrl, inputProps, puppeteerInstance })) });
+    const { inputProps, mensaje, bloqueado } = await revisarYCorregir({ serveUrl, inputProps: pedido, puppeteerInstance });
+    decir({ id, ...mensaje });
+    if (bloqueado) return;
     marcar("revision");
     const composition = await selectComposition({ serveUrl, id: "Guion", inputProps, puppeteerInstance });
     marcar("composicion");

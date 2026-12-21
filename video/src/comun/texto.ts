@@ -23,30 +23,56 @@ export const partirPalabras = (texto: string, destacar?: string): Palabra[] => {
  * (con un 15 % de holgura por las palabras que no completan la línea). Así una frase larga no se sale de la pantalla.
  * La palabra más larga siempre entra en una línea (aunque haya que bajar de `min`): `anchoLetra` es lo que ocupa cada
  * una de sus letras.
+ *
+ * Recibe la escena (o un texto suelto): si la revisión previa al MP4 tuvo que achicarla (`letra`), el tamaño baja igual.
  */
 export const tamanoQueEntra = (
-  texto: string,
+  de: string | { texto: string; letra?: number },
   { ancho, alto, max, min, relacion = 0.62, interlineado = 1.05, anchoLetra = relacion }: {
     ancho: number; alto: number; max: number; min: number; relacion?: number; interlineado?: number; anchoLetra?: number;
   },
 ): number => {
+  const { texto, letra = 1 } = typeof de === "string" ? { texto: de } : de;
   const letras = Math.max(1, texto.length);
   const larga = Math.max(1, ...texto.split(/\s+/).map((p) => p.length));
   const ideal = Math.sqrt((alto * 0.85 * ancho) / (letras * relacion * interlineado));
-  return Math.floor(Math.min(Math.max(min, Math.min(max, ideal)), ancho / (larga * anchoLetra)));
+  return Math.floor(letra * Math.min(Math.max(min, Math.min(max, ideal)), ancho / (larga * anchoLetra)));
 };
 
-/** Tamaño del número grande de un dato: todas sus cifras entran en `ancho`. */
-export const tamanoNumero = (numero: number, ancho: number, max: number, anchoCifra = 0.62): number =>
-  Math.min(max, Math.floor(ancho / (anchoCifra * Math.max(1, String(numero).length))));
+/** Una cifra tal como está escrita: «12.500» vale 12500, «4,5» vale 4.5. */
+export type Cifra = { fin: number; valor: number; escrito: string; miles: string; coma: string; decimales: number };
+
+// En orden: 1) «12 500»: con espacio no se sabe si es un número o dos («Torre 1 120 unidades»), así que no se usa;
+// 2) miles con punto o coma, con o sin decimales; 3) número común. Fechas y versiones («12.05.2024») no son cifras.
+const CIFRA = /(?<!\d)(?<!\d[.,])(?:(\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)(?:[.,]\d+)*)|([1-9]\d{0,2}([.,])\d{3}(?:\3\d{3})*)((?!\3)[.,]\d+)?|(\d+)([.,]\d+)?)(?![.,]?\d)/g;
+
+/** Las cifras del texto, en orden. La misma lectura que `cifras` de backend/app/video/guion.py y contracts/validate.py. */
+export function cifras(texto: string): Cifra[] {
+  return [...texto.matchAll(CIFRA)].filter((m) => m[1] === undefined).map((m) => {
+    const miles = m[3] ?? "";
+    const entero = m[2]?.split(miles).join("") ?? m[5] ?? "0";
+    const resto = m[4] ?? m[6] ?? "";
+    return { fin: m.index + m[0].length, valor: Number(`${entero}.${resto.slice(1) || "0"}`), escrito: m[0], miles, coma: resto.slice(0, 1), decimales: Math.max(0, resto.length - 1) };
+  });
+}
+
+type ConNumero = { numero: number; texto: string; letra?: number };
 
 /**
- * El número que cuenta, con `avance` de 0 a 1. Termina SIEMPRE en el valor exacto de la fuente: conserva los decimales
- * (4,5 no puede mostrarse como 5) y usa la coma o el punto que trae el texto.
+ * El número que cuenta, con `avance` de 0 a 1. Termina SIEMPRE como está escrito en el texto (4,5 no puede mostrarse
+ * como 5, ni 12.500 como 12.5) y mientras cuenta usa los mismos separadores.
  */
-export const contarHasta = (avance: number, { numero, texto }: { numero: number; texto: string }): string => {
-  const exacto = String(numero);
-  const decimales = exacto.split(".")[1]?.length ?? 0;
-  const valor = (avance * numero).toFixed(decimales);
-  return texto.includes(exacto.replace(".", ",")) ? valor.replace(".", ",") : valor;
+export const contarHasta = (avance: number, { numero, texto }: ConNumero): string => {
+  const cifra = cifras(texto).find((c) => c.valor === numero);
+  if (avance >= 1) return cifra?.escrito ?? String(numero);
+  const [entero = "0", decimales] = (avance * numero).toFixed(cifra?.decimales ?? 0).split(".");
+  const conMiles = cifra?.miles ? entero.replace(/\B(?=(\d{3})+$)/g, cifra.miles) : entero;
+  return decimales ? conMiles + (cifra?.coma ?? ".") + decimales : conMiles;
 };
+
+/** Cuántos caracteres ocupa el número ya terminado de contar (más si la escena va con la letra achicada). */
+export const largoNumero = (escena: ConNumero): number => contarHasta(1, escena).length / (escena.letra ?? 1);
+
+/** Tamaño del número grande de un dato: todas sus cifras entran en `ancho`. */
+export const tamanoNumero = (escena: ConNumero, ancho: number, max: number, anchoCifra = 0.62): number =>
+  Math.min(max, Math.floor(ancho / (anchoCifra * largoNumero(escena))));

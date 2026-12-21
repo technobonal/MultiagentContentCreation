@@ -43,12 +43,24 @@ def ajustar_duracion(escenas: list[dict], minimo: float, maximo: float) -> list[
     return escenas
 
 
-def numero_escrito(numero: float) -> list[str]:
-    """Formas en que un número puede aparecer escrito: 15 -> ['15']; 2.5 -> ['2.5', '2,5']."""
-    if float(numero).is_integer():
-        return [str(int(numero))]
-    texto = repr(float(numero))
-    return [texto, texto.replace(".", ",")]
+# Cifras de un texto, en orden: 1) «12 500»: con espacio no se sabe si es un número o dos, así que no se usa; 2) miles
+# con punto o coma, con o sin decimales; 3) número común. Fechas y versiones («12.05.2024») no son cifras.
+_CIFRA = re.compile(
+    r"(?<!\d)(?<!\d[.,])(?:(\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)(?:[.,]\d+)*)"
+    r"|([1-9]\d{0,2}([.,])\d{3}(?:\3\d{3})*)((?!\3)[.,]\d+)?|(\d+)([.,]\d+)?)(?![.,]?\d)", re.ASCII
+)
+
+
+def cifras(texto: str) -> list[float | int]:
+    """Valores de las cifras escritas: «12.500» -> 12500; «4,5» -> 4.5. La misma lectura que `cifras` de
+    video/src/comun/texto.ts y contracts/validate.py."""
+    salida: list[float | int] = []
+    for ambigua, con_miles, separador, resto_miles, entero, resto in _CIFRA.findall(texto):
+        if ambigua:
+            continue
+        valor = float(f"{con_miles.replace(separador, '') if con_miles else entero}.{(resto_miles or resto)[1:] or 0}")
+        salida.append(int(valor) if valor.is_integer() else valor)
+    return salida
 
 
 @lru_cache(maxsize=1)
@@ -76,9 +88,7 @@ def reglas_guion(guion: dict) -> list[str]:
         destacar = e.get("destacar")
         if destacar is not None and destacar not in e["texto"]:
             errores.append(f"escena {i + 1}: 'destacar' no es subcadena literal del texto")
-        if e["tipo"] == "dato" and not any(
-            re.search(rf"(?<!\d){re.escape(forma)}(?!\d)", e["texto"]) for forma in numero_escrito(e["numero"])
-        ):
+        if e["tipo"] == "dato" and e["numero"] not in cifras(e["texto"]):
             errores.append(f"escena {i + 1}: el número {e['numero']} no aparece en el texto")
     segundos = sum(e["segundos"] for e in escenas) - CUADROS_TRANSICION * (len(escenas) - 1) / FPS
     if segundos > MAX_SEGUNDOS:

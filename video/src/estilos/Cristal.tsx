@@ -12,7 +12,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { INTER, MONO } from "../comun/fuentes";
-import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -193,7 +193,7 @@ const Palabras: React.FC<{ texto: string; destacar?: string; retraso: number; ta
 const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
   const golpe = alGolpe(usePulso(), 18, 20);
   const ancho = ANCHO - 2 * SEGURA.izq;
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ancho - 96, alto: 560, max: 124, min: 64, relacion: 0.62, interlineado: 1.22 });
+  const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 560, max: 124, min: 64, relacion: 0.62, interlineado: 1.22 });
   const y = escena.imagen ? 900 : 560;
   return (
     <AbsoluteFill>
@@ -209,7 +209,7 @@ const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
 const Frase: React.FC<{ escena: EscenaFrase }> = ({ escena }) => {
   const golpe = alGolpe(usePulso(), 16, 18);
   const ancho = ANCHO - 2 * SEGURA.izq;
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ancho - 96, alto: 600, max: 112, min: 60, relacion: 0.62, interlineado: 1.22 });
+  const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 600, max: 112, min: 60, relacion: 0.62, interlineado: 1.22 });
   const y = escena.imagen ? 880 : 520;
   return (
     <AbsoluteFill>
@@ -227,13 +227,13 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
   const llega = alGolpe(usePulso(), 24, 28);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
   const cuenta = contarHasta(avance, escena);
-  const digitos = Math.max(2, String(escena.numero).length);
+  const digitos = Math.max(2, largoNumero(escena));
   const diametro = 720;
   const cx = (ANCHO - diametro) / 2;
   const cy = 250;
   const tamNumero = Math.min(330, Math.round(560 / (0.6 * digitos)));
   const ancho = ANCHO - 2 * SEGURA.izq;
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ancho - 96, alto: 380, max: 84, min: 50, relacion: 0.62, interlineado: 1.22 });
+  const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 380, max: 84, min: 50, relacion: 0.62, interlineado: 1.22 });
   const yTexto = cy + diametro + 150;
   return (
     <AbsoluteFill>
@@ -264,7 +264,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   const ancho = ANCHO - 2 * SEGURA.izq;
   const tamMarca = tamanoQueEntra(guion.marca, { ancho: ancho - 120, alto: 160, max: 130, min: 60, relacion: 0.62 });
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ancho - 96, alto: 440, max: 100, min: 56, relacion: 0.62, interlineado: 1.22 });
+  const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 440, max: 100, min: 56, relacion: 0.62, interlineado: 1.22 });
   // El brillo vuelve a cruzar la marca cada 45 cuadros: el cierre queda vivo mientras se lee.
   const brilloMarca = 10 + 45 * Math.floor(Math.max(0, frame - 10) / 45);
   return (

@@ -25,7 +25,7 @@
     "escenas": [
       { "tipo": "portada", "texto": "Responsabilidades interinstitucionales", "destacar": "interinstitucionales", "segundos": 1.5 },
       { "tipo": "dato", "texto": "En 1948 empezó la internacionalización del conocimiento.", "destacar": "1948", "numero": 1948, "unidad": "", "segundos": 2.5 },
-      { "tipo": "dato", "texto": "Recorrieron 12500 kilómetros de infraestructura.", "destacar": "12500 kilómetros", "numero": 12500, "unidad": "kilómetros", "segundos": 2.5 },
+      { "tipo": "dato", "texto": "Recorrieron 12.500 kilómetros de infraestructura.", "destacar": "12.500 kilómetros", "numero": 12500, "unidad": "kilómetros", "segundos": 2.5 },
       { "tipo": "frase", "texto": "Electrocardiograma y otorrinolaringología.", "destacar": "otorrinolaringología", "segundos": 2 },
       { "tipo": "cierre", "texto": "Recomendaciones complementarias", "segundos": 1.5 }
     ]

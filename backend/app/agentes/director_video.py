@@ -26,7 +26,7 @@ from typing import Any
 from app.agentes.cliente_llm import ClienteLLM
 from app.agentes.comun import cargar_prompt, pedir_json
 from app.video.guion import (
-    DURACION_POR_PIEZA, ajustar_duracion, fichas_musica, numero_escrito, pistas_de_la_biblioteca, validar_guion,
+    DURACION_POR_PIEZA, ajustar_duracion, cifras, fichas_musica, pistas_de_la_biblioteca, validar_guion,
 )
 
 ESTILOS = ("tipografia_cinetica", "poster_plano", "efectos_texto", "shonen", "acido", "subtitulos", "cristal", "zine", "cromo", "garabato")
@@ -185,22 +185,6 @@ class _AvisoRoles:
                 self.al_rol(rol, nota)
 
 
-_CIFRA = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)?(?![\d.,]*\d)")
-
-
-def _cifras(texto: str) -> list[float | int]:
-    """Cifras escritas con dígitos en el texto, como números (2,5 -> 2.5; 15 -> 15)."""
-    salida: list[float | int] = []
-    for m in _CIFRA.finditer(texto):
-        valor = float(m.group().replace(",", "."))
-        salida.append(int(valor) if valor.is_integer() else valor)
-    return salida
-
-
-def _esta_escrito(numero: float | int, texto: str) -> bool:
-    return any(re.search(rf"(?<!\d){re.escape(f)}(?!\d)", texto) for f in numero_escrito(numero))
-
-
 def corregir_dato(escena: dict) -> dict:
     """El número de un «dato» lo decide el código desde el texto, no el modelo (fidelidad por construcción).
 
@@ -210,15 +194,15 @@ def corregir_dato(escena: dict) -> dict:
     - Si hay varias cifras y ninguna coincide, se deja como está: la validación lo rechaza y el modelo corrige.
     """
     numero, texto = escena.get("numero"), escena["texto"]
-    if isinstance(numero, (int, float)) and _esta_escrito(numero, texto):
+    if isinstance(numero, (int, float)) and numero in cifras(texto):
         return escena
-    cifras_texto = _cifras(texto)
+    cifras_texto = cifras(texto)
     if not cifras_texto:
         frase = {"tipo": "frase", "texto": texto, "segundos": escena["segundos"]}
         if escena.get("destacar"):
             frase["destacar"] = escena["destacar"]
         return frase
-    candidatas = _cifras(escena.get("destacar") or "") or cifras_texto
+    candidatas = cifras(escena.get("destacar") or "") or cifras_texto
     if len(set(candidatas)) == 1:
         return {**escena, "numero": candidatas[0]}
     return escena

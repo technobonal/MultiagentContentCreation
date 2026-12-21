@@ -32,6 +32,7 @@ npx tsc --noEmit     # chequeo de tipos
 # Video (desde video/): correrlo al tocar un estilo del Reel
 npm run qa                    # texto entero, dentro del cuadro y a tiempo en los 10 estilos
 npm run qa -- zine cromo      # solo esos estilos
+npm test                      # corrección automática previa al MP4 (scripts/corregir.mjs)
 ```
 
 `predev`/`prebuild` copian la plantilla SVG y las tipografías de `templates/` a `frontend/public/plantillas/` (`scripts/copiar-plantillas.mjs`). `templates/` es la única fuente de verdad: no editar las copias.

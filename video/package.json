@@ -9,6 +9,7 @@
     "studio": "remotion studio",
     "prerender": "node scripts/copiar-fuentes.mjs",
     "render": "remotion render",
+    "test": "node --test scripts/corregir.test.mjs",
     "qa": "node scripts/qa-estilos.mjs",
     "typecheck": "tsc --noEmit"
   },

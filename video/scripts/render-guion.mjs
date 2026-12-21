@@ -5,7 +5,7 @@
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { readFileSync } from "node:fs";
 import { empaquetado, opcionesChrome, opcionesCodificado } from "./opciones-render.mjs";
-import { mensajeDeRevision } from "./revisar.mjs";
+import { revisarYCorregir } from "./revisar.mjs";
 
 const [propsRuta, salida] = process.argv.slice(2);
 if (!propsRuta || !salida) {
@@ -18,10 +18,12 @@ const marcas = {};
 const marcar = (nombre) => { if (!(nombre in marcas)) marcas[nombre] = Math.round(performance.now()); };
 marcar("modulos");
 
-const inputProps = JSON.parse(readFileSync(propsRuta, "utf8"));
+const pedido = JSON.parse(readFileSync(propsRuta, "utf8"));
 const serveUrl = await empaquetado();
 marcar("bundle");
-decir(await mensajeDeRevision({ serveUrl, inputProps, chromiumOptions: opcionesChrome() }));
+const { inputProps, mensaje, bloqueado } = await revisarYCorregir({ serveUrl, inputProps: pedido, chromiumOptions: opcionesChrome() });
+decir(mensaje);
+if (bloqueado) process.exit(0); // un dato falso no se publica: no hay MP4
 marcar("revision");
 const composition = await selectComposition({ serveUrl, id: "Guion", inputProps, chromiumOptions: opcionesChrome() });
 marcar("composicion");

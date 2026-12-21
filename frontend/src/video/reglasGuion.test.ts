@@ -4,7 +4,7 @@ import { cargarGrabacion } from "../lib/grabacion.ts";
 import { validarGuion } from "../lib/validar.ts";
 import { crearEstadoInicial, reducirTodos } from "../timeline/reducer.ts";
 import { guionDesdeEstado } from "./guionDesdeEstado.ts";
-import { numeroEscrito, reglasGuion } from "./reglasGuion.ts";
+import { reglasGuion } from "./reglasGuion.ts";
 
 // Los mismos ejemplos que recorre contracts/validate.py: paridad entre Python y TypeScript.
 const ejemplos = import.meta.glob("../../../contracts/video/examples/*.json", { eager: true, import: "default" }) as Record<
@@ -32,13 +32,6 @@ describe("ejemplos de contracts/video/examples", () => {
       else expect(errores(dato).length).toBeGreaterThan(0);
     });
   }
-});
-
-describe("numeroEscrito", () => {
-  it("escribe enteros sin decimales y decimales con punto o coma", () => {
-    expect(numeroEscrito(15)).toEqual(["15"]);
-    expect(numeroEscrito(2.5)).toEqual(["2.5", "2,5"]);
-  });
 });
 
 describe("guionDesdeEstado cumple el contrato", () => {

@@ -14,7 +14,7 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { MONO, PINCEL } from "../comun/fuentes";
-import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -133,7 +133,7 @@ const Fondo: React.FC<{ semilla: string }> = ({ semilla }) => (
 );
 
 /** Como tamanoQueEntra, pero la palabra más larga entra en una línea (letra de pincel, angosta). */
-function tamanoPincel(texto: string, opciones: Parameters<typeof tamanoQueEntra>[1]): number {
+function tamanoPincel(texto: Parameters<typeof tamanoQueEntra>[0], opciones: Parameters<typeof tamanoQueEntra>[1]): number {
   return tamanoQueEntra(texto, { ...opciones, anchoLetra: 0.46 });
 }
 
@@ -223,7 +223,7 @@ const Centro: React.FC<{ arriba: number; abajo?: number; gap?: number; children:
 
 const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
   const golpe = alGolpe(usePulso(), 22, 26);
-  const tamano = tamanoPincel(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 520 : 960, max: 220, min: 80, relacion: 0.5, interlineado: 1.15 });
+  const tamano = tamanoPincel(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 520 : 960, max: 220, min: 80, relacion: 0.5, interlineado: 1.15 });
   return (
     <AbsoluteFill>
       <Fondo semilla="portada" />
@@ -238,7 +238,7 @@ const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
 };
 
 const Frase: React.FC<{ escena: EscenaFrase }> = ({ escena }) => {
-  const tamano = tamanoPincel(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 520 : 920, max: 190, min: 72, relacion: 0.5, interlineado: 1.15 });
+  const tamano = tamanoPincel(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 520 : 920, max: 190, min: 72, relacion: 0.5, interlineado: 1.15 });
   return (
     <AbsoluteFill>
       <Fondo semilla="frase" />
@@ -273,11 +273,11 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
   const llega = alGolpe(usePulso(), 24, 28);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
   const cuenta = contarHasta(avance, escena);
-  const digitos = Math.max(2, String(escena.numero).length);
+  const digitos = Math.max(2, largoNumero(escena));
   const tamNumero = Math.min(escena.imagen ? 250 : 460, Math.round(760 / (0.5 * digitos)));
   const golpe = spring({ frame: frame - llega, fps, config: { damping: 9, mass: 0.5 } });
   const latido = frame >= llega ? interpolate(golpe, [0, 1], [1.2, 1]) : 1;
-  const tamano = tamanoPincel(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 250 : 420, max: 130, min: 56, relacion: 0.5, interlineado: 1.15 });
+  const tamano = tamanoPincel(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 250 : 420, max: 130, min: 56, relacion: 0.5, interlineado: 1.15 });
   return (
     <AbsoluteFill>
       <Fondo semilla="dato" />
@@ -319,7 +319,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const pie = interpolate(frame, [40, 56], [0, 1], limitar);
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   const tamMarca = tamanoPincel(guion.marca, { ancho: ANCHO - 2 * SEGURA.izq, alto: 300, max: 260, min: 90, relacion: 0.5 });
-  const tamano = tamanoPincel(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: 420, max: 150, min: 70, relacion: 0.5, interlineado: 1.15 });
+  const tamano = tamanoPincel(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 420, max: 150, min: 70, relacion: 0.5, interlineado: 1.15 });
   return (
     <AbsoluteFill>
       <Fondo semilla="cierre" />

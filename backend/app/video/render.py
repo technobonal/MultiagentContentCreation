@@ -41,7 +41,8 @@ HUELLA = re.compile(r"[0-9a-f]{12}")
 # Cambia cuando cambia cómo se codifica el MP4 (render-guion.mjs): un guion ya renderizado se vuelve a hacer.
 # v2 (2026-12-14): CRF 20 + slow, ~40 % menos peso.
 # v3 (2026-12-21): estilos corregidos por el QA (textos cortados, decimales): los MP4 viejos no se reusan.
-VERSION_RENDER = "v3:"
+# v4 (2026-12-21): miles como están escritos (12.500) y textos que se corrigen solos antes del MP4.
+VERSION_RENDER = "v4:"
 
 _log = logging.getLogger(__name__)
 
@@ -76,6 +77,8 @@ _AVISOS = {
     "encimado": "hay textos encimados",
     "numero_distinto": "el número grande no coincide con el del texto",
 }
+# Los que puede sugerir la revisión (ESTILOS_AMPLIOS de revisar.mjs), con el nombre que ve la persona.
+NOMBRES_ESTILO = {"poster_plano": "Póster plano", "tipografia_cinetica": "Tipografía cinética", "cristal": "Cristal líquido"}
 SIN_REVISAR = "No se pudo revisar el Reel antes de armarlo: miralo completo antes de publicarlo."
 
 
@@ -87,7 +90,20 @@ def avisos_de_revision(dato: Mapping[str, Any]) -> list[str]:
     if dato["fallos"]:
         _log.warning("Revisión del Reel: %s", json.dumps(dato["fallos"], ensure_ascii=False))
     avisos = [f"Escena {f.get('escena')}: {_AVISOS.get(f.get('tipo'), 'hay algo para revisar')}." for f in dato["fallos"]]
+    sugerido = NOMBRES_ESTILO.get(dato.get("sugerido"))
+    if avisos and sugerido:
+        avisos.append(f"Con el estilo «{sugerido}» este mismo Reel queda bien: si querés, cambialo y volvé a armarlo.")
     return list(dict.fromkeys(avisos))
+
+
+def motivos_de_bloqueo(dato: Mapping[str, Any]) -> list[str]:
+    """Por qué no hay MP4: el número grande de una escena no es el de su texto (mensaje `bloqueado` de Node)."""
+    _log.warning("Reel bloqueado por dato falso: %s", json.dumps(dato.get("fallos"), ensure_ascii=False))
+    escenas = dict.fromkeys(f.get("escena") for f in dato.get("fallos") or [])
+    return [
+        f"Escena {e}: {_AVISOS['numero_distinto']}. No armamos el video para que no salga un dato falso: "
+        "revisá ese número o generá el guion de nuevo." for e in escenas
+    ] or ["El número grande no coincide con el del texto: no armamos el video."]
 
 
 def _ruta_avisos(mp4: Path) -> Path:
@@ -250,6 +266,8 @@ class Residente:
                     _log.info("Render por fase (ms): %s", json.dumps(dato, ensure_ascii=False))  # R1
                 elif tipo == "revision":
                     avisos = avisos_de_revision(dato)
+                elif tipo == "bloqueado":
+                    raise RenderError(motivos_de_bloqueo(dato))
                 elif tipo == "listo":
                     return avisos
                 elif tipo == "error":
@@ -295,7 +313,7 @@ async def renderizar(
             except _ResidenteCaido as error:
                 _log.warning("Render residente caído, se repite con el de un solo uso:\n%s", error)
         proceso = await _lanzar_node(node, str(script), str(props), str(salida), cwd=script.parent.parent, stdin=asyncio.subprocess.DEVNULL)
-        listo = False
+        listo, bloqueo = False, None
         avisos = [SIN_REVISAR]
         # stderr se lee en paralelo: si se llena su búfer mientras se lee stdout, Node se trabaría.
         assert proceso.stdout is not None and proceso.stderr is not None
@@ -312,6 +330,8 @@ async def renderizar(
                     _log.info("Render por fase (ms): %s", json.dumps(dato, ensure_ascii=False))  # R1
                 elif dato.get("tipo") == "revision":
                     avisos = avisos_de_revision(dato)
+                elif dato.get("tipo") == "bloqueado":
+                    bloqueo = motivos_de_bloqueo(dato)
                 listo = listo or dato.get("tipo") == "listo"
             error = (await lectura_error).decode("utf-8", "replace")
             codigo = await proceso.wait()
@@ -320,6 +340,8 @@ async def renderizar(
             lectura_error.cancel()
             await proceso.wait()
             raise
+    if bloqueo:
+        raise RenderError(bloqueo)
     if codigo != 0 or not listo or not salida.is_file():
         # La última línea de Node suele ser solo «Node.js vX»: la causa va al log del servidor, con su traza.
         _log.warning("Render de video falló (código %s):\n%s", codigo, "\n".join(error.strip().splitlines()[-25:]))

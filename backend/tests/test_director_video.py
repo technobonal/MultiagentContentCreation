@@ -149,6 +149,8 @@ def test_numero_del_dato_lo_decide_el_codigo():
     sin_cifra = corregir_dato({**base, "texto": "Dura doce minutos.", "destacar": "doce minutos", "numero": 12})
     assert sin_cifra == {"tipo": "frase", "texto": "Dura doce minutos.", "segundos": 4, "destacar": "doce minutos"}
     assert corregir_dato({**base, "texto": "Sube 2,5 puntos.", "destacar": "2,5", "numero": 3})["numero"] == 2.5
+    # «12» no está escrito en «12.500»: es otro número.
+    assert corregir_dato({**base, "texto": "Son 12.500 km.", "destacar": "12.500", "numero": 12})["numero"] == 12500
 
 
 # ---------------------------------------------------------------- VL1 · escenas en vivo

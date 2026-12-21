@@ -9,7 +9,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { INTER, MONO } from "../comun/fuentes";
-import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -129,7 +129,7 @@ const Subtitulos: React.FC<{ texto: string; destacar?: string; retraso: number; 
 };
 
 const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => {
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: 640, max: 140, min: 70, relacion: 0.7, interlineado: 1.25 });
+  const tamano = tamanoQueEntra(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 640, max: 140, min: 70, relacion: 0.7, interlineado: 1.25 });
   const golpe = alGolpe(usePulso(), 18, 22);
   return (
     <AbsoluteFill>
@@ -145,7 +145,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
 };
 
 const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion }) => {
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: 700, max: 120, min: 64, relacion: 0.7, interlineado: 1.25 });
+  const tamano = tamanoQueEntra(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 700, max: 120, min: 64, relacion: 0.7, interlineado: 1.25 });
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
@@ -165,8 +165,8 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const cuenta = contarHasta(avance, escena);
   const golpe = spring({ frame: frame - llega, fps, config: { damping: 8, mass: 0.4 } });
   const escala = 1 + 0.15 * Math.sin(Math.min(1, golpe) * Math.PI);
-  const tamNumero = Math.min(380, Math.round(1300 / Math.max(2.4, String(escena.numero).length)));
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: 380, max: 92, min: 56, relacion: 0.7, interlineado: 1.25 });
+  const tamNumero = Math.min(380, Math.round(1300 / Math.max(2.4, largoNumero(escena))));
+  const tamano = tamanoQueEntra(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 380, max: 92, min: 56, relacion: 0.7, interlineado: 1.25 });
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
@@ -188,7 +188,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const frame = useCurrentFrame();
   const pie = interpolate(frame, [40, 56], [0, 1], limitar);
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: 420, max: 120, min: 64, relacion: 0.7, interlineado: 1.25 });
+  const tamano = tamanoQueEntra(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 420, max: 120, min: 64, relacion: 0.7, interlineado: 1.25 });
   return (
     <AbsoluteFill>
       <Fondo />

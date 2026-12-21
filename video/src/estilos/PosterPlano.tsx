@@ -187,7 +187,7 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
           colorDestacado={MARINO}
           fondoDestacado={CREMA}
           // Caja: desde top 1300; una frase larga puede bajar hasta 1700 antes que salirse (letra mínima 40).
-          tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1700 - 1300, max: 92, min: 40, relacion: 0.58 })}
+          tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1700 - 1300, max: 92, min: 40, relacion: 0.58 })}
         />
       </div>
     </AbsoluteFill>
@@ -197,7 +197,7 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
 const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const circulo = useResorte(0, 15);
-  const tamNumero = tamanoNumero(escena.numero, 930, 560);
+  const tamNumero = tamanoNumero(escena, 930, 560);
   const topNumero = 300 + (560 - tamNumero); // apoyado sobre la unidad, tenga las cifras que tenga
   const cuenta = contarHasta(
     interpolate(frame, [6, 40], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }),
@@ -233,7 +233,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         {escena.imagen && <FotoDuotono imagen={escena.imagen} tinte={ROJO} />}
       </div>
       <Etiqueta texto={guion.marca} color={MARINO} />
-      <div style={{ ...numeroEstilo, top: topNumero + 24, left: SEGURA.izq + sombraX, color: ROSA, filter: "blur(2px)" }}>{cuenta}</div>
+      <div aria-hidden="true" style={{ ...numeroEstilo, top: topNumero + 24, left: SEGURA.izq + sombraX, color: ROSA, filter: "blur(2px)" }}>{cuenta}</div>
       <div style={{ ...numeroEstilo, top: topNumero, left: SEGURA.izq, color: MARINO }}>{cuenta}</div>
       <div
         style={{
@@ -259,7 +259,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
           color={MARINO}
           colorDestacado={CREMA}
           fondoDestacado={ROJO}
-          tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 400, max: 58, min: 38 })}
+          tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 400, max: 58, min: 38 })}
         />
       </div>
       <div style={{ position: "absolute", top: 1430, left: 0, display: "flex", flexDirection: "column", gap: 16 }}>
@@ -308,7 +308,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
         <div style={{ ...marca, color: ROJO }}>{guion.marca}</div>
       </div>
       <div style={{ position: "absolute", top: 1220, left: SEGURA.izq, right: SEGURA.der, display: "flex", justifyContent: "center" }}>
-        <TituloMascara texto={escena.texto} retraso={14} color={CREMA} colorDestacado={MARINO} fondoDestacado={CREMA} tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 150, max: 76, min: 40 })} />
+        <TituloMascara texto={escena.texto} retraso={14} color={CREMA} colorDestacado={MARINO} fondoDestacado={CREMA} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 150, max: 76, min: 40 })} />
       </div>
       <div
         style={{

@@ -22,6 +22,7 @@ export const Sonda: React.FC<{ guion: Guion }> = ({ guion }) => {
   const raiz = useRef<HTMLDivElement>(null);
   const [espera] = useState(() => delayRender("QA: medir los textos"));
   const cuadros = cuadrosDePrueba(guion);
+  const plan = planDeVideo(guion);
   useLayoutEffect(() => {
     // Con las tipografías cargadas y un cuadro ya dibujado, las medidas son las del video final.
     void document.fonts.ready.then(() => new Promise((listo) => setTimeout(listo, 150))).then(() => {
@@ -30,10 +31,10 @@ export const Sonda: React.FC<{ guion: Guion }> = ({ guion }) => {
         const escena = guion.escenas[i];
         return escena ? medirPanel(panel, escena, guion).map((f) => ({ ...f, escena: i + 1, tipoEscena: escena.tipo })) : [];
       });
-      console.log(MARCA_SONDA + JSON.stringify({ paneles: paneles.length, fallos }));
+      console.log(MARCA_SONDA + JSON.stringify({ paneles: paneles.length, fallos, cuadros: plan.cuadros, total: plan.total }));
       continueRender(espera);
     });
-  }, [espera, guion]);
+  }, [espera, guion, plan]);
   return (
     <AbsoluteFill ref={raiz}>
       {cuadros.map((cuadro, i) => (

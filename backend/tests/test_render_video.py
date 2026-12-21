@@ -143,8 +143,31 @@ def test_avisos_de_revision_en_palabras_y_sin_repetir():
     fallo = {"escena": 3, "tipo": "encimado", "detalle": "ABC"}
     assert avisos_de_revision({"fallos": []}) == []
     assert avisos_de_revision({"fallos": [fallo, fallo]}) == ["Escena 3: hay textos encimados."]
+    con_sugerencia = avisos_de_revision({"fallos": [fallo], "sugerido": "poster_plano"})
+    assert len(con_sugerencia) == 2 and "«Póster plano»" in con_sugerencia[1]
     # Si no se pudo medir no se dice «está bien».
     assert avisos_de_revision({"error": "Chrome"}) == [SIN_REVISAR] == avisos_de_revision({})
+
+
+def test_un_dato_falso_no_se_renderiza(tmp_path):
+    """Con el residente y con el de un solo uso: no hay MP4 y el motivo dice qué escena revisar."""
+    bloqueado = "{'tipo': 'bloqueado', 'fallos': [{'escena': 2, 'tipo': 'numero_distinto'}]}"
+    uno, varios = tmp_path / "uno.py", tmp_path / "varios.py"
+    uno.write_text(f"import json\nprint(json.dumps({bloqueado}))\n", encoding="utf-8")
+    varios.write_text(
+        "import json, sys\nfor linea in sys.stdin:\n"
+        f"    print(json.dumps({{'id': json.loads(linea)['id'], **{bloqueado}}}), flush=True)\n", encoding="utf-8")
+    residente = Residente(node=sys.executable, script=varios)
+
+    async def correr():
+        with pytest.raises(RenderError, match="Escena 2: el número grande no coincide"):
+            await renderizar({"x": 1}, tmp_path / "a.mp4", lambda _: None, node=sys.executable, script=uno)
+        with pytest.raises(RenderError, match="Escena 2: el número grande no coincide"):
+            await renderizar({"x": 1}, tmp_path / "b.mp4", lambda _: None, residente=residente)
+        await residente.cerrar()
+
+    asyncio.run(correr())
+    assert not list(tmp_path.glob("*.mp4"))
 
 
 class _Registro:

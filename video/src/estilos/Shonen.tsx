@@ -12,7 +12,7 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { BEBAS, INTER, MONO } from "../comun/fuentes";
-import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -202,7 +202,7 @@ const Globo: React.FC<{ children: React.ReactNode; top: number; en: number; cola
 const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => {
   const baja = escena.imagen ? BAJA_CON_FOTO : 0;
   const top = 600 + baja;
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ANCHO - SEGURA.izq - SEGURA.der, alto: 1500 - top, max: 230, min: 96, relacion: 0.42, interlineado: 0.94 });
+  const tamano = tamanoQueEntra(escena, { ancho: ANCHO - SEGURA.izq - SEGURA.der, alto: 1500 - top, max: 230, min: 96, relacion: 0.42, interlineado: 0.94 });
   const impacto = alGolpe(usePulso(), 10, 14);
   return (
     <AbsoluteFill>
@@ -223,7 +223,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
   const frame = useCurrentFrame();
   const baja = escena.imagen ? BAJA_CON_FOTO : 0;
   const top = 560 + baja;
-  const tamano = tamanoQueEntra(escena.texto, { ancho: ANCHO - SEGURA.izq - SEGURA.der - 100, alto: 1460 - top - 120, max: 150, min: 72, relacion: 0.42, interlineado: 0.94 });
+  const tamano = tamanoQueEntra(escena, { ancho: ANCHO - SEGURA.izq - SEGURA.der - 100, alto: 1460 - top - 120, max: 150, min: 72, relacion: 0.42, interlineado: 0.94 });
   // El recuadro de narración entra deslizando desde la izquierda (con un leve giro, como pegado a mano).
   const entra = interpolate(frame, [0, 10], [-120, 0], { ...limitar, easing: Easing.out(Easing.back(1.4)) });
   return (
@@ -251,7 +251,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const banda = 440 + baja;
   const largo = escena.unidad.length;
   const letras = largo === 0 ? 0 : Math.floor(interpolate(frame, [llega + 2, llega + 2 + largo * 2], [0, largo], limitar));
-  const cifras = Math.max(2.4, String(escena.numero).length);
+  const cifras = Math.max(2.4, largoNumero(escena));
   // La unidad va abajo a la derecha de la banda: si no entra al lado del número, el número se achica para quedar arriba.
   const alLado = cifras * 500 * 0.4 + largo * 150 * 0.44 <= 860;
   const tamNumero = Math.min(alLado ? 500 : 310, Math.round(1500 / cifras));
@@ -267,7 +267,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         </div>
         <Marca texto={guion.marca} />
         <div style={{ position: "absolute", top: banda + 30, left: SEGURA.izq }}>
-          <div style={{ ...numero, position: "absolute", left: 14, top: 14, color: ROJO }}>{cuenta}</div>
+          <div aria-hidden="true" style={{ ...numero, position: "absolute", left: 14, top: 14, color: ROJO }}>{cuenta}</div>
           <div style={{ ...numero, position: "relative", color: AMARILLO, WebkitTextStroke: `8px ${TINTA}` }}>{cuenta}</div>
         </div>
         {/* La unidad, a la derecha dentro de la banda, en papel con contorno (se lee sobre el rojo). */}
@@ -276,7 +276,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         </div>
         <Onomatopeya texto="¡BAM!" en={llega} x={600} y={banda - 140} />
         <Globo top={banda + 640} en={llega + 6}>
-          <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: tamanoQueEntra(escena.texto, { ancho: 700, alto: 300, max: 76, min: 44 }), lineHeight: 1.15, color: TINTA }}>
+          <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: tamanoQueEntra(escena, { ancho: 700, alto: 300, max: 76, min: 44 }), lineHeight: 1.15, color: TINTA }}>
             {partirPalabras(escena.texto, escena.destacar).map((p, i) => (
               <span key={i} style={{ color: p.destacada ? ROJO : TINTA }}>{p.texto} </span>
             ))}
@@ -308,7 +308,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
         <path d="M4 34 C120 10 260 18 380 22 C500 26 610 8 716 18 L706 40 C600 34 470 52 350 46 C230 40 110 54 10 52 Z" fill={AMARILLO} stroke={TINTA} strokeWidth={4} />
       </svg>
       <Globo top={1000} en={18} colaIzq={false}>
-        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: tamanoQueEntra(escena.texto, { ancho: 700, alto: 240, max: 80, min: 44 }), lineHeight: 1.15, color: TINTA }}>
+        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: tamanoQueEntra(escena, { ancho: 700, alto: 240, max: 80, min: 44 }), lineHeight: 1.15, color: TINTA }}>
           {escena.texto}
         </div>
       </Globo>
