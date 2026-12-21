@@ -131,18 +131,26 @@ async def _cuerpo_con(request: Request, *campos: str) -> list[str]:
     return [cuerpo[c] for c in campos]
 
 
+# El email para recuperar la contraseña: asunto, saludo, qué pidió, cuánto vale el enlace, botón y pie.
+_RECUPERACION = {
+    "es": ("Poné una contraseña nueva", "Hola", "Pediste cambiar tu contraseña. Tocá el botón para elegir una nueva.",
+           "El enlace vale {} minutos y se puede usar una sola vez.", "Elegir contraseña nueva",
+           "¿No fuiste vos? Ignorá este mensaje: tu contraseña sigue igual."),
+    "pt-BR": ("Crie uma nova senha", "Olá", "Você pediu para trocar sua senha. Toque no botão para escolher uma nova.",
+              "O link vale por {} minutos e só pode ser usado uma vez.", "Escolher nova senha",
+              "Não foi você? Ignore esta mensagem: sua senha continua a mesma."),
+}
+
+
 def _mandar_recuperacion(email: str) -> None:
     try:
         if (pedido := obtener_cuentas().pedir_recuperacion(email)) is None:
             return
         usuario, codigo = pedido
-        minutos = RECUPERAR_DURACION_SEG // 60
+        asunto, hola, pediste, vale, boton, pie = _RECUPERACION.get(usuario.idioma, _RECUPERACION["es"])
         correo.enviar(correo.armar(
-            usuario.email, "Poné una contraseña nueva",
-            [f"Hola, {usuario.nombre}:", "Pediste cambiar tu contraseña. Tocá el botón para elegir una nueva.",
-             f"El enlace vale {minutos} minutos y se puede usar una sola vez."],
-            ("Elegir contraseña nueva", f"{correo.base()}/#/clave/{codigo}"),
-            "¿No fuiste vos? Ignorá este mensaje: tu contraseña sigue igual."))
+            usuario.email, asunto, [f"{hola}, {usuario.nombre}:", pediste, vale.format(RECUPERAR_DURACION_SEG // 60)],
+            (boton, f"{correo.base()}/#/clave/{codigo}"), pie, usuario.idioma))
     except (correo.CorreoError, AlmacenError) as exc:
         _log.error("No salió el correo para recuperar la contraseña: %s", exc)
 

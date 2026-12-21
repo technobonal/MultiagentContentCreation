@@ -23,24 +23,39 @@ from app.video.archivo import por_vencer
 _log = logging.getLogger(__name__)
 PREFIJO_AVISOS = "cuentas/avisos/"
 _PAUSA_SEG = 3 * 24 * 3600
-_MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
-          "diciembre")
-
-
-def _dia(iso: str) -> str:
-    fecha = datetime.fromisoformat(iso).astimezone()
-    return f"{fecha.day} de {_MESES[fecha.month - 1]}"
+_TEXTOS = {
+    "es": {
+        "meses": "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre",
+        "asunto_uno": "Un video tuyo se borra pronto", "asunto": "{n} videos tuyos se borran pronto", "hola": "Hola, {nombre}:",
+        "guardamos_uno": "Guardamos los videos {dias} días. Este está por cumplirlos:",
+        "guardamos": "Guardamos los videos {dias} días. Estos están por cumplirlos:", "linea": "• {video}: hasta el {dia} de {mes}",
+        "descarga": "Descargá los que quieras conservar. Tus textos y carruseles no se borran.", "boton": "Ver y descargar",
+        "pie": "Te escribimos porque tenés videos guardados en tu cuenta.",
+    },
+    "pt-BR": {
+        "meses": "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro",
+        "asunto_uno": "Um vídeo seu será apagado em breve", "asunto": "{n} vídeos seus serão apagados em breve", "hola": "Olá, {nombre}:",
+        "guardamos_uno": "Guardamos os vídeos por {dias} dias. Este está perto do prazo:",
+        "guardamos": "Guardamos os vídeos por {dias} dias. Estes estão perto do prazo:", "linea": "• {video}: até {dia} de {mes}",
+        "descarga": "Baixe os que quiser manter. Seus textos e carrosséis não serão apagados.", "boton": "Ver e baixar",
+        "pie": "Escrevemos porque você tem vídeos guardados na sua conta.",
+    },
+}
 
 
 def _mensaje(usuario, videos: list[dict], fuentes: dict[str, str]):
-    lineas = "\n".join(f"• {fuentes.get(v['run_id']) or 'Video'}: hasta el {_dia(v['vence'])}" for v in videos)
-    uno = len(videos) == 1
+    t = _TEXTOS.get(usuario.idioma, _TEXTOS["es"])
+    uno, meses = "_uno" if len(videos) == 1 else "", t["meses"].split()
+
+    def linea(v: dict) -> str:
+        fecha = datetime.fromisoformat(v["vence"]).astimezone()
+        return t["linea"].format(video=fuentes.get(v["run_id"]) or "Video", dia=fecha.day, mes=meses[fecha.month - 1])
+
     return armar(
-        usuario.email, "Un video tuyo se borra pronto" if uno else f"{len(videos)} videos tuyos se borran pronto",
-        [f"Hola, {usuario.nombre}:",
-         f"Guardamos los videos {config.VIDEOS_DIAS} días. " + ("Este está" if uno else "Estos están") + " por cumplirlos:",
-         lineas, "Descargá los que quieras conservar. Tus textos y carruseles no se borran."],
-        ("Ver y descargar", base()), "Te escribimos porque tenés videos guardados en tu cuenta.")
+        usuario.email, t["asunto" + uno].format(n=len(videos)),
+        [t["hola"].format(nombre=usuario.nombre), t["guardamos" + uno].format(dias=config.VIDEOS_DIAS),
+         "\n".join(map(linea, videos)), t["descarga"]],
+        (t["boton"], base()), t["pie"], usuario.idioma)
 
 
 def avisar_vencimientos(ahora: float | None = None) -> int:

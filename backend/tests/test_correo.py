@@ -161,3 +161,28 @@ def test_avisa_los_videos_por_vencer_una_sola_vez(monkeypatch, casilla):
     assert vencimientos.avisar_vencimientos(1e9 + 86400) == 0  # espera 3 días entre dos emails
     assert vencimientos.avisar_vencimientos(1e9 + 3 * 86400) == 1
     assert casilla[-1]["Subject"] == "2 videos tuyos se borran pronto"
+
+
+def test_los_emails_salen_en_el_idioma_de_la_persona(monkeypatch, casilla):
+    cuentas, ana = obtener_cuentas(), _ana()
+    cuentas.actualizar_perfil(ana.id, idioma="pt-BR")
+    TestClient(app).post("/api/sesion/recuperar", json={"email": ana.email})
+    monkeypatch.setattr(inventario, "_duenos", {"r1": ana.id})
+    crear_almacen().guardar("videos/r1/v.mp4", b"x")
+    monkeypatch.setattr(vencimientos, "por_vencer", lambda runs: [{"run_id": "r1", "nombre": "v.mp4", "vence": "2027-03-10T12:00:00+00:00"}])
+    assert vencimientos.avisar_vencimientos(1e9) == 1
+    clave, aviso = casilla
+    assert clave["Subject"] == "Crie uma nova senha" and _codigo(clave)
+    assert aviso["Subject"] == "Um vídeo seu será apagado em breve"
+    assert "10 de março" in aviso.get_body(("plain",)).get_content()
+    for m in casilla:
+        assert 'lang="pt-BR"' in m.get_body(("html",)).get_content()
+
+
+def test_los_dos_idiomas_tienen_los_mismos_textos():
+    from app.api.sesion import _RECUPERACION
+    from app.cuentas import IDIOMAS
+
+    assert set(vencimientos._TEXTOS) == set(_RECUPERACION) == set(IDIOMAS)
+    assert vencimientos._TEXTOS["es"].keys() == vencimientos._TEXTOS["pt-BR"].keys()
+    assert len(vencimientos._TEXTOS["pt-BR"]["meses"].split()) == 12

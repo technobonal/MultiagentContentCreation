@@ -28,6 +28,7 @@ from app.agentes.comun import cargar_prompt, pedir_json
 from app.video.guion import (
     DURACION_POR_PIEZA, ajustar_duracion, cifras, fichas_musica, pistas_de_la_biblioteca, validar_guion,
 )
+from app.video.unidades import unidad_fiel
 
 ESTILOS = ("tipografia_cinetica", "poster_plano", "efectos_texto", "shonen", "acido", "subtitulos", "cristal", "zine", "cromo", "garabato")
 TIPOS = ("portada", "frase", "dato", "cierre")
@@ -186,7 +187,15 @@ class _AvisoRoles:
 
 
 def corregir_dato(escena: dict) -> dict:
-    """El número de un «dato» lo decide el código desde el texto, no el modelo (fidelidad por construcción).
+    """El número y la unidad de un «dato» los decide el código desde el texto, no el modelo (ver `unidad_fiel`)."""
+    escena = _corregir_numero(escena)
+    if escena["tipo"] == "dato" and escena.get("numero") in cifras(escena["texto"]):
+        escena = {**escena, "unidad": unidad_fiel(escena["texto"], escena["numero"], escena.get("unidad") or "")}
+    return escena
+
+
+def _corregir_numero(escena: dict) -> dict:
+    """El número de un «dato» sale del texto (fidelidad por construcción).
 
     - Si el número del modelo está escrito en el texto, se respeta.
     - Si no, se toma la única cifra de «destacar» o, si no hay, la única cifra del texto.

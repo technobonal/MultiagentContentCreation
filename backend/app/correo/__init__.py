@@ -30,7 +30,7 @@ def base() -> str:
     return config.URL_PUBLICA or "http://localhost:8000"
 
 
-def armar(para: str, asunto: str, parrafos: list[str], boton: tuple[str, str] | None = None, pie: str = "") -> EmailMessage:
+def armar(para: str, asunto: str, parrafos: list[str], boton: tuple[str, str] | None = None, pie: str = "", idioma: str = "es") -> EmailMessage:
     """El mensaje en texto y en HTML con los mismos contenidos. `boton`: (texto, dirección)."""
     m = EmailMessage()
     try:
@@ -49,7 +49,7 @@ def armar(para: str, asunto: str, parrafos: list[str], boton: tuple[str, str] | 
     if pie:
         cuerpo += f'<p style="margin:0;font-size:13px;line-height:1.5;color:#9aa3b5">{escape(pie)}</p>'
     m.add_alternative(
-        '<!doctype html><html lang="es"><body style="margin:0;padding:24px 12px;background:#0a0d18;font-family:Arial,sans-serif">'
+        f'<!doctype html><html lang="{escape(idioma, quote=True)}"><body style="margin:0;padding:24px 12px;background:#0a0d18;font-family:Arial,sans-serif">'
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#141726;'
         'border-top:3px solid #8b5cf6;border-radius:12px"><tr><td style="padding:32px 28px">'

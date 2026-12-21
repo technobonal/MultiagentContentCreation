@@ -54,12 +54,18 @@ _CIFRA = re.compile(
 def cifras(texto: str) -> list[float | int]:
     """Valores de las cifras escritas: «12.500» -> 12500; «4,5» -> 4.5. La misma lectura que `cifras` de
     video/src/comun/texto.ts y contracts/validate.py."""
-    salida: list[float | int] = []
-    for ambigua, con_miles, separador, resto_miles, entero, resto in _CIFRA.findall(texto):
+    return [valor for valor, _, _ in cifras_con_lugar(texto)]
+
+
+def cifras_con_lugar(texto: str) -> list[tuple[float | int, int, int]]:
+    """Cada cifra con su lugar en el texto: (valor, inicio, fin)."""
+    salida: list[tuple[float | int, int, int]] = []
+    for m in _CIFRA.finditer(texto):
+        ambigua, con_miles, separador, resto_miles, entero, resto = m.groups(default="")
         if ambigua:
             continue
         valor = float(f"{con_miles.replace(separador, '') if con_miles else entero}.{(resto_miles or resto)[1:] or 0}")
-        salida.append(int(valor) if valor.is_integer() else valor)
+        salida.append((int(valor) if valor.is_integer() else valor, *m.span()))
     return salida
 
 
