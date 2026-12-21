@@ -18,6 +18,7 @@ import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import type { Molde } from "../timeline/types.ts";
 import { SlidesEspeciales } from "./SlidesEspeciales.tsx";
+import { PUBLICACIONES, avisoDiseno, recomendada } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
 import { Credito } from "./Credito.tsx";
@@ -274,7 +275,31 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Diseño</legend>
-          <p className="paso-ayuda">Tocá un diseño y miralo arriba. Si no sabés cuál, dejá «Automática».</p>
+          {/* Primero QUÉ se publica, después CÓMO se ve: el tipo marca los diseños que le van (design thinking:
+              la decisión difícil, el estilo, llega acotada por una fácil). */}
+          <div className="publicacion" role="radiogroup" aria-label="¿Qué querés publicar?">
+            <span className="submenu-titulo">¿Qué querés publicar?</span>
+            <div className="publicacion-opciones">
+              {PUBLICACIONES.map((t) => (
+                <label key={t.id} className={pedido.publicacion === t.id ? "publicacion-opcion elegida" : "publicacion-opcion"}>
+                  <input
+                    type="radio"
+                    name="publicacion"
+                    checked={pedido.publicacion === t.id}
+                    onChange={() => cambiar({ publicacion: t.id })}
+                  />
+                  <span className="publicacion-icono" aria-hidden="true">{t.icono}</span>
+                  <span className="publicacion-nombre">{t.nombre}</span>
+                  <span className="publicacion-ejemplo">{t.ejemplo}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <p className="paso-ayuda">
+            {pedido.publicacion
+              ? "Los diseños marcados «Recomendado» le van a tu publicación. Tocá uno y miralo arriba."
+              : "Tocá un diseño y miralo arriba. Si no sabés cuál, dejá «Automática»."}
+          </p>
           <VistaPrevia
             plantilla={plantilla}
             variante={pedido.variante}
@@ -311,11 +336,18 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
                     {p.id === "auto" ? "✦" : <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />}
                   </span>
                   <span className="plantilla-nombre">{p.id === "auto" ? "Automática" : nombrePlantilla(p.id)}</span>
+                  {p.id !== "auto" && recomendada(p as Plantilla, pedido.publicacion) && (
+                    <span className="plantilla-recomendada">Recomendado</span>
+                  )}
                   <span className="solo-lector">: {p.id === "auto" ? p.descripcion : descripcionCorta(p.descripcion)}</span>
                 </label>
               ),
             )}
           </div>
+          <AvisoDiseno
+            aviso={avisoDiseno(plantillas.find((p) => p.id === pedido.plantilla), pedido.publicacion, plantillas)}
+            onUsar={(id) => cambiar({ plantilla: id, variante: "auto", composicion: "auto" })}
+          />
           <SubmenuPlantilla
             plantilla={plantillas.find((p) => p.id === pedido.plantilla)}
             variante={pedido.variante}
@@ -582,6 +614,28 @@ const nombreCorto = (nombre: string) => nombre.split(/\s|\(/)[0] || nombre;
  * que las tiene (hoy Geométrica y Cápsula). «Automático» = se sortea en cada run, como antes. Radios nativos:
  * teclado y lector de pantalla gratis; cada color se ve como muestra, no solo como nombre.
  */
+/** El diseño elegido no le va al tipo de publicación: se avisa con una salida de un toque, nunca se bloquea. */
+function AvisoDiseno({
+  aviso,
+  onUsar,
+}: {
+  aviso: { sugerida: Plantilla | undefined; tipo: string } | null;
+  onUsar: (id: string) => void;
+}) {
+  if (!aviso) return null;
+  const { sugerida, tipo } = aviso;
+  return (
+    <p className="aviso-diseno" role="status">
+      <span>Este diseño no es el que más le va a una publicación de {tipo}. Podés usarlo igual.</span>
+      {sugerida && (
+        <button type="button" className="aviso-diseno-usar" onClick={() => onUsar(sugerida.id)}>
+          Usar {nombrePlantilla(sugerida.id)}
+        </button>
+      )}
+    </p>
+  );
+}
+
 function SubmenuPlantilla({
   plantilla,
   variante,

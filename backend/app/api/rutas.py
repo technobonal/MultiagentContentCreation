@@ -536,6 +536,7 @@ def plantillas() -> dict:
             "moldes": [{"id": m["id"], "nombre": m["nombre"], "slides": m["slides"], "fondo": m["fondo"]}
                        for m in ficha.get("moldes") or []],
             "efectos": [{"id": e["id"], "nombre": e["nombre"]} for e in ficha.get("efectos") or []],
+            "ideal_para": ficha.get("ideal_para") or [],
             # SD1f-6: los huecos de imagen (slide y rol del slide) para la tira «Fotos del carrusel».
             "huecos": [{"slide": h.slide, "rol": roles.get(h.slide, "")} for h in huecos_de_ficha(ficha)],
         })

@@ -23,12 +23,14 @@ export const EFECTOS: readonly { id: "auto" | EfectoTexto | "ninguno"; nombre: s
   { id: "ninguno", nombre: "Sin efecto" },
 ];
 
-/** Lo que se ve en la línea plegada: «3 slides extra · título automático». */
-export function resumenOpciones(moldes: readonly Molde[], efecto: Pedido["efecto"] = "auto"): string {
-  const slides = moldes.length === 0 ? "sin slides extra" : `${moldes.length} slide${moldes.length > 1 ? "s" : ""} extra`;
-  const nombre = EFECTOS.find((e) => e.id === efecto)?.nombre ?? "Automático";
-  return `${slides} · título ${nombre.toLocaleLowerCase()}`;
+/** Lo que se ve con la tarjeta plegada: «Dato gigante, Lista» o «Ninguno». */
+export function resumenSlides(moldes: readonly Molde[]): string {
+  const nombres = MOLDES.filter((m) => moldes.includes(m.id)).map((m) => m.nombre);
+  return nombres.length === MOLDES.length ? "Los 3" : nombres.length === 0 ? "Ninguno" : nombres.join(", ");
 }
+
+/** Lo que se ve con la tarjeta plegada: el nombre del efecto elegido. */
+export const resumenEfecto = (efecto: Pedido["efecto"] = "auto") => EFECTOS.find((e) => e.id === efecto)?.nombre ?? "Automático";
 
 export function SlidesEspeciales({
   moldes = MOLDES.map((m) => m.id),
@@ -43,17 +45,18 @@ export function SlidesEspeciales({
   onVer: (molde: Molde | null) => void;
 }) {
   return (
+    <>
+    {/* Dos tarjetas aparte (pedido de Frank): QUÉ slides puede sumar el agente y CÓMO se ven las letras. */}
     <details className="mas-opciones">
       <summary>
         <span className="mas-opciones-titulo">
-          Más opciones <span className="paso-opcional">(opcional)</span>
+          Slides extra <span className="paso-opcional">(opcional)</span>
         </span>
-        <span className="mas-opciones-resumen">{resumenOpciones(moldes, efecto)}</span>
+        <span className="mas-opciones-resumen">{resumenSlides(moldes)}</span>
       </summary>
-      <div className="submenu-plantilla" role="group" aria-label="Slides extra y estilo del título">
+      <div className="submenu-plantilla" role="group" aria-label="Slides extra">
         <div className="submenu-fila">
-          <span className="submenu-titulo">¿Slides extra?</span>
-          <p className="submenu-ayuda">El agente pone uno en el slide 3 o 4 solo si tu fuente da para eso.</p>
+          <p className="submenu-ayuda">Comparación, lista o dato gigante: el agente pone uno en el slide 3 o 4 solo si tu fuente da para eso.</p>
           <div className="segmentos">
             {MOLDES.map((m) => {
               const activo = moldes.includes(m.id);
@@ -87,9 +90,18 @@ export function SlidesEspeciales({
             </p>
           )}
         </div>
+      </div>
+    </details>
+    <details className="mas-opciones">
+      <summary>
+        <span className="mas-opciones-titulo">
+          Letras con efecto <span className="paso-opcional">(opcional)</span>
+        </span>
+        <span className="mas-opciones-resumen">{resumenEfecto(efecto)}</span>
+      </summary>
+      <div className="submenu-plantilla" role="group" aria-label="Letras con efecto">
         <div className="submenu-fila">
-          <span className="submenu-titulo">¿Estilo del título?</span>
-          <p className="submenu-ayuda">Cambia la letra del título de la portada y de la cifra gigante.</p>
+          <p className="submenu-ayuda">El mismo efecto en todos los títulos del carrusel y en la cifra gigante. Los textos chicos quedan normales para que se lean bien.</p>
           <div className="segmentos">
             {EFECTOS.map((e) => (
               <label key={e.id} className={efecto === e.id ? "segmento segmento-activo" : "segmento"}>
@@ -114,5 +126,6 @@ export function SlidesEspeciales({
         </div>
       </div>
     </details>
+    </>
   );
 }

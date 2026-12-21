@@ -1,0 +1,33 @@
+/**
+ * Tipo de publicación del carrusel: qué quiere hacer la persona. Decide qué diseños se recomiendan (`ideal_para` de
+ * cada ficha) y, con «Automática», cuál elige el backend. Nunca bloquea: un diseño que no encaja solo se avisa.
+ */
+export type Publicacion = "tutorial" | "tips" | "promocion" | "marca" | "noticia";
+
+export const PUBLICACIONES: readonly { id: Publicacion; nombre: string; ejemplo: string; icono: string }[] = [
+  { id: "tutorial", nombre: "Tutorial", ejemplo: "Explicar algo paso a paso", icono: "①" },
+  { id: "tips", nombre: "Tips y datos", ejemplo: "Consejos rápidos o cifras", icono: "✱" },
+  { id: "promocion", nombre: "Promoción", ejemplo: "Un producto, un proyecto o un lanzamiento", icono: "◆" },
+  { id: "marca", nombre: "Marca", ejemplo: "Valores e inspiración", icono: "✦" },
+  { id: "noticia", nombre: "Noticia", ejemplo: "Una novedad o un anuncio", icono: "◉" },
+];
+
+type ConIdeal = { id: string; ideal_para?: readonly string[] };
+
+/** ¿Se recomienda este diseño para el tipo elegido? Sin tipo elegido no se recomienda nada. */
+export const recomendada = (p: ConIdeal, publicacion: Publicacion | undefined): boolean =>
+  publicacion !== undefined && (p.ideal_para ?? []).includes(publicacion);
+
+/**
+ * Aviso cuando el diseño elegido no encaja con el tipo de publicación, con el primero recomendado para cambiar de un
+ * toque. null: no hay nada que avisar («Automática», sin tipo, o el diseño ya encaja).
+ */
+export function avisoDiseno<T extends ConIdeal>(
+  elegida: T | undefined,
+  publicacion: Publicacion | undefined,
+  plantillas: readonly T[],
+): { sugerida: T | undefined; tipo: string } | null {
+  if (!elegida || !publicacion || recomendada(elegida, publicacion)) return null;
+  const tipo = PUBLICACIONES.find((x) => x.id === publicacion)?.nombre.toLocaleLowerCase() ?? publicacion;
+  return { sugerida: plantillas.find((p) => recomendada(p, publicacion)), tipo };
+}

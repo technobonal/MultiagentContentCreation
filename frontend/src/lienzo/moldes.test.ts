@@ -107,3 +107,31 @@ describe("marcador", () => {
     expect(div.textContent).toBe("Hola mundo");
   });
 });
+
+describe("efecto en todos los títulos", () => {
+  const CARRUSEL =
+    '<svg xmlns="http://www.w3.org/2000/svg">' +
+    '<g id="slide-1"><foreignObject data-campo="{{titulo}}" data-efecto-texto="portada" style="--ef-tinta:#FFF;--ef-sombra:#000">' +
+    `<div ${XHTML} class="t titulo" style="font-size:64px;line-height:74px">a</div></foreignObject></g>` +
+    '<g id="slide-3"><foreignObject data-campo="{{titulo}}">' +
+    `<div ${XHTML} class="t titulo" style="font-size:52px;line-height:62px">b</div></foreignObject>` +
+    `<foreignObject data-campo="{{cuerpo}}"><div ${XHTML} class="t cuerpo">c</div></foreignObject></g>` +
+    '<g id="slide-4"><foreignObject data-campo="{{numero}}" data-efecto-texto="numero" style="--ef-tinta:#111">' +
+    `<div ${XHTML} class="t numero">15</div></foreignObject><foreignObject data-campo="{{titulo}}">` +
+    `<div ${XHTML} class="t fuerte" style="line-height:72px">minutos</div></foreignObject></g></svg>`;
+
+  it("los títulos de los demás slides llevan el mismo efecto y los colores de la portada; el cuerpo no", () => {
+    const d = doc(aplicarEfecto(CARRUSEL, "trama"));
+    const titulo3 = d.querySelector('[id="slide-3"] [data-campo="{{titulo}}"]')!;
+    expect(titulo3.getAttribute("data-efecto-activo")).toBe("trama");
+    expect(titulo3.getAttribute("style")).toBe("--ef-tinta:#FFF;--ef-sombra:#000");
+    expect(titulo3.querySelector("div")!.getAttribute("class")).toBe("t impacto efecto efecto-trama");
+    expect(titulo3.querySelector("div")!.getAttribute("style")).toContain("font-size:69px");
+    expect(d.querySelector('[data-campo="{{cuerpo}}"]')!.hasAttribute("data-efecto-activo")).toBe(false);
+  });
+
+  it("un slide que ya tiene su letra grande con efecto (la cifra) no suma otro", () => {
+    const d = doc(aplicarEfecto(CARRUSEL, "trama"));
+    expect(d.querySelector('[id="slide-4"] [data-campo="{{titulo}}"]')!.hasAttribute("data-efecto-activo")).toBe(false);
+  });
+});

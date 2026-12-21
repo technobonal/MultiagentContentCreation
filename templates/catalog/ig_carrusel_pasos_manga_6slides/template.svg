@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · ig_carrusel_pasos_manga_6slides · v0.1.0 (generado; ver la nota de la tanda «Manga» en docs/roadmap.md)
+  Estilo manga/shōnen propio: líneas de velocidad, explosiones, trama de puntos, cuadros de narrador, globos y viñetas
+  con marco. Sin personajes ni elementos de ninguna obra. Las cajas de texto y los huecos de foto (y sus disposiciones
+  en card.json) son los de Oscuro, así que las fotos, los moldes y los efectos de texto funcionan igual.
+  Las cajas y globos llevan data-ancla: se mueven con su texto en cada disposición.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Carrusel lista de pasos (manga, 6 slides)</title>
+  <style>
+  :root { --fondo:#0B0B10; --texto:#FFFFFF; --acento:#FFE14D; }
+  @font-face { font-family:"Inter"; src:url("../../typography/inter/Inter-Variable.ttf") format("truetype"); font-weight:100 900; font-style:normal; font-display:block; }
+  @font-face { font-family:"JetBrains Mono"; src:url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  @font-face { font-family:"Bebas Neue"; src:url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  .slide { display:none; }
+  .slide.activo { display:inline; }
+  .molde { display:none; }
+  .slide .molde { display:inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  /* Letra de cómic: Bebas con contorno y sombra dura. Un efecto de texto quita la clase .titulo y pone el suyo. */
+  /* El contorno va en em (proporcional a la letra) y la caja deja dibujar 20 px afuera: Bebas pone el acento de la
+     primera línea por encima de la línea y el contorno y la sombra también se salen; con hidden se cortaban. */
+  .slide foreignObject { overflow:visible; }
+  .slide .titulo, .slide .grande { overflow:clip; overflow-clip-margin:20px; }
+  .slide .titulo { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; letter-spacing:.03em;
+       -webkit-text-stroke:.1em #0B0B10; paint-order:stroke fill; text-shadow:.07em .07em 0 #0B0B10; }
+  .slide .grande, .slide .numero { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; }
+  .slide .numero { overflow:visible; align-content:end; }
+  .slide .numero:not(.efecto) { -webkit-text-stroke:22px #0B0B10; paint-order:stroke fill; text-shadow:22px 22px 0 #0B0B10; }
+  .cuerpo { font-weight:600; }
+  .fuerte { font-weight:700; }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+  .sobre-acento { color:#0B0B10; font-weight:800; }
+  /* La bajada es opcional: si queda vacía (el lienzo oculta su campo), su cinta tampoco se ve. */
+  .slide:has(foreignObject[data-campo="{{subtitulo}}"][style*="none"]) .cinta-subtitulo { display:none; }
+</style>
+  <defs>
+    <clipPath id="recorte-foto-1"><rect x="80" y="850" width="920" height="280"/></clipPath>
+    <clipPath id="recorte-foto-2"><rect x="80" y="200" width="920" height="422"/></clipPath>
+    <clipPath id="recorte-foto-3"><rect x="80" y="880" width="920" height="250"/></clipPath>
+    <clipPath id="recorte-foto-4"><rect x="80" y="880" width="920" height="250"/></clipPath>
+    <clipPath id="recorte-foto-5"><rect x="80" y="830" width="920" height="300"/></clipPath>
+    <pattern id="trama-negra" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="3.4" fill="#0B0B10"/></pattern>
+    <pattern id="trama-rosa" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="3.6" fill="#FF4D9D"/></pattern>
+    <pattern id="trama-gris" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="3" fill="#1D1D26"/></pattern>
+    <radialGradient id="desvanece-esquina" cx="100%" cy="0%" r="100%"><stop offset=".25" stop-color="#fff"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="desvanece-abajo" cx="100%" cy="100%" r="100%"><stop offset=".2" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="mascara-esquina"><rect width="1080" height="1350" fill="url(#desvanece-esquina)"/></mask>
+    <mask id="mascara-abajo"><rect width="1080" height="1350" fill="url(#desvanece-abajo)"/></mask>
+  </defs>
+  <rect id="fondo" width="1080" height="1350" fill="#0B0B10"/>
+  <!-- ============ Slide 1 · gancho: líneas de velocidad y explosión ============ -->
+  <g id="slide-1" class="slide activo" data-rol="gancho">
+    <rect width="1080" height="1350" fill="#FF2D3D"/>
+    <path d="M951 439L2240 420L2240 450ZM910 455L2239 493L2238 522ZM915 464L2237 536L2235 564ZM873 488L2224 675L2222 690ZM919 495L2225 663L2220 701ZM949 515L2216 726L2208 769ZM848 522L2187 863L2178 893ZM836 520L2185 870L2177 898ZM829 535L2159 960L2152 979ZM913 587L2127 1050L2117 1075ZM869 587L2099 1118L2085 1148ZM837 591L2061 1199L2049 1223ZM885 643L2016 1284L1993 1322ZM818 613L1989 1329L1977 1348ZM869 653L1972 1357L1964 1369ZM821 642L1933 1415L1910 1447ZM770 633L1855 1517L1830 1547ZM814 668L1859 1512L1833 1544ZM759 658L1754 1630L1736 1648ZM771 679L1733 1651L1706 1677ZM826 742L1717 1667L1700 1683ZM746 697L1609 1762L1597 1771ZM787 749L1605 1765L1595 1773ZM747 726L1549 1808L1525 1826ZM714 703L1492 1848L1462 1868ZM713 745L1384 1916L1370 1923ZM739 806L1363 1928L1344 1938ZM706 811L1246 1987L1226 1996ZM702 808L1237 1990L1215 2000ZM683 834L1126 2036L1112 2041ZM668 811L1103 2044L1083 2051ZM626 737L1024 2070L1004 2076ZM623 759L984 2081L954 2089ZM604 789L860 2110L837 2114ZM584 806L756 2126L728 2130ZM566 757L689 2133L672 2135ZM553 770L624 2138L586 2139ZM556 853L625 2138L589 2139ZM539 846L557 2140L514 2140ZM518 752L436 2137L410 2135ZM515 768L431 2136L388 2133ZM477 834L281 2120L261 2117ZM478 755L222 2110L201 2106ZM461 758L137 2091L123 2088ZM438 800L96 2081L58 2070ZM444 750L56 2070L16 2057ZM426 775L4 2053L-16 2047ZM415 761L-69 2027L-85 2021ZM392 750L-183 1979L-198 1972ZM357 772L-263 1938L-302 1917ZM378 713L-313 1910L-340 1894ZM330 792L-325 1903L-336 1897ZM364 686L-429 1837L-465 1811ZM303 747L-488 1794L-510 1777ZM346 680L-512 1775L-547 1747ZM266 742L-588 1712L-614 1688ZM260 718L-654 1650L-679 1625ZM255 695L-720 1581L-736 1564ZM270 662L-760 1535L-786 1504ZM247 664L-798 1488L-823 1457ZM239 655L-836 1439L-850 1419ZM225 646L-878 1378L-886 1365ZM203 631L-929 1295L-949 1260ZM217 620L-935 1285L-953 1253ZM263 579L-971 1219L-989 1184ZM198 586L-1021 1114L-1026 1102ZM183 582L-1036 1077L-1043 1059ZM152 575L-1060 1014L-1071 984ZM220 542L-1078 961L-1082 949ZM229 516L-1109 854L-1113 836ZM193 505L-1128 769L-1134 736ZM164 495L-1141 695L-1144 673ZM147 497L-1141 696L-1144 671ZM194 460L-1156 560L-1158 520ZM224 452L-1158 514L-1159 492ZM138 440L-1160 460L-1160 421ZM207 422L-1159 369L-1156 326ZM208 419L-1157 345L-1156 318ZM167 399L-1151 269L-1149 243ZM145 373L-1138 168L-1134 146ZM240 367L-1115 52L-1109 26ZM243 372L-1122 83L-1113 44ZM219 339L-1086 -57L-1077 -86ZM243 331L-1058 -141L-1053 -153ZM168 294L-1045 -176L-1040 -187ZM259 320L-1027 -219L-1020 -234ZM205 270L-983 -316L-971 -339ZM178 237L-951 -376L-933 -409ZM237 252L-909 -449L-899 -464ZM239 248L-897 -468L-891 -478ZM273 241L-828 -570L-817 -584ZM254 218L-813 -590L-791 -617ZM279 211L-751 -666L-727 -693ZM317 224L-693 -730L-664 -760ZM325 209L-630 -793L-604 -817ZM265 137L-613 -809L-589 -831ZM279 129L-565 -852L-542 -872ZM330 153L-481 -919L-446 -945ZM322 121L-425 -959L-410 -970ZM339 110L-357 -1004L-329 -1021ZM325 82L-353 -1007L-317 -1028ZM367 85L-217 -1082L-191 -1095ZM365 78L-219 -1081L-182 -1099ZM400 116L-140 -1118L-126 -1124ZM416 104L-65 -1149L-30 -1161ZM437 150L-49 -1155L-13 -1168ZM454 111L104 -1203L121 -1208ZM473 129L172 -1220L188 -1223ZM465 46L206 -1227L241 -1233ZM492 84L290 -1241L332 -1247ZM515 114L401 -1254L415 -1255ZM516 53L425 -1256L447 -1257ZM535 39L504 -1260L533 -1260ZM548 94L571 -1260L593 -1259ZM567 116L661 -1256L702 -1252ZM586 80L732 -1249L775 -1244ZM595 80L787 -1242L805 -1239ZM597 142L843 -1233L874 -1227ZM629 103L961 -1207L989 -1200ZM643 96L1012 -1193L1041 -1184ZM657 95L1077 -1173L1090 -1168ZM681 54L1104 -1164L1145 -1149ZM658 148L1164 -1141L1190 -1131ZM712 70L1240 -1109L1275 -1093ZM689 154L1316 -1073L1335 -1062ZM700 168L1382 -1037L1418 -1015ZM718 170L1470 -983L1480 -976ZM729 159L1473 -981L1501 -962ZM727 189L1543 -933L1569 -913ZM774 165L1636 -860L1648 -850ZM779 166L1652 -846L1665 -834ZM784 189L1716 -787L1733 -771ZM777 218L1775 -728L1787 -715ZM817 205L1825 -673L1846 -648ZM861 197L1885 -600L1904 -575ZM858 201L1888 -596L1910 -567ZM826 260L1972 -476L1984 -457ZM904 232L2011 -412L2021 -395ZM832 288L2045 -351L2052 -337ZM821 305L2068 -304L2077 -286ZM904 287L2101 -232L2111 -209ZM892 291L2101 -233L2111 -210ZM897 304L2125 -174L2132 -157ZM843 357L2173 -32L2185 10ZM889 351L2182 0L2191 36ZM842 379L2205 96L2208 114ZM900 370L2208 111L2210 123ZM855 400L2225 213L2229 244ZM939 399L2230 257L2232 275ZM851 436L2239 398L2240 440Z" fill="#0B0B10" fill-opacity="1.0"/>
+    <polygon points="540,10 596,121 687,36 683,192 816,111 775,243 912,225 816,339 963,365 853,440 963,515 828,545 912,655 773,636 816,769 694,707 687,844 592,736 540,870 483,761 393,844 392,697 264,769 317,627 168,655 240,549 117,515 233,440 117,365 263,339 168,225 303,241 264,111 381,164 393,36 484,125" fill="#FFE14D" stroke="#0B0B10" stroke-width="12" stroke-linejoin="miter"/>
+    <rect x="600" y="26" width="454" height="420" fill="url(#trama-negra)" mask="url(#mascara-esquina)"/>
+    <text x="1000" y="1130" text-anchor="end" font-family="Bebas Neue, Impact" font-size="260" fill="#FFE14D" stroke="#0B0B10" stroke-width="12" paint-order="stroke" transform="rotate(10 900 1000)">!!</text>
+    <foreignObject x="80" y="230" width="920" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" data-efecto-texto="portada" data-efecto-caja="y:230;alto:330;fuente:124;linea:110;min:76;abajo:1" style="--ef-tinta:#FFFFFF;--ef-sombra:#0B0B10;--ef-acento:#FFE14D;--ef-sobre:#0B0B10;--ef-corte:#FFE14D">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:118px;line-height:110px;text-align:center;height:330px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="78" y="658" width="924" height="182" fill="#FF4D9D" data-ancla="{{subtitulo}}" class="cinta-subtitulo"/>
+    <rect x="64" y="644" width="924" height="182" fill="#0B0B10" data-ancla="{{subtitulo}}" class="cinta-subtitulo"/>
+    <foreignObject x="104" y="660" width="860" height="150" data-campo="{{subtitulo}}" data-lineas-max="3" data-fuente-min="32" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;justify-content:center;text-align:center;font-size:36px;line-height:50px;color:#FFE14D;font-weight:700;height:150px;">{{subtitulo}}</div>
+    </foreignObject>
+    <g id="imagen-portada" class="hueco-imagen" data-campo="{{imagen_portada}}" data-opcional="true">
+      <title>Foto de portada</title>
+      <rect x="80" y="850" width="920" height="280" fill="#0B0B10" fill-opacity=".08" stroke="#0B0B10" stroke-opacity=".6" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-1)"><image x="80" y="850" width="920" height="280" preserveAspectRatio="xMidYMid slice" href="{{imagen_portada}}"/></g>
+      <rect x="80" y="850" width="920" height="280" fill="none" stroke="#0B0B10" stroke-width="12" class="marco-vineta"/>
+    </g>
+    <g id="progreso-1" transform="skewX(-18) translate(384 0)">
+      <rect x="80" y="1176" width="140" height="12" fill="#0B0B10"/>
+      <rect x="236" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+      <rect x="392" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+      <rect x="548" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+      <rect x="704" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+      <rect x="860" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+    </g>
+    <rect x="26" y="26" width="1028" height="1298" fill="none" stroke="#0B0B10" stroke-width="12" pointer-events="none"/>
+  </g>
+  <!-- ============ Slide 2 · segundo gancho: viñeta con foto y globo de diálogo ============ -->
+  <g id="slide-2" class="slide" data-rol="segundo_gancho">
+    <rect width="1080" height="1350" fill="#0B0B10"/>
+    <path d="M515 691h781l-156 2.1h-625ZM304 935h543l-109 7.2h-434ZM586 801h783l-157 5.0h-626ZM396 368h767l-153 7.5h-613ZM517 1075h828l-166 4.4h-662ZM412 922h543l-109 6.6h-435ZM73 958h581l-116 2.4h-465ZM311 53h674l-135 4.1h-540ZM333 335h503l-101 7.7h-402ZM226 878h534l-107 5.4h-427ZM361 1310h757l-151 5.9h-606ZM292 1285h743l-149 2.1h-595ZM-160 366h417l-83 4.4h-334ZM1 517h843l-169 2.6h-675ZM574 739h641l-128 5.0h-513ZM448 1304h346l-69 5.8h-277ZM-164 799h858l-172 6.6h-686ZM-65 243h597l-119 4.8h-478ZM556 816h552l-110 2.4h-442ZM92 709h471l-94 5.6h-377ZM27 872h730l-146 5.4h-584ZM-4 416h326l-65 2.1h-261ZM112 239h839l-168 6.5h-671ZM591 990h867l-173 2.3h-693ZM144 133h587l-117 7.4h-469ZM219 1276h862l-172 3.5h-690ZM583 958h790l-158 4.8h-632ZM299 807h573l-115 2.7h-459ZM222 299h375l-75 2.3h-300ZM164 602h457l-91 6.0h-366ZM422 779h618l-124 4.5h-495ZM387 1307h443l-89 7.7h-354ZM427 185h675l-135 7.4h-540ZM348 496h639l-128 3.6h-511ZM403 791h414l-83 5.8h-331ZM533 356h827l-165 7.9h-662ZM17 90h555l-111 2.4h-444ZM233 832h343l-69 2.6h-275ZM241 150h679l-136 6.1h-543ZM-31 514h506l-101 4.9h-405ZM-141 986h372l-74 7.0h-297ZM415 1068h428l-86 5.7h-342ZM448 579h521l-104 3.5h-417ZM60 870h629l-126 7.9h-503ZM142 988h522l-104 7.5h-417ZM-137 163h350l-70 7.3h-280ZM348 757h479l-96 4.9h-383ZM-29 1025h697l-139 2.5h-558ZM380 144h716l-143 3.8h-573ZM86 399h736l-147 2.9h-588ZM367 505h642l-128 2.7h-513ZM531 1207h563l-113 7.6h-450ZM54 1060h540l-108 3.8h-432ZM-1 1227h517l-103 7.4h-414ZM116 504h533l-107 4.2h-426ZM438 288h624l-125 5.4h-499ZM-59 1102h755l-151 5.4h-604ZM-182 1159h609l-122 3.7h-488ZM573 731h691l-138 5.4h-553ZM237 1061h773l-155 2.4h-618ZM390 147h839l-168 2.5h-672ZM-85 148h747l-149 5.8h-598ZM-24 864h759l-152 3.5h-607ZM116 702h503l-101 6.6h-402ZM195 1270h622l-124 6.0h-498ZM532 956h546l-109 6.2h-437ZM483 1089h784l-157 6.0h-627ZM566 1099h684l-137 7.3h-547ZM442 705h553l-111 6.3h-442ZM393 574h895l-179 2.9h-716Z" fill="#1D1D26"/>
+    <polygon points="26,26 470,26 26,190" fill="#FFE14D"/>
+    <foreignObject x="80" y="662" width="920" height="210" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" style="--ef-tinta:#FFFFFF;--ef-sombra:#FF2D3D;--ef-acento:#FFE14D;--ef-sobre:#0B0B10;--ef-corte:#FFE14D">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:76px;line-height:70px;color:#FFE14D;height:210px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="94" y="898" width="920" height="256" rx="64" fill="#FF4D9D" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="884" width="920" height="256" rx="64" fill="#FFFFFF" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="130" y="912" width="820" height="200" data-campo="{{cuerpo}}" data-lineas-max="4" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#0B0B10;justify-content:center;text-align:center;height:200px;">{{cuerpo}}</div>
+    </foreignObject>
+    <g id="imagen-producto" class="hueco-imagen" data-campo="{{imagen_producto}}" data-opcional="true">
+      <title>Foto del producto</title>
+      <rect x="80" y="200" width="920" height="422" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-2)"><image x="80" y="200" width="920" height="422" preserveAspectRatio="xMidYMid slice" href="{{imagen_producto}}"/></g>
+      <rect x="80" y="200" width="920" height="422" fill="none" stroke="#FFFFFF" stroke-width="12" class="marco-vineta"/>
+    </g>
+    <g id="progreso-2" transform="skewX(-18) translate(384 0)">
+      <rect x="80" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="236" y="1176" width="140" height="12" fill="#FFE14D"/>
+      <rect x="392" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="548" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="704" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="860" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+    </g>
+    <rect x="26" y="26" width="1028" height="1298" fill="none" stroke="#FFFFFF" stroke-width="6" pointer-events="none"/>
+  </g>
+  <!-- ============ Slide 3 · desarrollo: paso con número en explosión y cuadro de narrador ============ -->
+  <g id="slide-3" class="slide" data-rol="desarrollo">
+    <rect width="1080" height="1350" fill="#0B0B10"/>
+    <path d="M406 700h785l-157 5.5h-628ZM435 41h885l-177 2.4h-708ZM68 1098h508l-102 4.4h-406ZM10 59h651l-130 6.6h-521ZM340 708h573l-115 4.0h-458ZM-59 338h390l-78 7.3h-312ZM427 362h500l-100 4.9h-400ZM8 343h614l-123 5.9h-491ZM-52 364h439l-88 7.3h-351ZM381 423h704l-141 4.0h-564ZM-137 1044h758l-152 5.2h-606ZM131 350h894l-179 3.3h-715ZM529 511h894l-179 4.1h-715ZM432 532h769l-154 2.8h-616ZM104 469h472l-94 6.7h-378ZM181 793h791l-158 6.4h-633ZM104 58h339l-68 5.0h-271ZM-36 1201h827l-165 2.9h-662ZM74 1260h858l-172 7.6h-687ZM556 220h416l-83 6.3h-332ZM506 212h736l-147 6.1h-589ZM98 1246h372l-74 4.7h-298ZM-143 387h411l-82 7.6h-329ZM46 481h410l-82 2.3h-328ZM232 196h641l-128 5.2h-512ZM558 1008h349l-70 5.2h-279ZM48 323h756l-151 2.5h-605ZM-72 1214h498l-100 5.0h-399ZM434 762h884l-177 3.8h-707ZM477 624h579l-116 5.6h-463ZM582 282h315l-63 7.7h-252ZM-158 1009h398l-80 4.4h-318ZM-31 260h312l-62 6.4h-249ZM199 319h692l-138 6.8h-553ZM-188 631h483l-97 3.1h-386ZM295 93h522l-104 3.6h-417ZM54 641h514l-103 5.7h-411ZM134 1163h624l-125 5.5h-499ZM531 625h440l-88 4.0h-352ZM506 1229h398l-80 7.1h-318ZM31 686h403l-81 7.9h-322ZM267 959h395l-79 3.4h-316ZM-122 1243h712l-142 3.7h-570ZM198 481h854l-171 5.4h-683ZM-199 693h598l-120 4.3h-478ZM306 382h577l-115 5.4h-462ZM185 154h685l-137 5.0h-548ZM154 1272h351l-70 3.7h-281ZM463 1056h779l-156 3.4h-623ZM203 363h556l-111 7.4h-445ZM192 745h589l-118 7.7h-471ZM202 409h505l-101 7.0h-404ZM467 290h782l-156 3.3h-626ZM348 1283h778l-156 7.5h-623ZM441 944h406l-81 6.9h-325ZM-5 1075h852l-170 3.8h-681ZM75 69h775l-155 5.1h-620ZM546 815h687l-137 7.5h-549ZM-112 122h889l-178 6.0h-711ZM-51 1147h717l-143 3.9h-573ZM298 1003h375l-75 7.9h-300ZM494 963h761l-152 2.4h-609ZM255 1037h866l-173 7.2h-693ZM108 852h512l-102 5.0h-410ZM437 69h437l-87 3.0h-350ZM356 870h609l-122 6.7h-488ZM-50 441h689l-138 3.6h-551ZM64 912h856l-171 7.7h-685ZM562 1198h672l-134 3.7h-537ZM67 1262h468l-94 6.6h-374ZM-172 704h818l-164 4.9h-654ZM396 720h450l-90 4.8h-360ZM-7 293h497l-99 5.5h-397ZM84 129h616l-123 2.3h-493ZM132 1245h544l-109 5.8h-435ZM567 339h373l-75 4.8h-299ZM410 590h633l-127 6.1h-506ZM522 854h451l-90 7.6h-361ZM222 727h414l-83 8.0h-331ZM-80 1013h631l-126 2.3h-505ZM381 386h492l-98 6.3h-393ZM365 1014h574l-115 5.9h-459ZM180 589h873l-175 2.6h-698ZM-143 1168h462l-92 2.3h-369ZM-98 922h555l-111 4.6h-444ZM122 768h690l-138 6.5h-552ZM-163 905h726l-145 5.7h-581ZM179 203h310l-62 2.3h-248ZM175 133h363l-73 4.3h-291ZM189 1251h653l-131 7.1h-522Z" fill="#1D1D26"/>
+    <rect x="560" y="800" width="494" height="524" fill="url(#trama-rosa)" mask="url(#mascara-abajo)"/>
+    <polygon points="152,32 168,59 195,44 191,79 226,75 212,102 238,118 211,134 226,161 196,162 195,192 167,172 152,204 137,175 109,192 109,161 78,161 94,134 66,118 98,104 78,75 109,75 109,44 137,63" fill="#FFE14D" stroke="#0B0B10" stroke-width="8" stroke-linejoin="miter"/>
+    <text x="152" y="148" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="84" fill="#FF2D3D" stroke="#0B0B10" stroke-width="8" paint-order="stroke">01</text>
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#FF2D3D;--ef-acento:#FFE14D;--ef-sobre:#0B0B10;--ef-corte:#FFE14D">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:66px;line-height:62px;height:124px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="94" y="518" width="920" height="360" rx="0" fill="#FF2D3D" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="504" width="920" height="360" rx="0" fill="#FFFFFF" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="112" y="528" width="856" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#0B0B10;height:312px;">{{cuerpo}}</div>
+    </foreignObject>
+    <g id="imagen-apoyo-3" class="hueco-imagen" data-campo="{{imagen_apoyo_3}}" data-opcional="true">
+      <title>Foto de apoyo</title>
+      <rect x="80" y="880" width="920" height="250" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-3)"><image x="80" y="880" width="920" height="250" preserveAspectRatio="xMidYMid slice" href="{{imagen_apoyo_3}}"/></g>
+      <rect x="80" y="880" width="920" height="250" fill="none" stroke="#FFFFFF" stroke-width="12" class="marco-vineta"/>
+    </g>
+    <g id="progreso-3" transform="skewX(-18) translate(384 0)">
+      <rect x="80" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="236" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="392" y="1176" width="140" height="12" fill="#FFE14D"/>
+      <rect x="548" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="704" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="860" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+    </g>
+    <rect x="26" y="26" width="1028" height="1298" fill="none" stroke="#FFFFFF" stroke-width="6" pointer-events="none"/>
+  </g>
+  <!-- ============ Slide 4 · desarrollo: paso con número en explosión y cuadro de narrador ============ -->
+  <g id="slide-4" class="slide" data-rol="desarrollo">
+    <rect width="1080" height="1350" fill="#0B0B10"/>
+    <path d="M93 939h562l-112 4.7h-450ZM299 615h547l-109 3.9h-437ZM164 426h584l-117 6.6h-467ZM101 1157h839l-168 4.7h-671ZM121 1280h703l-141 6.7h-562ZM379 981h870l-174 3.8h-696ZM148 873h692l-138 6.0h-554ZM231 327h888l-178 6.6h-710ZM-187 474h550l-110 6.3h-440ZM291 1013h433l-87 3.6h-346ZM-43 546h848l-170 8.0h-678ZM457 116h802l-160 5.5h-642ZM370 537h757l-151 5.5h-606ZM1 988h723l-145 5.5h-579ZM590 753h382l-76 5.3h-306ZM381 1031h870l-174 3.9h-696ZM223 389h597l-119 5.4h-478ZM515 252h698l-140 5.8h-558ZM136 407h387l-77 6.8h-310ZM224 809h895l-179 4.8h-716ZM82 763h755l-151 7.7h-604ZM354 136h714l-143 3.8h-571ZM19 1092h515l-103 4.3h-412ZM100 722h694l-139 2.1h-555ZM498 229h860l-172 3.9h-688ZM-106 357h351l-70 3.1h-281ZM12 1048h593l-119 6.4h-475ZM455 923h816l-163 2.2h-653ZM359 308h502l-100 6.2h-402ZM179 1156h488l-98 3.3h-391ZM256 601h666l-133 6.9h-532ZM-22 1294h672l-134 3.3h-537ZM73 231h564l-113 7.8h-451ZM532 588h706l-141 7.0h-565ZM365 258h430l-86 4.1h-344ZM-19 1161h519l-104 7.2h-415ZM-162 331h717l-143 6.3h-574ZM235 120h650l-130 7.0h-520ZM82 161h891l-178 2.3h-713ZM-150 802h361l-72 7.2h-289ZM-59 67h464l-93 6.2h-371ZM58 887h580l-116 6.2h-464ZM85 407h516l-103 5.4h-413ZM9 356h310l-62 3.8h-248ZM15 434h368l-74 5.6h-294ZM209 1114h487l-97 4.8h-390ZM298 1167h696l-139 6.5h-557ZM131 919h534l-107 5.0h-427ZM223 680h620l-124 4.8h-496ZM-21 1042h313l-63 7.4h-251ZM437 422h672l-134 2.2h-538ZM495 403h802l-160 3.1h-641ZM396 908h573l-115 6.2h-458ZM504 545h895l-179 5.3h-716ZM-140 1205h448l-90 7.0h-359ZM212 1273h486l-97 5.3h-389ZM592 1135h345l-69 5.1h-276ZM-81 1301h534l-107 2.1h-427ZM250 852h864l-173 2.7h-691ZM274 593h649l-130 6.6h-520ZM520 260h705l-141 4.8h-564ZM235 315h502l-100 4.7h-402ZM-186 774h432l-86 5.8h-346ZM-142 874h757l-151 3.3h-606ZM247 464h361l-72 7.7h-289ZM452 849h734l-147 3.6h-588ZM-173 1003h779l-156 2.3h-623ZM-176 218h398l-80 3.2h-318ZM57 641h456l-91 7.7h-364ZM308 1091h669l-134 3.1h-535ZM251 1228h530l-106 2.3h-424ZM372 1086h411l-82 3.5h-329ZM-8 669h467l-93 7.8h-374ZM-147 1205h412l-82 6.0h-330ZM476 341h720l-144 3.7h-576ZM302 1284h530l-106 6.0h-424ZM-153 951h595l-119 5.0h-476ZM-161 528h317l-63 5.2h-253ZM64 1288h389l-78 4.2h-311ZM-56 792h600l-120 7.5h-480ZM252 675h443l-89 6.6h-355ZM-138 281h819l-164 6.3h-655ZM174 82h806l-161 3.1h-645ZM409 827h733l-147 6.5h-587ZM-82 106h397l-79 7.0h-318ZM502 88h529l-106 2.2h-423ZM477 150h661l-132 2.3h-529ZM-110 1204h472l-94 2.2h-378ZM-40 283h684l-137 2.7h-547ZM228 253h525l-105 3.0h-420Z" fill="#1D1D26"/>
+    <rect x="560" y="800" width="494" height="524" fill="url(#trama-rosa)" mask="url(#mascara-abajo)"/>
+    <polygon points="152,32 168,58 195,44 194,76 226,75 209,103 238,118 210,134 226,161 194,160 195,192 168,179 152,204 137,174 109,192 108,162 78,161 93,134 66,118 91,102 78,75 112,78 109,44 137,61" fill="#FFE14D" stroke="#0B0B10" stroke-width="8" stroke-linejoin="miter"/>
+    <text x="152" y="148" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="84" fill="#FF2D3D" stroke="#0B0B10" stroke-width="8" paint-order="stroke">02</text>
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#FF2D3D;--ef-acento:#FFE14D;--ef-sobre:#0B0B10;--ef-corte:#FFE14D">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:66px;line-height:62px;height:124px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="94" y="518" width="920" height="360" rx="0" fill="#FF2D3D" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="504" width="920" height="360" rx="0" fill="#FFFFFF" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="112" y="528" width="856" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#0B0B10;height:312px;">{{cuerpo}}</div>
+    </foreignObject>
+    <g id="imagen-apoyo-4" class="hueco-imagen" data-campo="{{imagen_apoyo_4}}" data-opcional="true">
+      <title>Foto de apoyo</title>
+      <rect x="80" y="880" width="920" height="250" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-4)"><image x="80" y="880" width="920" height="250" preserveAspectRatio="xMidYMid slice" href="{{imagen_apoyo_4}}"/></g>
+      <rect x="80" y="880" width="920" height="250" fill="none" stroke="#FFFFFF" stroke-width="12" class="marco-vineta"/>
+    </g>
+    <g id="progreso-4" transform="skewX(-18) translate(384 0)">
+      <rect x="80" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="236" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="392" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="548" y="1176" width="140" height="12" fill="#FFE14D"/>
+      <rect x="704" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="860" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+    </g>
+    <rect x="26" y="26" width="1028" height="1298" fill="none" stroke="#FFFFFF" stroke-width="6" pointer-events="none"/>
+  </g>
+  <!-- ============ Slide 5 · cierre: grito en un globo ============ -->
+  <g id="slide-5" class="slide" data-rol="cierre">
+    <rect width="1080" height="1350" fill="#FF4D9D"/>
+    <path d="M825 658L2240 639L2240 656ZM916 676L2239 724L2238 745ZM813 679L2237 768L2235 790ZM818 703L2223 902L2217 939ZM865 715L2219 929L2214 956ZM803 732L2182 1101L2178 1114ZM818 737L2180 1106L2175 1124ZM809 759L2141 1230L2131 1260ZM802 761L2130 1261L2123 1281ZM833 802L2075 1390L2066 1410ZM795 800L2037 1466L2023 1491ZM796 819L1996 1538L1974 1573ZM805 835L1971 1578L1947 1614ZM846 875L1936 1631L1928 1642ZM788 867L1854 1739L1838 1758ZM823 911L1818 1781L1804 1796ZM725 844L1752 1852L1738 1866ZM783 920L1709 1895L1691 1911ZM717 875L1632 1963L1607 1983ZM721 888L1608 1982L1591 1996ZM725 941L1486 2072L1462 2088ZM703 940L1403 2125L1385 2135ZM671 885L1413 2119L1381 2137ZM693 985L1282 2190L1246 2206ZM686 974L1267 2197L1248 2205ZM659 953L1194 2229L1168 2240ZM643 1008L1036 2286L1006 2295ZM625 958L1024 2290L988 2300ZM609 1013L872 2327L858 2330ZM600 977L870 2328L841 2333ZM582 954L799 2340L760 2346ZM565 956L690 2353L675 2355ZM548 963L602 2359L567 2360ZM529 967L488 2359L472 2359ZM515 1019L442 2357L399 2354ZM500 963L326 2346L313 2345ZM481 982L242 2334L223 2330ZM459 1030L183 2322L171 2320ZM447 981L73 2295L55 2289ZM444 970L47 2287L24 2280ZM435 948L-33 2261L-54 2253ZM424 919L-145 2216L-164 2208ZM370 992L-224 2178L-245 2168ZM393 921L-276 2151L-307 2134ZM389 892L-379 2090L-391 2082ZM351 949L-377 2091L-406 2073ZM327 951L-456 2038L-476 2023ZM354 878L-558 1958L-569 1948ZM334 890L-586 1934L-598 1923ZM323 883L-631 1893L-661 1864ZM276 893L-722 1799L-744 1774ZM303 843L-798 1708L-813 1689ZM292 842L-826 1671L-834 1661ZM241 851L-881 1593L-905 1556ZM313 791L-926 1521L-941 1494ZM242 820L-952 1475L-963 1455ZM252 802L-979 1423L-990 1402ZM229 780L-1038 1292L-1052 1256ZM195 789L-1045 1274L-1058 1240ZM233 751L-1087 1153L-1094 1130ZM175 758L-1097 1119L-1106 1085ZM186 729L-1125 1002L-1132 968ZM209 714L-1134 957L-1141 915ZM253 693L-1148 862L-1150 847ZM241 673L-1158 752L-1159 717ZM225 652L-1160 628L-1159 604ZM264 653L-1160 638L-1159 594ZM215 621L-1149 470L-1146 440ZM175 605L-1143 418L-1140 398ZM216 587L-1122 303L-1114 265ZM252 596L-1123 310L-1115 272ZM227 558L-1080 145L-1074 126ZM235 546L-1055 72L-1049 56ZM277 560L-1053 65L-1048 53ZM237 508L-989 -82L-970 -120ZM230 502L-982 -98L-967 -128ZM231 481L-939 -178L-924 -205ZM271 494L-913 -222L-904 -238ZM270 473L-863 -299L-849 -320ZM309 482L-815 -367L-797 -390ZM289 435L-735 -464L-720 -481ZM336 472L-720 -481L-697 -506ZM331 422L-595 -606L-571 -627ZM318 399L-575 -623L-551 -644ZM351 404L-486 -696L-456 -717ZM343 356L-400 -756L-367 -778ZM365 382L-376 -772L-354 -786ZM390 374L-263 -839L-237 -852ZM407 393L-238 -851L-201 -870ZM384 327L-196 -872L-164 -887ZM420 331L-55 -932L-26 -943ZM454 406L-19 -945L11 -955ZM449 353L44 -966L69 -974ZM464 325L156 -996L170 -999ZM490 367L247 -1015L266 -1018ZM506 394L315 -1025L334 -1027ZM524 321L437 -1037L480 -1039ZM539 303L523 -1040L549 -1040ZM542 332L535 -1040L571 -1040ZM574 307L697 -1033L712 -1031ZM577 288L692 -1033L721 -1030ZM581 367L766 -1025L786 -1022ZM616 300L883 -1005L896 -1002ZM625 369L1006 -975L1029 -968ZM623 410L1067 -956L1080 -952ZM661 364L1170 -919L1191 -910ZM674 373L1239 -889L1279 -871ZM698 325L1257 -882L1276 -872ZM723 349L1393 -810L1409 -801ZM686 420L1413 -799L1436 -785ZM707 430L1519 -730L1555 -704ZM764 371L1576 -688L1590 -677ZM757 389L1595 -673L1607 -664ZM785 390L1668 -612L1699 -584ZM789 423L1766 -518L1777 -506ZM746 487L1833 -444L1850 -423ZM806 439L1841 -435L1855 -418ZM770 486L1892 -371L1902 -357ZM797 496L1961 -273L1981 -242ZM827 495L2003 -205L2024 -170ZM866 482L2027 -164L2037 -145ZM847 521L2084 -50L2093 -31ZM827 535L2089 -40L2107 1ZM791 572L2140 85L2149 112ZM818 579L2169 174L2175 194ZM827 595L2196 276L2199 290ZM829 608L2211 349L2215 369ZM904 608L2222 410L2224 428ZM855 639L2236 539L2237 552ZM911 648L2239 591L2239 616Z" fill="#0B0B10" fill-opacity="0.3"/>
+    <polygon points="540,160 597,264 681,180 713,282 810,239 800,360 918,333 870,448 995,452 931,545 1035,589 932,660 1035,731 910,769 995,868 876,876 918,987 802,962 810,1081 699,1008 681,1140 596,1047 540,1160 483,1055 399,1140 383,1003 270,1081 267,975 162,987 215,869 85,868 140,777 45,731 145,660 45,589 144,544 85,452 201,442 162,333 287,368 270,239 380,309 399,180 485,278" fill="#FFE14D" stroke="#0B0B10" stroke-width="12" stroke-linejoin="miter"/>
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#FF2D3D;--ef-acento:#FFE14D;--ef-sobre:#0B0B10;--ef-corte:#FFE14D">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:66px;line-height:62px;text-align:center;height:124px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="94" y="546" width="920" height="258" rx="40" fill="#0B0B10" data-ancla="{{cta}}"/>
+    <rect x="80" y="532" width="920" height="258" rx="40" fill="#FFFFFF" stroke="#0B0B10" stroke-width="8" data-ancla="{{cta}}"/>
+    <foreignObject x="128" y="580" width="824" height="162" data-campo="{{cta}}" data-lineas-max="3" data-fuente-min="36">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t sobre-acento" style="display:flex;align-items:center;justify-content:center;text-align:center;font-size:42px;line-height:54px;height:162px;">{{cta}}</div>
+    </foreignObject>
+    <g id="imagen-cierre" class="hueco-imagen" data-campo="{{imagen_cierre}}" data-opcional="true">
+      <title>Foto de cierre</title>
+      <rect x="80" y="830" width="920" height="300" fill="#0B0B10" fill-opacity=".08" stroke="#0B0B10" stroke-opacity=".6" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-5)"><image x="80" y="830" width="920" height="300" preserveAspectRatio="xMidYMid slice" href="{{imagen_cierre}}"/></g>
+      <rect x="80" y="830" width="920" height="300" fill="none" stroke="#0B0B10" stroke-width="12" class="marco-vineta"/>
+    </g>
+    <g id="progreso-5" transform="skewX(-18) translate(384 0)">
+      <rect x="80" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+      <rect x="236" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+      <rect x="392" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+      <rect x="548" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+      <rect x="704" y="1176" width="140" height="12" fill="#0B0B10"/>
+      <rect x="860" y="1176" width="140" height="12" fill="#0B0B10" fill-opacity=".3"/>
+    </g>
+    <rect x="26" y="26" width="1028" height="1298" fill="none" stroke="#0B0B10" stroke-width="12" pointer-events="none"/>
+  </g>
+  <!-- ============ Slide 6 · fuentes: cuadro de narrador y sello de verificación (sin palabras fijas) ============ -->
+  <g id="slide-6" class="slide" data-rol="fuentes">
+    <rect width="1080" height="1350" fill="#0B0B10"/>
+    <rect width="1080" height="1350" fill="url(#trama-gris)"/>
+    <polygon points="152,64 168,90 195,76 194,108 226,107 212,134 238,150 209,165 226,193 194,192 195,224 168,211 152,236 137,207 109,224 111,191 78,193 95,165 66,150 98,135 78,107 108,106 109,76 136,90" fill="#FFE14D" stroke="#0B0B10" stroke-width="8" stroke-linejoin="miter"/>
+    <text x="152" y="182" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="90" fill="#0B0B10">✓</text>
+    <rect x="94" y="405" width="920" height="306" fill="#FFE14D"/>
+    <rect x="80" y="391" width="920" height="306" fill="#FFFFFF"/>
+    <foreignObject x="112" y="415" width="856" height="120" data-campo="{{fuente_atribucion}}" data-lineas-max="3" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:30px;line-height:40px;color:#0B0B10;height:120px;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <rect x="112" y="563" width="856" height="3" fill="#0B0B10" fill-opacity=".25"/>
+    <foreignObject x="112" y="593" width="856" height="80" data-campo="{{fuente_licencia}}" data-lineas-max="2" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:28px;line-height:40px;color:#0B0B10;font-weight:400;height:80px;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="745" width="920" height="40" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:24px;line-height:40px;color:#FFE14D;height:40px;">{{sello_revision}}</div>
+    </foreignObject>
+    <g transform="rotate(-12 800 990)">
+      <rect x="650" y="840" width="300" height="300" rx="28" fill="none" stroke="#FF2D3D" stroke-width="14"/>
+      <rect x="672" y="862" width="256" height="256" rx="18" fill="none" stroke="#FF2D3D" stroke-width="5"/>
+      <path d="M720 990l52 56 112-150" fill="none" stroke="#FF2D3D" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="800" y="1104" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="44" letter-spacing="4" fill="#FF2D3D">FIDALIA</text>
+    </g>
+    <g id="progreso-6" transform="skewX(-18) translate(384 0)">
+      <rect x="80" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="236" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="392" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="548" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="704" y="1176" width="140" height="12" fill="#FFFFFF" fill-opacity=".25"/>
+      <rect x="860" y="1176" width="140" height="12" fill="#FFE14D"/>
+    </g>
+    <rect x="26" y="26" width="1028" height="1298" fill="none" stroke="#FFFFFF" stroke-width="6" pointer-events="none"/>
+  </g>
+  <!-- ==== Moldes (app/moldes.py): aplicarMoldes los copia adentro del slide y conserva su progreso. ==== -->
+  <!-- Molde · Dato gigante: la cifra con líneas de foco -->
+  <g class="molde" data-molde="dato" data-tinta="#0B0B10">
+    <rect width="1080" height="1350" fill="#FFE14D"/>
+    <path d="M932 429L2239 381L2240 400ZM976 455L2239 490L2239 504ZM948 460L2239 508L2237 536ZM906 482L2230 620L2228 645ZM882 484L2227 647L2225 662ZM937 510L2216 723L2213 744ZM883 512L2206 780L2201 801ZM896 542L2176 900L2173 912ZM963 560L2179 891L2173 913ZM906 573L2139 1018L2135 1027ZM967 601L2133 1035L2128 1047ZM941 600L2123 1060L2116 1078ZM891 620L2056 1209L2051 1219ZM865 615L2038 1244L2033 1252ZM872 639L2000 1310L1994 1320ZM839 620L2001 1310L1992 1325ZM905 671L1985 1335L1969 1360ZM837 662L1905 1453L1897 1464ZM850 685L1878 1488L1870 1499ZM824 693L1814 1565L1803 1578ZM788 680L1770 1613L1755 1629ZM789 682L1768 1616L1752 1632ZM848 759L1728 1656L1711 1672ZM799 739L1665 1714L1645 1732ZM786 737L1633 1742L1612 1759ZM765 748L1547 1810L1536 1818ZM752 731L1548 1809L1532 1821ZM761 769L1492 1848L1481 1856ZM779 832L1433 1887L1417 1896ZM711 762L1349 1935L1326 1948ZM731 817L1313 1954L1304 1959ZM684 751L1260 1980L1247 1986ZM693 796L1220 1998L1207 2004ZM659 793L1095 2047L1073 2054ZM683 869L1085 2050L1073 2054ZM660 850L1031 2068L1007 2075ZM621 810L909 2100L899 2102ZM633 876L900 2101L890 2104ZM611 836L851 2111L827 2116ZM597 804L813 2118L796 2121ZM589 848L749 2127L737 2128ZM573 830L690 2133L674 2135ZM547 865L573 2140L561 2140ZM538 860L545 2140L521 2140ZM527 813L488 2139L475 2139ZM499 824L370 2131L353 2130ZM483 811L290 2122L277 2120ZM486 781L281 2120L268 2118ZM469 842L255 2116L234 2112ZM444 803L119 2087L91 2080ZM436 791L72 2074L45 2066ZM395 871L7 2054L-14 2047ZM388 827L-73 2025L-86 2020ZM402 802L-56 2032L-73 2026ZM393 790L-112 2010L-128 2003ZM380 761L-211 1965L-224 1959ZM370 757L-256 1942L-273 1933ZM358 740L-337 1897L-348 1889ZM349 743L-360 1882L-375 1873ZM306 772L-431 1835L-450 1822ZM303 746L-497 1787L-504 1781ZM297 743L-519 1770L-527 1763ZM278 755L-540 1753L-555 1741ZM286 710L-620 1682L-632 1672ZM230 762L-633 1671L-644 1660ZM228 722L-716 1586L-726 1575ZM229 713L-731 1569L-743 1555ZM211 684L-821 1459L-830 1446ZM198 675L-854 1413L-868 1392ZM215 655L-873 1385L-883 1370ZM164 680L-886 1365L-900 1343ZM242 613L-924 1303L-938 1279ZM210 622L-945 1267L-955 1250ZM218 596L-983 1195L-996 1169ZM156 614L-1006 1147L-1012 1135ZM164 592L-1034 1083L-1037 1075ZM163 573L-1061 1012L-1066 999ZM142 557L-1088 930L-1093 911ZM99 555L-1102 882L-1108 856ZM106 543L-1113 838L-1116 823ZM125 522L-1125 783L-1130 759ZM105 500L-1142 686L-1146 657ZM145 492L-1144 673L-1147 652ZM167 466L-1155 567L-1156 551ZM172 448L-1159 487L-1160 467ZM179 445L-1160 473L-1160 458ZM193 427L-1159 382L-1159 370ZM116 420L-1158 364L-1158 353ZM109 402L-1154 300L-1153 282ZM101 375L-1143 198L-1141 185ZM177 364L-1125 96L-1123 86ZM162 355L-1121 78L-1115 53ZM130 326L-1100 -9L-1096 -23ZM126 319L-1093 -31L-1089 -46ZM157 299L-1060 -136L-1050 -160ZM153 292L-1052 -156L-1044 -178ZM217 293L-1013 -251L-1002 -275ZM207 285L-1006 -268L-996 -288ZM173 257L-984 -313L-980 -321ZM235 256L-922 -427L-907 -452ZM189 217L-900 -464L-890 -479ZM158 187L-885 -487L-869 -511ZM248 240L-869 -512L-855 -531ZM196 185L-830 -566L-821 -578ZM258 186L-728 -692L-721 -700ZM238 180L-755 -661L-742 -677ZM227 137L-687 -736L-677 -747ZM280 154L-608 -813L-597 -823ZM240 94L-582 -837L-563 -853ZM282 127L-552 -863L-534 -878ZM328 148L-465 -931L-455 -938ZM321 142L-478 -922L-455 -939ZM334 122L-387 -985L-378 -991ZM349 138L-379 -990L-361 -1002ZM367 116L-269 -1055L-256 -1062ZM374 108L-227 -1077L-212 -1085ZM345 38L-207 -1087L-198 -1092ZM399 107L-126 -1124L-116 -1128ZM414 98L-60 -1151L-32 -1161ZM428 67L41 -1185L60 -1191ZM451 105L97 -1201L113 -1206ZM443 37L130 -1210L151 -1215ZM445 7L161 -1217L188 -1223ZM480 4L299 -1243L317 -1245ZM500 99L337 -1248L350 -1249ZM501 93L344 -1249L355 -1250ZM516 64L419 -1256L444 -1257ZM534 75L505 -1260L515 -1260ZM559 37L614 -1258L623 -1258ZM572 13L653 -1256L678 -1254ZM578 2L674 -1255L699 -1253ZM591 92L772 -1244L801 -1240ZM622 23L858 -1230L875 -1227ZM604 103L845 -1232L872 -1227ZM634 65L945 -1211L959 -1208ZM656 18L982 -1202L1003 -1196ZM655 75L1042 -1184L1063 -1178ZM665 83L1090 -1168L1117 -1159ZM693 39L1137 -1152L1152 -1146ZM701 68L1203 -1125L1225 -1116ZM701 126L1309 -1076L1320 -1071ZM720 92L1314 -1074L1328 -1066ZM728 100L1356 -1051L1373 -1042ZM782 56L1438 -1004L1455 -993ZM751 126L1477 -978L1500 -963ZM822 78L1581 -904L1589 -897ZM770 155L1597 -891L1620 -873ZM777 167L1646 -851L1664 -836ZM847 106L1683 -818L1700 -803ZM810 169L1736 -768L1745 -759ZM856 169L1825 -672L1833 -663ZM817 202L1822 -676L1837 -659ZM890 169L1876 -611L1893 -589ZM872 203L1917 -556L1929 -541ZM885 196L1921 -551L1937 -529ZM871 234L1977 -469L1989 -449ZM897 234L2008 -417L2015 -405ZM846 282L2046 -348L2055 -330ZM913 266L2077 -286L2085 -270ZM870 300L2100 -236L2111 -210ZM939 284L2119 -191L2129 -163ZM972 285L2136 -144L2145 -122ZM879 335L2159 -78L2167 -52ZM898 356L2193 44L2198 63ZM983 350L2203 89L2208 111ZM936 374L2215 148L2219 173ZM981 388L2228 234L2229 245ZM975 397L2231 266L2232 280ZM983 406L2234 300L2236 320ZM957 417L2237 339L2238 354Z" fill="#0B0B10" fill-opacity="1.0"/>
+    <foreignObject x="40" y="90" width="1000" height="720" data-campo="{{numero}}" data-lineas-max="1" data-fuente-min="200" data-paso="20" data-efecto-texto="numero" style="--ef-tinta:#FF2D3D;--ef-sombra:#0B0B10;--ef-acento:#FFFFFF;--ef-sobre:#0B0B10;--ef-corte:#0B0B10">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t numero" style="font-size:880px;line-height:720px;color:#FF2D3D;text-align:center;letter-spacing:-10px;height:720px;">{{numero}}</div>
+    </foreignObject>
+    <rect x="80" y="844" width="920" height="168" fill="#FF2D3D"/>
+    <rect x="66" y="830" width="920" height="168" fill="#0B0B10"/>
+    <foreignObject x="96" y="842" width="860" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="display:flex;align-items:center;font-size:76px;line-height:72px;color:#FFFFFF;height:144px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="66" y="1006" width="920" height="148" fill="#FFFFFF" stroke="#0B0B10" stroke-width="8"/>
+    <foreignObject x="96" y="1014" width="860" height="132" data-campo="{{cuerpo}}" data-lineas-max="3" data-fuente-min="28">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:34px;line-height:44px;color:#0B0B10;height:132px;">{{cuerpo}}</div>
+    </foreignObject>
+  </g>
+  <!-- Molde · Comparación: dos viñetas y un «VS» en explosión -->
+  <g class="molde" data-molde="comparacion">
+    <path d="M430 133h594l-119 5.3h-476ZM484 347h762l-152 6.8h-610ZM437 738h391l-78 7.4h-313ZM-171 505h507l-101 2.6h-406ZM-106 1138h409l-82 7.0h-327ZM294 534h841l-168 7.1h-673ZM-35 131h678l-136 7.9h-542ZM-42 1153h701l-140 6.4h-561ZM72 587h489l-98 2.1h-391ZM282 840h717l-143 3.7h-574ZM355 269h580l-116 2.8h-464ZM553 204h666l-133 2.7h-533ZM596 494h715l-143 3.2h-572ZM48 975h545l-109 4.2h-436ZM140 226h792l-158 5.8h-634ZM205 559h865l-173 4.7h-692ZM-12 480h648l-130 6.2h-518ZM29 402h813l-163 7.2h-650ZM547 899h533l-107 4.7h-426ZM159 984h339l-68 5.6h-271ZM153 572h873l-175 3.7h-698ZM338 412h447l-89 6.2h-357ZM516 563h451l-90 2.8h-361ZM456 574h810l-162 4.0h-648ZM-120 790h838l-168 5.3h-670ZM100 152h734l-147 4.2h-587ZM518 890h870l-174 4.1h-696ZM175 70h517l-103 5.8h-414ZM337 630h663l-133 3.9h-531ZM594 1272h537l-107 7.9h-430ZM361 1092h899l-180 5.9h-719ZM121 125h694l-139 4.8h-555ZM-32 317h522l-104 7.9h-418ZM393 222h350l-70 4.4h-280ZM298 252h745l-149 5.9h-596ZM385 362h766l-153 6.9h-612ZM-187 192h816l-163 4.8h-653ZM-181 1240h511l-102 7.4h-409ZM-111 721h774l-155 5.2h-619ZM-100 423h641l-128 5.0h-513ZM210 205h476l-95 2.5h-381ZM131 1027h333l-67 3.5h-266ZM246 316h576l-115 4.7h-461ZM480 1120h393l-79 2.6h-314ZM125 1272h667l-133 5.1h-534ZM131 1137h306l-61 7.8h-245ZM388 235h728l-146 6.9h-582ZM-177 239h366l-73 5.2h-293ZM314 422h809l-162 7.8h-647ZM-137 99h456l-91 4.5h-365ZM63 182h593l-119 7.5h-475ZM557 871h641l-128 7.3h-513ZM116 676h480l-96 7.4h-384ZM94 979h558l-112 3.5h-446ZM144 646h570l-114 4.2h-456ZM-151 103h617l-123 7.0h-493ZM-22 735h360l-72 4.4h-288ZM187 512h438l-88 3.9h-351ZM-193 992h544l-109 4.9h-435ZM275 1267h876l-175 2.0h-701Z" fill="#1D1D26"/>
+    <foreignObject x="80" y="110" width="920" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44" style="--ef-tinta:#FFFFFF;--ef-sombra:#FF2D3D;--ef-acento:#FFE14D;--ef-sobre:#0B0B10;--ef-corte:#FFE14D">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:80px;line-height:72px;height:144px;">{{titulo}}</div>
+    </foreignObject>
+    <g transform="rotate(-2 300 720)">
+      <rect x="50" y="320" width="510" height="800" fill="#FFE14D" stroke="#FFFFFF" stroke-width="8"/>
+    <foreignObject x="92" y="366" width="420" height="126" data-campo="{{lado_a}}" data-lineas-max="1" data-fuente-min="56">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;color:#0B0B10;height:126px;">{{lado_a}}</div>
+    </foreignObject>
+      <rect x="92" y="512" width="96" height="10" fill="#0B0B10"/>
+    <foreignObject x="92" y="552" width="410" height="500" data-campo="{{texto_a}}" data-lineas-max="10" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:37px;line-height:50px;color:#0B0B10;height:500px;">{{texto_a}}</div>
+    </foreignObject>
+    </g>
+    <g transform="rotate(2.5 780 760)">
+      <rect x="550" y="390" width="500" height="780" fill="#FF2D3D"/>
+      <rect x="536" y="376" width="500" height="780" fill="#FFFFFF" stroke="#0B0B10" stroke-width="8"/>
+    <foreignObject x="580" y="422" width="410" height="126" data-campo="{{lado_b}}" data-lineas-max="1" data-fuente-min="56">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;color:#0B0B10;height:126px;">{{lado_b}}</div>
+    </foreignObject>
+      <rect x="580" y="568" width="96" height="10" fill="#FF2D3D"/>
+    <foreignObject x="580" y="608" width="410" height="500" data-campo="{{texto_b}}" data-lineas-max="10" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:37px;line-height:50px;color:#0B0B10;height:500px;">{{texto_b}}</div>
+    </foreignObject>
+    </g>
+    <polygon points="548,246 564,271 590,257 590,288 621,288 607,314 632,330 607,346 621,372 590,372 590,403 563,387 548,414 532,389 506,403 506,372 475,372 491,345 464,330 492,315 475,288 503,285 506,257 532,269" fill="#FF2D3D" stroke="#0B0B10" stroke-width="8" stroke-linejoin="miter"/>
+    <text x="548" y="360" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="78" fill="#FFFFFF" stroke="#0B0B10" stroke-width="7" paint-order="stroke">VS</text>
+  </g>
+  <!-- Molde · Lista para marcar: casillas de viñeta con tildes rojos -->
+  <g class="molde" data-molde="lista">
+    <path d="M437 360h555l-111 3.6h-444ZM29 1132h708l-142 4.4h-566ZM465 149h497l-99 7.9h-398ZM431 443h685l-137 6.9h-548ZM-162 112h675l-135 6.6h-540ZM311 741h313l-63 7.6h-251ZM264 1227h303l-61 6.5h-243ZM344 976h890l-178 4.5h-712ZM425 1204h564l-113 2.4h-451ZM158 994h562l-112 4.3h-450ZM388 190h343l-69 3.9h-274ZM333 187h629l-126 7.0h-503ZM48 184h872l-174 2.7h-698ZM-31 751h549l-110 7.5h-439ZM-101 721h824l-165 7.0h-659ZM146 640h527l-105 2.2h-421ZM195 896h714l-143 7.6h-571ZM-116 533h745l-149 6.7h-596ZM-38 251h508l-102 5.5h-406ZM273 248h612l-122 4.1h-490ZM474 533h515l-103 5.4h-412ZM584 781h497l-99 4.9h-397ZM9 926h738l-148 3.4h-591ZM-149 770h795l-159 3.5h-636ZM146 520h671l-134 6.3h-536ZM528 751h573l-115 7.9h-459ZM403 658h361l-72 3.4h-289ZM-172 429h719l-144 7.1h-575ZM66 761h391l-78 5.3h-313ZM445 1248h359l-72 6.6h-287ZM-41 1036h621l-124 3.3h-497ZM412 814h649l-130 2.7h-520ZM351 1182h518l-104 7.5h-415ZM33 1248h815l-163 6.3h-652ZM-1 963h312l-62 3.6h-250ZM34 722h452l-90 3.5h-361ZM18 207h471l-94 4.9h-377ZM499 393h396l-79 5.1h-317ZM288 1132h626l-125 7.1h-501ZM328 972h852l-170 5.2h-681ZM-157 1025h862l-172 3.6h-690ZM-13 501h572l-114 6.7h-457ZM555 511h603l-121 6.4h-483ZM-14 759h870l-174 4.1h-696ZM326 180h343l-69 7.6h-274ZM252 1185h372l-74 2.6h-297ZM498 1296h337l-67 3.9h-269ZM-176 886h643l-129 2.4h-514ZM484 1288h771l-154 6.1h-617ZM222 702h411l-82 2.5h-329ZM199 709h419l-84 4.1h-335ZM189 935h347l-69 4.5h-278ZM578 658h637l-127 5.3h-509ZM69 211h721l-144 3.8h-577ZM560 1232h855l-171 7.9h-684ZM-184 1130h594l-119 7.6h-475ZM290 790h668l-134 6.1h-534ZM215 1225h876l-175 2.5h-701ZM495 80h874l-175 2.7h-699ZM464 71h713l-143 2.2h-570Z" fill="#1D1D26"/>
+    <foreignObject x="80" y="110" width="920" height="156" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="46" style="--ef-tinta:#FFFFFF;--ef-sombra:#FF2D3D;--ef-acento:#FFE14D;--ef-sobre:#0B0B10;--ef-corte:#FFE14D">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:84px;line-height:78px;height:156px;">{{titulo}}</div>
+    </foreignObject>
+    <g fill="#FFFFFF" stroke="#0B0B10" stroke-width="6"><rect x="80" y="440" width="112" height="112"/><rect x="80" y="622" width="112" height="112"/><rect x="80" y="802" width="112" height="112"/><rect x="80" y="984" width="112" height="112"/></g>
+    <g fill="none" stroke="#FF2D3D" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M100 494l36 42 88-120"/><path d="M100 676l36 40 90-122"/><path d="M100 856l38 42 86-120"/></g>
+    <foreignObject x="240" y="438" width="760" height="112" data-campo="{{punto_1}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_1}}</div>
+    </foreignObject>
+    <foreignObject x="240" y="620" width="760" height="112" data-campo="{{punto_2}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_2}}</div>
+    </foreignObject>
+    <foreignObject x="240" y="800" width="760" height="112" data-campo="{{punto_3}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_3}}</div>
+    </foreignObject>
+    <foreignObject x="240" y="982" width="760" height="112" data-campo="{{punto_4}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_4}}</div>
+    </foreignObject>
+  </g>
+</svg>

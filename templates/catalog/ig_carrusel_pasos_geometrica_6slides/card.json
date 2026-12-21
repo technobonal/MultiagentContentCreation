@@ -16,6 +16,7 @@
     "oscuro",
     "gradiente"
   ],
+  "ideal_para": ["marca", "promocion", "noticia"],
   "zona_segura": {
     "margen_superior_px": 120,
     "margen_inferior_px": 150

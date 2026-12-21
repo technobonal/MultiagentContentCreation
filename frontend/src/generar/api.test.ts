@@ -43,6 +43,13 @@ describe("armarEntrada", () => {
     expect(armarEntrada({ ...PEDIDO, fotosPorSlide: {} }).recursos).toBeUndefined();
   });
 
+  it("el tipo de publicación viaja en el destino del carrusel y cumple el contrato", () => {
+    const e = armarEntrada({ ...PEDIDO, publicacion: "promocion" });
+    expect(e.destino).toEqual({ red: "instagram", formato: "carrusel_1080x1350", publicacion: "promocion" });
+    expect(comprobarEntrada(e)).toEqual([]);
+    expect(armarEntrada(PEDIDO).destino).toEqual({ red: "instagram", formato: "carrusel_1080x1350" });
+  });
+
   it("con plantilla automática no manda diseño y limpia los espacios", () => {
     const e = armarEntrada(PEDIDO);
     expect(e).toEqual({

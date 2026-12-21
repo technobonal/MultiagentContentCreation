@@ -107,6 +107,10 @@
         "objetivo": {
           "enum": ["evento", "mensaje_central", "promocion"],
           "description": "PO1 · Para qué es el póster (lo elige el cliente): anunciar un evento, un mensaje o dato clave, o una promoción. La plantilla tiene que ser de ese objetivo."
+        },
+        "publicacion": {
+          "$ref": "../common.schema.json#/$defs/publicacion_id",
+          "description": "Carrusel · Qué tipo de publicación quiere hacer el cliente. Con plantilla automática se elige una recomendada para ese tipo (`ideal_para` de la ficha); con plantilla fija no cambia nada."
         }
       },
       "allOf": [

@@ -2032,3 +2032,113 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Tipo de publicación (2026-12-21): tarjetas chicas con ícono, nombre y un ejemplo; el elegido con el borde aurora,
+   igual que el diseño elegido, para que se lean como la misma clase de decisión. */
+.publicacion {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.publicacion-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: var(--esp-2);
+}
+
+.publicacion-opcion {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "icono nombre" "ejemplo ejemplo";
+  align-items: center;
+  gap: var(--esp-05) var(--esp-2);
+  min-height: 44px;
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--bloque-borde);
+  border-radius: 12px;
+  background: var(--bloque-fondo);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.publicacion-opcion:hover {
+  border-color: rgb(139 92 246 / 0.6);
+}
+
+.publicacion-opcion input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.publicacion-opcion:has(input:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.publicacion-opcion.elegida {
+  border-color: transparent;
+  background:
+    linear-gradient(#0f1730, #0f1730) padding-box,
+    var(--acento-grad) border-box;
+}
+
+/* Símbolos de un solo color y del mismo tamaño: los emojis de color mezclados se veían desparejos. */
+.publicacion-icono {
+  grid-area: icono;
+  width: 1.2em;
+  color: var(--link);
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+
+.publicacion-nombre {
+  grid-area: nombre;
+  font-weight: 600;
+  font-size: var(--letra-detalle);
+}
+
+.publicacion-ejemplo {
+  grid-area: ejemplo;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  line-height: 1.3;
+}
+
+.plantilla-recomendada {
+  padding: 1px var(--esp-2);
+  border-radius: 999px;
+  background: var(--acento-grad);
+  color: #fff;
+  font-size: var(--letra-mini);
+  font-weight: 700;
+}
+
+/* Aviso suave: el diseño no le va al tipo de publicación. Informa y ofrece la salida; no bloquea. */
+.aviso-diseno {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-3);
+  margin: 0;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid rgb(251 191 36 / 0.45);
+  border-radius: 12px;
+  background: rgb(251 191 36 / 0.08);
+  color: var(--texto);
+  font-size: var(--letra-detalle);
+}
+
+.aviso-diseno-usar {
+  min-height: 36px;
+  padding: 0 var(--esp-4);
+  border: 1px solid rgb(139 92 246 / 0.8);
+  border-radius: 999px;
+  background: rgb(139 92 246 / 0.28);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

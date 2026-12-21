@@ -7,6 +7,7 @@
  */
 
 import type { EfectoTexto, Molde } from "../timeline/types.ts";
+import type { Publicacion } from "./publicacion.ts";
 import { imagenesDe } from "./tiraFotos.ts";
 import type { FotosPorSlide, HuecoImagen } from "./tiraFotos.ts";
 
@@ -40,6 +41,7 @@ export interface Plantilla {
   composiciones?: { id: string; nombre: string }[];
   moldes?: { id: Molde; nombre: string }[]; // slides especiales que la plantilla sabe dibujar
   efectos?: { id: EfectoTexto; nombre: string }[]; // efectos de texto de sus letras grandes
+  ideal_para?: Publicacion[]; // tipos de publicación para los que se recomienda
   huecos?: HuecoImagen[]; // SD1f-6: los huecos de imagen de la plantilla (para la tira de fotos)
 }
 
@@ -142,6 +144,7 @@ export interface Pedido {
   plantilla: string; // "auto" o el id de una plantilla
   variante: string; // "auto" (se sortea) o el id de una paleta de la plantilla
   composicion: string; // "auto" (se sortea) o el id de una forma de la plantilla
+  publicacion?: Publicacion; // qué tipo de publicación quiere hacer (decide qué diseños se recomiendan)
   moldes?: Molde[]; // slides especiales que el agente PUEDE usar; sin valor, todos
   efecto?: "auto" | EfectoTexto | "ninguno"; // efecto de las letras grandes; sin valor o "auto", se sortea
   idioma: Idioma;
@@ -272,7 +275,11 @@ function armarEntradaPieza(p: Pedido): Record<string, unknown> {
       atribucion: p.atribucion.trim(),
       licencia: p.licencia.trim(),
     },
-    destino: { red: "instagram", formato: "carrusel_1080x1350" },
+    destino: {
+      red: "instagram",
+      formato: "carrusel_1080x1350",
+      ...(p.publicacion && !esReelSolo(p) ? { publicacion: p.publicacion } : {}),
+    },
   };
   // c5-8e: el Reel solo no usa plantilla ni fotos del PDF (lo que quedó guardado del carrusel no viaja).
   // c5-8f: sí lleva las fotos propias que la persona eligió para la portada y las escenas 2 y 3.
@@ -366,7 +373,7 @@ export async function iniciarRun(p: Pedido, llamar: Llamar = fetch): Promise<Res
 }
 
 /** «ig_carrusel_pasos_capsula_6slides» → «Cápsula». */
-const NOMBRES: Record<string, string> = { capsula: "Cápsula", geometrica: "Geométrica", oscuro: "Oscuro" };
+const NOMBRES: Record<string, string> = { capsula: "Cápsula", geometrica: "Geométrica", manga: "Manga", oscuro: "Oscuro" };
 
 /**
  * Descripción para la tarjeta: sin lo que ya dicen el nombre y el formato («Carrusel de lista de pasos estilo

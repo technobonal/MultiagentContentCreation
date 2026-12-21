@@ -40,6 +40,11 @@
       "type": "string",
       "enum": ["dato", "comparacion", "lista"]
     },
+    "publicacion_id": {
+      "$comment": "Tipo de publicación del carrusel, como lo elige el cliente: un tutorial o paso a paso, tips y datos, una promoción o lanzamiento, marca e inspiración, o una noticia. Decide qué diseños se recomiendan.",
+      "type": "string",
+      "enum": ["tutorial", "tips", "promocion", "marca", "noticia"]
+    },
     "efecto_id": {
       "$comment": "Efecto de texto de las letras grandes del carrusel: marcador a mano, bloque 3D, corte o trama impresa.",
       "type": "string",

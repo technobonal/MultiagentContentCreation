@@ -8,6 +8,7 @@
   "tipo_mensaje": "lista_de_pasos",
   "descripcion": "Carrusel técnico de lista de pasos con fondo oscuro y estilo minimalista",
   "etiquetas": ["tecnologia", "educativo", "minimalista", "oscuro"],
+  "ideal_para": ["tutorial", "tips", "noticia"],
   "zona_segura": {
     "margen_superior_px": 120,
     "margen_inferior_px": 150

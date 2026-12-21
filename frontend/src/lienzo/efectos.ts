@@ -1,5 +1,6 @@
 /**
- * efectos.ts — Efectos de texto de las letras grandes (portada y dato gigante): marcador, bloque 3D, corte y trama.
+ * efectos.ts — Efectos de texto de las letras grandes (portada, títulos y dato gigante): marcador, bloque 3D, corte y
+ * trama. El efecto elegido vale para TODOS los títulos del carrusel: un solo estilo de letra en toda la pieza.
  *
  * El SVG de la plantilla marca qué cajas los aceptan (`data-efecto-texto`), cómo cambia la caja cuando hay efecto
  * (`data-efecto-caja="y:276;alto:336;fuente:124;linea:112;min:76"`) y con qué colores (`--ef-*` en su style, en hex:
@@ -54,7 +55,31 @@ function conPropiedad(style: string, propiedad: string, valor: string): string {
   return `${[...resto, `${propiedad}:${valor}`].join(";")};`;
 }
 
-/** Aplica el efecto del run a las cajas marcadas. Sin efecto, el SVG queda como la plantilla. */
+/**
+ * Los títulos de los demás slides llevan el mismo efecto (pedido de Frank: todas las letras grandes con el estilo que
+ * eligió). Un slide que ya tiene su letra grande con efecto (portada, cifra gigante) no suma otro: un foco por slide.
+ * Los colores salen de la portada de la misma plantilla, así cada paleta los tiñe igual.
+ */
+function marcarTitulos(doc: Document): void {
+  const colores = (doc.querySelector('[data-efecto-texto="portada"]')?.getAttribute("style") ?? "")
+    .split(";").filter((p) => p.trim().startsWith("--ef-")).join(";");
+  for (const grupo of Array.from(doc.querySelectorAll('[id^="slide-"], .molde'))) {
+    if (grupo.querySelector("[data-efecto-texto]")) continue;
+    for (const caja of Array.from(grupo.querySelectorAll('foreignObject[data-campo="{{titulo}}"]'))) {
+      const div = caja.querySelector("div");
+      if (!div) continue;
+      caja.setAttribute("data-efecto-texto", "titulo");
+      const propio = caja.getAttribute("style") ?? "";
+      if (colores && !propio.includes("--ef-")) caja.setAttribute("style", propio ? `${propio};${colores}` : colores);
+      // Bebas es angosta y baja: misma caja y misma interlínea, con la letra un 12 % más alta que la línea (como en
+      // la portada: 124 sobre 112). Las mayúsculas no chocan y el efecto deja dibujar los acentos fuera de la caja.
+      const linea = Number(/line-height:\s*([\d.]+)px/.exec(div.getAttribute("style") ?? "")?.[1]);
+      if (linea) div.setAttribute("style", conPropiedad(div.getAttribute("style") ?? "", "font-size", `${Math.round(linea * 1.12)}px`));
+    }
+  }
+}
+
+/** Aplica el efecto del run a las cajas marcadas y a los títulos. Sin efecto, el SVG queda como la plantilla. */
 export function aplicarEfecto(texto: string, efecto: EfectoTexto | undefined): string {
   if (!efecto || !texto.includes("data-efecto-texto=")) return texto;
   const doc = new DOMParser().parseFromString(texto, "image/svg+xml");
@@ -75,6 +100,7 @@ export function aplicarEfecto(texto: string, efecto: EfectoTexto | undefined): s
     if (c.abajo) div.setAttribute("class", `${div.getAttribute("class")} desde-abajo`);
     div.setAttribute("style", style);
   }
+  marcarTitulos(doc);
   for (const caja of Array.from(doc.querySelectorAll("[data-efecto-texto]"))) {
     const div = caja.querySelector("div");
     if (!div) continue;

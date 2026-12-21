@@ -49,6 +49,13 @@
       "items": { "type": "string", "minLength": 2 },
       "description": "Etiquetas de tema y tono (tecnología, educativo, corporativo...)."
     },
+    "ideal_para": {
+      "$comment": "Tipos de publicación para los que se recomienda este diseño (el formulario lo marca «Recomendado» y avisa, sin bloquear, si se elige otro). Opcional: sin el campo, no se recomienda para ninguno.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "../common.schema.json#/$defs/publicacion_id" }
+    },
     "zona_segura": {
       "$comment": "Márgenes superior e inferior como límites blandos: el gancho debe sobrevivir al recorte a cuadrado de la grilla. Los valores iniciales (~120 y ~150 px) vienen de fuentes de proveedores y se calibran con el render real.",
       "type": "object",

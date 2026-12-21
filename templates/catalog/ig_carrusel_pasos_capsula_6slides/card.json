@@ -16,6 +16,7 @@
     "claro",
     "azul"
   ],
+  "ideal_para": ["tutorial", "tips", "marca"],
   "zona_segura": {
     "margen_superior_px": 120,
     "margen_inferior_px": 150
