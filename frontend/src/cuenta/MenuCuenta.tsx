@@ -1,12 +1,12 @@
 /**
  * SD1e · Menú de cuenta (estándar SaaS): el avatar con el nombre abre un desplegable con quién sos, «Mi cuenta»,
- * «Tus métricas», «Plan y facturación» y «Salir» (y «Almacenamiento OCI» si administra la plataforma). Se cierra con Escape, al tocar afuera o al elegir.
+ * «Tus métricas», «Plan y facturación» y «Salir» (y «Usuarios» y «Almacenamiento OCI» si administra la plataforma). Se cierra con Escape, al tocar afuera o al elegir.
  * Teclado: flechas arriba/abajo recorren las opciones (patrón «menu button» de WAI-ARIA).
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { iniciales, type UsuarioPublico } from "./sesion";
 
-export type Destino = "cuenta" | "metricas" | "plan" | "almacenamiento";
+export type Destino = "cuenta" | "metricas" | "plan" | "almacenamiento" | "usuarios";
 
 interface Props {
   usuario: UsuarioPublico;
@@ -85,6 +85,9 @@ export function MenuCuenta({ usuario, alIr, alSalir }: Props) {
           {usuario.admin && (
             <>
               <hr />
+              <button type="button" role="menuitem" onClick={() => elegir(() => alIr("usuarios"))}>
+                <span aria-hidden="true">👥</span> Usuarios
+              </button>
               <button type="button" role="menuitem" onClick={() => elegir(() => alIr("almacenamiento"))}>
                 <span aria-hidden="true">☁️</span> Almacenamiento OCI
               </button>

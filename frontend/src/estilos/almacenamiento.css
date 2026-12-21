@@ -281,3 +281,8 @@
   display: block;
   font-weight: 400;
 }
+
+.usu-buscar {
+  max-width: 360px;
+  margin-bottom: var(--esp-4);
+}

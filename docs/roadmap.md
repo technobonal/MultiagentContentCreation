@@ -107,6 +107,7 @@ Sin estas tres no hay producto para más de una persona. En este orden:
   - [x] Emails: primer envío real por Gmail (2026-12-21, `python -m app.correo.probar <email>`).
   - [x] Emails en el idioma de la persona (2026-12-21): español o portugués, el que eligió en «Mi cuenta».
   - [x] Confirmar el email al registrarse (2026-12-21): código de 6 números (30 minutos, 5 intentos, hasta 5 por día) que se escribe en la misma pantalla (`cuenta/ConfirmarEmail.tsx`). Hasta confirmar, /api responde 403. Pide la sesión de la cuenta: nadie confirma por error la que otro abrió con su email. Google e invitados no lo necesitan; sin `SMTP_*` no se pide.
+  - [x] «Usuarios» (2026-12-21, pedido de Frank): pantalla del administrador con el total, los nuevos, el crecimiento por semana y la lista con las piezas de cada uno (`GET /api/admin/usuarios`, `cuentas/estadisticas.py`). Solo lee lo que ya está en OCI.
   - [ ] Antes de publicar: límite de registros por conexión (cada registro manda un email y Gmail tiene tope diario) y un correo de envío propio.
   - [ ] Emails: `URL_PUBLICA` con el despliegue (hoy los enlaces abren `localhost:8000`).
   - [x] Copias viejas del disco borradas (2026-12-21, pedido de Frank): 334 archivos y los registros de métricas y rechazos, cada uno comparado con el de OCI antes de borrarlo. Los originales de `backend/fuentes/` quedan: su copia en OCI vence a los 20 días.

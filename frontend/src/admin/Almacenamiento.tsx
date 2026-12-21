@@ -187,7 +187,7 @@ function Cifras({ d }: { d: Informe }) {
   );
 }
 
-function Cifra({ nombre, valor, detalle }: { nombre: string; valor: string; detalle: string }) {
+export function Cifra({ nombre, valor, detalle }: { nombre: string; valor: string; detalle: string }) {
   return (
     <div>
       <dt>{nombre}</dt>
@@ -199,7 +199,7 @@ function Cifra({ nombre, valor, detalle }: { nombre: string; valor: string; deta
   );
 }
 
-function Tarjeta({ titulo, bajada, children }: { titulo: string; bajada: string; children: ReactNode }) {
+export function Tarjeta({ titulo, bajada, children }: { titulo: string; bajada: string; children: ReactNode }) {
   return (
     <section className="mc-tarjeta">
       <h3>{titulo}</h3>

@@ -19,6 +19,7 @@ import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
 import { Marca } from "./cuenta/Marca.tsx";
 import type { SesionApp } from "./cuenta/Puerta.tsx";
 import { Almacenamiento } from "./admin/Almacenamiento.tsx";
+import { Usuarios } from "./admin/Usuarios.tsx";
 import { MenuCuenta } from "./cuenta/MenuCuenta.tsx";
 import { MiCuenta, type Seccion } from "./cuenta/MiCuenta.tsx";
 import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
@@ -582,7 +583,7 @@ function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () =
 
 const VER_MODO = import.meta.env.DEV || new URLSearchParams(globalThis.location?.search ?? "").has("dev");
 
-type Pestana = "lienzo" | "aprendizaje" | "cuenta" | "almacenamiento"; // las dos últimas se abren desde el menú del avatar (SD1e)
+type Pestana = "lienzo" | "aprendizaje" | "cuenta" | "almacenamiento" | "usuarios"; // las tres últimas se abren desde el menú del avatar (SD1e)
 
 /** `sesion`: quién entró (SD1d) cuando hay cuentas; null con un solo usuario local (sin menú ni «Mi cuenta»). */
 export function App({ sesion = null }: { sesion?: SesionApp | null }) {
@@ -600,7 +601,7 @@ export function App({ sesion = null }: { sesion?: SesionApp | null }) {
             alSalir={() => sesion.salir()}
             alIr={(destino) => {
               if (destino === "metricas") return setPestana("aprendizaje");
-              if (destino === "almacenamiento") return setPestana("almacenamiento");
+              if (destino === "almacenamiento" || destino === "usuarios") return setPestana(destino);
               setSeccion(destino === "plan" ? "plan" : "perfil");
               setPestana("cuenta");
             }}
@@ -665,6 +666,7 @@ export function App({ sesion = null }: { sesion?: SesionApp | null }) {
 
       {/* SD2: solo el administrador (el servidor responde 403 a los demás). */}
       {sesion?.usuario.admin && pestana === "almacenamiento" && <Almacenamiento />}
+      {sesion?.usuario.admin && pestana === "usuarios" && <Usuarios />}
     </main>
   );
 }
