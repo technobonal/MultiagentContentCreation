@@ -66,10 +66,11 @@ def test_recuperar_de_punta_a_punta(casilla):
     ana = _ana(verificado=False)
     intruso, c = TestClient(app), TestClient(app)
     assert intruso.post("/api/sesion", json={"email": ana.email, "clave": VIEJA}).status_code == 200
+    casilla.clear()  # el código para confirmar el email (test_confirmar_email.py)
     r = c.post("/api/sesion/recuperar", json={"email": " ANA@ejemplo.com "}, headers={"Host": "malo.ejemplo"})
     assert r.status_code == 202 and [m["To"] for m in casilla] == [ana.email]
     html = casilla[0].get_body(("html",)).get_content()
-    assert "malo.ejemplo" not in casilla[0].as_string() and "Ana &lt;b&gt;" in html
+    assert "malo.ejemplo" not in casilla[0].as_string() and "Ana" not in html  # sin confirmar: el nombre pudo escribirlo otro
     codigo = _codigo(casilla[0])
 
     corta = c.post("/api/sesion/clave-nueva", json={"codigo": codigo, "clave": "corta"})
@@ -87,6 +88,7 @@ def test_no_revela_quien_esta_registrado(casilla):
     c = TestClient(app)
     a, b = (c.post("/api/sesion/recuperar", json={"email": e}) for e in ("ana@ejemplo.com", "nadie@ejemplo.com"))
     assert (a.status_code, a.json()) == (b.status_code, b.json()) and len(casilla) == 1
+    assert "Ana &lt;b&gt;" in casilla[0].get_body(("html",)).get_content()  # el nombre va escapado
     Smtp.falla = smtplib.SMTPAuthenticationError(535, b"u secreta")
     assert c.post("/api/sesion/recuperar", json={"email": "ana@ejemplo.com"}).status_code == 202
 

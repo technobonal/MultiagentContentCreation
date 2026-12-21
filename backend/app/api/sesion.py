@@ -6,6 +6,8 @@
 - `POST /api/sesion/registro`: crear la cuenta con email, nombre y contraseña (si `REGISTRO_ABIERTO`).
 - `POST /api/sesion/recuperar`: manda por email un enlace para poner una contraseña nueva; `POST /api/sesion/clave-nueva`
   la guarda con el código de ese enlace.
+- `POST /api/sesion/confirmar`: confirma el email con el código de 6 números; `POST /api/sesion/confirmar/reenviar`
+  manda otro. Hasta confirmar, el resto de /api responde 403 (solo si el correo está configurado).
 - `GET /api/sesion/google` → Google → `GET /api/sesion/google/callback`: entrar con Google; sin cuenta, la crea
   (si `REGISTRO_ABIERTO`), y una cuenta sin verificar con ese email pasa a ser del dueño real del email.
 
@@ -18,10 +20,13 @@ import logging
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
+from starlette.background import BackgroundTask
 
 from app import config
 from app.almacen import AlmacenError, crear_almacen
-from app.cuentas import DUENO_LOCAL, RECUPERAR_DURACION_SEG, CuentaError, Cuentas, Usuario
+from app.cuentas import (
+    CONFIRMAR_DURACION_SEG, DUENO_LOCAL, RECUPERAR_DURACION_SEG, CuentaError, Cuentas, Usuario, falta_confirmar,
+)
 from app import correo
 from app.cuentas import google
 
@@ -38,7 +43,15 @@ def obtener_cuentas() -> Cuentas:
 
 
 async def usuario_actual(request: Request) -> Usuario:
-    """El dueño de la sesión del pedido; 401 si no hay. Con CUENTAS=0, el usuario fijo `local`."""
+    """El dueño de la sesión del pedido; 401 si no hay y 403 si todavía no confirmó su email."""
+    usuario = await _usuario_de_la_sesion(request)
+    if falta_confirmar(usuario):
+        raise HTTPException(403, "Confirmá tu email para continuar.")
+    return usuario
+
+
+async def _usuario_de_la_sesion(request: Request) -> Usuario:
+    """Quién entró, haya confirmado o no su email. Con CUENTAS=0, el usuario fijo `local`."""
     if not config.CUENTAS:
         usuario = USUARIO_LOCAL
     else:
@@ -67,7 +80,7 @@ def _google_listo() -> bool:
 async def quien_soy(request: Request) -> dict:
     """Quién entró y qué ofrece la pantalla de ingreso. Sin sesión responde 200 con `usuario: null`."""
     try:
-        usuario = (await usuario_actual(request)).publico()
+        usuario = (await _usuario_de_la_sesion(request)).publico()
     except HTTPException:
         usuario = None
     return {"usuario": usuario, **_opciones()}
@@ -92,7 +105,7 @@ async def entrar(request: Request) -> JSONResponse:
     if usuario is None:
         raise HTTPException(401, "El email o la contraseña no son correctos.")
     token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)
-    respuesta = JSONResponse({"usuario": usuario.publico()})
+    respuesta = JSONResponse({"usuario": usuario.publico()}, background=_tarea_confirmacion(usuario))
     _poner_cookie(respuesta, request, config.SESION_COOKIE, token, DURACION_COOKIE)
     return respuesta
 
@@ -100,7 +113,8 @@ async def entrar(request: Request) -> JSONResponse:
 @router_sesion.post("/registro", status_code=201)
 async def registrarse(request: Request) -> JSONResponse:
     """Crea la cuenta y deja la sesión abierta. 403 si el registro está cerrado; 409 si el email ya tiene cuenta;
-    422 si falta un dato o la contraseña es corta. La cuenta queda sin verificar hasta entrar con Google."""
+    422 si falta un dato o la contraseña es corta. La cuenta queda sin verificar hasta escribir el código que le
+    mandamos (o entrar con Google)."""
     if not config.REGISTRO_ABIERTO:
         raise HTTPException(403, "El registro está cerrado: pedí una invitación.")
     try:
@@ -112,11 +126,11 @@ async def registrarse(request: Request) -> JSONResponse:
     cuentas = obtener_cuentas()
     try:
         usuario = await asyncio.to_thread(cuentas.crear_usuario, cuerpo["email"], str(cuerpo.get("nombre") or ""),
-                                          cuerpo["clave"], False)
+                                          cuerpo["clave"], False, str(cuerpo.get("idioma") or ""))
     except CuentaError as exc:
         raise HTTPException(409 if "Ya existe" in str(exc) else 422, str(exc)) from exc
     token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)
-    respuesta = JSONResponse({"usuario": usuario.publico()}, status_code=201)
+    respuesta = JSONResponse({"usuario": usuario.publico()}, status_code=201, background=_tarea_confirmacion(usuario))
     _poner_cookie(respuesta, request, config.SESION_COOKIE, token, DURACION_COOKIE)
     return respuesta
 
@@ -149,10 +163,71 @@ def _mandar_recuperacion(email: str) -> None:
         usuario, codigo = pedido
         asunto, hola, pediste, vale, boton, pie = _RECUPERACION.get(usuario.idioma, _RECUPERACION["es"])
         correo.enviar(correo.armar(
-            usuario.email, asunto, [f"{hola}, {usuario.nombre}:", pediste, vale.format(RECUPERAR_DURACION_SEG // 60)],
+            usuario.email, asunto, [f"{hola}, {usuario.nombre}:" if usuario.verificado else f"{hola}:", pediste, vale.format(RECUPERAR_DURACION_SEG // 60)],
             (boton, f"{correo.base()}/#/clave/{codigo}"), pie, usuario.idioma))
     except (correo.CorreoError, AlmacenError) as exc:
         _log.error("No salió el correo para recuperar la contraseña: %s", exc)
+
+
+# El email con el código: asunto (el código adentro: se lee en la notificación), saludo, código, cuánto vale y pie.
+# Sin el nombre: lo escribió quien se registró, que todavía no probó que esa casilla es suya.
+_CONFIRMACION = {
+    "es": ("{} es tu código de Fidalia", "Hola:", "Tu código para confirmar tu email es:",
+           "Escribilo en la pantalla donde creaste tu cuenta. Vale {} minutos.",
+           "¿No creaste una cuenta? Ignorá este mensaje y no le pases el código a nadie."),
+    "pt-BR": ("{} é o seu código da Fidalia", "Olá:", "Seu código para confirmar seu e-mail é:",
+              "Digite-o na tela onde você criou sua conta. Vale por {} minutos.",
+              "Não criou uma conta? Ignore esta mensagem e não passe o código a ninguém."),
+}
+
+
+def _mandar_confirmacion(usuario: Usuario, solo_si_falta: bool = False) -> None:
+    """CuentaError si pidió demasiados; CorreoError si no salió."""
+    if (codigo := obtener_cuentas().pedir_confirmacion(usuario.id, solo_si_falta)) is None:
+        return
+    asunto, hola, tu_codigo, vale, pie = _CONFIRMACION.get(usuario.idioma, _CONFIRMACION["es"])
+    correo.enviar(correo.armar(usuario.email, asunto.format(codigo),
+                               [hola, tu_codigo, codigo, vale.format(CONFIRMAR_DURACION_SEG // 60)],
+                               pie=pie, idioma=usuario.idioma, codigo=codigo))
+
+
+def _tarea_confirmacion(usuario: Usuario) -> BackgroundTask | None:
+    """Tras responder, manda el código a quien todavía no confirmó. Si no sale, la pantalla ofrece reenviarlo."""
+    def mandar() -> None:
+        try:
+            _mandar_confirmacion(usuario, solo_si_falta=True)
+        except (CuentaError, correo.CorreoError, AlmacenError) as exc:
+            _log.error("No salió el código para confirmar el email: %s", exc)
+
+    return BackgroundTask(mandar) if falta_confirmar(usuario) else None
+
+
+@router_sesion.post("/confirmar")
+async def confirmar_email(request: Request) -> dict:
+    """Confirma el email con el código. Pide la sesión de esa cuenta: 422 si el código no vale."""
+    usuario = await _usuario_de_la_sesion(request)
+    [codigo] = await _cuerpo_con(request, "codigo")
+    try:
+        usuario = await asyncio.to_thread(obtener_cuentas().confirmar_email, usuario.id, codigo[:40])
+    except CuentaError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"usuario": usuario.publico()}
+
+
+@router_sesion.post("/confirmar/reenviar", status_code=202)
+async def reenviar_confirmacion(request: Request) -> dict:
+    """Manda otro código (el anterior deja de valer). 429 si pidió demasiados, 503 si el correo no salió."""
+    usuario = await _usuario_de_la_sesion(request)
+    if not falta_confirmar(usuario):
+        raise HTTPException(409, "Tu email ya está confirmado.")
+    try:
+        await asyncio.to_thread(_mandar_confirmacion, usuario)
+    except CuentaError as exc:
+        raise HTTPException(429, str(exc)) from exc
+    except correo.CorreoError as exc:
+        _log.error("No salió el código para confirmar el email: %s", exc)
+        raise HTTPException(503, "No pudimos mandar el email. Probá de nuevo en un minuto.") from exc
+    return {"ok": True}
 
 
 @router_sesion.post("/recuperar", status_code=202)

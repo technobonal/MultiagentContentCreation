@@ -4,6 +4,7 @@
  * Un 401 en cualquier llamada a /api (la sesión venció o la cerraron en otro lado) vuelve al ingreso con un aviso.
  */
 import { useEffect, useState, type ReactNode } from "react";
+import { ConfirmarEmail } from "./ConfirmarEmail";
 import { PantallaIngreso } from "./PantallaIngreso";
 import { ClaveNueva } from "./RecuperarClave";
 import { codigoDeClave, leerSesion, salir, vigilarSesion, type EstadoSesion, type UsuarioPublico } from "./sesion";
@@ -73,6 +74,16 @@ export function Puerta({ children }: Props) {
           setAviso(null);
           setEstado({ ...estado, usuario });
         }}
+      />
+    );
+  }
+
+  if (estado.usuario.sin_confirmar) {
+    return (
+      <ConfirmarEmail
+        email={estado.usuario.email}
+        alConfirmar={(usuario) => setEstado({ ...estado, usuario })}
+        alSalir={() => void salir().then(() => setEstado({ ...estado, usuario: null }))}
       />
     );
   }

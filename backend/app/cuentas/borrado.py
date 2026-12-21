@@ -16,7 +16,7 @@ from app import config
 from app.almacen import Almacen, crear_almacen
 from app.almacen.inventario import duenos_de
 from app.correo.vencimientos import PREFIJO_AVISOS
-from app.cuentas import DUENO_LOCAL, PREFIJO_RECUPERAR
+from app.cuentas import DUENO_LOCAL, PREFIJO_CONFIRMAR, PREFIJO_RECUPERAR
 from app.cuentas.cupo import PREFIJO_USO
 from app.fuentes import nube
 from app.runs import bitacora, persistencia
@@ -57,7 +57,7 @@ def borrar_rastro(usuario_id: str, en_memoria: set[str]) -> dict[str, int]:
         subidas = 0
         shutil.rmtree(config.FUENTES_DIR / "usuarios" / usuario_id, ignore_errors=True)
     registros = sum(bitacora.borrar_de(ruta, usuario_id) for ruta in (config.RECHAZOS_ARCHIVO, config.METRICAS_ARCHIVO))
-    for prefijo in (PREFIJO_USO, PREFIJO_AVISOS, PREFIJO_RECUPERAR):
+    for prefijo in (PREFIJO_USO, PREFIJO_AVISOS, PREFIJO_RECUPERAR, PREFIJO_CONFIRMAR):
         almacen.borrar(f"{prefijo}{usuario_id}.json")
     if runs:  # algo que se estaba subiendo mientras se borraba
         archivos += _borrar_runs(almacen, runs)

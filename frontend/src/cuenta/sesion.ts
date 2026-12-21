@@ -8,6 +8,7 @@ export interface UsuarioPublico {
   id: string;
   email: string;
   nombre: string;
+  sin_confirmar?: boolean; // tiene que escribir el código del email antes de usar la app
   admin?: boolean; // administra la plataforma (el servidor lo vuelve a comprobar en cada pedido)
 }
 
@@ -56,7 +57,19 @@ export const entrar = (email: string, clave: string) =>
   pedir<{ usuario: UsuarioPublico }>("/api/sesion", json({ email, clave }));
 
 export const crearCuenta = (email: string, nombre: string, clave: string) =>
-  pedir<{ usuario: UsuarioPublico }>("/api/sesion/registro", json({ email, nombre, clave }));
+  pedir<{ usuario: UsuarioPublico }>("/api/sesion/registro", json({ email, nombre, clave, idioma: idiomaDelNavegador() }));
+
+/** El idioma de los emails de una cuenta nueva (después se cambia en «Mi cuenta»). */
+export const idiomaDelNavegador = (idioma = globalThis.navigator?.language ?? ""): "es" | "pt-BR" =>
+  /^pt\b/i.test(idioma) ? "pt-BR" : "es";
+
+export const confirmarEmail = (codigo: string) =>
+  pedir<{ usuario: UsuarioPublico }>("/api/sesion/confirmar", json({ codigo }));
+
+export const reenviarCodigo = () => pedir<unknown>("/api/sesion/confirmar/reenviar", { method: "POST" });
+
+/** Solo los números de lo escrito o pegado, hasta seis. */
+export const limpiarCodigo = (texto: string): string => texto.replace(/\D/g, "").slice(0, 6);
 
 /** Pide el email con el enlace. El servidor responde igual exista o no la cuenta. */
 export const pedirRecuperacion = (email: string) => pedir<unknown>("/api/sesion/recuperar", json({ email }));

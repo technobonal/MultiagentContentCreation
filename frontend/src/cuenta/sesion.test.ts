@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   codigoDeClave,
+  idiomaDelNavegador,
+  limpiarCodigo,
   iniciales,
   mensajeIngreso,
   problemaClaveNueva,
@@ -43,6 +45,20 @@ describe("sesion", () => {
     expect(alVencer).toHaveBeenCalledTimes(1);
     soltar();
     globalThis.fetch = original;
+  });
+});
+
+describe("confirmar el email", () => {
+  it("se queda con los seis números de lo que se pega", () => {
+    expect(limpiarCodigo(" 123 456 ")).toBe("123456");
+    expect(limpiarCodigo("Código: 12a3")).toBe("123");
+    expect(limpiarCodigo("12345678")).toBe("123456");
+  });
+
+  it("manda los emails en portugués a quien navega en portugués", () => {
+    expect(idiomaDelNavegador("pt-BR")).toBe("pt-BR");
+    expect(idiomaDelNavegador("es-AR")).toBe("es");
+    expect(idiomaDelNavegador("")).toBe("es");
   });
 });
 

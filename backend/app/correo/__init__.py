@@ -30,8 +30,10 @@ def base() -> str:
     return config.URL_PUBLICA or "http://localhost:8000"
 
 
-def armar(para: str, asunto: str, parrafos: list[str], boton: tuple[str, str] | None = None, pie: str = "", idioma: str = "es") -> EmailMessage:
-    """El mensaje en texto y en HTML con los mismos contenidos. `boton`: (texto, dirección)."""
+def armar(para: str, asunto: str, parrafos: list[str], boton: tuple[str, str] | None = None, pie: str = "", idioma: str = "es",
+          codigo: str = "") -> EmailMessage:
+    """El mensaje en texto y en HTML con los mismos contenidos. `boton`: (texto, dirección). `codigo`: el párrafo que es
+    solo eso va grande y espaciado."""
     m = EmailMessage()
     try:
         m["Subject"], m["To"] = asunto, para
@@ -42,7 +44,9 @@ def armar(para: str, asunto: str, parrafos: list[str], boton: tuple[str, str] | 
     m["Auto-Submitted"] = "auto-generated"  # que no contesten los respondedores automáticos
     texto = [*parrafos, *([f"{boton[0]}: {boton[1]}"] if boton else []), *([pie] if pie else [])]
     m.set_content("\n\n".join(texto) + f"\n\n{config.CORREO_NOMBRE}\n")
-    cuerpo = "".join(f'<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#f4f6fb">{escape(p).replace(chr(10), "<br>")}</p>' for p in parrafos)
+    normal, grande = "font-size:16px;line-height:1.55", "font-size:34px;line-height:1.3;font-weight:bold;letter-spacing:6px"
+    cuerpo = "".join(f'<p style="margin:0 0 16px;{grande if p == codigo else normal};color:#f4f6fb">{escape(p).replace(chr(10), "<br>")}</p>'
+                     for p in parrafos)
     if boton:
         cuerpo += (f'<p style="margin:24px 0"><a href="{escape(boton[1], quote=True)}" style="display:inline-block;padding:14px 24px;'
                    f'border-radius:8px;background:#8b5cf6;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none">{escape(boton[0])}</a></p>')

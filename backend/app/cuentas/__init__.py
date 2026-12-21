@@ -56,6 +56,8 @@ class Usuario:
     def publico(self) -> dict:
         """Lo que se puede mostrar o devolver por la API (nunca el hash ni el id de cobro)."""
         ficha = {"id": self.id, "email": self.email, "nombre": self.nombre}
+        if falta_confirmar(self):
+            ficha["sin_confirmar"] = True  # la pantalla pide el código del email antes de abrir la app
         return {**ficha, "admin": True} if es_admin(self) else ficha
 
     def perfil(self) -> dict:
@@ -68,8 +70,20 @@ PREFIJO_RECUPERAR = "cuentas/recuperar/"
 RECUPERAR_DURACION_SEG = 30 * 60
 RECUPERAR_PAUSA_SEG = 60
 RECUPERAR_MAX_DIA = 5
+# Confirmar el email al registrarse: un código de 6 números que se escribe en la misma pantalla.
+PREFIJO_CONFIRMAR = "cuentas/confirmar/"
+CONFIRMAR_DURACION_SEG = 30 * 60
+CONFIRMAR_INTENTOS = 5  # por código; con 5 códigos por día, adivinarlo es 25 en un millón
 
 DUENO_LOCAL = "local"  # dueño de lo creado con CUENTAS=0 y de los datos anteriores a SD1
+
+
+def falta_confirmar(usuario: Usuario) -> bool:
+    """¿Tiene que confirmar su email antes de usar la app? Solo si podemos mandarle el código: sin correo configurado
+    nadie queda trabado."""
+    from app import config, correo
+
+    return config.CUENTAS and not usuario.verificado and correo.configurado()
 
 
 def es_admin(usuario: Usuario) -> bool:
@@ -142,6 +156,11 @@ def _normalizar_email(email: str) -> str:
     return email
 
 
+def _pedidos_del_dia(dato: dict, ahora: float) -> list[float]:
+    """Cuándo se le mandaron emails de este tipo en las últimas 24 h (el tope protege la casilla de las personas)."""
+    return [t for t in dato.get("pedidos", []) if t > ahora - 24 * 3600]
+
+
 def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
@@ -183,7 +202,8 @@ class Cuentas:
                              "application/json")
 
     @_con_candado
-    def crear_usuario(self, email: str, nombre: str, clave: str | None = None, verificado: bool = True) -> Usuario:
+    def crear_usuario(self, email: str, nombre: str, clave: str | None = None, verificado: bool = True,
+                      idioma: str = "es") -> Usuario:
         """Crea una cuenta. Sin `clave` solo puede entrar con Google (el email es la llave). Invitada por una persona
         o creada por Google: `verificado`; registrada sola con contraseña: `verificado=False`."""
         email = _normalizar_email(email)
@@ -195,7 +215,7 @@ class Cuentas:
         except ValueError as exc:
             raise CuentaError(str(exc)) from exc
         nuevo = Usuario(f"u_{secrets.token_hex(4)}", email, (nombre or "").strip() or email.split("@")[0], hash_clave,
-                        self.reloj(), verificado)
+                        self.reloj(), verificado, idioma if idioma in IDIOMAS else "es")
         self._guardar([*usuarios, nuevo])
         return nuevo
 
@@ -319,7 +339,7 @@ class Cuentas:
             return None
         clave, ahora = f"{PREFIJO_RECUPERAR}{usuario.id}.json", self.reloj()
         previo = json.loads(self.almacen.leer(clave) or b"{}")
-        pedidos = [t for t in previo.get("pedidos", []) if t > ahora - 24 * 3600]
+        pedidos = _pedidos_del_dia(previo, ahora)
         if len(pedidos) >= RECUPERAR_MAX_DIA or (pedidos and ahora - pedidos[-1] < RECUPERAR_PAUSA_SEG):
             return None
         secreto = secrets.token_urlsafe(32)
@@ -349,6 +369,50 @@ class Cuentas:
         usuario = self._reemplazar(usuario_id, lambda u: replace(u, hash_clave=hash_clave, verificado=True))
         self.cerrar_otras_sesiones(usuario_id, None)
         return usuario
+
+    # ---- confirmar el email ----
+
+    @_con_candado
+    def pedir_confirmacion(self, usuario_id: str, solo_si_falta: bool = False) -> str | None:
+        """Un código nuevo de 6 números (anula el anterior). CuentaError si pidió demasiados. Con `solo_si_falta`, None
+        cuando ya tiene uno que sirve (al volver a entrar no hace falta otro email)."""
+        clave, ahora = f"{PREFIJO_CONFIRMAR}{usuario_id}.json", self.reloj()
+        previo = json.loads(self.almacen.leer(clave) or b"{}")
+        if solo_si_falta and previo.get("vence", 0) > ahora and previo.get("intentos", 0) < CONFIRMAR_INTENTOS:
+            return None
+        pedidos = _pedidos_del_dia(previo, ahora)
+        if pedidos and ahora - pedidos[-1] < RECUPERAR_PAUSA_SEG:
+            raise CuentaError("Te mandamos un código hace instantes. Esperá un minuto antes de pedir otro.")
+        if len(pedidos) >= RECUPERAR_MAX_DIA:
+            raise CuentaError("Ya te mandamos varios códigos hoy. Probá de nuevo mañana o entrá con Google.")
+        codigo = f"{secrets.randbelow(10**6):06d}"
+        dato = {"hash": _hash_token(f"{usuario_id}.{codigo}"), "vence": ahora + CONFIRMAR_DURACION_SEG, "intentos": 0,
+                "pedidos": [*pedidos, ahora]}
+        self.almacen.guardar(clave, json.dumps(dato).encode(), "application/json")
+        return codigo
+
+    @_con_candado
+    def confirmar_email(self, usuario_id: str, codigo: str) -> Usuario:
+        """Marca el email como verificado si el código es el que se mandó. Quien llama ya comprobó la sesión: el código
+        solo no alcanza, así nadie confirma por error la cuenta que otro abrió con su email."""
+        usuario = self.buscar(usuario_id)
+        if usuario is not None and usuario.verificado:
+            return usuario
+        clave = f"{PREFIJO_CONFIRMAR}{usuario_id}.json"
+        dato = json.loads(self.almacen.leer(clave) or b"{}")
+        if dato.get("vence", 0) <= self.reloj():
+            raise CuentaError("El código venció. Pedí uno nuevo.")
+        quedan = CONFIRMAR_INTENTOS - dato.get("intentos", 0)
+        if quedan <= 0:
+            raise CuentaError("Demasiados intentos con este código. Pedí uno nuevo.")
+        limpio = "".join(codigo.split())
+        if not hmac.compare_digest(dato["hash"], _hash_token(f"{usuario_id}.{limpio}")):
+            self.almacen.guardar(clave, json.dumps({**dato, "intentos": dato["intentos"] + 1}).encode(), "application/json")
+            raise CuentaError("Ese código no es correcto. Revisalo y probá de nuevo." if quedan > 1 else
+                              "Demasiados intentos con este código. Pedí uno nuevo.")
+        confirmado = self._reemplazar(usuario_id, lambda u: replace(u, verificado=True))
+        self.almacen.borrar(clave)
+        return confirmado
 
     # ---- sesiones ----
 

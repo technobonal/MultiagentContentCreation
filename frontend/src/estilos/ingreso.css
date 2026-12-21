@@ -131,6 +131,17 @@
   box-shadow: inset 0 -2px 0 var(--acento);
 }
 
+/* Código de 6 números: grande y espaciado, para compararlo de un vistazo con el del email. */
+.ingreso-campo input.ingreso-codigo {
+  min-height: 64px;
+  padding-left: 0.4em;
+  font-size: var(--letra-cifra);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
 .ingreso-olvido {
   justify-self: center;
 }
