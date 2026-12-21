@@ -20,12 +20,23 @@ export interface UsoUsuario {
   bytes: number;
 }
 
+/** Pedidos a Object Storage de toda la cuenta de OCI en el mes, según Oracle. */
+export interface Pedidos {
+  mes: number;
+  limite: number;
+  reinicia: string; // AAAA-MM-DD
+  tipos: { guardar: number; leer: number; listar: number; otros: number };
+  por_dia: number | null; // promedio de la última semana; null si todavía no hay una semana de uso
+  proyeccion: number | null; // cómo cerraría el mes a ese ritmo
+}
+
 export interface Informe {
   lugar: string; // "oci" | "local"
   medido: string;
   limite_bytes: number;
   total: Total;
   otros_proyectos: Total;
+  pedidos: Pedidos | null; // null: Oracle no respondió (o ALMACEN=local)
   tipos: ({ tipo: Tipo } & Total)[];
   videos: { cantidad: number; bytes_medio: number; vencen_dias: number };
   dias: ({ dia: string } & Total)[];
@@ -45,7 +56,7 @@ export const NOMBRE_TIPO: Record<Tipo, [icono: string, nombre: string]> = {
   otros: ["📦", "Otros"],
 };
 
-const numero = (n: number, decimales: number) =>
+export const numero = (n: number, decimales = 0) =>
   n.toLocaleString("es-AR", { maximumFractionDigits: decimales });
 
 /** «148 MB», «1,6 GB»: de a 1024, como mide OCI. */
@@ -70,29 +81,47 @@ export function porcentaje(parte: number, todo: number): string {
 
 export type Nivel = "bien" | "planear" | "escalar";
 
+export const TITULO_NIVEL: Record<Nivel, string> = {
+  bien: "Hay margen",
+  planear: "Andá planeando",
+  escalar: "Es momento de escalar",
+};
+
+/** Hasta 70 % hay aire, desde 70 % conviene planearlo, desde 90 % es ahora. */
+const nivelDe = (fraccion: number): Nivel => (fraccion >= 0.9 ? "escalar" : fraccion >= 0.7 ? "planear" : "bien");
+
 export interface Capacidad {
   usado: number; // la plataforma + los otros proyectos del bucket: comparten el límite
   libre: number;
   fraccion: number; // 0..1 (tope 1, para la barra)
   nivel: Nivel;
-  titulo: string;
   consejo: string;
 }
 
-/** Cuándo escalar: hasta 70 % hay aire, desde 70 % conviene planearlo, desde 90 % es ahora. */
 export function capacidad(d: Informe): Capacidad {
   const usado = d.total.bytes + d.otros_proyectos.bytes;
   const real = d.limite_bytes > 0 ? usado / d.limite_bytes : 1;
   const libre = Math.max(0, d.limite_bytes - usado);
   const caben = d.videos.bytes_medio > 0 ? Math.floor(libre / d.videos.bytes_medio) : null;
   const espacio = caben === null ? "" : ` Entran unos ${numero(caben, 0)} videos más.`;
-  const [nivel, titulo, consejo]: [Nivel, string, string] =
-    real >= 0.9
-      ? ["escalar", "Es momento de escalar", `Queda poco lugar: ampliá el plan de OCI antes de sumar usuarios.${espacio}`]
-      : real >= 0.7
-        ? ["planear", "Andá planeando", `Pasaste el 70 %: decidí ahora si ampliás el plan o guardás los videos menos días.${espacio}`]
-        : ["bien", "No hace falta escalar", `Hay lugar de sobra.${espacio}`];
-  return { usado, libre, fraccion: Math.min(1, real), nivel, titulo, consejo };
+  const nivel = nivelDe(real);
+  const consejo = {
+    bien: "Hay lugar de sobra.",
+    planear: "Pasaste el 70 %: decidí ahora si ampliás el plan o guardás los videos menos días.",
+    escalar: "Queda poco lugar: ampliá el plan de OCI antes de sumar usuarios.",
+  }[nivel];
+  return { usado, libre, fraccion: Math.min(1, real), nivel, consejo: consejo + espacio };
+}
+
+/** Lo mismo para los pedidos: avisa por lo gastado o por cómo cerraría el mes, lo que sea peor. */
+export function consumoPedidos(p: Pedidos): { fraccion: number; nivel: Nivel; consejo: string } {
+  const real = p.limite > 0 ? p.mes / p.limite : 1;
+  const nivel = nivelDe(p.limite > 0 ? Math.max(p.mes, p.proyeccion ?? 0) / p.limite : 1);
+  const consejo =
+    p.por_dia === null || p.proyeccion === null
+      ? "Con una semana de uso vas a ver acá cómo cerraría el mes."
+      : `Al ritmo de esta semana (${numero(p.por_dia)} por día), el mes cerraría en ${numero(p.proyeccion)}.`;
+  return { fraccion: Math.min(1, real), nivel, consejo };
 }
 
 /** «21 dic», sin que la zona horaria corra el día. */

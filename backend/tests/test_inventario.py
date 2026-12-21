@@ -57,6 +57,10 @@ def test_suma_por_tipo_usuario_y_dia(monkeypatch, tmp_path):
     assert d["total"]["bytes"] == sum(b for b, _ in tipos.values()) and "otros" not in tipos
     assert d["otros_proyectos"] == {"bytes": 50, "archivos": 1} and "secreto" not in json.dumps(d)
     assert d["videos"] == {"cantidad": 1, "bytes_medio": 1000, "vencen_dias": config.VIDEOS_DIAS}
+    assert d["pedidos"] is None
+    consumo = {"otros_buckets": {"bytes": 7, "archivos": 2}, "pedidos": {"mes": 5}}
+    con_consumo = calcular(almacen, HOY, consumo)
+    assert con_consumo["otros_proyectos"] == {"bytes": 57, "archivos": 3} and con_consumo["pedidos"] == {"mes": 5}
     assert len(d["dias"]) == 30 and d["dias"][-1] == {"dia": "2026-12-21", **d["total"]}
     assert [(f["nombre"], f["bytes"]) for f in d["usuarios"]["filas"]] == [("Ana", 1102 + len(run_ana)), ("Frank", 2)]
     assert d["usuarios"]["total"] == 2 and d["usuarios"]["sin_cuenta_bytes"] == len(b'{"dueno": "borrado"}')

@@ -433,6 +433,7 @@ OCI_BUCKET_NAME = os.environ.get("OCI_BUCKET_NAME", "").strip() or "nuevamente-s
 OCI_PREFIJO = os.environ.get("OCI_PREFIJO", "").strip() or "fidalia"
 # Espacio contra el que se compara el uso en «Almacenamiento OCI» (solo informa: no frena ninguna subida).
 OCI_LIMITE_GB = float(os.environ.get("OCI_LIMITE_GB", "20"))
+OCI_LIMITE_PEDIDOS = int(os.environ.get("OCI_LIMITE_PEDIDOS", "50000"))  # por mes, toda la cuenta (Always Free)
 
 # SD1 · Cuentas. Con CUENTAS=0 (por defecto, desarrollo local y tests) no se pide ingreso: todo es del usuario «local».
 # Con CUENTAS=1 cada ruta de /api pide una sesión (cookie HttpOnly) y cada cliente ve solo lo suyo.

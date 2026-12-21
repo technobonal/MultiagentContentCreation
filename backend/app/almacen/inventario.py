@@ -17,6 +17,7 @@ from pathlib import Path
 
 from app import config
 from app.almacen import Almacen, Objeto, crear_almacen
+from app.almacen.consumo_oci import medir_consumo
 from app.cuentas import DUENO_LOCAL, Cuentas, puede_ver
 from app.runs.metricas import leer_metricas
 
@@ -74,8 +75,11 @@ def _total(objetos: Iterable[Objeto]) -> dict:
     return {"bytes": sum(o.bytes for o in lista), "archivos": len(lista)}
 
 
-def calcular(almacen: Almacen, ahora: datetime) -> dict:
+def calcular(almacen: Almacen, ahora: datetime, consumo: dict | None = None) -> dict:
+    """`consumo`: lo que informa OCI de toda la cuenta (`medir_consumo`); None si no se pudo leer."""
     objetos, ajenos = almacen.inventario()
+    if consumo:  # los demás buckets de la cuenta gastan del mismo límite
+        ajenos = {c: ajenos[c] + consumo["otros_buckets"][c] for c in ajenos}
     if config.ALMACEN != "oci":  # en modo local los videos tienen su propia carpeta
         objetos = [*objetos, *_archivos(config.VIDEOS_DIR, "videos/")]
 
@@ -113,6 +117,7 @@ def calcular(almacen: Almacen, ahora: datetime) -> dict:
         "limite_bytes": int(config.OCI_LIMITE_GB * 1024**3),
         "total": _total(objetos),
         "otros_proyectos": ajenos,
+        "pedidos": consumo and consumo["pedidos"],
         "tipos": [{"tipo": t, **_total(por_tipo[t])} for t in TIPOS if t != "otros" or por_tipo[t]],
         "videos": {"cantidad": len(videos), "bytes_medio": sum(o.bytes for o in videos) // len(videos) if videos else 0,
                    "vencen_dias": config.VIDEOS_DIAS if config.ALMACEN == "oci" else 0},
@@ -128,5 +133,7 @@ def medir(refrescar: bool = False) -> dict:
     global _memoria
     with _candado:  # dos pedidos a la vez hacen un solo recorrido
         if refrescar or _memoria is None or _memoria[0] <= time.monotonic():
-            _memoria = (time.monotonic() + _MEMORIA_SEG, calcular(crear_almacen(), datetime.now(timezone.utc)))
+            ahora = datetime.now(timezone.utc)
+            consumo = medir_consumo(ahora) if config.ALMACEN == "oci" else None
+            _memoria = (time.monotonic() + _MEMORIA_SEG, calcular(crear_almacen(), ahora, consumo))
         return _memoria[1]

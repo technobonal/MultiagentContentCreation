@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { archivos, capacidad, diaCorto, porcentaje, tamano, type Informe } from "./almacenamiento";
+import { archivos, capacidad, consumoPedidos, diaCorto, porcentaje, tamano, type Informe, type Pedidos } from "./almacenamiento";
 
 const GB = 1024 ** 3;
 const informe = (usadoGb: number, otrosGb = 0, bytes_medio = GB / 256): Informe => ({
@@ -8,6 +8,7 @@ const informe = (usadoGb: number, otrosGb = 0, bytes_medio = GB / 256): Informe 
   limite_bytes: 20 * GB,
   total: { bytes: usadoGb * GB, archivos: 1 },
   otros_proyectos: { bytes: otrosGb * GB, archivos: 1 },
+  pedidos: null,
   tipos: [],
   videos: { cantidad: 1, bytes_medio, vencen_dias: 30 },
   dias: [],
@@ -32,6 +33,16 @@ describe("almacenamiento", () => {
     expect(capacidad(informe(30))).toMatchObject({ libre: 0, fraccion: 1, nivel: "escalar" });
     expect(capacidad(informe(19)).consejo).toContain("256 videos");
     expect(capacidad(informe(1, 0, 0)).consejo).toBe("Hay lugar de sobra.");
+  });
+
+  it("avisa por los pedidos gastados o por cómo cerraría el mes", () => {
+    const p = (mes: number, por_dia: number | null = null, proyeccion: number | null = null): Pedidos => ({
+      mes, limite: 50_000, reinicia: "2027-01-01", tipos: { guardar: 0, leer: mes, listar: 0, otros: 0 }, por_dia, proyeccion,
+    });
+    expect(consumoPedidos(p(2601))).toMatchObject({ nivel: "bien", consejo: expect.stringContaining("una semana de uso") });
+    expect(consumoPedidos(p(46_000)).nivel).toBe("escalar");
+    expect(consumoPedidos(p(10_000, 1_500, 40_000))).toMatchObject({ nivel: "planear", fraccion: 0.2 });
+    expect(consumoPedidos(p(10_000, 1_500, 40_000)).consejo).toContain("1.500 por día), el mes cerraría en 40.000");
   });
 
   it("nombra días y cantidades", () => {

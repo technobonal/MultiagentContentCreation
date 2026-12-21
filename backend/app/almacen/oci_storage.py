@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from typing import Any
 
@@ -42,24 +42,31 @@ def _config_desde_entorno() -> dict | None:
     }
 
 
+def crear_cliente(clase: Callable[..., Any]) -> tuple[Any, str]:
+    """Un cliente de OCI de esa clase con las credenciales de la plataforma, y el id de la cuenta (tenancy)."""
+    import oci
+
+    opciones = {"timeout": _TIMEOUT_SEG, "retry_strategy": oci.retry.DEFAULT_RETRY_STRATEGY}
+    if os.environ.get("OCI_LOCAL_DEV") == "1":
+        datos = oci.config.from_file()
+    elif (propia := _config_desde_entorno()) is not None:
+        oci.config.validate_config(propia)
+        datos = propia
+    else:
+        try:
+            firmante = oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
+            return clase({}, signer=firmante, **opciones), firmante.tenancy_id
+        except Exception:  # noqa: BLE001 - fuera de OCI no hay Instance Principal: queda el archivo local
+            datos = oci.config.from_file()
+    return clase(datos, **opciones), datos["tenancy"]
+
+
 def conectar() -> tuple[Any, str]:
     """El cliente de Object Storage y el namespace de la cuenta."""
     import oci
 
-    opciones = {"timeout": _TIMEOUT_SEG, "retry_strategy": oci.retry.DEFAULT_RETRY_STRATEGY}
-    crear = oci.object_storage.ObjectStorageClient
     try:
-        if os.environ.get("OCI_LOCAL_DEV") == "1":
-            cliente = crear(oci.config.from_file(), **opciones)
-        elif (propia := _config_desde_entorno()) is not None:
-            oci.config.validate_config(propia)
-            cliente = crear(propia, **opciones)
-        else:
-            try:
-                firmante = oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
-                cliente = crear({}, signer=firmante, **opciones)
-            except Exception:  # noqa: BLE001 - fuera de OCI no hay Instance Principal: queda el archivo local
-                cliente = crear(oci.config.from_file(), **opciones)
+        cliente, _ = crear_cliente(oci.object_storage.ObjectStorageClient)
         return cliente, cliente.get_namespace().data
     except AlmacenError:
         raise

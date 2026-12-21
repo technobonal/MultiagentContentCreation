@@ -6,13 +6,17 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   archivos,
   capacidad,
+  consumoPedidos,
   diaCorto,
   leerAlmacenamiento,
   NOMBRE_TIPO,
+  numero,
   porcentaje,
   tamano,
+  TITULO_NIVEL,
   type Informe,
   type Nivel,
+  type Pedidos,
 } from "./almacenamiento";
 
 const ICONO_NIVEL: Record<Nivel, string> = { bien: "✓", planear: "◔", escalar: "⚠" };
@@ -62,7 +66,20 @@ function Tablero({ d }: { d: Informe }) {
   return (
     <>
       {d.lugar !== "oci" && <p className="mc-aviso mc-aviso-error">La nube está apagada: estos números son del disco del servidor.</p>}
-      <Resumen d={d} />
+      <div className="alm-dos">
+        <Espacio d={d} />
+        {d.pedidos ? (
+          <PedidosDelMes p={d.pedidos} />
+        ) : (
+          d.lugar === "oci" && (
+            <section className="mc-tarjeta">
+              <h3>Pedidos del mes</h3>
+              <p className="mc-bajada">Oracle no informó los pedidos ni el espacio de tus otros buckets. Probá con «Actualizar» en unos minutos.</p>
+            </section>
+          )
+        )}
+      </div>
+      <Cifras d={d} />
       <div className="alm-dos">
         <PorTipo d={d} />
         <PorDia d={d} />
@@ -78,48 +95,89 @@ function Tablero({ d }: { d: Informe }) {
   );
 }
 
-function Resumen({ d }: { d: Informe }) {
-  const c = capacidad(d);
-  const propio = d.limite_bytes > 0 ? Math.min(1, d.total.bytes / d.limite_bytes) : 1;
+function Limite({ nombre, valor, de, nivel, partes, texto, children }: {
+  nombre: string;
+  valor: string;
+  de: string;
+  nivel: Nivel;
+  partes: [propio: number, otros?: number]; // fracciones 0..1 del límite
+  texto: string; // «0,9 %»
+  children: ReactNode;
+}) {
+  const [propio, otros = 0] = partes;
   return (
-    <section className="mc-tarjeta alm-resumen" aria-label="Espacio usado">
-      <div className="alm-resumen-fila">
-        <p className="alm-hero">
-          {tamano(c.usado)} <span>de {tamano(d.limite_bytes)}</span>
-        </p>
-        <p className={`alm-nivel alm-nivel-${c.nivel}`}>
-          <span aria-hidden="true">{ICONO_NIVEL[c.nivel]}</span> {c.titulo}
+    <section className="mc-tarjeta alm-limite">
+      <div className="alm-limite-fila">
+        <h3>{nombre}</h3>
+        <p className={`alm-nivel alm-nivel-${nivel}`}>
+          <span aria-hidden="true">{ICONO_NIVEL[nivel]}</span> {TITULO_NIVEL[nivel]}
         </p>
       </div>
+      <p className="alm-hero">
+        {valor} <span>{de}</span>
+      </p>
       <div
-        className={`alm-medidor alm-medidor-${c.nivel}`}
+        className={`alm-medidor alm-medidor-${nivel}`}
         role="meter"
-        aria-label="Espacio usado"
+        aria-label={nombre}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={Math.round(c.fraccion * 100)}
-        aria-valuetext={`${porcentaje(c.usado, d.limite_bytes)} usado`}
+        aria-valuenow={Math.round((propio + otros) * 100)}
+        aria-valuetext={`${texto} usado`}
       >
-        <span className="alm-medidor-propio" style={{ width: `${propio * 100}%` }} />
-        <span className="alm-medidor-otros" style={{ width: `${(c.fraccion - propio) * 100}%` }} />
+        {propio > 0 && <span className="alm-medidor-propio" style={{ width: `${propio * 100}%` }} />}
+        {otros > 0 && <span className="alm-medidor-otros" style={{ width: `${otros * 100}%` }} />}
       </div>
+      {children}
+    </section>
+  );
+}
+
+function Espacio({ d }: { d: Informe }) {
+  const c = capacidad(d);
+  const propio = d.limite_bytes > 0 ? Math.min(1, d.total.bytes / d.limite_bytes) : 1;
+  const uso = porcentaje(c.usado, d.limite_bytes);
+  return (
+    <Limite nombre="Espacio" valor={tamano(c.usado)} de={`de ${tamano(d.limite_bytes)}`} nivel={c.nivel} partes={[propio, c.fraccion - propio]} texto={uso}>
       <p className="alm-consejo">
-        <strong>{porcentaje(c.usado, d.limite_bytes)} usado.</strong> {c.consejo}
+        <strong>{uso} usado.</strong> {c.consejo}
         {d.videos.vencen_dias > 0 && ` Los videos se borran solos a los ${d.videos.vencen_dias} días.`}
       </p>
       {d.otros_proyectos.archivos > 0 && (
-        <p className="alm-tenue">
-          Incluye {tamano(d.otros_proyectos.bytes)} de tus otros proyectos, que comparten el mismo espacio.
-        </p>
+        <p className="alm-tenue">Incluye {tamano(d.otros_proyectos.bytes)} de tus otros proyectos, que comparten el límite.</p>
       )}
+    </Limite>
+  );
+}
 
+function PedidosDelMes({ p }: { p: Pedidos }) {
+  const c = consumoPedidos(p);
+  const uso = porcentaje(p.mes, p.limite);
+  const tipos = [
+    ["leer", p.tipos.leer],
+    ["guardar", p.tipos.guardar],
+    ["listar", p.tipos.listar],
+    ["otros", p.tipos.otros],
+  ] as const;
+  return (
+    <Limite nombre="Pedidos del mes" valor={numero(p.mes)} de={`de ${numero(p.limite)}`} nivel={c.nivel} partes={[c.fraccion]} texto={uso}>
+      <p className="alm-consejo">
+        <strong>{uso} usado.</strong> {c.consejo} Vuelve a cero el {diaCorto(p.reinicia)}.
+      </p>
+      <p className="alm-tenue">
+        {tipos.filter(([, n]) => n > 0).map(([t, n]) => `${numero(n)} ${t === "otros" ? "otros" : `por ${t}`}`).join(" · ")}
+        {p.mes > 0 && ". "}Cada vez que se guarda o se lee algo en la nube cuenta como un pedido, también en tus otros proyectos.
+      </p>
+    </Limite>
+  );
+}
+
+function Cifras({ d }: { d: Informe }) {
+  return (
+    <section className="mc-tarjeta" aria-label="Cifras de la plataforma">
       <dl className="alm-cifras">
         <Cifra nombre="Fidalia ocupa" valor={tamano(d.total.bytes)} detalle={archivos(d.total.archivos)} />
-        <Cifra
-          nombre="Usuarios registrados"
-          valor={d.usuarios.total.toLocaleString("es-AR")}
-          detalle={`${d.usuarios.nuevos} en los últimos 30 días`}
-        />
+        <Cifra nombre="Usuarios registrados" valor={numero(d.usuarios.total)} detalle={`${numero(d.usuarios.nuevos)} en los últimos 30 días`} />
         <Cifra
           nombre="Promedio por usuario"
           valor={d.usuarios.total > 0 ? tamano(Math.round(d.total.bytes / d.usuarios.total)) : "—"}
@@ -128,7 +186,7 @@ function Resumen({ d }: { d: Informe }) {
         <Cifra
           nombre="Peso medio de un video"
           valor={d.videos.cantidad > 0 ? tamano(d.videos.bytes_medio) : "—"}
-          detalle={`${d.videos.cantidad} ${d.videos.cantidad === 1 ? "video guardado" : "videos guardados"}`}
+          detalle={`${numero(d.videos.cantidad)} ${d.videos.cantidad === 1 ? "video guardado" : "videos guardados"}`}
         />
       </dl>
     </section>

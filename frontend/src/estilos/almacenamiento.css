@@ -25,12 +25,13 @@
   font-size: var(--letra-detalle);
 }
 
-.alm-resumen {
+.alm-limite {
   display: grid;
+  align-content: start;
   gap: var(--esp-3);
 }
 
-.alm-resumen-fila {
+.alm-limite-fila {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -40,7 +41,7 @@
 
 .alm-hero {
   margin: 0;
-  font-size: clamp(2.25rem, 6vw, var(--letra-hero));
+  font-size: clamp(2rem, 5vw, 2.75rem);
   font-weight: 750;
   line-height: 1.05;
 }
@@ -106,11 +107,9 @@
 
 .alm-cifras {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: var(--esp-4);
-  margin: var(--esp-2) 0 0;
-  padding-top: var(--esp-4);
-  border-top: 1px solid var(--borde);
+  margin: 0;
 }
 
 .alm-cifras dt {
