@@ -10,7 +10,8 @@
  */
 import type { ReactNode } from "react";
 import { AvisosReel } from "./AvisosReel.tsx";
-import { detalleReel, IconoReel, puedeReintentar, useReelAuto, useReintentoReel } from "../lienzo/FilaReel.tsx";
+import { textoVence } from "./vencimiento.ts";
+import { detalleReel, IconoReel, puedeReintentar, sinReel, textoReintento, useReelAuto, useReintentoReel } from "../lienzo/FilaReel.tsx";
 
 /** ¿Se muestra el escenario del Reel automático (y no el estudio)? Sin Reel automático, va el estudio. */
 export function hayReelAuto(reel: ReturnType<typeof useReelAuto>): boolean {
@@ -35,7 +36,7 @@ export function EscenarioReel({
     );
   }
   const listo = reel.estado === "listo" && reel.url;
-  const fallo = reel.estado === "error";
+  const fallo = sinReel(reel);
   return (
     <section className="escenario-reel" aria-label="Tu Reel">
       <div className="escenario-reel-marco">
@@ -44,7 +45,7 @@ export function EscenarioReel({
             <span className="escenario-reel-icono">
               <IconoReel />
             </span>
-            <p className="escenario-reel-titulo">No se pudo hacer tu Reel</p>
+            <p className="escenario-reel-titulo">{reel.estado === "vencido" ? "Tu Reel ya no está guardado" : "No se pudo hacer tu Reel"}</p>
             <p className="escenario-reel-nota">{detalleReel(reel)}</p>
             {!puedeReintentar(reel) && <p className="escenario-reel-nota">Ya se reintentó varias veces: armalo con el Director.</p>}
           </div>
@@ -64,10 +65,11 @@ export function EscenarioReel({
         )}
       </div>
       {listo && <AvisosReel avisos={reel.avisos} comoArreglarlo="Lo podés cambiar con «✎ Editarlo con el Director»." />}
+      {listo && reel.vence && <p className="escenario-reel-nota escenario-reel-vence">{textoVence(reel.vence)}</p>}
       <div className="escenario-reel-acciones">
         {fallo && puedeReintentar(reel) && (
           <button type="button" className="boton boton--decision boton--grande" onClick={() => void reintentar()} disabled={reintentando}>
-            {reintentando ? "Reintentando…" : "↻ Reintentar"}
+            {textoReintento(reel, reintentando)}
           </button>
         )}
         {listo && (

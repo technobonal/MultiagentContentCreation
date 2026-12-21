@@ -1,5 +1,6 @@
 """SD2 (P2b) · AlmacenOCI con un cliente de mentira: sin red ni credenciales."""
 
+from datetime import datetime, timezone
 from types import SimpleNamespace as N
 
 import pytest
@@ -10,6 +11,9 @@ from app.almacen import AlmacenError, crear_almacen, oci_storage
 from app.almacen.copiar_a_oci import copiar
 from app.almacen.local import AlmacenLocal
 from app.almacen.oci_storage import AlmacenOCI
+
+
+HOY = datetime(2026, 12, 21, tzinfo=timezone.utc)
 
 
 class ErrorOCI(Exception):
@@ -37,10 +41,15 @@ class ClienteFalso:
             raise ErrorOCI(404, "ObjectNotFound")
         return N(data=N(content=self.objetos[nombre]))
 
-    def list_objects(self, namespace, bucket, prefix, start=""):
+    def delete_object(self, namespace, bucket, nombre):
+        self._ver()
+        if self.objetos.pop(nombre, None) is None:
+            raise ErrorOCI(404, "ObjectNotFound")
+
+    def list_objects(self, namespace, bucket, prefix, fields, start=""):
         self._ver()
         nombres = [n for n in sorted(self.objetos) if n.startswith(prefix) and n >= start]
-        return N(data=N(objects=[N(name=n) for n in nombres[:2]], next_start_with=nombres[2] if len(nombres) > 2 else None))
+        return N(data=N(objects=[N(name=n, time_created=HOY) for n in nombres[:2]], next_start_with=nombres[2] if len(nombres) > 2 else None))
 
 
 def _nuevo(reloj=lambda: 0.0):
@@ -56,6 +65,9 @@ def test_guarda_lee_y_lista_dentro_de_su_prefijo():
     assert "fidalia/runs/r0/run.json" in cliente.objetos
     assert almacen.listar("runs/") == [f"runs/r{i}/run.json" for i in range(5)] == almacen.listar("")
     assert almacen.leer("runs/r1/run.json") == b"{}" and almacen.leer("runs/no/run.json") is None
+    assert almacen.fechas("runs/r1/") == {"runs/r1/run.json": HOY}
+    almacen.borrar("runs/r1/run.json"), almacen.borrar("runs/r1/run.json")  # borrar dos veces no falla
+    assert almacen.leer("runs/r1/run.json") is None and "fuentes/de-otro-proyecto.pdf" in cliente.objetos
     with pytest.raises(ValueError):
         almacen.leer("../fuentes/de-otro-proyecto.pdf")
     with pytest.raises(ValueError):
@@ -66,7 +78,8 @@ def test_guarda_lee_y_lista_dentro_de_su_prefijo():
 def test_un_error_no_se_confunde_con_que_no_exista(falla):
     cliente, almacen = _nuevo()
     cliente.falla = falla
-    for accion in (lambda: almacen.leer("cuentas/usuarios.json"), lambda: almacen.guardar("a", b""), lambda: almacen.listar("")):
+    for accion in (lambda: almacen.leer("cuentas/usuarios.json"), lambda: almacen.guardar("a", b""), lambda: almacen.listar(""),
+                   lambda: almacen.borrar("a")):
         with pytest.raises(AlmacenError) as exc:
             accion()
         assert "sensibles" not in str(exc.value)

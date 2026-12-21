@@ -15,6 +15,7 @@ import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
 import { AvisosReel } from "./AvisosReel.tsx";
 import { enCurso, textoBoton } from "./mp4.ts";
+import { textoVence } from "./vencimiento.ts";
 import SelectorMusica from "./SelectorMusica.tsx";
 import { MesaArmado, TiraArmado } from "./MesaArmado.tsx";
 import { accionEnMesa } from "./director.ts";
@@ -202,7 +203,7 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
       )}
       <p id="ayuda-mp4" className="panel-video-ayuda">
         {video.mp4.fase === "listo"
-          ? "Listo: el MP4 (1080×1920, H.264) ya se bajó. Subilo directo a Reels."
+          ? `Listo: el MP4 (1080×1920, H.264) ya se bajó. Subilo directo a Reels. ${textoVence(video.mp4.vence)}`.trim()
           : "El MP4 se arma en el servidor con este mismo guion: tarda entre 30 s y 1 min."}
       </p>
       {video.mp4.fase === "listo" && (

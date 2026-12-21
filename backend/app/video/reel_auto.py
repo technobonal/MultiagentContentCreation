@@ -23,6 +23,8 @@ from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from typing import Any
 
+from app import config
+from app.almacen import AlmacenError
 from app.agentes.cliente_llm import LLMError
 from app.agentes.comun import AgenteError
 from app.agentes.director_reel import CAMPO_DE_TIPO
@@ -30,8 +32,11 @@ from app.agentes.director_video import corregir_dato, dirigir_video, fotos_candi
 from app.render.exportar import es_poster, motivo_no_exportable
 from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
 from app.video.guion import validar_guion
+from app.video.archivo import (
+    anotar_reel, buscar_mp4, firma_reel, publicar_mp4, reel_anotado, vence, ya_renderizado, ya_vencio,
+)
 from app.video.render import (
-    TURNO_RENDER, RenderError, guardar_avisos, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
+    TURNO_RENDER, RenderError, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
 )
 
 log = logging.getLogger(__name__)
@@ -40,16 +45,21 @@ log = logging.getLogger(__name__)
 @dataclass
 class EstadoReel:
     estilo: str
-    estado: str = "guion"  # guion | render | listo | error
+    estado: str = "guion"  # guion | render | listo | error | vencido (se borró a los VIDEOS_DIAS)
     pct: int = 0
     url: str | None = None
     musica: str | None = None
     motivos: list[str] = field(default_factory=list)
     avisos: list[str] = field(default_factory=list)  # lo que la revisión previa al MP4 vio para mirar
+    vence: str | None = None  # cuándo se borra de la nube (ISO)
 
     def como_dict(self) -> dict:
         return {"estado": self.estado, "estilo": self.estilo, "pct": self.pct, "url": self.url,
-                "musica": self.musica, "motivos": list(self.motivos), "avisos": list(self.avisos)}
+                "musica": self.musica, "motivos": list(self.motivos), "avisos": list(self.avisos), "vence": self.vence}
+
+    def vencer(self) -> None:
+        self.estado, self.url, self.avisos = "vencido", None, []
+        self.motivos = [f"Los videos se guardan {config.VIDEOS_DIAS} días y este ya se borró. Tus textos siguen acá: podés volver a hacerlo."]
 
 
 _reels: dict[str, EstadoReel] = {}
@@ -133,6 +143,8 @@ def lanzar_reel(
             previa.tarea.cancel()
         return _reels.get(run_id)
     if run_id in _reels:
+        if _reels[run_id].estado == "listo" and ya_vencio(_reels[run_id].vence):
+            _reels[run_id].vencer()
         return _reels[run_id]
     musica = (pedido.get("musica") or {}).get("pista")
     if previa:  # c5-8c: mismo guion que el aprobado → se adopta el render que ya está en marcha (o hecho)
@@ -153,17 +165,19 @@ def reintentar_reel(
     devuelve el estado de siempre (un doble clic no gasta dos renders). Lanza SinReintentos pasado el tope."""
     run_id = ejecucion.run_id
     actual = _reels.get(run_id)
-    if actual is not None and actual.estado == "error":
+    if actual is not None and actual.estado in ("error", "vencido"):
         if reintentos_restantes(run_id) <= 0:
             raise SinReintentos
         _reintentos[run_id] = _reintentos.get(run_id, 0) + 1
         del _reels[run_id]
+        dependencias["forzar"] = True  # hacerlo de nuevo, no mostrar el anotado
     return lanzar_reel(ejecucion, cliente, lanzar, **dependencias)
 
 
 async def producir_reel(
     ejecucion: Any, cliente: Any, estado: EstadoReel, *,
     dirigir: Callable[..., Any] = dirigir_video, render: Callable[..., Any] = renderizar,
+    forzar: bool = False,
 ) -> None:
     """Guion del Director → MP4. Cualquier falla queda en `estado` (la persona sigue teniendo la pestaña Video)."""
     run_id, eventos = ejecucion.run_id, ejecucion.eventos
@@ -173,6 +187,17 @@ async def producir_reel(
         fotos = fotos_candidatas(imagenes_vigentes(eventos), lambda ref: f"/api/runs/{run_id}/imagenes/{ref}")
         # c5-8a: con «Reel» solo, el guion ya lo escribió el Director del Reel (con las ediciones de la persona).
         guion = _guion_final(ejecucion, None, textos)
+        firma = firma_reel(textos, pedido_video(ejecucion.entrada))
+        if guion is None and not forzar and (anotado := await reel_anotado(run_id, firma)):
+            # Ya se hizo (el servidor se reinició): se entrega el mismo, sin gastar otra llamada ni otro render.
+            nombre, estado.musica, estado.vence = anotado["nombre"], anotado["musica"], anotado["vence"]
+            if (mp4 := await buscar_mp4(run_id, nombre)) is not None:
+                estado.avisos = leer_avisos(mp4)
+                estado.estado, estado.pct, estado.url = "listo", 100, url_mp4(run_id, nombre)
+                return
+            if ya_vencio(estado.vence):
+                estado.vencer()
+                return
         if guion is None:
             r = await dirigir(cliente, textos, idioma=idioma, atribucion=atribucion,
                               estilo_pedido=estado.estilo, fotos=fotos,
@@ -183,7 +208,7 @@ async def producir_reel(
         estado.musica = (guion.get("musica") or {}).get("pista")
         nombre = nombre_mp4(run_id, guion)
         salida = ruta_mp4(run_id, nombre)
-        if not salida.is_file():
+        if await ya_renderizado(run_id, nombre) is None:
             preparado = preparar_guion(guion, run_id, textos, ejecucion.obtener_imagen)
             estado.estado = "render"
             async with TURNO_RENDER:
@@ -191,13 +216,17 @@ async def producir_reel(
                     temporal = salida.with_suffix(".parcial.mp4")
                     salida.parent.mkdir(parents=True, exist_ok=True)
                     avisos = await render(preparado, temporal, lambda pct: setattr(estado, "pct", pct))
-                    guardar_avisos(salida, avisos)
-                    temporal.replace(salida)  # el archivo final solo existe completo
+                    await publicar_mp4(temporal, salida, avisos)
         estado.avisos = leer_avisos(salida)
+        estado.vence = await vence(run_id, nombre)
+        await anotar_reel(run_id, nombre, firma, estado.musica, estado.vence)
         estado.estado, estado.pct, estado.url = "listo", 100, url_mp4(run_id, nombre)
     except (AgenteError, LLMError) as exc:
         estado.estado, estado.motivos = "error", [getattr(exc, "mensaje", None) or str(exc)]
         log.warning("Reel automático de %s: el Director falló: %s", run_id, estado.motivos)
+    except AlmacenError as exc:
+        estado.estado, estado.motivos = "error", ["No pudimos llegar a tus videos guardados. Probá de nuevo en un minuto."]
+        log.warning("Reel automático de %s: %s", run_id, exc)
     except RenderError as exc:
         estado.estado, estado.motivos = "error", exc.motivos
         log.warning("Reel automático de %s: no se renderizó: %s", run_id, exc.motivos)

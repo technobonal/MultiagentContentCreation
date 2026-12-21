@@ -366,6 +366,13 @@ ASESOR_MAX_CONSULTAS = int(os.environ.get("ASESOR_MAX_CONSULTAS", "3"))  # por r
 VIDEO_DIRECTOR_MAX = int(os.environ.get("VIDEO_DIRECTOR_MAX", "3"))  # RM1-d2: guiones del Director por run
 # RM1-e: videos renderizados (fuera de Git) y tope de renders por run. Uno a la vez en todo el servidor: usa mucha CPU.
 VIDEOS_DIR = Path(os.environ.get("VIDEOS_DIR") or Path(__file__).resolve().parents[1] / "datos" / "videos")
+# Con ALMACEN=oci los videos viven en la nube y acá queda una copia temporal que se borra sola (app/video/archivo.py).
+VIDEOS_TEMP_DIR = Path(os.environ.get("VIDEOS_TEMP_DIR") or Path(__file__).resolve().parents[1] / "datos" / "temporal" / "videos")
+VIDEOS_TEMP_HORAS = float(os.environ.get("VIDEOS_TEMP_HORAS", "24"))
+# Vencimiento (pedido de Frank, 2026-12-21): un video se borra de la nube a los 30 días de hecho; la pantalla muestra la
+# fecha desde el primer día y avisa en el inicio los últimos VIDEOS_AVISO_DIAS. 0 = no vencen nunca.
+VIDEOS_DIAS = int(os.environ.get("VIDEOS_DIAS", "30"))
+VIDEOS_AVISO_DIAS = int(os.environ.get("VIDEOS_AVISO_DIAS", "7"))
 VIDEO_RENDER_MAX = int(os.environ.get("VIDEO_RENDER_MAX", "5"))
 OPENROUTER_BASE_URL = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 OPENROUTER_MODELOS_VISION = tuple(

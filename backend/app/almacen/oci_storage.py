@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import threading
 import time
+from datetime import datetime
 from typing import Any
 
 from app.almacen import AlmacenError, validar_clave
@@ -113,15 +114,30 @@ class AlmacenOCI:
         return datos
 
     def listar(self, prefijo: str) -> list[str]:
-        claves: list[str] = []
+        return sorted(self.fechas(prefijo))
+
+    def fechas(self, prefijo: str) -> dict[str, datetime]:
+        claves: dict[str, datetime] = {}
         inicio = None
         try:
             while True:
                 opciones = {"start": inicio} if inicio else {}
-                pagina = self.cliente.list_objects(self.namespace, self.bucket, prefix=self.prefijo + prefijo, **opciones).data
-                claves += [o.name[len(self.prefijo):] for o in pagina.objects]
+                pagina = self.cliente.list_objects(self.namespace, self.bucket, prefix=self.prefijo + prefijo,
+                                                    fields="name,timeCreated", **opciones).data
+                claves.update((o.name[len(self.prefijo):], o.time_created) for o in pagina.objects)
                 inicio = pagina.next_start_with
                 if not inicio:
-                    return sorted(claves)
+                    return claves
         except Exception as exc:  # noqa: BLE001
             raise AlmacenError(f"No se pudo listar {prefijo} en OCI: {_motivo(exc)}") from exc
+
+    def borrar(self, clave: str) -> None:
+        nombre = self.prefijo + validar_clave(clave)
+        with self._candado:
+            self._memoria.pop(clave, None)
+        try:
+            self.cliente.delete_object(self.namespace, self.bucket, nombre)
+        except Exception as exc:  # noqa: BLE001
+            if getattr(exc, "status", None) == 404 and getattr(exc, "code", None) == "ObjectNotFound":
+                return
+            raise AlmacenError(f"No se pudo borrar {clave} en OCI: {_motivo(exc)}") from exc

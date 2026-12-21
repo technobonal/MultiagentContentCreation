@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app.almacen import AlmacenError, validar_clave
@@ -49,3 +50,12 @@ class AlmacenLocal:
             if p.is_file() and not p.name.startswith(".tmp-")
         )
         return sorted(c for c in claves if c.startswith(prefijo))
+
+    def fechas(self, prefijo: str) -> dict[str, datetime]:
+        return {c: datetime.fromtimestamp(self._ruta(c).stat().st_mtime, timezone.utc) for c in self.listar(prefijo)}
+
+    def borrar(self, clave: str) -> None:
+        try:
+            self._ruta(clave).unlink(missing_ok=True)
+        except OSError as exc:
+            raise AlmacenError(f"No se pudo borrar {clave}: {exc.strerror or exc}") from exc

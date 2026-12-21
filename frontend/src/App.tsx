@@ -9,6 +9,7 @@
  * 9B-3: en modo Servidor, si la conexión termina en error se avisa al lienzo (`runFallido`)
  * para que el avatar vuelva a reposo con la burbuja de fallo.
  */
+import { AvisoVencimientos } from "./video/AvisoVencimientos.tsx";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
@@ -538,6 +539,7 @@ function ModoServidor() {
 function PantallaCrear({ onIniciado }: { onIniciado: (runId: string) => void }) {
   return (
     <>
+      <AvisoVencimientos />
       <NuevoCarrusel onIniciado={onIniciado} enCurso={false} />
       <MisCarruseles onAbrir={onIniciado} />
     </>

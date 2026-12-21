@@ -63,7 +63,8 @@ def nombre_mp4(run_id: str, guion: dict) -> str:
 
 
 def ruta_mp4(run_id: str, nombre: str) -> Path:
-    return config.VIDEOS_DIR / run_id / nombre
+    carpeta = config.VIDEOS_TEMP_DIR if config.ALMACEN == "oci" else config.VIDEOS_DIR
+    return carpeta / run_id / nombre
 
 
 def url_mp4(run_id: str, nombre: str) -> str:
@@ -106,18 +107,18 @@ def motivos_de_bloqueo(dato: Mapping[str, Any]) -> list[str]:
     ] or ["El número grande no coincide con el del texto: no armamos el video."]
 
 
-def _ruta_avisos(mp4: Path) -> Path:
+def ruta_avisos(mp4: Path) -> Path:
     return mp4.with_suffix(".avisos.json")
 
 
 def guardar_avisos(mp4: Path, avisos: list[str]) -> None:
     """Junto al MP4: si se vuelve a pedir el mismo video, los avisos siguen estando."""
-    _ruta_avisos(mp4).write_text(json.dumps(avisos, ensure_ascii=False), encoding="utf-8")
+    ruta_avisos(mp4).write_text(json.dumps(avisos, ensure_ascii=False), encoding="utf-8")
 
 
 def leer_avisos(mp4: Path) -> list[str]:
     try:
-        return list(json.loads(_ruta_avisos(mp4).read_text(encoding="utf-8")))
+        return list(json.loads(ruta_avisos(mp4).read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return []
 

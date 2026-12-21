@@ -21,14 +21,17 @@ from app import config
 from app.agentes.cliente_llm import LLMError
 from app.agentes.comun import AgenteError
 from app.agentes.director_video import ESTILOS, ROLES, dirigir_video, fotos_candidatas
-from app.api.rutas import _del_usuario, _rechazo, obtener_contexto
+from app.api.rutas import _del_usuario, _mios, _rechazo, obtener_contexto
 from app.render.exportar import es_poster, motivo_no_exportable
 from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
 from app.runs.contexto_real import ContextoReal
+from app.runs.metricas import leer_metricas
+from app.runs.mis_carruseles import listar as listar_carruseles
 from app.runs.registro import RegistroRuns, obtener_registro_runs
 from app.video.reel_auto import SinReintentos, lanzar_reel, pedido_video, reintentar_reel, reintentos_restantes
+from app.video.archivo import buscar_mp4, por_vencer, publicar_mp4, vence, ya_renderizado
 from app.video.render import (
-    HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, guardar_avisos, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
+    HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
 )
 
 router_video = APIRouter(prefix="/api")
@@ -155,8 +158,8 @@ async def renderizar_mp4(
         return _rechazo(422, exc.motivos)
     nombre = nombre_mp4(run_id, cuerpo["guion"])
     url = url_mp4(run_id, nombre)
-    if ruta_mp4(run_id, nombre).is_file():
-        return StreamingResponse(iter([_linea({"tipo": "listo", "url": url, "avisos": leer_avisos(ruta_mp4(run_id, nombre))})]), media_type="application/x-ndjson")
+    if hecho := await ya_renderizado(run_id, nombre):
+        return StreamingResponse(iter([_linea({"tipo": "listo", "url": url, "avisos": leer_avisos(hecho), "vence": await vence(run_id, nombre)})]), media_type="application/x-ndjson")
     if _renders.get(run_id, 0) >= config.VIDEO_RENDER_MAX:
         return _rechazo(409, [f"Ya renderizaste {config.VIDEO_RENDER_MAX} videos de este carrusel."])
     _renders[run_id] = _renders.get(run_id, 0) + 1
@@ -176,9 +179,8 @@ async def _flujo_render(guion: dict, salida, url: str) -> AsyncIterator[bytes]:
                 cola.put_nowait({"tipo": "progreso", "pct": 0})
                 temporal = salida.with_suffix(".parcial.mp4")
                 avisos = await renderizar(guion, temporal, lambda pct: cola.put_nowait({"tipo": "progreso", "pct": pct}))
-                guardar_avisos(salida, avisos)
-                temporal.replace(salida)  # el archivo final solo existe completo
-            cola.put_nowait({"tipo": "listo", "url": url, "avisos": avisos})
+                await publicar_mp4(temporal, salida, avisos)
+            cola.put_nowait({"tipo": "listo", "url": url, "avisos": avisos, "vence": await vence(salida.parent.name, salida.name)})
         except RenderError as exc:
             cola.put_nowait({"tipo": "error", "motivos": exc.motivos})
         except Exception:  # noqa: BLE001 - un error inesperado no puede dejar la conexión colgada
@@ -205,10 +207,21 @@ async def descargar_mp4(run_id: str, nombre: str, request: Request, registro: Re
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None or nombre != NOMBRE_MP4.format(run=run_id, huella=nombre[-16:-4]) or not HUELLA.fullmatch(nombre[-16:-4]):
         raise HTTPException(status_code=404, detail="No existe ese video")
-    ruta = ruta_mp4(run_id, nombre)
-    if not ruta.is_file():
+    ruta = await buscar_mp4(run_id, nombre)
+    if ruta is None:
         raise HTTPException(status_code=404, detail="No existe ese video")
     return FileResponse(ruta, media_type="video/mp4", filename=nombre, headers={"Cache-Control": "private, no-store"})
+
+
+@router_video.get("/videos/por-vencer")
+async def videos_por_vencer(request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
+    """Los videos de quien pide que se borran pronto, para avisarle en la pantalla de inicio."""
+    metricas = _mios(await asyncio.to_thread(leer_metricas, config.METRICAS_ARCHIVO), request)
+    fuentes = {c["run_id"]: c.get("fuente") for c in listar_carruseles(metricas, _mios(registro.en_memoria(), request), tope=None)}
+    videos = await asyncio.to_thread(por_vencer, set(fuentes))
+    return {"dias": config.VIDEOS_DIAS, "videos": [
+        {"run_id": v["run_id"], "fuente": fuentes[v["run_id"]], "vence": v["vence"], "url": url_mp4(v["run_id"], v["nombre"])}
+        for v in videos]}
 
 
 @router_video.get("/runs/{run_id}/video/auto")

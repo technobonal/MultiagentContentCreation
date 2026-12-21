@@ -12,13 +12,13 @@ import { pedirNdjson, type MensajeError } from "../lib/ndjson.ts";
 export type MensajeRender =
   | { readonly tipo: "espera" }
   | { readonly tipo: "progreso"; readonly pct: number }
-  | { readonly tipo: "listo"; readonly url: string; readonly avisos?: readonly string[] };
+  | { readonly tipo: "listo"; readonly url: string; readonly avisos?: readonly string[]; readonly vence?: string | null };
 
 export type EstadoRender =
   | { readonly fase: "inactivo" }
   | { readonly fase: "espera" }
   | { readonly fase: "progreso"; readonly pct: number }
-  | { readonly fase: "listo"; readonly url: string; readonly avisos: readonly string[] }
+  | { readonly fase: "listo"; readonly url: string; readonly avisos: readonly string[]; readonly vence?: string | null }
   | { readonly fase: "error"; readonly motivos: readonly string[] };
 
 export const RENDER_INICIAL: EstadoRender = { fase: "inactivo" };
@@ -33,7 +33,7 @@ export function reducirRender(e: EstadoRender, m: MensajeRender | MensajeError |
       // El porcentaje nunca retrocede (llegan en orden, pero por las dudas).
       return { fase: "progreso", pct: Math.max(e.fase === "progreso" ? e.pct : 0, Math.min(100, Math.round(m.pct))) };
     case "listo":
-      return { fase: "listo", url: m.url, avisos: m.avisos ?? [] };
+      return { fase: "listo", url: m.url, avisos: m.avisos ?? [], ...(m.vence ? { vence: m.vence } : {}) };
     case "error":
       return { fase: "error", motivos: m.motivos.length ? m.motivos : ["No se pudo renderizar el video."] };
   }

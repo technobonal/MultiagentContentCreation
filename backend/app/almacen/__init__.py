@@ -12,6 +12,7 @@ Los métodos son síncronos (la red de OCI bloquea): quien los llama desde la AP
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from functools import lru_cache
 from typing import Protocol
 
@@ -40,6 +41,12 @@ class Almacen(Protocol):
 
     def listar(self, prefijo: str) -> list[str]:
         """Las claves que empiezan con `prefijo`, ordenadas."""
+
+    def fechas(self, prefijo: str) -> dict[str, datetime]:
+        """Cuándo se guardó cada clave que empieza con `prefijo` (con zona horaria)."""
+
+    def borrar(self, clave: str) -> None:
+        """Quita el objeto (si no existe, no pasa nada)."""
 
 
 @lru_cache(maxsize=1)

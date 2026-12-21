@@ -8,6 +8,7 @@ La decisión se toma UNA sola vez, al arrancar: app.state.contexto es None en re
 (cliente Groq + kit de marca) en modo real. Las rutas solo miran si hay contexto.
 """
 
+import asyncio
 import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -25,6 +26,7 @@ from app.api.cuenta import router_cuenta
 from app.api.sesion import router_sesion, usuario_actual
 from app.runs.contexto_real import construir_contexto
 from app.runs.registro import obtener_registro_runs
+from app.video.archivo import mantenimiento
 from app.video.render import RESIDENTE
 
 
@@ -53,9 +55,11 @@ async def ciclo_de_vida(app: FastAPI):
         contexto = construir_contexto()
     app.state.contexto = contexto  # None = modo relleno
 
+    limpieza = asyncio.create_task(mantenimiento())  # videos vencidos y copias temporales (solo con OCI)
     try:
         yield
     finally:
+        limpieza.cancel()
         await RESIDENTE.cerrar()  # R3: el Node residente del render (y su Chrome) no queda huérfano
         # Si una prueba reemplazó el registro con dependency_overrides, se cancela ese y no el real.
         registro = app.dependency_overrides.get(obtener_registro_runs, obtener_registro_runs)()

@@ -804,3 +804,55 @@
   justify-self: start;
   margin-bottom: var(--esp-2);
 }
+
+/* SD2 · Pantalla de inicio: videos que se borran esta semana, con su descarga a un toque. */
+.aviso-vencimientos {
+  margin: 0 0 var(--esp-4);
+  padding: var(--esp-4);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 14px;
+  background: rgba(251, 191, 36, 0.08);
+}
+.aviso-vencimientos h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  color: #fbbf24;
+}
+.aviso-vencimientos p {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-detalle);
+}
+.aviso-vencimientos ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aviso-vencimientos li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-2) 0;
+}
+.aviso-vencimientos li .boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  font-size: var(--letra-detalle);
+  text-decoration: none;
+}
+.aviso-vencimientos li .boton:hover {
+  border-color: #fbbf24;
+}
+.aviso-vencimientos-texto {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.aviso-vencimientos-texto span {
+  font-size: var(--letra-detalle);
+  opacity: 0.85;
+}

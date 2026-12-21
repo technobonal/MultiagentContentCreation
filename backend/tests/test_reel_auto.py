@@ -250,3 +250,40 @@ def test_marca_reel_de_run_iniciada():
     assert comprobar_evento({**evento, "payload": {**evento["payload"], **marca}}) == []
     assert comprobar_evento({**evento, "payload": {**evento["payload"], **marca, "reel_estilo": "acuarela"}}) != []
     assert comprobar_evento({**evento, "payload": {**evento["payload"], "reel": "otro"}}) != []
+
+
+# ---------------------------------------------------------------- vencimiento y reinicio
+
+
+def test_tras_un_reinicio_entrega_el_mismo_reel_sin_volver_a_hacerlo():
+    ejecucion, director, render = _ejecucion({"estilo": "poster_plano"}), _Director(), _Render()
+    primero, _ = _producir(ejecucion, director, render)
+    reel_auto._reels.clear()
+    segundo, _ = _producir(ejecucion, director, render)
+    assert segundo.estado == "listo" and segundo.url == primero.url and segundo.avisos == primero.avisos
+    assert len(director.llamadas) == len(render.guiones) == 1
+    # Si cambió un texto aprobado, el anotado no sirve.
+    reel_auto._reels.clear()
+    ejecucion.eventos[1]["payload"]["texto"] = "Eventos de Scrum hoy"
+    _producir(ejecucion, director, render)
+    assert len(director.llamadas) == 2
+
+
+def test_un_reel_vencido_lo_dice_y_se_puede_volver_a_hacer(monkeypatch):
+    ejecucion, director, render = _ejecucion({"estilo": "poster_plano"}), _Director(), _Render()
+
+    async def vencido(*_):
+        return "2020-01-01T00:00:00+00:00"
+
+    monkeypatch.setattr(reel_auto, "vence", vencido)
+    estado, _ = _producir(ejecucion, director, render)
+    next(config.VIDEOS_DIR.glob("run_r/*.mp4")).unlink()  # lo borró el vencimiento
+    assert reel_auto.lanzar_reel(ejecucion, object(), None).estado == "vencido"  # con el servidor prendido
+    reel_auto._reels.clear()
+    estado, _ = _producir(ejecucion, director, render)  # y tras un reinicio
+    assert estado.estado == "vencido" and estado.url is None and "30 días" in estado.motivos[0]
+    assert len(director.llamadas) == 1
+    tareas = []
+    nuevo = reel_auto.reintentar_reel(ejecucion, object(), tareas.append, dirigir=director, render=render)
+    asyncio.run(tareas[0])
+    assert nuevo.estado == "listo" and len(director.llamadas) == 2

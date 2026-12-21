@@ -10,9 +10,10 @@
  * Reel falló, «↻ Reintentar» lo vuelve a hacer (`POST …/video/auto/reintentar`, hasta 3 veces por run).
  */
 import { useCallback, useEffect, useState } from "react";
+import { textoVence } from "../video/vencimiento.ts";
 
 export interface EstadoReel {
-  readonly estado: "ninguno" | "guion" | "render" | "listo" | "error";
+  readonly estado: "ninguno" | "guion" | "render" | "listo" | "error" | "vencido";
   readonly principal?: boolean;
   readonly pct?: number;
   readonly url?: string | null;
@@ -21,6 +22,8 @@ export interface EstadoReel {
   readonly avisos?: readonly string[];
   /** Cuántas veces más se puede tocar «Reintentar» (el servidor pone el tope). */
   readonly reintentos?: number;
+  /** Cuándo se borra el video de la nube (ISO). */
+  readonly vence?: string | null;
 }
 
 type Llamar = (url: string, init?: RequestInit) => Promise<Response>;
@@ -50,7 +53,7 @@ export function detalleReel(e: EstadoReel): string {
     case "render":
       return `Paso 2 de 2 · Preparando tu descarga · ${Math.max(0, Math.min(100, e.pct ?? 0))} %`;
     case "listo":
-      return `MP4 · 9:16\n${e.avisos?.length ? `Mirá antes de publicar: ${e.avisos[0]}` : "Instagram, TikTok, Shorts"}`;
+      return `MP4 · 9:16\n${e.avisos?.length ? `Mirá antes de publicar: ${e.avisos[0]}` : "Instagram, TikTok, Shorts"}${e.vence ? `\n${textoVence(e.vence)}` : ""}`;
     default:
       return e.motivos?.[0] ?? "No se pudo hacer el Reel.";
   }
@@ -62,9 +65,20 @@ export function dondeArmarlo(e: EstadoReel): string {
   return e.principal ? "Armalo con «✎ Editarlo con el Director»." : "Armalo en la pestaña «Video para Reels».";
 }
 
-/** ¿Se puede ofrecer «Reintentar»? Solo con un Reel en error y con intentos (sin el dato, el servidor decide). */
+/** ¿El Reel no está y se puede volver a hacer? (falló, o se borró al vencer) */
+export function sinReel(e: EstadoReel | null): boolean {
+  return e?.estado === "error" || e?.estado === "vencido";
+}
+
+/** El botón para volver a pedirlo, según por qué no está. */
+export function textoReintento(e: EstadoReel, reintentando: boolean): string {
+  if (e.estado === "vencido") return reintentando ? "Pidiéndolo…" : "↻ Volver a hacerlo";
+  return reintentando ? "Reintentando…" : "↻ Reintentar";
+}
+
+/** ¿Se puede ofrecer «Reintentar»? Solo si no hay Reel y con intentos (sin el dato, el servidor decide). */
 export function puedeReintentar(e: EstadoReel | null): boolean {
-  return e?.estado === "error" && (e.reintentos ?? 1) > 0;
+  return sinReel(e) && (e?.reintentos ?? 1) > 0;
 }
 
 /** Pide volver a hacer el Reel. Devuelve el motivo si el servidor no lo aceptó (o `null` si sí). */
@@ -142,7 +156,7 @@ export function FilaReel({ runId, llamar = fetch }: { runId: string; llamar?: Ll
       <span className="destino-texto">
         <span className="destino-nombre">Reel</span>
         <span className="destino-detalle" id="destino-reel">
-          {reel.estado === "ninguno" || (reel.estado === "error" && !puedeReintentar(reel))
+          {reel.estado === "ninguno" || (sinReel(reel) && !puedeReintentar(reel))
             ? `${detalleReel({ ...reel, estado: "error" })}\n${dondeArmarlo(reel)}`
             : detalleReel(reel)}
         </span>
@@ -165,14 +179,14 @@ export function FilaReel({ runId, llamar = fetch }: { runId: string; llamar?: Ll
     );
   }
   const armando = reel.estado === "guion" || reel.estado === "render";
-  if (reel.estado === "error") {
+  if (sinReel(reel)) {
     // Con error la fila no queda sin salida: «↻ Reintentar» si quedan intentos; si no, el detalle dice dónde armarlo.
     return (
       <div className={`${clase} destino--error`} role="status">
         {contenido("")}
         {puedeReintentar(reel) && (
           <button type="button" className="destino-accion destino-accion--boton" onClick={() => void reintentar()} disabled={reintentando} aria-describedby="destino-reel">
-            {reintentando ? "Reintentando…" : "↻ Reintentar"}
+            {textoReintento(reel, reintentando)}
           </button>
         )}
       </div>
