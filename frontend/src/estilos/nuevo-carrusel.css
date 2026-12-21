@@ -317,8 +317,9 @@
 /* Mosaico chico del carrusel (UX 2026-12-21): miniatura + nombre. La descripción va en el globo y para el lector de
    pantalla: en tarjetas grandes se cortaba («Tinta y gradiente aurora, con…») y empujaba las opciones fuera de la
    vista. Los pósters siguen con descripción: ahí el objetivo necesita explicarse. */
+/* Los 5 diseños en una fila (ninguno queda solo abajo); con más, siguen en la fila de abajo. */
 .plantillas-mosaico {
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
   gap: var(--esp-2);
 }
 
@@ -329,13 +330,13 @@
   align-content: center;
   gap: var(--esp-1);
   min-height: 44px;
-  padding: var(--esp-2);
+  padding: var(--esp-2) var(--esp-1);
 }
 
 .plantillas-mosaico .plantilla-muestra {
   grid-area: auto;
-  width: 40px;
-  height: 50px;
+  width: 36px;
+  height: 45px;
 }
 
 .plantillas-mosaico .plantilla-nombre {
@@ -1012,6 +1013,25 @@
 
   .paso-idioma {
     grid-area: idioma;
+  }
+
+  /* Carrusel: la izquierda son los pasos 1 a 4 (el qué) y la derecha el 5 (el cómo se ve). */
+  .paso-publicacion {
+    grid-area: publicacion;
+  }
+
+  .nuevo-carrusel:has(.paso-publicacion) {
+    grid-template-rows: auto auto auto auto auto auto auto 1fr auto;
+    grid-template-areas:
+      "titulo titulo"
+      "pieza pieza"
+      "fuente plantilla"
+      "publicacion plantilla"
+      "fotos plantilla"
+      "idioma plantilla"
+      "video plantilla"
+      ". plantilla"
+      "accion accion";
   }
 
   .paso-fotos {
@@ -2033,37 +2053,34 @@
   }
 }
 
-/* Tipo de publicación (2026-12-21): tarjetas chicas con ícono, nombre y un ejemplo; el elegido con el borde aurora,
-   igual que el diseño elegido, para que se lean como la misma clase de decisión. */
-.publicacion {
-  display: grid;
-  gap: var(--esp-2);
-}
-
+/* Paso 2 · Tipo de publicación (2026-12-21): chips de una línea, como los de colores; el ejemplo del elegido va
+   abajo (divulgación progresiva). El elegido con el borde aurora, igual que el diseño elegido. */
 .publicacion-opciones {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--esp-2);
 }
 
 .publicacion-opcion {
   position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas: "icono nombre" "ejemplo ejemplo";
+  display: inline-flex;
   align-items: center;
-  gap: var(--esp-05) var(--esp-2);
-  min-height: 44px;
-  padding: var(--esp-2) var(--esp-3);
+  gap: var(--esp-2);
+  min-height: 40px;
+  padding: 0 var(--esp-4);
   border: 1px solid var(--bloque-borde);
-  border-radius: 12px;
+  border-radius: 999px;
   background: var(--bloque-fondo);
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+  font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .publicacion-opcion:hover {
   border-color: rgb(139 92 246 / 0.6);
+  color: var(--texto);
 }
 
 .publicacion-opcion input {
@@ -2082,38 +2099,31 @@
   background:
     linear-gradient(#0f1730, #0f1730) padding-box,
     var(--acento-grad) border-box;
+  color: var(--texto);
 }
 
 /* Símbolos de un solo color y del mismo tamaño: los emojis de color mezclados se veían desparejos. */
 .publicacion-icono {
-  grid-area: icono;
-  width: 1.2em;
+  width: 1.1em;
   color: var(--link);
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1;
   text-align: center;
 }
 
-.publicacion-nombre {
-  grid-area: nombre;
-  font-weight: 600;
-  font-size: var(--letra-detalle);
-}
-
-.publicacion-ejemplo {
-  grid-area: ejemplo;
-  color: var(--texto-tenue);
-  font-size: var(--letra-chica);
-  line-height: 1.3;
-}
-
+/* «★ Recomendado» escrito, debajo del nombre: una estrella sola no se entiende la primera vez. Pastilla chica en
+   el flujo de la tarjeta (no tapa la miniatura). */
 .plantilla-recomendada {
-  padding: 1px var(--esp-2);
+  max-width: 100%;
+  padding: 1px 5px;
   border-radius: 999px;
   background: var(--acento-grad);
   color: #fff;
-  font-size: var(--letra-mini);
+  font-size: 9px;
   font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 /* Aviso suave: el diseño no le va al tipo de publicación. Informa y ofrece la salida; no bloquea. */
@@ -2141,4 +2151,26 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Paso 5 fijo (2026-12-21): mientras se completan los pasos de la izquierda, la vista previa y el diseño quedan a la
+   vista. Solo en pantallas altas: en una baja, la columna no entra y fijarla escondería sus opciones de abajo. */
+@media (min-width: 960px) and (min-height: 860px) {
+  /* Si al abrir «Slides extra» o «Letras con efecto» no entra, la columna se desplaza sola (nunca queda nada fuera
+     de alcance, que es lo que pasa con un sticky más alto que la pantalla). */
+  /* El paso se estira a su zona de la grilla y lo fijo es su contenido: así no baja más allá de su zona (fijar el
+     paso entero lo dejaba encima del botón «Generar», porque se movía en todo el formulario). */
+  .nuevo-carrusel:has(.paso-publicacion) .paso-plantilla {
+    align-self: stretch;
+  }
+
+  .nuevo-carrusel:has(.paso-publicacion) .paso-plantilla > .paso-cuerpo {
+    position: sticky;
+    top: var(--esp-4);
+    align-self: start;
+    max-height: calc(100vh - 2 * var(--esp-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
 }

@@ -247,6 +247,42 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         </div>
       </div>
 
+      {/* 2. Qué se publica (carrusel): primero el QUÉ, después el CÓMO. Chips de una línea; el ejemplo, solo del elegido
+          (divulgación progresiva). Marca los diseños que le van en el paso 5. */}
+      {!esPoster && !reelSolo && (
+      <fieldset className="paso paso-publicacion">
+        <span className="paso-numero" aria-hidden="true">2</span>
+        <div className="paso-cuerpo">
+          <legend className="paso-titulo">¿Qué querés publicar?</legend>
+          <div className="publicacion-opciones">
+            {PUBLICACIONES.map((t) => (
+              <label
+                key={t.id}
+                className={pedido.publicacion === t.id ? "publicacion-opcion elegida" : "publicacion-opcion"}
+                title={t.ejemplo}
+              >
+                <input
+                  type="radio"
+                  name="publicacion"
+                  checked={pedido.publicacion === t.id}
+                  onChange={() => cambiar({ publicacion: t.id })}
+                  // Tocar el ya elegido lo suelta: el paso es opcional (un radio solo no se desmarca).
+                  onClick={() => { if (pedido.publicacion === t.id) cambiar({ publicacion: undefined }); }}
+                />
+                <span className="publicacion-icono" aria-hidden="true">{t.icono}</span>
+                {t.nombre}
+              </label>
+            ))}
+          </div>
+          <p className="paso-ayuda" aria-live="polite">
+            {pedido.publicacion
+              ? `${PUBLICACIONES.find((t) => t.id === pedido.publicacion)?.ejemplo ?? ""} · Tocalo de nuevo para quitarlo.`
+              : "Opcional. Elegí uno y te recomendamos los diseños que le van."}
+          </p>
+        </div>
+      </fieldset>
+      )}
+
       {/* 2 y 3 del póster: su tipo (cada uno es una plantilla) y el enlace que se vuelve QR. */}
       {esPoster && (
         <PasosPoster
@@ -269,100 +305,6 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         </PasoVideo>
       )}
 
-      {/* 2. Plantilla: tarjetas para tocar (radios nativos: teclado y lector de pantalla gratis) */}
-      {!esPoster && !reelSolo && (
-      <fieldset className="paso paso-plantilla">
-        <span className="paso-numero" aria-hidden="true">2</span>
-        <div className="paso-cuerpo">
-          <legend className="paso-titulo">Diseño</legend>
-          {/* Primero QUÉ se publica, después CÓMO se ve: el tipo marca los diseños que le van (design thinking:
-              la decisión difícil, el estilo, llega acotada por una fácil). */}
-          <div className="publicacion" role="radiogroup" aria-label="¿Qué querés publicar?">
-            <span className="submenu-titulo">¿Qué querés publicar?</span>
-            <div className="publicacion-opciones">
-              {PUBLICACIONES.map((t) => (
-                <label key={t.id} className={pedido.publicacion === t.id ? "publicacion-opcion elegida" : "publicacion-opcion"}>
-                  <input
-                    type="radio"
-                    name="publicacion"
-                    checked={pedido.publicacion === t.id}
-                    onChange={() => cambiar({ publicacion: t.id })}
-                  />
-                  <span className="publicacion-icono" aria-hidden="true">{t.icono}</span>
-                  <span className="publicacion-nombre">{t.nombre}</span>
-                  <span className="publicacion-ejemplo">{t.ejemplo}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-          <p className="paso-ayuda">
-            {pedido.publicacion
-              ? "Los diseños marcados «Recomendado» le van a tu publicación. Tocá uno y miralo arriba."
-              : "Tocá un diseño y miralo arriba. Si no sabés cuál, dejá «Automática»."}
-          </p>
-          <VistaPrevia
-            plantilla={plantilla}
-            variante={pedido.variante}
-            composicion={pedido.composicion}
-            idioma={pedido.idioma}
-            atribucion={pedido.atribucion}
-            licencia={pedido.licencia}
-            efecto={pedido.efecto ?? "auto"}
-            ver={ver}
-            fotos={urlsFotos}
-          />
-          <div className="plantillas plantillas-mosaico">
-            {[{ id: "auto", descripcion: "La elige el estratega según la fuente", fondos: [] as string[] }, ...plantillas].map(
-              (p) => (
-                <label
-                  key={p.id}
-                  className={pedido.plantilla === p.id ? "plantilla plantilla-elegida" : "plantilla"}
-                  // La descripción va en el globo y para el lector de pantalla: en la tarjeta chica solo el nombre.
-                  title={p.id === "auto" ? p.descripcion : descripcionCorta(p.descripcion)}
-                >
-                  <input
-                    type="radio"
-                    name="plantilla"
-                    value={p.id}
-                    checked={pedido.plantilla === p.id}
-                    // Otra plantilla: su paleta y su forma vuelven a «automático» (las de la anterior no existen acá).
-                    onChange={() => cambiar({ plantilla: p.id, variante: "auto", composicion: "auto" })}
-                  />
-                  <span
-                    className={p.id === "auto" ? "plantilla-muestra plantilla-auto" : "plantilla-muestra"}
-                    aria-hidden="true"
-                  >
-                    {/* La portada real de la plantilla (el SVG trae los 6 slides en fila: se ve el primero). */}
-                    {p.id === "auto" ? "✦" : <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />}
-                  </span>
-                  <span className="plantilla-nombre">{p.id === "auto" ? "Automática" : nombrePlantilla(p.id)}</span>
-                  {p.id !== "auto" && recomendada(p as Plantilla, pedido.publicacion) && (
-                    <span className="plantilla-recomendada">Recomendado</span>
-                  )}
-                  <span className="solo-lector">: {p.id === "auto" ? p.descripcion : descripcionCorta(p.descripcion)}</span>
-                </label>
-              ),
-            )}
-          </div>
-          <AvisoDiseno
-            aviso={avisoDiseno(plantillas.find((p) => p.id === pedido.plantilla), pedido.publicacion, plantillas)}
-            onUsar={(id) => cambiar({ plantilla: id, variante: "auto", composicion: "auto" })}
-          />
-          <SubmenuPlantilla
-            plantilla={plantillas.find((p) => p.id === pedido.plantilla)}
-            variante={pedido.variante}
-            composicion={pedido.composicion}
-            onCambiar={cambiar}
-          />
-          <SlidesEspeciales
-            moldes={pedido.moldes}
-            efecto={pedido.efecto}
-            onCambiar={cambiar}
-            onVer={(molde) => setVer((v) => ({ molde, vez: (v?.vez ?? 0) + 1 }))}
-          />
-        </div>
-      </fieldset>
-      )}
 
       {/* 3. Fotos del carrusel (SD1f-6): qué foto va en cada slide, a la vista. PF1: en el póster, solo si el diseño
           tiene hueco de foto (paso 4, después del enlace). */}
@@ -418,10 +360,88 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         </div>
       </fieldset>
 
+      {/* 5. Diseño (columna derecha, el «cómo se ve»): vista previa y tarjetas para tocar (radios nativos: teclado y
+          lector de pantalla gratis). Los pasos 1 a 4 (el «qué») van a la izquierda: se lee en una sola dirección. */}
+      {!esPoster && !reelSolo && (
+      <fieldset className="paso paso-plantilla">
+        <span className="paso-numero" aria-hidden="true">5</span>
+        <div className="paso-cuerpo">
+          <legend className="paso-titulo">Diseño</legend>
+          <p className="paso-ayuda">
+            {pedido.publicacion
+              ? "Los marcados «Recomendado» le van a tu publicación. Tocá uno y miralo arriba."
+              : "Tocá un diseño y miralo arriba. Si no sabés cuál, dejá «Automática»."}
+          </p>
+          <VistaPrevia
+            plantilla={plantilla}
+            variante={pedido.variante}
+            composicion={pedido.composicion}
+            idioma={pedido.idioma}
+            atribucion={pedido.atribucion}
+            licencia={pedido.licencia}
+            efecto={pedido.efecto ?? "auto"}
+            ver={ver}
+            fotos={urlsFotos}
+          />
+          <div className="plantillas plantillas-mosaico">
+            {[{ id: "auto", descripcion: "La elige el estratega según la fuente", fondos: [] as string[] }, ...plantillas].map(
+              (p) => (
+                <label
+                  key={p.id}
+                  className={pedido.plantilla === p.id ? "plantilla plantilla-elegida" : "plantilla"}
+                  // La descripción va en el globo y para el lector de pantalla: en la tarjeta chica solo el nombre.
+                  title={p.id === "auto" ? p.descripcion : descripcionCorta(p.descripcion)}
+                >
+                  <input
+                    type="radio"
+                    name="plantilla"
+                    value={p.id}
+                    checked={pedido.plantilla === p.id}
+                    // Otra plantilla: su paleta y su forma vuelven a «automático» (las de la anterior no existen acá).
+                    onChange={() => cambiar({ plantilla: p.id, variante: "auto", composicion: "auto" })}
+                  />
+                  <span
+                    className={p.id === "auto" ? "plantilla-muestra plantilla-auto" : "plantilla-muestra"}
+                    aria-hidden="true"
+                  >
+                    {/* La portada real de la plantilla (el SVG trae los 6 slides en fila: se ve el primero). */}
+                    {p.id === "auto" ? "✦" : <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />}
+                  </span>
+                  <span className="plantilla-nombre">{p.id === "auto" ? "Automática" : nombrePlantilla(p.id)}</span>
+                  {p.id !== "auto" && recomendada(p as Plantilla, pedido.publicacion) && (
+                    <span className="plantilla-recomendada" title="Recomendado para tu publicación">
+                      Recomendado
+                    </span>
+                  )}
+                  <span className="solo-lector">: {p.id === "auto" ? p.descripcion : descripcionCorta(p.descripcion)}</span>
+                </label>
+              ),
+            )}
+          </div>
+          <AvisoDiseno
+            aviso={avisoDiseno(plantillas.find((p) => p.id === pedido.plantilla), pedido.publicacion, plantillas)}
+            onUsar={(id) => cambiar({ plantilla: id, variante: "auto", composicion: "auto" })}
+          />
+          <SubmenuPlantilla
+            plantilla={plantillas.find((p) => p.id === pedido.plantilla)}
+            variante={pedido.variante}
+            composicion={pedido.composicion}
+            onCambiar={cambiar}
+          />
+          <SlidesEspeciales
+            moldes={pedido.moldes}
+            efecto={pedido.efecto}
+            onCambiar={cambiar}
+            onVer={(molde) => setVer((v) => ({ molde, vez: (v?.vez ?? 0) + 1 }))}
+          />
+        </div>
+      </fieldset>
+      )}
+
       {/* 5 o 6. Video (PO1-c5): solo con Reel. Se arma solo cuando apruebes la pieza. */}
       {conReel && !reelSolo && pedido.video && (
         <PasoVideo
-          numero={(esPoster && huecos.length > 0 ? 5 : 4) + 1}
+          numero={esPoster ? (huecos.length > 0 ? 5 : 4) + 1 : 6}
           video={pedido.video}
           principal={entrega === "reel"}
           onCambiar={(video) => cambiar({ video })}
