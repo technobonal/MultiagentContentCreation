@@ -26,11 +26,15 @@ Principios (plan A6):
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
+
+from app import config
+from app.almacen import AlmacenError, crear_almacen
 
 # Agentes que un rechazo puede señalar (mismo conjunto que `runs/aprobacion.RESPONSABLES`).
 AGENTES = ("estratega", "redactor", "director_arte", "revisor")
@@ -50,6 +54,9 @@ class Leccion:
     estado: str = "candidata"  # candidata | aprobada | descartada
     evidencia: str = ""  # de dónde sale (veces, runs, un ejemplo); se muestra a la persona, no viaja al prompt
     dueno: str = "local"  # SD1c-2: id del usuario que la decidió; solo viaja a los prompts de sus runs
+
+
+CLAVE_NUBE = "aprendizaje/lecciones.json"
 
 
 def _norm(texto: str) -> str:
@@ -266,15 +273,26 @@ def bloques_por_agente(ruta: Path, tope: int, visible: Callable[[str], bool] | N
     Lee una vez el archivo; si no existe o no hay lecciones aprobadas, todos los bloques quedan vacíos
     y el prompt no cambia (ni el caché). Pensado para llamarse una vez por run en el orquestador.
     """
-    lecs = [l for l in cargar(ruta) if visible is None or visible(l.dueno)]  # SD1c-2: solo las del dueño del run
+    try:
+        guardadas = cargar(ruta)
+    except AlmacenError as exc:  # sin la nube el run sale igual, solo que sin lecciones
+        logging.getLogger(__name__).warning("El run sigue sin lecciones: %s", exc)
+        guardadas = []
+    lecs = [l for l in guardadas if visible is None or visible(l.dueno)]  # SD1c-2: solo las del dueño del run
     return {agente: bloque_prompt(aprobadas_de(lecs, agente, tope)) for agente in AGENTES}
 
 
 def cargar(ruta: Path) -> list[Leccion]:
-    """Lee `lecciones.json` (una lista JSON); [] si no existe. Ignora entradas malformadas."""
-    if not ruta.is_file():
+    """Lee `lecciones.json` (una lista JSON, en disco o en la nube); [] si no existe. Ignora entradas malformadas."""
+    if config.ALMACEN == "oci":
+        crudo = crear_almacen().leer(CLAVE_NUBE)
+        if crudo is None:
+            return []
+        datos = json.loads(crudo)
+    elif not ruta.is_file():
         return []
-    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    else:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
     salida: list[Leccion] = []
     for d in datos if isinstance(datos, list) else []:
         if not isinstance(d, Mapping) or d.get("agente") not in AGENTES:
@@ -295,8 +313,9 @@ def cargar(ruta: Path) -> list[Leccion]:
 
 def guardar(ruta: Path, lecciones: Sequence[Leccion]) -> None:
     """Reescribe `lecciones.json` con la lista completa (crea la carpeta si falta)."""
+    texto = json.dumps([asdict(lec) for lec in lecciones], ensure_ascii=False, indent=2) + "\n"
+    if config.ALMACEN == "oci":
+        crear_almacen().guardar(CLAVE_NUBE, texto.encode("utf-8"), "application/json")
+        return
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    ruta.write_text(
-        json.dumps([asdict(lec) for lec in lecciones], ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    ruta.write_text(texto, encoding="utf-8")

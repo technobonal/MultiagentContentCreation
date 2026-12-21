@@ -8,6 +8,7 @@ export interface UsuarioPublico {
   id: string;
   email: string;
   nombre: string;
+  admin?: boolean; // administra la plataforma (el servidor lo vuelve a comprobar en cada pedido)
 }
 
 export interface EstadoSesion {

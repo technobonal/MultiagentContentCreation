@@ -49,7 +49,7 @@ class ClienteFalso:
     def list_objects(self, namespace, bucket, prefix, fields, start=""):
         self._ver()
         nombres = [n for n in sorted(self.objetos) if n.startswith(prefix) and n >= start]
-        return N(data=N(objects=[N(name=n, time_created=HOY) for n in nombres[:2]], next_start_with=nombres[2] if len(nombres) > 2 else None))
+        return N(data=N(objects=[N(name=n, time_created=HOY, size=len(self.objetos[n])) for n in nombres[:2]], next_start_with=nombres[2] if len(nombres) > 2 else None))
 
 
 def _nuevo(reloj=lambda: 0.0):

@@ -11,10 +11,11 @@ from __future__ import annotations
 import os
 import threading
 import time
+from collections.abc import Iterator
 from datetime import datetime
 from typing import Any
 
-from app.almacen import AlmacenError, validar_clave
+from app.almacen import AlmacenError, Objeto, validar_clave
 
 _VARS_API_KEY = ("OCI_USER_OCID", "OCI_TENANCY_OCID", "OCI_FINGERPRINT", "OCI_REGION", "OCI_PRIVATE_KEY")
 _TIMEOUT_SEG = (5, 60)  # conectar, leer
@@ -117,19 +118,34 @@ class AlmacenOCI:
         return sorted(self.fechas(prefijo))
 
     def fechas(self, prefijo: str) -> dict[str, datetime]:
-        claves: dict[str, datetime] = {}
+        return {o.name[len(self.prefijo):]: o.time_created
+                for o in self._recorrer(self.prefijo + prefijo, "name,timeCreated")}
+
+    def _recorrer(self, prefijo: str, campos: str) -> Iterator[Any]:
         inicio = None
-        try:
-            while True:
-                opciones = {"start": inicio} if inicio else {}
-                pagina = self.cliente.list_objects(self.namespace, self.bucket, prefix=self.prefijo + prefijo,
-                                                    fields="name,timeCreated", **opciones).data
-                claves.update((o.name[len(self.prefijo):], o.time_created) for o in pagina.objects)
-                inicio = pagina.next_start_with
-                if not inicio:
-                    return claves
-        except Exception as exc:  # noqa: BLE001
-            raise AlmacenError(f"No se pudo listar {prefijo} en OCI: {_motivo(exc)}") from exc
+        while True:
+            opciones = {"start": inicio} if inicio else {}
+            try:
+                pagina = self.cliente.list_objects(self.namespace, self.bucket, prefix=prefijo, fields=campos,
+                                                    **opciones).data
+            except Exception as exc:  # noqa: BLE001
+                raise AlmacenError(f"No se pudo listar «{prefijo}» en OCI: {_motivo(exc)}") from exc
+            yield from pagina.objects
+            inicio = pagina.next_start_with
+            if not inicio:
+                return
+
+    def inventario(self) -> tuple[list[Objeto], dict[str, int]]:
+        # Recorre el bucket entero: los otros proyectos comparten el límite. De ellos solo se suma el tamaño.
+        propios: list[Objeto] = []
+        ajenos = {"bytes": 0, "archivos": 0}
+        for o in self._recorrer("", "name,size,timeCreated"):
+            if o.name.startswith(self.prefijo):
+                propios.append(Objeto(o.name[len(self.prefijo):], o.size or 0, o.time_created))
+            else:
+                ajenos["bytes"] += o.size or 0
+                ajenos["archivos"] += 1
+        return propios, ajenos
 
     def borrar(self, clave: str) -> None:
         nombre = self.prefijo + validar_clave(clave)

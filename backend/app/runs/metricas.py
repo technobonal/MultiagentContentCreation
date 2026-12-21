@@ -2,7 +2,7 @@
 
 Igual que el sello, se calcula POR CÓDIGO a partir de los eventos emitidos, nunca del LLM. Se guarda una línea
 JSON por run al cerrarlo, porque los runs viven en memoria y sin esto no habría historial para comparar.
-El archivo puede tener texto de fuentes privadas (explicaciones del revisor): queda en la máquina y fuera de Git.
+El archivo puede tener texto de fuentes privadas (explicaciones del revisor): queda en el almacén (`bitacora`), nunca en Git.
 """
 
 from collections import Counter
@@ -131,10 +131,10 @@ def armar_metricas(
 
 
 def guardar_metricas(ruta: Path, metricas: Mapping[str, Any]) -> None:
-    """Agrega las métricas del run como una línea al final del `.jsonl` (lo crea si no existe)."""
+    """Agrega las métricas del run (en disco o en la nube, ver `bitacora`)."""
     guardar_rechazo(ruta, metricas)
 
 
 def leer_metricas(ruta: Path) -> list[dict]:
-    """Lee las métricas guardadas, una por run; [] si no hay archivo. Salta líneas rotas."""
+    """Lee las métricas guardadas, una por run; [] si no hay."""
     return leer_rechazos(ruta)

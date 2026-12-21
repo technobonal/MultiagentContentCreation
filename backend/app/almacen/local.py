@@ -7,7 +7,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.almacen import AlmacenError, validar_clave
+from app.almacen import AlmacenError, Objeto, validar_clave
 
 
 class AlmacenLocal:
@@ -53,6 +53,10 @@ class AlmacenLocal:
 
     def fechas(self, prefijo: str) -> dict[str, datetime]:
         return {c: datetime.fromtimestamp(self._ruta(c).stat().st_mtime, timezone.utc) for c in self.listar(prefijo)}
+
+    def inventario(self) -> tuple[list[Objeto], dict[str, int]]:
+        objetos = [Objeto(c, self._ruta(c).stat().st_size, f) for c, f in self.fechas("").items()]
+        return objetos, {"bytes": 0, "archivos": 0}
 
     def borrar(self, clave: str) -> None:
         try:

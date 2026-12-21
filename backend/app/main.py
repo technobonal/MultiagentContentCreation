@@ -22,6 +22,7 @@ from app import config
 from app.almacen import AlmacenError
 from app.api.rutas import router
 from app.api.video import router_video
+from app.api.admin import router_admin
 from app.api.cuenta import router_cuenta
 from app.api.sesion import router_sesion, usuario_actual
 from app.runs.contexto_real import construir_contexto
@@ -138,6 +139,7 @@ async def almacen_caido(_: Request, exc: AlmacenError) -> JSONResponse:
 
 app.include_router(router_sesion)
 app.include_router(router_cuenta)  # SD1e: «Mi cuenta» (protegida por su propia dependencia)
+app.include_router(router_admin)  # solo el dueño de la plataforma
 app.include_router(router, dependencies=[Depends(usuario_actual)])
 app.include_router(router_video, dependencies=[Depends(usuario_actual)])  # RM1-d2: Director de video
 montar_frontend(app, config.FRONTEND_DIST)

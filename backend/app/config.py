@@ -431,6 +431,8 @@ ALMACEN_DIR = Path(os.environ.get("ALMACEN_DIR") or Path(__file__).resolve().par
 # Credenciales de OCI: ver app/almacen/oci_storage.py. El bucket es compartido con otros proyectos: siempre con prefijo.
 OCI_BUCKET_NAME = os.environ.get("OCI_BUCKET_NAME", "").strip() or "nuevamente-storage"
 OCI_PREFIJO = os.environ.get("OCI_PREFIJO", "").strip() or "fidalia"
+# Espacio contra el que se compara el uso en «Almacenamiento OCI» (solo informa: no frena ninguna subida).
+OCI_LIMITE_GB = float(os.environ.get("OCI_LIMITE_GB", "20"))
 
 # SD1 · Cuentas. Con CUENTAS=0 (por defecto, desarrollo local y tests) no se pide ingreso: todo es del usuario «local».
 # Con CUENTAS=1 cada ruta de /api pide una sesión (cookie HttpOnly) y cada cliente ve solo lo suyo.
@@ -445,6 +447,8 @@ SESSION_SECRET_KEY = os.environ.get("SESSION_SECRET_KEY", "").strip()
 URL_PUBLICA = os.environ.get("URL_PUBLICA", "").strip().rstrip("/")
 # SD1c · Los datos de antes de las cuentas (sin dueño) son de este email (el de Frank). Vacío = de nadie con CUENTAS=1.
 CUENTAS_DUENO_LEGADO = os.environ.get("CUENTAS_DUENO_LEGADO", "").strip().casefold()
+# Quién administra la plataforma (ve «Almacenamiento OCI»), separados por comas. Vacío = el dueño legado.
+ADMIN_EMAILS = {e.strip().casefold() for e in (os.environ.get("ADMIN_EMAILS") or CUENTAS_DUENO_LEGADO).split(",") if e.strip()}
 # SD1d · Registro abierto: cualquiera crea su cuenta (email y contraseña, o entrando con Google). Apagado (0), solo
 # entran los invitados con `python -m app.cuentas.crear_usuario`. Antes de publicar: límite de runs por día.
 REGISTRO_ABIERTO = os.environ.get("REGISTRO_ABIERTO", "1").strip().lower() in ("1", "true", "si", "sí")

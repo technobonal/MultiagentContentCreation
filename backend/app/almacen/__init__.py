@@ -12,6 +12,7 @@ Los métodos son síncronos (la red de OCI bloquea): quien los llama desde la AP
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from datetime import datetime
 from functools import lru_cache
 from typing import Protocol
@@ -32,6 +33,13 @@ def validar_clave(clave: str) -> str:
     return clave
 
 
+@dataclass(frozen=True)
+class Objeto:
+    clave: str
+    bytes: int
+    fecha: datetime  # cuándo se guardó (con zona horaria)
+
+
 class Almacen(Protocol):
     def guardar(self, clave: str, datos: bytes, tipo: str = "application/octet-stream") -> None:
         """Escribe el objeto entero (lo reemplaza si existía)."""
@@ -44,6 +52,9 @@ class Almacen(Protocol):
 
     def fechas(self, prefijo: str) -> dict[str, datetime]:
         """Cuándo se guardó cada clave que empieza con `prefijo` (con zona horaria)."""
+
+    def inventario(self) -> tuple[list[Objeto], dict[str, int]]:
+        """Todo lo guardado con su tamaño y, aparte, el total (`bytes`, `archivos`) de lo que no es de la plataforma."""
 
     def borrar(self, clave: str) -> None:
         """Quita el objeto (si no existe, no pasa nada)."""

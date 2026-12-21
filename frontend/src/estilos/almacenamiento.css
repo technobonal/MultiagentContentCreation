@@ -1,0 +1,284 @@
+/* SD2 · «Almacenamiento OCI»: la respuesta arriba (cuánto queda y si hay que escalar) y el detalle debajo.
+   Un solo tono para el tamaño; verde, ámbar y rojo quedan para el estado, siempre con icono y texto. */
+.alm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* la tabla se desplaza dentro de su marco, no ensancha la página */
+  gap: var(--esp-4);
+}
+
+.alm-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.alm-cabecera h2 {
+  margin: 0;
+  font-size: var(--letra-titulo);
+}
+
+.alm-tenue {
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.alm-resumen {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.alm-resumen-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.alm-hero {
+  margin: 0;
+  font-size: clamp(2.25rem, 6vw, var(--letra-hero));
+  font-weight: 750;
+  line-height: 1.05;
+}
+
+.alm-hero span {
+  color: var(--texto-tenue);
+  font-size: var(--letra-subtitulo);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.alm-nivel {
+  margin: 0;
+  padding: var(--esp-15) var(--esp-3);
+  border: 1px solid;
+  border-radius: var(--radio-pastilla);
+  font-size: var(--letra-base);
+  font-weight: 650;
+}
+
+.alm-nivel-bien {
+  color: var(--estado-ok);
+}
+
+.alm-nivel-planear {
+  color: #fbbf24;
+}
+
+.alm-nivel-escalar {
+  color: var(--error);
+}
+
+.alm-medidor {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: var(--radio-pastilla);
+  background: rgb(148 163 184 / 0.15);
+  overflow: hidden;
+}
+
+.alm-medidor span {
+  min-width: 4px;
+  background: var(--acento);
+}
+
+.alm-medidor .alm-medidor-otros {
+  background: var(--texto-tenue);
+}
+
+.alm-medidor-planear .alm-medidor-propio {
+  background: #fbbf24;
+}
+
+.alm-medidor-escalar .alm-medidor-propio {
+  background: var(--error);
+}
+
+.alm-consejo {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.alm-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--esp-4);
+  margin: var(--esp-2) 0 0;
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--borde);
+}
+
+.alm-cifras dt {
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.alm-cifras dd {
+  display: grid;
+  margin: var(--esp-1) 0 0;
+}
+
+.alm-cifras strong {
+  font-size: var(--letra-cifra);
+  line-height: 1.2;
+}
+
+.alm-cifras span {
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+.alm-dos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--esp-4);
+}
+
+.alm-tipos {
+  display: grid;
+  gap: var(--esp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alm-tipos li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--esp-1) var(--esp-3);
+}
+
+.alm-tipo-nombre {
+  font-weight: 600;
+}
+
+.alm-barra,
+.alm-tipo-detalle {
+  grid-column: 1 / -1;
+}
+
+.alm-barra {
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(148 163 184 / 0.1);
+}
+
+.alm-barra span {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--acento);
+}
+
+.alm-lectura {
+  margin: 0 0 var(--esp-3);
+  color: var(--texto-tenue);
+  font-size: var(--letra-base);
+}
+
+.alm-lectura strong {
+  color: var(--texto);
+}
+
+.alm-dias {
+  display: flex;
+  height: 160px;
+  border-bottom: 1px solid var(--borde);
+}
+
+/* La zona sensible es la columna entera, no solo la barra. */
+.alm-dia {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  padding: 0 1px;
+}
+
+.alm-dia > span {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: var(--acento);
+}
+
+.alm-dia-activo {
+  background: rgb(148 163 184 / 0.12);
+}
+
+.alm-eje {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--esp-1);
+}
+
+.alm-tabla-dias {
+  margin-top: var(--esp-3);
+  font-size: var(--letra-detalle);
+}
+
+.alm-tabla-dias summary {
+  padding: var(--esp-2) 0;
+  color: var(--link);
+  cursor: pointer;
+}
+
+.alm-tabla-dias ul {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.alm-tabla-dias li {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--esp-3);
+  padding: var(--esp-15) 0;
+  border-top: 1px solid var(--borde);
+}
+
+.alm-tabla-marco {
+  overflow-x: auto;
+}
+
+.alm-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--letra-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.alm-tabla th,
+.alm-tabla td {
+  padding: var(--esp-3) var(--esp-2);
+  border-bottom: 1px solid var(--borde);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.alm-tabla th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.alm-tabla thead th {
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  font-weight: 600;
+}
+
+.alm-tabla tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.alm-tabla tbody th span {
+  display: block;
+  font-weight: 400;
+}

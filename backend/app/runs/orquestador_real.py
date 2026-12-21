@@ -619,8 +619,8 @@ async def _correr(
     await ejecucion.emitir(agente="sistema", tipo="fuente_indexada", payload=_payload_fuente_indexada(fuente))
 
     # Lecciones aprobadas (plan A6): se leen una vez y viajan en la parte variable del prompt de cada agente.
-    lecciones = bloques_por_agente(config.LECCIONES_ARCHIVO, config.LECCIONES_MAX_POR_AGENTE,
-                                   visible_para(ejecucion.dueno))  # SD1c-2: las lecciones del dueño del run
+    lecciones = await asyncio.to_thread(bloques_por_agente, config.LECCIONES_ARCHIVO, config.LECCIONES_MAX_POR_AGENTE,
+                                        visible_para(ejecucion.dueno))  # SD1c-2: las lecciones del dueño del run
     # A6.4: las palabras que la marca evita se avisan antes de escribir (y el revisor en código las controla después).
     lecciones = {**lecciones, "redactor": bloque_evitar(terminos_a_evitar(kit)) + lecciones["redactor"]}
 
@@ -766,7 +766,7 @@ def _guardar_decision(ejecucion: Ejecucion, motivo: Rechazo, cierre: _Cierre, ti
 
 async def _rechazar(ejecucion: Ejecucion, rechazo: Rechazo, cierre: _Cierre) -> None:
     """Guarda el rechazo y lo emite."""
-    _guardar_decision(ejecucion, rechazo, cierre, "rechazo", informe(ejecucion.eventos))
+    await asyncio.to_thread(_guardar_decision, ejecucion, rechazo, cierre, "rechazo", informe(ejecucion.eventos))
     payload = {"decision": "rechazada", "motivo": rechazo.motivo}
     payload |= {k: v for k, v in (("responsable", rechazo.responsable), ("esperado", rechazo.esperado)) if v}
     await ejecucion.emitir(agente="humano", tipo="rechazada", slide=rechazo.slide, payload=payload)
@@ -788,7 +788,7 @@ async def _aprobar(ejecucion: Ejecucion, decision: Any, cierre: _Cierre) -> str:
             "motivo": decision.excepcion,
             "slides_en_rojo": [f["slide"] for f in semaforo["slides"] if f["color"] == "rojo"],
         }
-        _guardar_decision(ejecucion, Rechazo(decision.excepcion), cierre, "excepcion", semaforo)
+        await asyncio.to_thread(_guardar_decision, ejecucion, Rechazo(decision.excepcion), cierre, "excepcion", semaforo)
     await ejecucion.emitir(agente="humano", tipo="aprobada", payload=payload)
     if "excepcion" in payload:
         return "aprobada_sin_visto_bueno"
@@ -846,7 +846,7 @@ async def _finalizar(
             "sello": cierre.sello,
         },
     )
-    _guardar_metricas(ejecucion, estado_final, operativa() if operativa else None)
+    await asyncio.to_thread(_guardar_metricas, ejecucion, estado_final, operativa() if operativa else None)
     await ejecucion.cerrar()
 
 

@@ -71,7 +71,7 @@ export function MiCuenta({ sesion, seccion, alCambiarSeccion }: Props) {
 
   function alGuardar(ficha: Ficha) {
     setCuenta((c) => (c ? { ...c, usuario: ficha } : c));
-    sesion.actualizar({ id: ficha.id, email: ficha.email, nombre: ficha.nombre });
+    sesion.actualizar({ ...sesion.usuario, id: ficha.id, email: ficha.email, nombre: ficha.nombre });
   }
 
   return (

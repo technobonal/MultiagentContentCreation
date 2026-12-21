@@ -33,6 +33,7 @@ def _sin_escribir_en_el_registro_real(tmp_path, monkeypatch):
     """Ningún test toca el registro de rechazos de la persona: de ahí van a aprender los agentes."""
     monkeypatch.setattr(config, "RECHAZOS_ARCHIVO", tmp_path / "rechazos.jsonl")
     monkeypatch.setattr(config, "METRICAS_ARCHIVO", tmp_path / "metricas_runs.jsonl")
+    monkeypatch.setattr(config, "LECCIONES_ARCHIVO", tmp_path / "lecciones.json")
 
 
 @pytest.fixture(autouse=True)
@@ -49,4 +50,5 @@ def _cuentas_apagadas(monkeypatch):
     las enciende con monkeypatch."""
     monkeypatch.setattr(config, "CUENTAS", False)
     monkeypatch.setattr(config, "CUENTAS_DUENO_LEGADO", "")
+    monkeypatch.setattr(config, "ADMIN_EMAILS", set())
     monkeypatch.setattr(config, "REGISTRO_ABIERTO", True)

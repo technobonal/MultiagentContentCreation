@@ -107,8 +107,8 @@ async def exportar_datos(request: Request) -> Response:
     datos = {
         "exportado": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "perfil": usuario.perfil(),
-        "metricas": _mios(leer_metricas(config.METRICAS_ARCHIVO), request),
-        "rechazos": _mios(leer_rechazos(config.RECHAZOS_ARCHIVO), request),
+        "metricas": _mios(await asyncio.to_thread(leer_metricas, config.METRICAS_ARCHIVO), request),
+        "rechazos": _mios(await asyncio.to_thread(leer_rechazos, config.RECHAZOS_ARCHIVO), request),
     }
     cuerpo = json.dumps(datos, ensure_ascii=False, indent=1, default=str)
     return Response(cuerpo, media_type="application/json",

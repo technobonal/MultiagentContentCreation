@@ -54,7 +54,8 @@ class Usuario:
 
     def publico(self) -> dict:
         """Lo que se puede mostrar o devolver por la API (nunca el hash ni el id de cobro)."""
-        return {"id": self.id, "email": self.email, "nombre": self.nombre}
+        ficha = {"id": self.id, "email": self.email, "nombre": self.nombre}
+        return {**ficha, "admin": True} if es_admin(self) else ficha
 
     def perfil(self) -> dict:
         """La ficha completa para «Mi cuenta» (su dueño): `publico` más perfil, ingreso y plan."""
@@ -63,6 +64,14 @@ class Usuario:
 
 
 DUENO_LOCAL = "local"  # dueño de lo creado con CUENTAS=0 y de los datos anteriores a SD1
+
+
+def es_admin(usuario: Usuario) -> bool:
+    """¿Administra la plataforma? Exige el email verificado: con el registro abierto, cualquiera puede escribir el
+    email de otra persona al crear una cuenta."""
+    from app import config
+
+    return config.CUENTAS and usuario.verificado and usuario.email in config.ADMIN_EMAILS
 
 
 def puede_ver(dueno: str | None, usuario: Usuario) -> bool:
@@ -248,6 +257,9 @@ class Cuentas:
         self._guardar([u for u in usuarios if u is not quitado])
         self.cerrar_otras_sesiones(usuario_id, None)
         return quitado
+
+    def todos(self) -> list[Usuario]:
+        return self._usuarios()
 
     def buscar(self, usuario_id: str) -> Usuario | None:
         return next((u for u in self._usuarios() if u.id == usuario_id), None)

@@ -1,16 +1,16 @@
-"""Registro de rechazos y excepciones: lo que una persona decidió contra los agentes y por qué, en disco.
+"""Registro de rechazos y excepciones: lo que una persona decidió contra los agentes y por qué, guardado para siempre.
 
 Los runs viven en memoria, así que sin esto el motivo se perdería al reiniciar. Cada rechazo es una línea JSON
 con lo necesario para convertirlo más adelante en una lección para el agente que falló (plan A6). Puede
-incluir texto de documentos privados: el archivo queda en la máquina y fuera de Git.
+incluir texto de documentos privados: queda en el almacén de la plataforma (`bitacora`), nunca en Git.
 """
 
-import json
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from app.runs.bitacora import agregar, leer
 from app.runs.aprobacion import Rechazo, textos_vigentes
 from app.runs.sello import hallazgos_abiertos
 
@@ -55,28 +55,10 @@ def armar_registro(
 
 
 def guardar_rechazo(ruta: Path, registro: Mapping[str, Any]) -> None:
-    """Agrega el registro como una línea al final del archivo (lo crea si no existe)."""
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    with ruta.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+    """Agrega el registro (en disco o en la nube, ver `bitacora`)."""
+    agregar(ruta, registro)
 
 
 def leer_rechazos(ruta: Path) -> list[dict]:
-    """Lee los registros del `.jsonl`, uno por línea; [] si no existe. Salta las líneas malformadas.
-
-    Pensado para destilar lecciones (plan A6): no debe tumbarse por una línea rota.
-    """
-    if not ruta.is_file():
-        return []
-    salida: list[dict] = []
-    for linea in ruta.read_text(encoding="utf-8").splitlines():
-        linea = linea.strip()
-        if not linea:
-            continue
-        try:
-            dato = json.loads(linea)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(dato, dict):
-            salida.append(dato)
-    return salida
+    """Los registros guardados; [] si no hay. Pensado para destilar lecciones (plan A6): salta los malformados."""
+    return leer(ruta)

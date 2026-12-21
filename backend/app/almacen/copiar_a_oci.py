@@ -1,4 +1,4 @@
-"""Copia el almacén del disco y los videos (en `videos/`) a OCI. No borra nada del disco ni pisa en OCI un objeto distinto.
+"""Copia a OCI el almacén del disco, los videos (`videos/`) y el aprendizaje (`aprendizaje/`). No borra nada del disco ni pisa en OCI un objeto distinto.
 
 Desde `backend/`:
   python -m app.almacen.copiar_a_oci --probar   # solo la conexión: escribe un objeto chico y lo vuelve a leer
@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from app import config
 from app.almacen import Almacen, AlmacenError, almacen_oci
 from app.almacen.local import AlmacenLocal
+from app.runs.bitacora import leer_lineas, subir
 
 _TIPOS = {b"{": "application/json", b"[": "application/json", b"\x89": "image/png", b"\xff": "image/jpeg", b"\0": "video/mp4"}
 
@@ -57,6 +58,16 @@ def main(argv: list[str]) -> int:
         resultado = copiar(AlmacenLocal(carpeta), destino, prefijo=prefijo)
         print(f"{nombre}: " + (", ".join(f"{e} {len(c)}" for e, c in resultado.items()) or "nada para copiar"))
         pendientes += resultado.get("distinto", []) + resultado.get("falló", [])
+    try:
+        for ruta in (config.METRICAS_ARCHIVO, config.RECHAZOS_ARCHIVO):
+            registros = leer_lineas(ruta)
+            print(f"{ruta.stem}: {len(registros)} en el disco, {subir(ruta, registros, destino)} copiados")
+        if config.LECCIONES_ARCHIVO.is_file():
+            estado = copiar_uno(AlmacenLocal(config.LECCIONES_ARCHIVO.parent), destino, "lecciones.json", "aprendizaje/")
+            print(f"lecciones: {estado}")
+            pendientes += ["lecciones.json"] if estado in ("distinto", "falló") else []
+    except AlmacenError as exc:
+        pendientes.append(str(exc))
     for clave in pendientes[:20]:
         print(f"  revisar: {clave}")
     return 1 if pendientes else 0

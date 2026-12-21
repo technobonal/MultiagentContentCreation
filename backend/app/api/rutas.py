@@ -101,7 +101,7 @@ def _rechazo(codigo: int, motivos: list[str], cabeceras: dict | None = None) -> 
 @router.get("/runs")
 async def mis_carruseles(request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
     """SD1f · «Mis carruseles»: los carruseles de quien pide, del más nuevo al más viejo (tope 50)."""
-    metricas = _mios(leer_metricas(config.METRICAS_ARCHIVO), request)
+    metricas = _mios(await asyncio.to_thread(leer_metricas, config.METRICAS_ARCHIVO), request)
     vivas = _mios(registro.en_memoria(), request)
     return {"carruseles": listar_carruseles(metricas, vivas)}
 
@@ -542,7 +542,7 @@ async def listar_lecciones(request: Request):
 
     Las aprobadas son las que viajan al prompt de su agente. Solo lectura; decidir va por POST.
     """
-    return _lecciones_para_revisar(request)
+    return await asyncio.to_thread(_lecciones_para_revisar, request)
 
 
 def _mios(registros, request: Request) -> list:
@@ -570,6 +570,7 @@ def _lecciones_para_revisar(request: Request, agente: str | None = None) -> dict
     }
 
 
+_decidiendo = asyncio.Lock()
 _DIA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -590,7 +591,7 @@ async def ver_aprendizaje(
         motivos.append(f"«agente» debe ser uno de: {', '.join(lecc.AGENTES)}.")
     if motivos:
         return _rechazo(422, motivos)
-    metricas = _mios(leer_metricas(config.METRICAS_ARCHIVO), request)  # SD1c-2: el dashboard de cada uno
+    metricas = _mios(await asyncio.to_thread(leer_metricas, config.METRICAS_ARCHIVO), request)  # SD1c-2: el dashboard de cada uno
     filtradas = filtrar(metricas, fuente, plantilla, agente, desde, hasta)
     return {
         "filtros": {
@@ -598,7 +599,7 @@ async def ver_aprendizaje(
             "disponibles": opciones_de_filtro(metricas),
         },
         **agregar(filtradas),
-        "lecciones": _lecciones_para_revisar(request, agente),
+        "lecciones": await asyncio.to_thread(_lecciones_para_revisar, request, agente),
     }
 
 
@@ -628,14 +629,15 @@ async def decidir_leccion(request: Request):
     leccion = lecc.Leccion(agente, texto, str(cuerpo.get("origen") or ""), str(cuerpo.get("fecha") or ""),
                            evidencia=str(cuerpo.get("evidencia") or "")[:400], dueno=request.state.usuario.id)
     # SD1c-2: se decide sobre las lecciones de quien pide (el tope es por usuario); las de los demás no se tocan.
-    guardadas = lecc.cargar(config.LECCIONES_ARCHIVO)
-    mias = _mios(guardadas, request)
-    ajenas = [l for l in guardadas if l not in mias]
-    try:
-        nuevas = lecc.decidir(mias, leccion, estado, config.LECCIONES_MAX_POR_AGENTE)
-    except lecc.CupoLleno as exc:
-        return _rechazo(409, [str(exc)])
-    lecc.guardar(config.LECCIONES_ARCHIVO, [*ajenas, *nuevas])
+    async with _decidiendo:  # leer, cambiar y guardar sin que otra decisión se meta en el medio
+        guardadas = await asyncio.to_thread(lecc.cargar, config.LECCIONES_ARCHIVO)
+        mias = _mios(guardadas, request)
+        ajenas = [l for l in guardadas if l not in mias]
+        try:
+            nuevas = lecc.decidir(mias, leccion, estado, config.LECCIONES_MAX_POR_AGENTE)
+        except lecc.CupoLleno as exc:
+            return _rechazo(409, [str(exc)])
+        await asyncio.to_thread(lecc.guardar, config.LECCIONES_ARCHIVO, [*ajenas, *nuevas])
     return {"agente": agente, "estado": estado, "aprobadas_del_agente": sum(1 for l in nuevas if l.agente == agente and l.estado == "aprobada")}
 
 
