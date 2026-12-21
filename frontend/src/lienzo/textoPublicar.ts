@@ -10,6 +10,7 @@
 // medio (su texto va en `cuerpo`, no en `titulo`), el CTA del cierre, «▶ Miralo hasta el final» y la fuente.
 
 import type { Estado, Idioma } from "../timeline/types.ts";
+import { unirCampos } from "./moldes.ts";
 import { esPoster, piezaVisible } from "./fase.ts";
 
 export type Red = "instagram" | "linkedin";
@@ -97,7 +98,7 @@ export function textoParaPublicar(estado: Estado, red: Red): TextoPublicar {
   const cierre = numeros.find((n) => limpio(textos[n]?.cta) !== "");
   const puntos = numeros
     .filter((n) => n !== numeros[0] && n !== cierre)
-    .map((n) => limpio(textos[n]?.titulo))
+    .map((n) => limpio(unirCampos(textos[n]).titulo)) // dato gigante: «15 minutos por reunión»
     .filter((t, i, todos) => t !== "" && t !== gancho && todos.indexOf(t) === i)
     // Un punto que ya está dentro de otro («El ruido se desvanece» y «El ruido se desvanece, queda tu espacio») sobra.
     .filter((t, _i, todos) => !todos.some((otro) => otro !== t && minuscula(otro).includes(minuscula(t))));

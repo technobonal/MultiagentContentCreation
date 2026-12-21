@@ -39,6 +39,7 @@ from app.agentes.comun import AgenteError, Validador, cargar_prompt, pedir_json
 from app.agentes.estratega import Brief
 from app.agentes.verificar_hechos import HechoUbicado, ubicar_hechos
 from app.fuentes.cargador_fuente import FuenteCargada
+from app.moldes import guia_redactor
 
 log = logging.getLogger(__name__)
 
@@ -130,6 +131,7 @@ def construir_mensajes(
         f"Tono: {brief.tono}\n"
         f"Idioma de salida: {entrada['fuente']['idioma_salida']}\n"
         f"Slide {slide['numero']}, rol: {slide['rol']}\n"
+        f"{guia_redactor(slide, corrigiendo=bool(correcciones))}"
         f"Campos a escribir:\n{lista_campos}\n\n"
         f"Fragmentos de la fuente:\n{bloques}"
     )
@@ -407,6 +409,7 @@ def construir_mensajes_lote(
         lista_corr = "\n".join(f"- {c}" for c in correcciones)
         partes.append(
             f"### Slide {slide['numero']}, rol: {slide['rol']}\n"
+            f"{guia_redactor(slide, corrigiendo=True)}"
             f"Usa SOLO los fragmentos: {', '.join(str(f.indice) for f in frs)}\n"
             f"Campos a escribir:\n{lista_campos}\n"
             f"Correcciones requeridas (no uses hechos que no estén en sus fragmentos):\n{lista_corr}"

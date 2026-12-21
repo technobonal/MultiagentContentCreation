@@ -7,7 +7,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas, rotuloSubmenu,
+  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
   subirFuente, tieneSubmenu,
 } from "./api.ts";
 import type { Entrega, Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
@@ -16,6 +16,8 @@ import { FotosDelCarrusel } from "./FotosDelCarrusel.tsx";
 import { HUECOS_POR_DEFECTO, HUECOS_REEL, depurar, tocarFoto, urlsPorHueco } from "./tiraFotos.ts";
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
+import type { Molde } from "../timeline/types.ts";
+import { SlidesEspeciales } from "./SlidesEspeciales.tsx";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
 import { Credito } from "./Credito.tsx";
@@ -89,6 +91,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     [catalogo],
   );
   const [error, setError] = useState<string | null>(null);
+  const [ver, setVer] = useState<{ molde: Molde | null; vez: number }>(); // qué muestra la vista previa
   const [ocupado, setOcupado] = useState<"subiendo" | "iniciando" | null>(null);
   const [cupo, setCupo] = useState<string | null>(null); // «Te quedan 4 de 5 hoy» (solo con cuentas y con límite)
   const [fotos, setFotos] = useState<Foto[]>([]); // SD1f-6: tus fotos (las suben la zona de Fuente y la tira)
@@ -270,7 +273,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       <fieldset className="paso paso-plantilla">
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
-          <legend className="paso-titulo">Plantilla</legend>
+          <legend className="paso-titulo">Diseño</legend>
+          <p className="paso-ayuda">Tocá un diseño y miralo arriba. Si no sabés cuál, dejá «Automática».</p>
           <VistaPrevia
             plantilla={plantilla}
             variante={pedido.variante}
@@ -278,12 +282,19 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             idioma={pedido.idioma}
             atribucion={pedido.atribucion}
             licencia={pedido.licencia}
+            efecto={pedido.efecto ?? "auto"}
+            ver={ver}
             fotos={urlsFotos}
           />
-          <div className="plantillas">
+          <div className="plantillas plantillas-mosaico">
             {[{ id: "auto", descripcion: "La elige el estratega según la fuente", fondos: [] as string[] }, ...plantillas].map(
               (p) => (
-                <label key={p.id} className={pedido.plantilla === p.id ? "plantilla plantilla-elegida" : "plantilla"}>
+                <label
+                  key={p.id}
+                  className={pedido.plantilla === p.id ? "plantilla plantilla-elegida" : "plantilla"}
+                  // La descripción va en el globo y para el lector de pantalla: en la tarjeta chica solo el nombre.
+                  title={p.id === "auto" ? p.descripcion : descripcionCorta(p.descripcion)}
+                >
                   <input
                     type="radio"
                     name="plantilla"
@@ -300,15 +311,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
                     {p.id === "auto" ? "✦" : <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />}
                   </span>
                   <span className="plantilla-nombre">{p.id === "auto" ? "Automática" : nombrePlantilla(p.id)}</span>
-                  <span className="plantilla-desc" title={p.descripcion}>
-                    {descripcionCorta(p.descripcion)}
-                  </span>
-                  {/* La pista «colores y forma» solo en la elegida: en las otras parecía un botón que no hace nada. */}
-                  {pedido.plantilla === p.id && tieneSubmenu(p as Plantilla) && (
-                    <span className="plantilla-opciones" aria-hidden="true">
-                      ▾ {rotuloSubmenu(p as Plantilla)}
-                    </span>
-                  )}
+                  <span className="solo-lector">: {p.id === "auto" ? p.descripcion : descripcionCorta(p.descripcion)}</span>
                 </label>
               ),
             )}
@@ -318,6 +321,12 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             variante={pedido.variante}
             composicion={pedido.composicion}
             onCambiar={cambiar}
+          />
+          <SlidesEspeciales
+            moldes={pedido.moldes}
+            efecto={pedido.efecto}
+            onCambiar={cambiar}
+            onVer={(molde) => setVer((v) => ({ molde, vez: (v?.vez ?? 0) + 1 }))}
           />
         </div>
       </fieldset>
@@ -591,7 +600,7 @@ function SubmenuPlantilla({
     <div className="submenu-plantilla" role="group" aria-label={`Opciones de ${nombrePlantilla(plantilla.id)}`}>
       {variantes.length > 1 && (
         <div className="submenu-fila">
-          <span className="submenu-titulo">Colores</span>
+          <span className="submenu-titulo">¿Qué colores?</span>
           <div className="segmentos">
             {[{ id: "auto", nombre: "Automático", colores: [] as string[] }, ...variantes].map((v) => (
               <label key={v.id} className={variante === v.id ? "segmento segmento-activo" : "segmento"} title={v.nombre}>
@@ -618,7 +627,7 @@ function SubmenuPlantilla({
       )}
       {formas.length > 1 && (
         <div className="submenu-fila">
-          <span className="submenu-titulo">Forma</span>
+          <span className="submenu-titulo">¿Qué forma?</span>
           <div className="segmentos">
             {[{ id: "auto", nombre: "Automática" }, ...formas].map((c) => (
               <label key={c.id} className={composicion === c.id ? "segmento segmento-activo" : "segmento"}>

@@ -3,7 +3,8 @@
 Las dos salen del `run_id`, cada una por su lado: el mismo run siempre da lo mismo.
 - Variante: cambio de colores "original -> nuevo" para los fondos de los slides (backend) y el SVG (lienzo).
 - Composición: otras siluetas y adornos; el SVG trae las dos y el lienzo deja la elegida.
-Ambas viajan en `plantilla_elegida`.
+- Efecto de texto: cómo se dibujan las letras grandes (portada y dato gigante).
+Las tres viajan en `plantilla_elegida`.
 """
 
 import hashlib
@@ -23,6 +24,16 @@ class Composicion:
     id: str
     nombre: str
     forzada: bool = False
+
+
+@dataclass(frozen=True)
+class Efecto:
+    id: str
+    nombre: str
+    forzada: bool = False
+
+
+SIN_EFECTO = "ninguno"
 
 
 def _elegir(disponibles: list[dict], semilla: str, forzada: str, que: str) -> dict:
@@ -66,6 +77,17 @@ def elegir_variante(ficha: dict, run_id: str, forzada: str = "") -> Variante | N
     return Variante(elegida["id"], elegida["nombre"], dict(elegida["reemplazos"]), bool(forzada))
 
 
+def elegir_efecto(ficha: dict, run_id: str, del_run: str | None = None, global_: str = "") -> Efecto | None:
+    """El efecto que pidió la persona, el global de config o el que toque por sorteo. None: sin efecto (porque se
+    pidió «ninguno» o porque la plantilla no declara efectos)."""
+    disponibles = ficha.get("efectos") or []
+    forzada = del_run if del_run == SIN_EFECTO else pedida(ficha, "efectos", del_run, global_)
+    if not disponibles or forzada == SIN_EFECTO:
+        return None
+    elegido = _elegir(disponibles, f"{run_id}:efecto", forzada, "efecto de texto")
+    return Efecto(elegido["id"], elegido["nombre"], bool(forzada))
+
+
 def ficha_con_variante(ficha: dict, variante: Variante | None) -> dict:
     """Copia de la ficha con los fondos de los slides en los colores de la variante (la original no se modifica)."""
     if variante is None or not variante.reemplazos:
@@ -78,10 +100,12 @@ def ficha_con_variante(ficha: dict, variante: Variante | None) -> dict:
     return {**ficha, "slides": slides}
 
 
-def payload_con_variante(payload: dict, variante: Variante | None, composicion: Composicion | None = None) -> dict:
-    """Payload de `plantilla_elegida` con la variante y la composición, y su porqué en el motivo."""
+def payload_con_variante(
+    payload: dict, variante: Variante | None, composicion: Composicion | None = None, efecto: Efecto | None = None
+) -> dict:
+    """Payload de `plantilla_elegida` con la variante, la composición y el efecto, y su porqué en el motivo."""
     resultado = dict(payload)
-    for etiqueta, elegida in (("Colores", variante), ("Composición", composicion)):
+    for etiqueta, elegida in (("Colores", variante), ("Composición", composicion), ("Efecto de texto", efecto)):
         if elegida is not None:
             porque = "fijada para probarla" if elegida.forzada else "según el identificador del run"
             resultado["motivo"] = f"{resultado['motivo']}. {etiqueta}: {elegida.nombre} ({porque})"
@@ -89,4 +113,6 @@ def payload_con_variante(payload: dict, variante: Variante | None, composicion: 
         resultado["variante"] = {"id": variante.id, "reemplazos": variante.reemplazos}
     if composicion is not None:
         resultado["composicion"] = composicion.id
+    if efecto is not None:
+        resultado["efecto"] = efecto.id
     return resultado

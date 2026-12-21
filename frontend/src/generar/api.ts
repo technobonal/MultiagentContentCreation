@@ -6,6 +6,7 @@
  * (el servidor lo vuelve a validar igual; esto solo evita mandar algo que ya sabemos que es inválido).
  */
 
+import type { EfectoTexto, Molde } from "../timeline/types.ts";
 import { imagenesDe } from "./tiraFotos.ts";
 import type { FotosPorSlide, HuecoImagen } from "./tiraFotos.ts";
 
@@ -37,6 +38,8 @@ export interface Plantilla {
   // Submenú de la plantilla: paletas de color (con sus colores para la muestra) y formas. Vacío = sin submenú.
   variantes?: { id: string; nombre: string; colores: string[]; reemplazos?: Record<string, string> }[];
   composiciones?: { id: string; nombre: string }[];
+  moldes?: { id: Molde; nombre: string }[]; // slides especiales que la plantilla sabe dibujar
+  efectos?: { id: EfectoTexto; nombre: string }[]; // efectos de texto de sus letras grandes
   huecos?: HuecoImagen[]; // SD1f-6: los huecos de imagen de la plantilla (para la tira de fotos)
 }
 
@@ -139,6 +142,8 @@ export interface Pedido {
   plantilla: string; // "auto" o el id de una plantilla
   variante: string; // "auto" (se sortea) o el id de una paleta de la plantilla
   composicion: string; // "auto" (se sortea) o el id de una forma de la plantilla
+  moldes?: Molde[]; // slides especiales que el agente PUEDE usar; sin valor, todos
+  efecto?: "auto" | EfectoTexto | "ninguno"; // efecto de las letras grandes; sin valor o "auto", se sortea
   idioma: Idioma;
   atribucion: string;
   licencia: string;
@@ -284,13 +289,17 @@ function armarEntradaPieza(p: Pedido): Record<string, unknown> {
   const imagenes = imagenesDe(p.fotosPorSlide ?? {}, LICENCIA_FOTOS_PROPIAS).slice(0, MAX_FOTOS_PROPIAS);
   // Cada una con su slide: el director de arte la pone en ese hueco y el PDF llena los que quedan libres.
   if (imagenes.length > 0) entrada.recursos = { imagenes };
+  const diseno: Record<string, unknown> = {
+    ...(p.moldes ? { moldes: p.moldes } : {}),
+    ...(p.efecto && p.efecto !== "auto" ? { efecto: p.efecto } : {}),
+  };
   if (p.plantilla !== "auto") {
-    const diseno: Record<string, unknown> = { plantilla: { modo: "fijo", valor: p.plantilla } };
+    diseno.plantilla = { modo: "fijo", valor: p.plantilla };
     // Paleta y forma solo tienen sentido con una plantilla fija; «auto» = se sortea en cada run.
     if (p.variante && p.variante !== "auto") diseno.variante = p.variante;
     if (p.composicion && p.composicion !== "auto") diseno.composicion = p.composicion;
-    entrada.diseno = diseno;
   }
+  if (Object.keys(diseno).length > 0) entrada.diseno = diseno;
   return entrada;
 }
 

@@ -347,6 +347,18 @@ def comprobar_fichas(registro, fichas):
             nombres = [c["nombre"] for c in slide.get("campos", [])]
             if len(nombres) != len(set(nombres)):
                 problemas.append(f"{pid}: slide {slide.get('numero')} repite nombres de campo")
+        # Un molde solo reemplaza slides de desarrollo, no repite campos y su dibujo está en el SVG.
+        desarrollo = {s.get("numero") for s in slides if s.get("rol") == "desarrollo"}
+        svg = ruta.parent / "template.svg"
+        dibujo = svg.read_text(encoding="utf-8") if svg.exists() else ""
+        for molde in ficha.get("moldes", []):
+            if not set(molde.get("slides", [])) <= desarrollo:
+                problemas.append(f"{pid}: el molde {molde['id']} solo puede ir en slides de desarrollo {sorted(desarrollo)}")
+            nombres = [c["nombre"] for c in molde.get("campos", [])]
+            if len(nombres) != len(set(nombres)):
+                problemas.append(f"{pid}: el molde {molde['id']} repite nombres de campo")
+            if f'data-molde="{molde["id"]}"' not in dibujo:
+                problemas.append(f"{pid}: el molde {molde['id']} no está dibujado en template.svg")
         # El slide de fuentes (o la página del póster) necesita el sello calculado por código, nunca por el LLM.
         if slides and roles[-1:] in (["fuentes"], ["poster"]):
             sello = [c for c in slides[-1]["campos"] if c["nombre"] == "{{sello_revision}}"]
@@ -592,6 +604,8 @@ def reglas_grabacion(doc, ruta, fichas):
                 problemas.append(f"seq {e['seq']}: la plantilla {e['payload']['plantilla_id']} no existe en el catálogo")
             elif len(ficha[1]["slides"]) != inicio["num_slides"]:
                 problemas.append(f"seq {e['seq']}: la plantilla tiene {len(ficha[1]['slides'])} slides y la ejecución {inicio['num_slides']}")
+            elif {m["molde"] for m in e["payload"].get("moldes", [])} - {m["id"] for m in ficha[1].get("moldes", [])}:
+                problemas.append(f"seq {e['seq']}: usa un molde que la plantilla no declara")
         if "slide" in e and e["slide"] > inicio["num_slides"]:  # ningún evento apunta a un slide inexistente
             problemas.append(f"seq {e['seq']}: slide {e['slide']} fuera del carrusel de {inicio['num_slides']} slides")
         if e["tipo"] == "editada" and e["payload"]["texto_antes"] == e["payload"]["texto_despues"]:

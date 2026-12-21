@@ -12,7 +12,7 @@ import type { Estado } from "../timeline/types.ts";
 import { esperarFuentes, parsearPlantilla } from "./cargarPlantilla.ts";
 import { pintarLienzo } from "./pintarLienzo.ts";
 import { useEnVivo } from "./useEnVivo.ts";
-import { usePlantilla } from "./usePlantilla.ts";
+import { eleccionDelRun, usePlantilla } from "./usePlantilla.ts";
 import { useReproductor } from "./useReproductor.ts";
 
 const ESPERA_IMAGENES_MS = 20_000;
@@ -46,8 +46,7 @@ export function VistaExportar({ runId }: { runId: string }) {
   const { estado } = useReproductor(fuente);
   const { svg, error } = usePlantilla(
     estado.plantilla?.plantilla_id,
-    estado.plantilla?.variante?.reemplazos,
-    estado.plantilla?.composicion,
+    eleccionDelRun(estado.plantilla),
   );
 
   // Se exporta solo un run terminado (todos sus eventos aplicados). Con `?revision=1` (F4 tanda 3) el crítico visual

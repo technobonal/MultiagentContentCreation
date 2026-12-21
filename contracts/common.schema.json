@@ -35,6 +35,16 @@
       "minimum": 1,
       "maximum": 7
     },
+    "molde_id": {
+      "$comment": "Slide especial que reemplaza a uno de desarrollo cuando el contenido lo pide: 'dato' (una cifra gigante), 'comparacion' (dos cosas lado a lado) o 'lista' (cuatro puntos para marcar).",
+      "type": "string",
+      "enum": ["dato", "comparacion", "lista"]
+    },
+    "efecto_id": {
+      "$comment": "Efecto de texto de las letras grandes del carrusel: marcador a mano, bloque 3D, corte o trama impresa.",
+      "type": "string",
+      "enum": ["marcador", "bloque3d", "corte", "trama"]
+    },
     "idioma": {
       "$comment": "Idioma de salida del pack. Nativo, no traducción.",
       "type": "string",

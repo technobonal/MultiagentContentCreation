@@ -182,6 +182,15 @@ export type ResultadoEnvio =
   | { readonly ok: true; readonly ediciones: number }
   | { readonly ok: false; readonly motivos: readonly string[] };
 
+const NOMBRES_CAMPO: Readonly<Record<string, string>> = {
+  titulo: "Título", subtitulo: "Subtítulo", cuerpo: "Texto", cta: "Llamado a la acción", numero: "Cifra",
+  lado_a: "Nombre del lado A", texto_a: "Texto del lado A", lado_b: "Nombre del lado B", texto_b: "Texto del lado B",
+  punto_1: "Punto 1", punto_2: "Punto 2", punto_3: "Punto 3", punto_4: "Punto 4",
+};
+
+/** El campo como lo lee una persona («lado_a» → «Nombre del lado A»); uno desconocido sale tal cual. */
+export const nombreDeCampoVisible = (campo: string): string => NOMBRES_CAMPO[campo] ?? campo;
+
 /** Clave de un campo en los borradores. */
 export function claveCampo(slide: number, campo: string): string {
   return `${slide}:${campo}`;

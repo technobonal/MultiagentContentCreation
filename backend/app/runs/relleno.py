@@ -13,7 +13,7 @@ import json
 
 from app import config
 from app.agentes.director_poster import ROLES_POSTER
-from app.variantes import elegir_composicion, elegir_variante, ficha_con_variante, payload_con_variante, pedida
+from app.variantes import elegir_composicion, elegir_efecto, elegir_variante, ficha_con_variante, payload_con_variante, pedida
 
 # Origen de los eventos de relleno. "grabado" hace que el lienzo muestre su marca visible, porque
 # no los emite un agente en ejecución. En el paso 2, los agentes reales emiten con "real".
@@ -46,6 +46,7 @@ def construir_guion(run_id: str, entrada: dict, resolucion, color_fondo: str) ->
     ficha = ficha_con_variante(resolucion.ficha, variante)
     composicion = elegir_composicion(resolucion.ficha, run_id, pedida(
         resolucion.ficha, "composiciones", (entrada.get("diseno") or {}).get("composicion"), config.COMPOSICION_PLANTILLA))
+    efecto = elegir_efecto(resolucion.ficha, run_id, (entrada.get("diseno") or {}).get("efecto"), config.EFECTO_TEXTO)
     fuente = entrada["fuente"]
     # Valores que ya trae el usuario y que el director de arte escribe tal cual (sin redactor).
     valores_usuario = {"fuente_atribucion": fuente["atribucion"], "fuente_licencia": fuente["licencia"]}
@@ -92,7 +93,7 @@ def construir_guion(run_id: str, entrada: dict, resolucion, color_fondo: str) ->
                     else "Plantilla compatible del catálogo (elección de relleno, sin LLM)"
                 ),
                 "confianza": 1.0,
-            }, variante, composicion),
+            }, variante, composicion, efecto),
         },
     ]
     if poster:

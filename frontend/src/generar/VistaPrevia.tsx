@@ -6,11 +6,18 @@
  * La etiqueta «texto de ejemplo» es obligatoria: vendemos fidelidad, la vista previa no puede parecer contenido.
  * En celular arranca plegada (el formulario ya es largo); en escritorio siempre se ve.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { COMPOSICION_POR_DEFECTO } from "../lienzo/cargarPlantilla.ts";
 import { usePlantilla } from "../lienzo/usePlantilla.ts";
-import type { Idioma, Plantilla } from "./api.ts";
+import type { EfectoTexto, Molde, MoldeDeSlide } from "../timeline/types.ts";
+import type { Idioma, Pedido, Plantilla } from "./api.ts";
+import { MOLDES } from "./SlidesEspeciales.tsx";
 import { nombreRol, paginasDe, prepararPagina } from "./vistaPrevia.ts";
+
+// Dónde se muestra un slide especial (el agente lo pone en el 3 o el 4).
+const PAGINA_MOLDE = 3;
+// Con «Automático» se sortea en cada run: se muestra el primero de la lista.
+const EFECTO_DE_MUESTRA: EfectoTexto = "marcador";
 
 const SIN_FOTOS: (string | null)[] = [];
 
@@ -21,29 +28,43 @@ interface Props {
   idioma: Idioma;
   atribucion: string;
   licencia: string;
+  efecto?: Pedido["efecto"]; // sin valor: la plantilla no lleva efectos (póster)
+  /** Lo último que la persona pidió ver: un slide especial o la portada (null). `vez` cambia en cada pedido. */
+  ver?: { molde: Molde | null; vez: number };
   fotos?: (string | null)[]; // SD1f-6: URL de tu foto en cada hueco, en orden de la plantilla (null = sin foto tuya)
 }
 
-export function VistaPrevia({ plantilla, variante, composicion, idioma, atribucion, licencia, fotos = SIN_FOTOS }: Props) {
+export function VistaPrevia({ plantilla, variante, composicion, idioma, atribucion, licencia, efecto = "ninguno", ver, fotos = SIN_FOTOS }: Props) {
   const [pagina, setPagina] = useState(1);
   const [abiertaMovil, setAbiertaMovil] = useState(false);
   const reemplazos = plantilla?.variantes?.find((v) => v.id === variante)?.reemplazos;
   const forma = composicion === "auto" ? COMPOSICION_POR_DEFECTO : composicion;
   // Sin plantilla elegida se carga igual la de por defecto (el hook la necesita), pero no se muestra.
-  const { svg, error } = usePlantilla(plantilla?.id, reemplazos, forma);
+  const molde = ver?.molde ?? null;
+  const eleccion = useMemo(() => {
+    const moldes: MoldeDeSlide[] = molde ? [{ slide: PAGINA_MOLDE, molde }] : [];
+    const deLetra = efecto === "auto" ? EFECTO_DE_MUESTRA : efecto === "ninguno" ? undefined : efecto;
+    return { reemplazos, composicion: forma, moldes, efecto: plantilla?.efectos?.length ? deLetra : undefined };
+  }, [reemplazos, forma, molde, efecto, plantilla]);
+  const { svg, error } = usePlantilla(plantilla?.id, eleccion);
+  useEffect(() => {
+    if (ver) setPagina(ver.molde ? PAGINA_MOLDE : 1);
+  }, [ver]);
 
   const paginas = useMemo(() => (svg ? paginasDe(svg) : []), [svg]);
   const total = paginas.length;
   const actual = Math.min(pagina, Math.max(total, 1));
   const html = useMemo(
-    () => (svg && plantilla ? prepararPagina(svg, actual, idioma, { atribucion, licencia }, fotos) : null),
-    [svg, plantilla, actual, idioma, atribucion, licencia, fotos],
+    () => (svg && plantilla ? prepararPagina(svg, actual, idioma, { atribucion, licencia }, fotos, molde && actual === PAGINA_MOLDE ? molde : undefined) : null),
+    [svg, plantilla, actual, idioma, atribucion, licencia, fotos, molde],
   );
   const proporcion = useMemo(() => {
     const vb = svg ? /viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(svg) : null;
     return vb ? `${vb[1]} / ${vb[2]}` : "4 / 5";
   }, [svg]);
-  const rol = nombreRol(paginas.find((p) => p.numero === actual)?.rol ?? "");
+  const rol =
+    (actual === PAGINA_MOLDE && MOLDES.find((m) => m.id === molde)?.nombre) ||
+    nombreRol(paginas.find((p) => p.numero === actual)?.rol ?? "");
 
   return (
     <div className={abiertaMovil ? "vista-previa vista-previa-abierta" : "vista-previa"}>

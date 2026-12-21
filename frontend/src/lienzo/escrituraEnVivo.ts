@@ -7,6 +7,7 @@
 // así que los saltos de línea y el tamaño ya medidos no cambian mientras se escribe.
 // ---------------------------------------------------------------------------
 import gsap from "gsap";
+import { ponerTexto } from "./efectos.ts";
 
 // Pausa con el cursor al final antes de retirarlo (s, a 1x; se divide por la velocidad).
 const PAUSA_FINAL_S = 0.5;
@@ -146,7 +147,7 @@ export function escribirEnVivo(o: OpcionesEscritura): gsap.core.Timeline {
   tl.to({}, { duration: PAUSA_FINAL_S / factor });
   tl.to(etiqueta, { opacity: 0, duration: DESVANECER_S / factor });
   tl.add(() => {
-    div.textContent = texto;
+    ponerTexto(div, texto);
     div.dataset.texto = texto;
   });
 

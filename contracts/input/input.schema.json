@@ -148,6 +148,16 @@
           "$comment": "Forma declarada en la ficha de la plantilla (composiciones[].id, por ejemplo 'b'). Sin valor, o si la plantilla no la tiene, se sortea.",
           "type": "string",
           "pattern": "^[a-z0-9_-]{1,40}$"
+        },
+        "moldes": {
+          "$comment": "Slides especiales que el estratega PUEDE usar si la fuente los respalda. Sin valor: todos los de la plantilla. Lista vacía: ninguno.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "../common.schema.json#/$defs/molde_id" }
+        },
+        "efecto": {
+          "$comment": "Efecto de texto de las letras grandes. Sin valor, se sortea entre los de la plantilla; 'ninguno' lo apaga.",
+          "anyOf": [{ "$ref": "../common.schema.json#/$defs/efecto_id" }, { "const": "ninguno" }]
         }
       }
     },

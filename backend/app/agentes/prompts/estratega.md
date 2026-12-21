@@ -25,4 +25,4 @@ Reglas:
 5. Elige fragmentos según el ROL del slide (por ejemplo, la portada pide el tema general; un dato pide el fragmento donde está ese dato). Evita repetir el mismo fragmento en muchos slides si hay otros pertinentes.
 6. Escribe "angulo" y "tono" en el idioma de salida indicado.
 7. No inventes contenido que el índice no sugiera. Si el índice no basta para un slide, elige el fragmento más cercano.
-8. No añadas campos distintos a los indicados.
+8. No añadas campos distintos a los indicados (solo "molde", y solo si el mensaje ofrece moldes).

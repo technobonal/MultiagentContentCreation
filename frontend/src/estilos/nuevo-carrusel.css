@@ -314,6 +314,44 @@
   font-size: var(--letra-base);
 }
 
+/* Mosaico chico del carrusel (UX 2026-12-21): miniatura + nombre. La descripción va en el globo y para el lector de
+   pantalla: en tarjetas grandes se cortaba («Tinta y gradiente aurora, con…») y empujaba las opciones fuera de la
+   vista. Los pósters siguen con descripción: ahí el objetivo necesita explicarse. */
+.plantillas-mosaico {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--esp-2);
+}
+
+.plantillas-mosaico .plantilla {
+  grid-template-columns: none;
+  grid-template-areas: none;
+  justify-items: center;
+  align-content: center;
+  gap: var(--esp-1);
+  min-height: 44px;
+  padding: var(--esp-2);
+}
+
+.plantillas-mosaico .plantilla-muestra {
+  grid-area: auto;
+  width: 40px;
+  height: 50px;
+}
+
+.plantillas-mosaico .plantilla-nombre {
+  grid-area: auto;
+  font-size: var(--letra-detalle);
+}
+
+.plantilla .solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .plantilla-desc {
   grid-area: desc;
   color: var(--texto-tenue);
@@ -353,18 +391,6 @@
   color: var(--texto);
 }
 
-/* Pista en la tarjeta: esta plantilla abre un submenú (colores y forma). */
-.plantilla-opciones {
-  grid-column: 2;
-  justify-self: start;
-  margin-top: var(--esp-1);
-  padding: 1px var(--esp-2);
-  border: 1px solid rgb(139 92 246 / 0.45);
-  border-radius: 999px;
-  color: var(--texto-tenue);
-  font-size: var(--letra-chica);
-}
-
 /* Submenú de la plantilla elegida: compacto, debajo de las tarjetas. Cada fila: rótulo chico arriba y chips que
    bajan de línea si no entran (nunca se salen del panel). */
 .submenu-plantilla {
@@ -382,12 +408,11 @@
   gap: var(--esp-2);
 }
 
+/* Cada fila es una pregunta en lenguaje llano («¿Qué colores?»): se lee como una guía, no como un rótulo técnico. */
 .submenu-titulo {
-  color: var(--texto-tenue);
-  font-size: var(--letra-mini);
+  color: var(--texto);
+  font-size: var(--letra-detalle);
   font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .submenu-plantilla .segmentos {
@@ -401,8 +426,8 @@
 }
 
 .submenu-plantilla .segmento {
-  min-height: 40px;
-  padding: 0 var(--esp-4);
+  min-height: 36px;
+  padding: 0 var(--esp-3);
   border: 1px solid var(--borde);
   border-radius: 999px;
   font-size: var(--letra-detalle);
@@ -424,11 +449,174 @@
   gap: var(--esp-15);
 }
 
+/* Casilla visible: prendido/apagado se entiende sin leer («+» y «✓» no lo decían). */
+.casilla {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--texto-tenue);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.segmento-activo .casilla {
+  border-color: transparent;
+  background: var(--acento-grad);
+  color: #fff;
+}
+
+.molde-icono {
+  min-width: 22px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Más opciones: plegado por defecto; el resumen dice qué hay elegido sin abrirlo. */
+.mas-opciones > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-1) var(--esp-3);
+  min-height: 44px;
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--bloque-borde);
+  border-radius: 12px;
+  background: var(--bloque-fondo);
+  cursor: pointer;
+  list-style: none;
+}
+
+.mas-opciones > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mas-opciones > summary:hover {
+  border-color: rgb(139 92 246 / 0.6);
+}
+
+.mas-opciones > summary:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.mas-opciones-titulo {
+  font-weight: 600;
+  font-size: var(--letra-detalle);
+}
+
+.mas-opciones-titulo::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: var(--esp-2);
+  color: var(--link);
+  transition: transform 0.15s ease;
+}
+
+.mas-opciones[open] .mas-opciones-titulo::before {
+  transform: rotate(90deg);
+}
+
+.mas-opciones-resumen {
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+
+.mas-opciones[open] > summary {
+  margin-bottom: var(--esp-2);
+}
+
 .submenu-muestra {
   width: 14px;
   height: 14px;
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.3);
+}
+
+.submenu-tilde {
+  width: 1em;
+  color: var(--link);
+  font-weight: 700;
+  text-align: center;
+}
+
+.submenu-ayuda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-1) var(--esp-3);
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.submenu-ver {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Muestra de cada efecto, con la misma idea que el lienzo pero en chico. */
+.muestra-efecto {
+  position: relative;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  color: #fff;
+}
+
+.muestra-efecto--marcador {
+  padding: 2px 4px 0;
+  background: #22d3ee;
+  color: #0a0d18;
+  transform: rotate(-3deg);
+}
+
+.muestra-efecto--bloque3d {
+  text-shadow: 1px 1px 0 #8b5cf6, 2px 2px 0 #8b5cf6, 3px 3px 0 #8b5cf6;
+}
+
+.muestra-efecto--corte {
+  color: transparent;
+}
+
+.muestra-efecto--corte::before,
+.muestra-efecto--corte::after {
+  content: attr(data-texto);
+  position: absolute;
+  inset: 0;
+  color: #fff;
+}
+
+.muestra-efecto--corte::before {
+  clip-path: inset(0 0 52% 0);
+  transform: translateX(-2px);
+}
+
+.muestra-efecto--corte::after {
+  clip-path: inset(52% 0 0 0);
+  color: #22d3ee;
+  transform: translateX(2px);
+}
+
+.muestra-efecto--trama {
+  background: radial-gradient(circle, #8b5cf6 30%, transparent 34%) 0 0 / 4px 4px, #fff;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 @keyframes submenu-abre {
@@ -772,7 +960,7 @@
 /* DS4 · Celular: las plantillas en una columna. En dos, cada tarjeta quedaba de ~140 px y la descripción y el chip
    «colores y forma» se partían en tres líneas. */
 @media (max-width: 520px) {
-  .plantillas {
+  .plantillas:not(.plantillas-mosaico) {
     grid-template-columns: 1fr;
   }
 

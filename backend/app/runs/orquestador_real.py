@@ -68,6 +68,8 @@ from app.agentes.revisor_codigo import terminos_a_evitar
 from app.agentes.revisor_codigo import revisar_codigo as _revisar_codigo
 from app.agentes.revisor_fidelidad import revisar_fidelidad as _revisar_fidelidad
 from app.fuentes.cargador_fuente import FuenteCargada
+from app.moldes import (
+    disponibles, elegir as elegir_moldes, ficha_con_moldes, guia_estratega, motivo_no_sirve, payload_moldes)
 from app.runs.persistencia import OLVIDADOS
 from app.runs.metricas import armar_metricas, guardar_metricas
 from app.runs.rechazos import armar_registro, guardar_rechazo
@@ -76,7 +78,7 @@ from app.runs.aprobacion import Rechazo
 from app.runs.registro import Ejecucion, EventoInvalido
 from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos, referencia_fact_ledger
 from app.variantes import (
-    Composicion, Variante, elegir_composicion, elegir_variante, ficha_con_variante, payload_con_variante, pedida,
+    Composicion, Efecto, Variante, elegir_composicion, elegir_efecto, elegir_variante, ficha_con_variante, payload_con_variante, pedida,
 )
 
 log = logging.getLogger(__name__)
@@ -285,7 +287,8 @@ def _payload_fuente_indexada(fuente: FuenteCargada) -> dict:
 
 
 def _payload_plantilla(
-    resolucion: Any, variante: Variante | None = None, composicion: Composicion | None = None
+    resolucion: Any, variante: Variante | None = None, composicion: Composicion | None = None,
+    efecto: Efecto | None = None, moldes: dict[int, str] | None = None,
 ) -> dict:
     """Payload de plantilla_elegida con lo ya resuelto (el director de arte aún no elige con LLM)."""
     fijo = resolucion.modo_plantilla == "fijo"
@@ -298,7 +301,25 @@ def _payload_plantilla(
             else "Plantilla compatible del catálogo (resolución determinista, sin LLM)"
         ),
         "confianza": 1.0,
-    }, variante, composicion)
+        **payload_moldes(moldes or {}),
+    }, variante, composicion, efecto)
+
+
+def _con_slide_original(ficha: dict, plantilla: dict, numero: int) -> dict:
+    """La ficha del run con el slide `numero` otra vez como en la plantilla (deja su molde)."""
+    original = next(s for s in plantilla["slides"] if s["numero"] == numero)
+    return {**ficha, "slides": [original if s["numero"] == numero else s for s in ficha["slides"]]}
+
+
+def _slides_con_foto_propia(entrada: dict, ficha: dict) -> set[int]:
+    """Slides que ya tienen foto elegida por la persona (por `slide` o por `rol`): ahí no va un molde. Las que no dicen
+    lugar se reparten entre todos los huecos, así que con una sola de esas no queda ninguno libre."""
+    imagenes = entrada.get("recursos", {}).get("imagenes", [])
+    huecos = huecos_de_ficha(ficha)
+    if any(i.get("slide") is None and i.get("rol") is None for i in imagenes):
+        return {h.slide for h in huecos}
+    por_rol = {h.campo: h.slide for h in huecos}
+    return {s for i in imagenes if (s := i.get("slide") or por_rol.get(i.get("rol"))) is not None}
 
 
 async def _emitir_textos_propuestos(ejecucion: Ejecucion, texto: TextoSlide, causa: int | None = None) -> None:
@@ -626,32 +647,44 @@ async def _correr(
     # A6.4: las palabras que la marca evita se avisan antes de escribir (y el revisor en código las controla después).
     lecciones = {**lecciones, "redactor": bloque_evitar(terminos_a_evitar(kit)) + lecciones["redactor"]}
 
+    diseno = entrada.get("diseno") or {}
+    ficha_plantilla = resolucion.ficha
+    # Slides especiales que el estratega puede proponer: los que dejó la persona, menos los lugares con foto suya.
+    moldes_posibles = disponibles(ficha_plantilla, diseno.get("moldes"), _slides_con_foto_propia(entrada, ficha_plantilla))
+
     with medidor.etapa("estratega"):
-        brief = await agentes.generar_brief(cliente, entrada, resolucion, fuente, lecciones=lecciones["estratega"])
+        brief = await agentes.generar_brief(
+            cliente, entrada, resolucion, fuente, lecciones=lecciones["estratega"] + guia_estratega(moldes_posibles))
     await ejecucion.emitir(agente="estratega", tipo="brief_emitido", payload=brief.payload_evento(resolucion))
     # Los mismos fragmentos que usará el revisor, por si la persona pide una segunda opinión al final.
     ejecucion.material_asesor = {
         n: tuple(fuente.fragmentos[i].texto for i in indices if 0 <= i < len(fuente.fragmentos))
         for n, indices in brief.fragmentos_por_slide.items()
     }
-    diseno = entrada.get("diseno") or {}
+    moldes = elegir_moldes(getattr(brief, "moldes", None) or {}, moldes_posibles,
+                           {n: "\n".join(partes) for n, partes in ejecucion.material_asesor.items()})
     variante = elegir_variante(
         resolucion.ficha, ejecucion.run_id, pedida(resolucion.ficha, "variantes", diseno.get("variante"), config.VARIANTE_PLANTILLA))
     composicion = elegir_composicion(
         resolucion.ficha, ejecucion.run_id,
         pedida(resolucion.ficha, "composiciones", diseno.get("composicion"), config.COMPOSICION_PLANTILLA))
-    await ejecucion.emitir(
-        agente="director_arte", tipo="plantilla_elegida", payload=_payload_plantilla(resolucion, variante, composicion)
+    efecto = elegir_efecto(resolucion.ficha, ejecucion.run_id, diseno.get("efecto"), config.EFECTO_TEXTO)
+    evento_plantilla = await ejecucion.emitir(
+        agente="director_arte", tipo="plantilla_elegida",
+        payload=_payload_plantilla(resolucion, variante, composicion, efecto, moldes),
     )
+    if moldes:
+        resolucion = replace(resolucion, ficha=ficha_con_moldes(ficha_plantilla, moldes))
+        ejecucion.resolucion = resolucion
 
     # F3: las fotos (y la disposición de cada slide) se eligen ANTES de redactar; se colocan después, con el arte.
-    ficha_plantilla = resolucion.ficha
+    ficha_del_run = resolucion.ficha
     with medidor.etapa("fotos"):
         propias = await asyncio.to_thread(_fotos_propias, ejecucion)  # SD1f-5: primero las de la persona; las del PDF llenan lo que queda
         fotos = await _preparar_fotos(ejecucion, fuente, agentes, brief, frozenset(propias))
     if any(getattr(f, "disposicion", "base") != "base" for f in [*fotos.values(), *propias.values()]):
         resolucion = replace(resolucion, ficha=ficha_con_disposiciones(
-            ficha_plantilla, huecos_de_ficha(ficha_plantilla), {**fotos, **propias}))
+            ficha_del_run, huecos_de_ficha(ficha_del_run), {**fotos, **propias}))
         ejecucion.resolucion = resolucion  # revisor, corrector, semáforo y reverificación miden contra el mismo espacio
 
     # El redactor trabaja los slides EN SECUENCIA para reutilizar el prefijo fijo del prompt (caché de Groq).
@@ -660,7 +693,25 @@ async def _correr(
         numero = slide["numero"]
         # Cada slide es su propia etapa: así se ve cuál redacción tarda más o reintenta.
         with medidor.etapa(f"redactor_slide_{numero}"):
-            texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero, lecciones=lecciones["redactor"])
+            texto, motivo = None, None
+            try:
+                texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero, lecciones=lecciones["redactor"])
+            except AgenteError as exc:
+                if numero not in moldes:  # sin molde no hay otra forma de escribirlo: el run se corta, como siempre
+                    raise
+                motivo = f"el texto no salió ({exc.codigo})"
+            if texto is not None and numero in moldes:
+                motivo = motivo_no_sirve(slide, texto.campos, "\n".join(ejecucion.material_asesor.get(numero, ())))
+            if motivo is not None:  # la fuente no da para el molde: ese slide vuelve al diseño de siempre
+                log.info("El slide %s deja el molde «%s»: %s", numero, moldes[numero], motivo)
+                moldes = {n: m for n, m in moldes.items() if n != numero}
+                corregida = _payload_plantilla(resolucion, variante, composicion, efecto, moldes)
+                corregida["motivo"] = f"El slide {numero} vuelve al diseño de siempre: {motivo}"
+                await ejecucion.emitir(agente="director_arte", tipo="plantilla_elegida",
+                                       causa=evento_plantilla["seq"], payload=corregida)
+                resolucion = replace(resolucion, ficha=_con_slide_original(resolucion.ficha, ficha_plantilla, numero))
+                ejecucion.resolucion = resolucion
+                texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero, lecciones=lecciones["redactor"])
         textos[numero] = texto
         await _emitir_textos_propuestos(ejecucion, texto)
 
@@ -676,15 +727,16 @@ async def _correr(
     aplicadas = criticas_aplicadas(fotos, criticas)  # se emiten al colocar cada foto (F4 tanda 4)
     fotos = {**fotos, **propias}  # las propias no pasan por el reparto por tema ni por el crítico: las eligió la persona
 
+    ficha_del_run = ficha_con_moldes(ficha_plantilla, moldes)  # los que quedaron, con las cajas base de la plantilla
     # El director de arte compone todo el carrusel con los textos ya redactados.
     with medidor.etapa("director_arte"):
         # Los fondos de la variante solo importan aquí: las reescrituras posteriores no vuelven a colocar el fondo.
         pintada = replace(resolucion, ficha=ficha_con_variante(resolucion.ficha, variante)) if variante else resolucion
         await _emitir_arte(
-            ejecucion, agentes.componer_carrusel(pintada, kit, textos), sin_foto=disposiciones_sin_foto(ficha_plantilla, fotos),
+            ejecucion, agentes.componer_carrusel(pintada, kit, textos), sin_foto=disposiciones_sin_foto(ficha_del_run, fotos),
             dormir=agentes.dormir,
         )
-    await _colocar_fotos(ejecucion, fotos, agentes, ficha_plantilla, paginas_citadas, aplicadas)
+    await _colocar_fotos(ejecucion, fotos, agentes, ficha_del_run, paginas_citadas, aplicadas)
 
     # Ciclo de corrección con el revisor real (código + fidelidad) y el corrector envuelto.
     revisor = RevisorCarrusel(

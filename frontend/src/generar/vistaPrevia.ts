@@ -4,6 +4,8 @@
  * Genérica a propósito: trabaja con cualquier SVG que tenga sus páginas como `<g id="slide-N" class="slide">` (hoy el
  * carrusel de 6; mañana el póster de 1). Nunca inventa contenido de la fuente: el texto es de ejemplo y lo dice.
  */
+import { trozoClave } from "../lienzo/efectos.ts";
+import type { Molde } from "../timeline/types.ts";
 import type { Idioma } from "./api.ts";
 
 export interface Pagina {
@@ -63,6 +65,32 @@ const EJEMPLOS: Record<Idioma, Record<string, string>> = {
   },
 };
 
+/** Textos de ejemplo de los slides especiales: pisan a los de arriba en su página. */
+const EJEMPLOS_MOLDE: Record<Idioma, Record<Molde, Record<string, string>>> = {
+  es: {
+    dato: { numero: "15", titulo: "minutos de lectura", cuerpo: "La cifra más fuerte de tu fuente, a toda página." },
+    comparacion: {
+      titulo: "No son lo mismo", lado_a: "Esto", lado_b: "Aquello",
+      texto_a: "Lo que tu fuente dice de la primera cosa.", texto_b: "Lo que tu fuente dice de la segunda.",
+    },
+    lista: {
+      titulo: "Lo que no puede faltar", punto_1: "El primer punto de tu fuente", punto_2: "El segundo, igual de corto",
+      punto_3: "El tercero, para guardar", punto_4: "Y el que falta marcar",
+    },
+  },
+  "pt-BR": {
+    dato: { numero: "15", titulo: "minutos de leitura", cuerpo: "O número mais forte da sua fonte, em página inteira." },
+    comparacion: {
+      titulo: "Não são a mesma coisa", lado_a: "Isto", lado_b: "Aquilo",
+      texto_a: "O que a sua fonte diz da primeira coisa.", texto_b: "O que a sua fonte diz da segunda.",
+    },
+    lista: {
+      titulo: "O que não pode faltar", punto_1: "O primeiro ponto da sua fonte", punto_2: "O segundo, bem curto",
+      punto_3: "O terceiro, para salvar", punto_4: "E o que falta marcar",
+    },
+  },
+};
+
 const escapar = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
@@ -75,16 +103,25 @@ export function prepararPagina(
   idioma: Idioma,
   credito: { atribucion?: string; licencia?: string } = {},
   fotos: readonly (string | null)[] = [],
+  molde?: Molde,
 ): string {
   const ejemplos: Record<string, string> = {
     ...EJEMPLOS[idioma],
+    ...(molde ? EJEMPLOS_MOLDE[idioma][molde] : {}),
     ...(credito.atribucion?.trim() ? { fuente_atribucion: credito.atribucion.trim() } : {}),
     fuente_licencia: credito.licencia?.trim() ?? "",
   };
   // Solo el texto visible (`>{{campo}}`): los atributos `data-campo="{{campo}}"` quedan intactos.
   const conTexto = svg.replace(/>(\s*)\{\{([a-z_0-9]+)\}\}/g, (_, espacio: string, campo: string) =>
     campo.startsWith("imagen_") ? `>${espacio}` : `>${espacio}${escapar(ejemplos[campo] ?? "")}`,
-  );
+  )
+    // Las capas de color de un título (remate, efectos) repiten el texto desde `data-texto`.
+    .replace(/data-texto="\{\{([a-z_0-9]+)\}\}"/g, (_, campo: string) => `data-texto="${escapar(ejemplos[campo] ?? "")}"`)
+    .replace(/(class="[^"]*\befecto-marcador\b[^"]*"[^>]*>)([^<]+)/g, (_, div: string, texto: string) => {
+      const clave = div.includes("numero") ? texto : trozoClave(texto);
+      const i = texto.lastIndexOf(clave);
+      return `${div}${texto.slice(0, i)}<span class="marca-efecto">${clave}</span>${texto.slice(i + clave.length)}`;
+    });
   return conFotos(conTexto, fotos)
     // Sin los @font-face del SVG: la app ya declara esas tipografías una vez (base.css). Reinyectarlos en cada cambio
     // hacía recargar la letra de TODA la página, que «saltaba» al tocar un color.

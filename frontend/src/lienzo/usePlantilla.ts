@@ -3,9 +3,23 @@
  * llega, la plantilla por defecto. Si la pedida no se puede cargar, se informa el error en vez de dibujar con otra.
  */
 import { useEffect, useMemo, useState } from "react";
+import type { PayloadPlantillaElegida } from "../timeline/types.ts";
+import { aplicarEfecto } from "./efectos.ts";
+import { aplicarMoldes } from "./moldes.ts";
 import { aplicarComposicion, aplicarVariante, crearCargadorDePlantillas, ID_PLANTILLA_POR_DEFECTO } from "./cargarPlantilla.ts";
 
+/** Lo que el run eligió para su plantilla (evento `plantilla_elegida`) y cambia el dibujo. */
+export type EleccionPlantilla = Pick<PayloadPlantillaElegida, "composicion" | "moldes" | "efecto"> & {
+  readonly reemplazos?: Readonly<Record<string, string>>;
+};
+
+const SIN_ELECCION: EleccionPlantilla = {};
+
 const cargador = crearCargadorDePlantillas();
+
+/** La elección que trae el evento, en la forma que pide `usePlantilla`. */
+export const eleccionDelRun = (p: PayloadPlantillaElegida | null): EleccionPlantilla =>
+  p ? { composicion: p.composicion, moldes: p.moldes, efecto: p.efecto, reemplazos: p.variante?.reemplazos } : SIN_ELECCION;
 
 export interface PlantillaCargada {
   /** Texto del SVG; null mientras se carga la primera o si falló. */
@@ -15,8 +29,7 @@ export interface PlantillaCargada {
 
 export function usePlantilla(
   plantillaId: string | undefined,
-  reemplazos?: Readonly<Record<string, string>>,
-  composicion?: string,
+  eleccion: EleccionPlantilla = SIN_ELECCION,
   cargar: (id: string) => Promise<string> = cargador,
 ): PlantillaCargada {
   const id = plantillaId ?? ID_PLANTILLA_POR_DEFECTO;
@@ -38,12 +51,14 @@ export function usePlantilla(
   }, [id, cargar]);
 
   // Mientras llega la plantilla nueva se sigue mostrando la anterior (evita un parpadeo); un error ajeno no se arrastra.
-  // Colores y composición del run solo valen para SU plantilla: no se aplican a la anterior mientras llega la nueva.
-  const colores = carga.id === id ? reemplazos : undefined;
-  const siluetas = carga.id === id ? composicion : undefined;
+  // Colores, composición, moldes y efecto del run solo valen para SU plantilla: no se aplican a la anterior mientras llega la nueva.
+  const { composicion, moldes, efecto, reemplazos } = carga.id === id ? eleccion : SIN_ELECCION;
   const svg = useMemo(
-    () => (carga.svg === null ? null : aplicarVariante(aplicarComposicion(carga.svg, siluetas), colores)),
-    [carga.svg, siluetas, colores],
+    () =>
+      carga.svg === null
+        ? null
+        : aplicarVariante(aplicarEfecto(aplicarMoldes(aplicarComposicion(carga.svg, composicion), moldes), efecto), reemplazos),
+    [carga.svg, composicion, moldes, efecto, reemplazos],
   );
   return { svg, error: carga.id === id ? carga.error : null };
 }

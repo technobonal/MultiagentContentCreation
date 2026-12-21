@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from app.agentes.revisor_codigo import nombre_campo
+from app.moldes import unir_campos
 
 # Fin de frase (con sus comillas o paréntesis de cierre) seguido de espacio.
 _FIN = re.compile(r"[.!?…]+[\"'»”)\]]*(?=\s)")
@@ -66,9 +67,10 @@ def separar_campo(texto: str) -> list[str]:
 
 
 def frases_del_slide(campos: Mapping[str, str]) -> list[Frase]:
-    """Frases de todos los campos con texto, numeradas en el orden de los campos."""
+    """Frases de todos los campos con texto, numeradas en el orden de los campos. Los campos cortos de un molde se
+    juzgan unidos al que completan («15» + «minutos por reunión»): una cifra suelta no afirma nada."""
     frases: list[Frase] = []
-    for nombre, texto in campos.items():
+    for nombre, texto in unir_campos(campos).items():
         if isinstance(texto, str):
             for trozo in separar_campo(texto):
                 frases.append(Frase(len(frases) + 1, nombre_campo(nombre), trozo))

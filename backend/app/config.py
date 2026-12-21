@@ -413,6 +413,9 @@ VARIANTE_PLANTILLA = os.environ.get("VARIANTE_PLANTILLA", "")
 # Igual para la composición ("a" o "b" en la Cápsula).
 COMPOSICION_PLANTILLA = os.environ.get("COMPOSICION_PLANTILLA", "")
 
+# Efecto de texto fijo para probarlo ("marcador", "bloque3d", "corte", "trama" o "ninguno"). Vacío: se sortea.
+EFECTO_TEXTO = os.environ.get("EFECTO_TEXTO", "")
+
 # Registro de rechazos (una línea JSON por rechazo). Puede tener texto de fuentes privadas: está fuera de Git.
 RECHAZOS_ARCHIVO = Path(os.environ.get("RECHAZOS_ARCHIVO") or Path(__file__).resolve().parents[1] / "datos" / "rechazos.jsonl")
 

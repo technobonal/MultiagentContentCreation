@@ -137,7 +137,19 @@ export interface PayloadBriefEmitido {
   readonly tipo_mensaje: TipoMensaje;
   readonly roles: readonly RolSlide[];
 }
+/** Slides especiales (contracts/common.schema.json, molde_id). */
+export type Molde = "dato" | "comparacion" | "lista";
+export interface MoldeDeSlide {
+  readonly slide: number;
+  readonly molde: Molde;
+}
+/** Efectos de texto de las letras grandes (efecto_id). */
+export type EfectoTexto = "marcador" | "bloque3d" | "corte" | "trama";
 export interface PayloadPlantillaElegida {
+  /** Slides que usan un molde en este run; ausente si van todos como siempre. */
+  readonly moldes?: readonly MoldeDeSlide[];
+  /** Efecto de texto de la portada y el dato gigante; ausente si va sin efecto. */
+  readonly efecto?: EfectoTexto;
   readonly plantilla_id: string;
   /** Composición (siluetas y adornos), si la plantilla declara composiciones. */
   readonly composicion?: string;

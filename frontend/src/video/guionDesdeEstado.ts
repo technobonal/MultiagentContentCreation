@@ -12,6 +12,7 @@
 
 import { cifras } from "@video/comun/texto";
 import type { Escena, Estilo, Guion, Imagen } from "@video/guion";
+import { unirCampos } from "../lienzo/moldes.ts";
 import type { Estado } from "../timeline/types.ts";
 
 const MAX_ESCENAS_DESARROLLO = 5;
@@ -125,7 +126,11 @@ export function guionDesdeEstado(estado: Estado, estilo: Estilo, marca = "Fidali
   const porSlide = numeros
     .filter((n) => n !== primero && n !== cierre)
     // El cuerpo cuenta el dato; si el slide no tiene cuerpo, alcanza con su título.
-    .map((n) => ({ slide: n, texto: limpio(textos[n]?.cuerpo) || limpio(textos[n]?.titulo) }));
+    // Con molde manda el título: en el dato gigante trae la cifra unida («15 minutos por reunión»).
+    .map((n) => {
+      const t = unirCampos(textos[n]);
+      return { slide: n, texto: (textos[n]?.numero ? "" : limpio(t.cuerpo)) || limpio(t.titulo) };
+    });
   const campos = textos[primero] as Record<string, string | undefined> | undefined;
   const desdeCampos =
     numeros.length === 1 ? CAMPOS_PIEZA_UNICA.map((c) => ({ slide: primero, texto: limpio(campos?.[c]) })) : [];

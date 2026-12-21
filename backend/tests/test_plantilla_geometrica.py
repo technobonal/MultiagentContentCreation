@@ -22,7 +22,7 @@ SVG = (CATALOGO / GEOM / "template.svg").read_text(encoding="utf-8")
 
 def grupo(n: int) -> str:
     inicio = SVG.index(f'<g id="slide-{n}"')
-    fin = SVG.index(f'<g id="slide-{n + 1}"') if n < 6 else SVG.index("</svg>")
+    fin = SVG.index(f'<g id="slide-{n + 1}"') if n < 6 else SVG.index('<g class="molde"')  # los moldes van después del 6
     return SVG[inicio:fin]
 
 

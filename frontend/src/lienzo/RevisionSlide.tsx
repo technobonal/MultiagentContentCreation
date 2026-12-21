@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
-import { alertaVigente, camposEditables, claveCampo, esperaAprobacion, motivosSinHallazgo, pedirInforme, textoActual } from "./aprobacion.ts";
+import { alertaVigente, camposEditables, claveCampo, esperaAprobacion, motivosSinHallazgo, nombreDeCampoVisible, pedirInforme, textoActual } from "./aprobacion.ts";
 import type { Borradores, Informe } from "./aprobacion.ts";
 import {
   cambiosDelSlide, cuerpoEdicion, esTopeReverificacion, pedirReverificacion, resultadoRevision, textosDelSlide,
@@ -218,7 +218,7 @@ export function RevisionSlide({
             <h3 className="revision-zona-titulo">Campos</h3>
             {campos.map((c) => (
               <label key={claveCampo(c.slide, c.campo)} className="panel-aprobacion-campo">
-                {c.campo}
+                {nombreDeCampoVisible(c.campo)}
                 <textarea
                   rows={c.texto.length > 80 ? 3 : 1}
                   maxLength={400}
@@ -254,7 +254,7 @@ export function RevisionSlide({
                   <ul className="revision-resultado-cambios">
                     {resultado.cambios.map((c) => (
                       <li key={c.campo}>
-                        <span className="revision-resultado-campo">{c.campo}</span>
+                        <span className="revision-resultado-campo">{nombreDeCampoVisible(c.campo)}</span>
                         <del>{c.antes}</del>
                         <ins>{c.despues}</ins>
                       </li>

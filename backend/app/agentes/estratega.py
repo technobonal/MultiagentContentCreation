@@ -12,7 +12,7 @@ El código, no el modelo, comprueba que el brief sea coherente (slides completos
 existentes, longitudes) antes de aceptarlo.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from app.agentes.cliente_llm import ClienteLLM
@@ -48,6 +48,8 @@ class Brief:
     fragmentos_por_slide: dict[int, tuple[int, ...]]  # número de slide -> índices de fragmento
     modelo: str  # modelo que realmente contestó (puede diferir del pedido si hubo fallback)
     fallback: bool
+    # Moldes propuestos (slide -> id), sin filtrar: el orquestador decide cuáles quedan (app/moldes.py).
+    moldes: dict[int, object] = field(default_factory=dict)
 
     def payload_evento(self, resolucion) -> dict:
         """Payload del evento `brief_emitido`. Los fragmentos asignados no viajan: los usa el redactor."""
@@ -197,4 +199,5 @@ async def generar_brief(cliente: ClienteLLM, entrada: dict, resolucion, fuente: 
         fragmentos_por_slide={s["numero"]: tuple(dict.fromkeys(s["fragmentos"])) for s in dato["slides"]},
         modelo=resp.modelo,
         fallback=resp.fallback,
+        moldes={s["numero"]: s["molde"] for s in dato["slides"] if s.get("molde")},
     )

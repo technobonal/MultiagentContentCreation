@@ -42,6 +42,17 @@
     font-display: block;
   }
 
+  /* Letras de impacto y a mano: solo en los moldes y en los efectos de texto. */
+  @font-face { font-family:"Bebas Neue"; src:url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  @font-face { font-family:"Caveat Brush"; src:url("../../typography/caveat-brush/CaveatBrush-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  .slide .grande, .slide .numero { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; }
+  .slide .numero { overflow:visible; align-content:end; }
+  .slide .fuerte { font-weight:600; }
+  .slide .mano { font-family:"Caveat Brush", cursive; }
+  /* Un molde no se ve hasta que el lienzo lo pone en su slide (aplicarMoldes). */
+  .molde { display:none; }
+  .slide .molde { display:inline; }
+
   .slide { display: none; }
   .slide.activo { display: inline; }
   .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
@@ -80,7 +91,7 @@
   <!-- ============ Slide 1 · gancho ============ -->
   <g id="slide-1" class="slide activo" data-rol="gancho">
     <rect x="80" y="120" width="96" height="8" fill="#38BDF8"/>
-    <foreignObject x="80" y="390" width="920" height="222" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56">
+    <foreignObject x="80" y="390" width="920" height="222" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" data-efecto-texto="portada" data-efecto-caja="y:276;alto:336;fuente:124;linea:112;min:76;abajo:1" style="--ef-tinta:#F8FAFC;--ef-sombra:#38BDF8;--ef-acento:#38BDF8;--ef-sobre:#0F172A;--ef-corte:#38BDF8">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:74px;height:222px;">{{titulo}}</div>
     </foreignObject>
     <foreignObject x="80" y="660" width="920" height="150" data-campo="{{subtitulo}}" data-lineas-max="3" data-fuente-min="32" data-opcional="true">
@@ -225,5 +236,71 @@
       <rect x="704" y="1180" width="140" height="6" fill="#F8FAFC" fill-opacity=".2"/>
       <rect x="860" y="1180" width="140" height="6" fill="#38BDF8"/>
     </g>
+  </g>
+
+  <!-- ==== Moldes: slides especiales que reemplazan a un «desarrollo» cuando el run los pide (app/moldes.py).
+       aplicarMoldes copia el dibujo adentro del slide y conserva su progreso, teñido con data-tinta. ==== -->
+  <!-- Molde · Dato gigante -->
+  <g class="molde" data-molde="dato" data-tinta="#0F172A">
+    <rect width="1080" height="1350" fill="#38BDF8"/>
+    <foreignObject x="40" y="90" width="1000" height="720" data-campo="{{numero}}" data-lineas-max="1" data-fuente-min="200" data-paso="20" data-efecto-texto="numero" style="--ef-tinta:#0F172A;--ef-sombra:#F8FAFC;--ef-acento:#F8FAFC;--ef-sobre:#0F172A;--ef-corte:#0F172A">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t numero" style="font-size:900px;line-height:720px;height:720px;color:#0F172A;letter-spacing:-18px;">{{numero}}</div>
+    </foreignObject>
+    <path d="M84 850C240 824 520 868 700 834S900 838 990 824" fill="none" stroke="#0F172A" stroke-width="13" stroke-linecap="round"/>
+    <foreignObject x="80" y="882" width="920" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="font-size:66px;line-height:72px;height:144px;color:#0F172A;font-weight:800;letter-spacing:-1.5px;">{{titulo}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1040" width="900" height="132" data-campo="{{cuerpo}}" data-lineas-max="3" data-fuente-min="28" data-sigue="titulo" data-separacion="18">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:34px;line-height:44px;height:132px;color:#0F172A;">{{cuerpo}}</div>
+    </foreignObject>
+  </g>
+  <!-- Molde · Comparación -->
+  <g class="molde" data-molde="comparacion">
+    <foreignObject x="80" y="110" width="920" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:66px;line-height:72px;height:144px;letter-spacing:-1.5px;">{{titulo}}</div>
+    </foreignObject>
+    <g transform="rotate(-2 300 720)">
+      <rect x="50" y="320" width="510" height="800" rx="36" fill="#38BDF8"/>
+    <foreignObject x="92" y="366" width="420" height="126" data-campo="{{lado_a}}" data-lineas-max="1" data-fuente-min="56">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;height:126px;color:#0F172A;">{{lado_a}}</div>
+    </foreignObject>
+      <rect x="92" y="512" width="96" height="8" fill="#0F172A"/>
+    <foreignObject x="92" y="552" width="410" height="500" data-campo="{{texto_a}}" data-lineas-max="10" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:37px;line-height:50px;height:500px;color:#0F172A;">{{texto_a}}</div>
+    </foreignObject>
+    </g>
+    <g transform="rotate(2.5 780 760)">
+      <rect x="512" y="396" width="510" height="780" rx="36" fill="#000000" fill-opacity=".28"/>
+      <rect x="536" y="376" width="500" height="780" rx="36" fill="#F8FAFC"/>
+    <foreignObject x="580" y="422" width="410" height="126" data-campo="{{lado_b}}" data-lineas-max="1" data-fuente-min="56">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;height:126px;color:#0F172A;">{{lado_b}}</div>
+    </foreignObject>
+      <rect x="580" y="568" width="96" height="8" fill="#0F172A"/>
+    <foreignObject x="580" y="608" width="410" height="500" data-campo="{{texto_b}}" data-lineas-max="10" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:37px;line-height:50px;height:500px;color:#0F172A;">{{texto_b}}</div>
+    </foreignObject>
+    </g>
+  </g>
+  <!-- Molde · Lista para marcar -->
+  <g class="molde" data-molde="lista">
+    <foreignObject x="80" y="110" width="920" height="156" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="46">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:78px;height:156px;letter-spacing:-2px;">{{titulo}}</div>
+    </foreignObject>
+    <text x="80" y="356" class="mano" font-size="62" fill="#38BDF8">checklist</text>
+    <path d="M80 378C140 368 200 386 300 372" fill="none" stroke="#38BDF8" stroke-width="7" stroke-linecap="round"/>
+    <g fill="none" stroke="#F8FAFC" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M84 446l104-4 3 102-106 4z"/><path d="M86 626l100 3 2 100-105-2z"/><path d="M83 808l106-3-2 104-101 1z"/><path d="M85 988l102 2 1 101-104 1z"/></g>
+    <g fill="none" stroke="#38BDF8" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"><path d="M100 484l36 42 88-120"/><path d="M100 666l36 40 90-122"/><path d="M100 846l38 42 86-120"/></g>
+    <foreignObject x="270" y="438" width="730" height="112" data-campo="{{punto_1}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="font-size:44px;line-height:56px;height:112px;display:flex;align-items:center;">{{punto_1}}</div>
+    </foreignObject>
+    <foreignObject x="270" y="620" width="730" height="112" data-campo="{{punto_2}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="font-size:44px;line-height:56px;height:112px;display:flex;align-items:center;">{{punto_2}}</div>
+    </foreignObject>
+    <foreignObject x="270" y="800" width="730" height="112" data-campo="{{punto_3}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="font-size:44px;line-height:56px;height:112px;display:flex;align-items:center;">{{punto_3}}</div>
+    </foreignObject>
+    <foreignObject x="270" y="982" width="730" height="112" data-campo="{{punto_4}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="font-size:44px;line-height:56px;height:112px;display:flex;align-items:center;">{{punto_4}}</div>
+    </foreignObject>
   </g>
 </svg>

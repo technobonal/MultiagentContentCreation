@@ -67,6 +67,14 @@ Los pósters y el video entusiasman, pero no son lo que hoy frena la venta: lo q
 
 ## Qué sigue (actualizado el 2026-12-07)
 
+### Slides especiales y efectos de texto (pedido de Frank, 2026-12-21)
+
+- [x] Tanda 1 (2026-12-21): 3 «moldes» para los slides 3 y 4 de los carruseles Oscuro, Cápsula y Geométrica: **dato gigante** (cifra enorme; en la Cápsula, un reloj que se llena solo si la cifra son minutos), **comparación** (lado A vs lado B) y **lista para marcar** (4 puntos). El estratega los propone solo si la fuente da para eso y el código los valida (`app/moldes.py`: el dato exige una cifra que esté en los fragmentos). Si el redactor no puede llenarlo sin inventar, escribe «no aplica» y el slide vuelve al diseño de siempre con un `plantilla_elegida` corregido (`causa`). Un slide con foto propia de la persona no lleva molde. 4 **efectos de texto** para la portada y la cifra: marcador a mano, bloque 3D, corte y trama impresa (`frontend/src/lienzo/efectos.ts`; tipografías Bebas Neue y Caveat Brush, OFL). En «Nuevo carrusel», el bloque «Slides especiales» (elegir cuáles se permiten, con vista previa) y «Efecto de las letras grandes». Contratos: `moldes` y `efecto` en `plantilla_elegida`, la ficha y `diseno`.
+- [x] UX del paso «Diseño» (2026-12-21, pedido de Frank: «no se entiende para quien lo usa por primera vez»): tarjetas de diseño en mosaico chico (miniatura + nombre; la descripción en el globo y para el lector de pantalla), preguntas en lenguaje llano («¿Qué colores?», «¿Slides extra?», «¿Estilo del título?») con una línea de ayuda, casillas visibles en vez de «+»/«✓» y lo opcional plegado en «Más opciones (opcional)» con el resumen de lo elegido. El marcador ya no tapa los espacios del título.
+- [ ] Tanda 2: antes/después, mito/realidad, línea de tiempo.
+- [ ] Tanda 3: cita destacada, foto a pantalla completa.
+- [ ] Más efectos: eco, globo, repetido, aberración. Carruseles de 5 a 10 slides. Importar desde Figma/Penpot.
+
 ### Prioritario: system design para vender (evaluación del 2026-12-07: arquitectura 7.5/10, sistema de diseño 6.5/10)
 
 Sin estas tres no hay producto para más de una persona. En este orden:

@@ -273,6 +273,42 @@
       ]
     }
   ],
+  "moldes": [
+    {
+      "id": "dato", "nombre": "Dato gigante", "slides": [3, 4], "fondo": "#0A0D18",
+      "campos": [
+        {"nombre": "{{numero}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 8, "lineas_max": 1, "tamano_fuente_min": 200},
+        {"nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 32, "lineas_max": 2, "tamano_fuente_min": 40},
+        {"nombre": "{{cuerpo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 120, "lineas_max": 3, "tamano_fuente_min": 28}
+      ]
+    },
+    {
+      "id": "comparacion", "nombre": "Comparación", "slides": [3, 4], "fondo": "#0A0D18",
+      "campos": [
+        {"nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 46, "lineas_max": 1, "tamano_fuente_min": 28},
+        {"nombre": "{{lado_a}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 16, "lineas_max": 1, "tamano_fuente_min": 80},
+        {"nombre": "{{texto_a}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 120, "lineas_max": 4, "tamano_fuente_min": 30},
+        {"nombre": "{{lado_b}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 16, "lineas_max": 1, "tamano_fuente_min": 80},
+        {"nombre": "{{texto_b}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 120, "lineas_max": 4, "tamano_fuente_min": 30}
+      ]
+    },
+    {
+      "id": "lista", "nombre": "Lista para marcar", "slides": [3, 4], "fondo": "#0A0D18",
+      "campos": [
+        {"nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 44, "lineas_max": 2, "tamano_fuente_min": 64},
+        {"nombre": "{{punto_1}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 58, "lineas_max": 2, "tamano_fuente_min": 32},
+        {"nombre": "{{punto_2}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 58, "lineas_max": 2, "tamano_fuente_min": 32},
+        {"nombre": "{{punto_3}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 58, "lineas_max": 2, "tamano_fuente_min": 32},
+        {"nombre": "{{punto_4}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 58, "lineas_max": 2, "tamano_fuente_min": 32}
+      ]
+    }
+  ],
+  "efectos": [
+    {"id": "marcador", "nombre": "Marcador a mano"},
+    {"id": "bloque3d", "nombre": "Bloque 3D"},
+    {"id": "corte", "nombre": "Corte"},
+    {"id": "trama", "nombre": "Trama impresa"}
+  ],
   "recursos": {
     "fuentes_tipograficas": [
       {
@@ -282,7 +318,9 @@
       {
         "familia": "JetBrains Mono",
         "licencia": "OFL-1.1"
-      }
+      },
+      {"familia": "Bebas Neue", "licencia": "OFL-1.1"},
+      {"familia": "Caveat Brush", "licencia": "OFL-1.1"}
     ]
   },
   "calidad": {

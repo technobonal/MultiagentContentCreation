@@ -4,6 +4,7 @@
  * para que una persona pueda archivar o mostrar qué se publicó y contra qué fuente se verificó.
  */
 import type { Estado, Gravedad, Veredicto } from "../timeline/types.ts";
+import { unirCampos } from "./moldes.ts";
 import { localizarAfirmacion, VEREDICTOS } from "./revisor.ts";
 
 const ESTADOS: Readonly<Record<string, string>> = {
@@ -15,7 +16,9 @@ const ESTADOS: Readonly<Record<string, string>> = {
   sin_fuente_verificada: "Sin fuente verificada",
 };
 
-const CAMPOS = ["titulo", "subtitulo", "cuerpo", "cta"] as const;
+const CAMPOS = [
+  "titulo", "subtitulo", "cuerpo", "texto_a", "texto_b", "punto_1", "punto_2", "punto_3", "punto_4", "cta",
+] as const;
 
 export interface AfirmacionReporte {
   readonly afirmacion: string;
@@ -67,7 +70,7 @@ export function armarReporte(estado: Estado): Reporte | null {
   // Con el historial: cada ronda de re-revisión reusa los ids (a1, a2…), así que `actual` solo guarda la última.
   const ledger = Object.values(estado.ledger).flatMap((r) => r.historial);
   const slides = numeros.map((n) => {
-    const campos = estado.lienzo.textos[n] ?? {};
+    const campos = unirCampos(estado.lienzo.textos[n]); // como los juzgó el revisor: «15 minutos por reunión»
     const textos = CAMPOS.map((c) => campos[c]).filter((t): t is string => typeof t === "string" && t.trim() !== "");
     const publicado = textos.join("\n");
     // Solo lo que sigue en el texto publicado: una afirmación de un texto ya corregido no es parte del carrusel.

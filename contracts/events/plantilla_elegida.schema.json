@@ -34,6 +34,25 @@
           "type": "string",
           "pattern": "^[a-z0-9_]{1,40}$"
         },
+        "moldes": {
+          "$comment": "Slides que en este run usan un molde de la ficha (dato gigante, comparación, lista). Ausente si todos van como siempre. Si el texto no da para un molde, el director emite otra plantilla_elegida (con causa en la primera) sin él: vale la última.",
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$comment": "Qué molde usa un slide.",
+            "type": "object",
+            "required": ["slide", "molde"],
+            "additionalProperties": false,
+            "properties": {
+              "slide": { "$ref": "../common.schema.json#/$defs/slide_num" },
+              "molde": { "$ref": "../common.schema.json#/$defs/molde_id" }
+            }
+          }
+        },
+        "efecto": {
+          "$ref": "../common.schema.json#/$defs/efecto_id",
+          "description": "Efecto de texto de las letras grandes. Ausente si el run va sin efecto."
+        },
         "variante": {
           "$comment": "Variante de color de la plantilla, solo si su ficha declara variantes. Viaja completa para que el lienzo la aplique sin leer la ficha y el run conserve sus colores. Los fondos de colocar_fondo ya vienen con la variante aplicada.",
           "type": "object",

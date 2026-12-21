@@ -37,7 +37,7 @@ import { RevisionSlide } from "./lienzo/RevisionSlide.tsx";
 import { TiraMiniaturas } from "./lienzo/TiraMiniaturas.tsx";
 // NUEVO: estado de la conexión SSE.
 import { useEnVivo } from "./lienzo/useEnVivo.ts";
-import { usePlantilla } from "./lienzo/usePlantilla.ts";
+import { eleccionDelRun, usePlantilla } from "./lienzo/usePlantilla.ts";
 import { useReproductor } from "./lienzo/useReproductor.ts";
 // NUEVO: fuente de eventos por SSE (misma interfaz que Reproductor).
 import { crearFuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
@@ -119,8 +119,7 @@ function Pantalla({
   // La plantilla la decide el run (evento plantilla_elegida); mientras no llega, la de por defecto.
   const { svg, error: errorSvg } = usePlantilla(
     vista.estado.plantilla?.plantilla_id,
-    vista.estado.plantilla?.variante?.reemplazos,
-    vista.estado.plantilla?.composicion,
+    eleccionDelRun(vista.estado.plantilla),
   );
 
   // "auto" = idioma de la guía; si el usuario elige otro, manda su elección.

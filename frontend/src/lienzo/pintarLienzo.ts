@@ -10,7 +10,9 @@
 import { ajustarTexto } from "./ajusteTexto.ts";
 import type { Medidor, ResultadoAjuste } from "./ajusteTexto.ts";
 import { textoCampoCalculado } from "./camposCalculados.ts";
+import { ponerTexto } from "./efectos.ts";
 import { crearMedidorDOM } from "./medidorDOM.ts";
+import { pintarReloj } from "./moldes.ts";
 import { pintarQr } from "./qr.ts";
 import type { Estado, ImagenColocada } from "../timeline/types.ts";
 
@@ -122,6 +124,26 @@ function moverA(el: Element, y: number, alto: number): void {
   el.setAttribute("height", String(alto));
 }
 
+// Hasta dónde puede subir un título con efecto cuando la foto le deja menos lugar.
+const TOPE_TITULO_EFECTO = 150;
+
+/**
+ * Un título con efecto usa letra más grande que la caja de la disposición: conserva su borde de abajo (el que lo separa
+ * del subtítulo) y crece hacia arriba. Si aun así no le alcanza, la letra se achica en proporción (`data-factor`).
+ */
+function conEfecto<T extends { y: number; alto: number; lineas_max?: number }>(campoEl: SVGElement, e: T | undefined, alto0: number): T | undefined {
+  const div = campoEl.querySelector<HTMLElement>("div");
+  if (!div || !campoEl.hasAttribute("data-efecto-activo")) return e;
+  delete div.dataset.factor;
+  if (!e) return e;
+  const abajo = e.y + e.alto;
+  const alto = Math.min(alto0, abajo - TOPE_TITULO_EFECTO);
+  const linea = parseFloat(div.dataset.baseLh ?? div.style.lineHeight);
+  const lineas = e.lineas_max ?? original(campoEl, "data-lineas-max");
+  if (linea * lineas > alto) div.dataset.factor = String(alto / (linea * lineas));
+  return { ...e, y: abajo - alto, alto };
+}
+
 /**
  * F3 · Aplica la disposición del slide (la que eligió el backend según la foto) o vuelve a la base de la plantilla.
  * Mueve los textos (y su alto y su tope de líneas), el hueco de la foto con su recorte, y las formas ancladas a un
@@ -144,7 +166,7 @@ export function aplicarDisposicion(raiz: ParentNode, slide: ParentNode, numero: 
     if (!principal?.hasAttribute("y")) continue;
     const y0 = original(principal, "y");
     const h0 = original(principal, "height");
-    const e = destino.get(nombre);
+    const e = conEfecto(campoEl, destino.get(nombre), h0);
     const y = e?.y ?? y0;
     const alto = e?.alto ?? h0;
     desplazamiento.set(nombre, { dy: y - y0, dh: alto - h0 });
@@ -281,8 +303,9 @@ export function pintarLienzo(
         div.dataset.baseFuente = String(parseFloat(div.style.fontSize));
         div.dataset.baseLh = String(parseFloat(div.style.lineHeight));
       }
-      const fuenteBase = Number(div.dataset.baseFuente);
-      const lineHeightBase = Number(div.dataset.baseLh);
+      const factor = Number(div.dataset.factor ?? 1);
+      const fuenteBase = Math.floor(Number(div.dataset.baseFuente) * factor);
+      const lineHeightBase = Math.floor(Number(div.dataset.baseLh) * factor);
 
       // Un evento de texto tiene prioridad; si no hay, se usa el campo calculado por código.
       const dibujado = estado.lienzo.textos[numero]?.[nombre] ?? textoCampoCalculado(estado, nombre);
@@ -311,7 +334,7 @@ export function pintarLienzo(
 
       // Slide inactivo: se escribe el texto sin ajustar (puede estar en display:none y no medir).
       if (!activo) {
-        div.textContent = texto;
+        ponerTexto(div, texto);
         div.dataset.texto = texto;
         limpiarMarcador(div);
         resultados.push({ slide: numero, campo: nombre, resultado: null });
@@ -323,7 +346,7 @@ export function pintarLienzo(
 
       // Datos incompletos en el SVG: se escribe el texto con el tamaño base y no se ajusta.
       if (![fuenteBase, lineHeightBase, fuenteMin, lineasMax].every(Number.isFinite)) {
-        div.textContent = texto;
+        ponerTexto(div, texto);
         div.dataset.texto = texto;
         limpiarMarcador(div);
         resultados.push({ slide: numero, campo: nombre, resultado: null });
@@ -332,12 +355,14 @@ export function pintarLienzo(
 
       // Ajuste puro con el medidor del campo.
       const resultado = ajustarTexto(
-        { texto, fuenteBase, lineHeightBase, fuenteMin, lineasMax },
+        // `data-paso`: una cifra de 900 px bajando de a 2 px mediría cientos de veces.
+        { texto, fuenteBase, lineHeightBase, fuenteMin: Math.min(fuenteMin, fuenteBase), lineasMax,
+          paso: numeroDeAtributo(campoEl, "data-paso") },
         fabrica(div),
       );
 
       // Se aplica el resultado de forma explícita (no se depende del último estado del medidor).
-      div.textContent = texto;
+      ponerTexto(div, texto);
       div.dataset.texto = texto;
       div.style.fontSize = `${resultado.fuentePx}px`;
       div.style.lineHeight = `${resultado.lineHeightPx}px`;
@@ -356,6 +381,7 @@ export function pintarLienzo(
     }
     // Solo el slide activo tiene medidas; los demás se acomodan cuando se muestran.
     if (activo) acercarTextos(slide, resultados, numero);
+    pintarReloj(slide);
     mostrarAcompanantes(slide);
   }
 
