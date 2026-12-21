@@ -12,12 +12,13 @@ import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import config
+from app.almacen import AlmacenError
 from app.api.rutas import router
 from app.api.video import router_video
 from app.api.cuenta import router_cuenta
@@ -122,6 +123,15 @@ if config.CORS_ORIGENES:
     )
 
 # SD1b: la sesión queda libre; el resto de /api pide `usuario_actual` (con CUENTAS=0 es el usuario «local»).
+
+
+@app.exception_handler(AlmacenError)
+async def almacen_caido(_: Request, exc: AlmacenError) -> JSONResponse:
+    """La nube (o el disco) no respondió: se dice eso, no «no existe» ni un error técnico."""
+    logging.getLogger(__name__).error("Almacén: %s", exc)
+    return JSONResponse({"detail": "No pudimos llegar a tus datos guardados. No se perdió nada: probá de nuevo en un minuto."}, 503)
+
+
 app.include_router(router_sesion)
 app.include_router(router_cuenta)  # SD1e: «Mi cuenta» (protegida por su propia dependencia)
 app.include_router(router, dependencies=[Depends(usuario_actual)])

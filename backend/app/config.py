@@ -418,9 +418,12 @@ LECCIONES_MAX_POR_AGENTE = int(os.environ.get("LECCIONES_MAX_POR_AGENTE") or 5)
 # del pedido (el servidor sirve la página compilada en :8000). En desarrollo con Vite, la de Vite (http://127.0.0.1:5173).
 EXPORTAR_URL_BASE = os.environ.get("EXPORTAR_URL_BASE", "").strip()
 
-# P2 · Almacén de los datos de la plataforma (runs, fotos…): «local» (carpeta, por defecto) u «oci» (Object Storage, P2c).
+# P2 · Almacén de los datos de la plataforma (runs, fotos…): «local» (carpeta, por defecto) u «oci» (Object Storage, SD2).
 ALMACEN = os.environ.get("ALMACEN", "local").strip().lower() or "local"
 ALMACEN_DIR = Path(os.environ.get("ALMACEN_DIR") or Path(__file__).resolve().parents[1] / "datos" / "almacen")
+# Credenciales de OCI: ver app/almacen/oci_storage.py. El bucket es compartido con otros proyectos: siempre con prefijo.
+OCI_BUCKET_NAME = os.environ.get("OCI_BUCKET_NAME", "").strip() or "nuevamente-storage"
+OCI_PREFIJO = os.environ.get("OCI_PREFIJO", "").strip() or "fidalia"
 
 # SD1 · Cuentas. Con CUENTAS=0 (por defecto, desarrollo local y tests) no se pide ingreso: todo es del usuario «local».
 # Con CUENTAS=1 cada ruta de /api pide una sesión (cookie HttpOnly) y cada cliente ve solo lo suyo.

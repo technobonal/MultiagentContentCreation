@@ -18,6 +18,7 @@ from datetime import datetime
 from enum import Enum
 from functools import lru_cache
 
+from app.almacen import AlmacenError
 from app import config
 from app.events.validador import comprobar_evento
 from app.resolution import Resolucion
@@ -336,7 +337,9 @@ class RegistroRuns:
             return ejecucion
         try:
             datos = await asyncio.to_thread(persistencia.leer, self.almacen, run_id)
-        except Exception as exc:  # almacén caído: se informa como «no existe» y queda en el registro
+        except AlmacenError:  # almacén caído: la API responde 503 (el run puede existir; decir «no existe» asusta)
+            raise
+        except Exception as exc:  # guardado dañado: se informa como «no existe» y queda en el registro
             log.warning("No se pudo leer el run %s del almacén: %s", run_id, exc)
             return None
         if datos is None:

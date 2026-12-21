@@ -2,7 +2,7 @@
 
 Una interfaz chica y dos implementaciones intercambiables (se elige con `ALMACEN` en el `.env`):
   · `local`: una carpeta del disco (desarrollo y tests; por defecto `backend/datos/almacen`, fuera de Git).
-  · `oci`: un bucket de OCI Object Storage (producción; P2c).
+  · `oci`: un bucket de OCI Object Storage (`oci_storage.py`; SD2).
 
 Se piensa como Object Storage desde el principio: objetos enteros por clave, sin «agregar una línea» (Object Storage
 no tiene append). Por eso cada run es su propio objeto (`runs/<run_id>/run.json`) en vez de una línea de un .jsonl.
@@ -12,6 +12,7 @@ Los métodos son síncronos (la red de OCI bloquea): quien los llama desde la AP
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Protocol
 
 # Segmentos seguros: letras, dígitos, «_», «-» y «.» (sin «..»): ninguna clave puede salir de su carpeta o prefijo.
@@ -41,6 +42,16 @@ class Almacen(Protocol):
         """Las claves que empiezan con `prefijo`, ordenadas."""
 
 
+@lru_cache(maxsize=1)
+def almacen_oci() -> Almacen:
+    """El almacén de OCI: una sola conexión por proceso (autenticarse en cada pedido sería lento)."""
+    from app import config
+    from app.almacen import oci_storage
+
+    cliente, namespace = oci_storage.conectar()
+    return oci_storage.AlmacenOCI(cliente, namespace, config.OCI_BUCKET_NAME, config.OCI_PREFIJO)
+
+
 def crear_almacen() -> Almacen:
     """El almacén que pide la configuración."""
     from app import config
@@ -49,4 +60,6 @@ def crear_almacen() -> Almacen:
         from app.almacen.local import AlmacenLocal
 
         return AlmacenLocal(config.ALMACEN_DIR)
-    raise ValueError(f"ALMACEN={config.ALMACEN!r} no está disponible todavía (opciones: local).")
+    if config.ALMACEN == "oci":
+        return almacen_oci()
+    raise ValueError(f"ALMACEN={config.ALMACEN!r} no existe (opciones: local, oci).")

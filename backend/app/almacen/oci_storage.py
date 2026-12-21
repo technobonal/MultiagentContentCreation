@@ -1,0 +1,127 @@
+"""oci_storage.py — SD2 (P2b) · Almacén en un bucket de OCI Object Storage. Se activa con `ALMACEN=oci`.
+
+La conexión está adaptada del servidor de Object Storage de otro proyecto de Frank. Credenciales, en este orden:
+  1. `OCI_LOCAL_DEV=1`: el archivo `~/.oci/config` de esta máquina (desarrollo).
+  2. `OCI_USER_OCID`, `OCI_TENANCY_OCID`, `OCI_FINGERPRINT`, `OCI_REGION` y `OCI_PRIVATE_KEY` (servidor fuera de OCI).
+  3. Instance Principal (servidor dentro de OCI: sin claves guardadas); si no hay, `~/.oci/config`.
+Ningún mensaje de error incluye valores de las credenciales.
+"""
+from __future__ import annotations
+
+import os
+import threading
+import time
+from typing import Any
+
+from app.almacen import AlmacenError, validar_clave
+
+_VARS_API_KEY = ("OCI_USER_OCID", "OCI_TENANCY_OCID", "OCI_FINGERPRINT", "OCI_REGION", "OCI_PRIVATE_KEY")
+_TIMEOUT_SEG = (5, 60)  # conectar, leer
+# La sesión y la cuenta se leen en CADA pedido: sin esta memoria corta, cada clic pagaría dos viajes a la nube.
+_PREFIJO_MEMORIA = "cuentas/"
+_MEMORIA_SEG = 10.0
+
+
+def _config_desde_entorno() -> dict | None:
+    """La config de la API key, o None si no hay ninguna variable. Si faltan algunas, falla diciendo cuáles."""
+    valores = {nombre: (os.environ.get(nombre) or "").strip() for nombre in _VARS_API_KEY}
+    if not any(valores.values()):
+        return None
+    faltan = [nombre for nombre, valor in valores.items() if not valor]
+    if faltan:
+        raise AlmacenError("Configuración de OCI incompleta. Faltan variables: " + ", ".join(faltan))
+    return {
+        "user": valores["OCI_USER_OCID"],
+        "tenancy": valores["OCI_TENANCY_OCID"],
+        "fingerprint": valores["OCI_FINGERPRINT"],
+        "region": valores["OCI_REGION"],
+        # Algunos paneles guardan los saltos de línea de la clave como «\n» escritos.
+        "key_content": valores["OCI_PRIVATE_KEY"].replace("\\n", "\n"),
+    }
+
+
+def conectar() -> tuple[Any, str]:
+    """El cliente de Object Storage y el namespace de la cuenta."""
+    import oci
+
+    opciones = {"timeout": _TIMEOUT_SEG, "retry_strategy": oci.retry.DEFAULT_RETRY_STRATEGY}
+    crear = oci.object_storage.ObjectStorageClient
+    try:
+        if os.environ.get("OCI_LOCAL_DEV") == "1":
+            cliente = crear(oci.config.from_file(), **opciones)
+        elif (propia := _config_desde_entorno()) is not None:
+            oci.config.validate_config(propia)
+            cliente = crear(propia, **opciones)
+        else:
+            try:
+                firmante = oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
+                cliente = crear({}, signer=firmante, **opciones)
+            except Exception:  # noqa: BLE001 - fuera de OCI no hay Instance Principal: queda el archivo local
+                cliente = crear(oci.config.from_file(), **opciones)
+        return cliente, cliente.get_namespace().data
+    except AlmacenError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - se informa el tipo, no el detalle (podría traer datos de la credencial)
+        raise AlmacenError(f"No se pudo conectar con OCI ({type(exc).__name__}). Revisá las credenciales.") from exc
+
+
+def _motivo(exc: Exception) -> str:
+    estado, codigo = getattr(exc, "status", None), getattr(exc, "code", None)
+    return f"{estado} {codigo}" if estado else type(exc).__name__
+
+
+class AlmacenOCI:
+    def __init__(self, cliente: Any, namespace: str, bucket: str, prefijo: str, reloj=time.monotonic):
+        self.cliente, self.namespace, self.bucket = cliente, namespace, bucket
+        self.prefijo = validar_clave(prefijo.strip("/")) + "/"  # nunca la raíz: el bucket lo usan otros proyectos
+        self._reloj = reloj
+        self._memoria: dict[str, tuple[float, bytes]] = {}
+        self._candado = threading.Lock()
+
+    def _recordar(self, clave: str, datos: bytes) -> None:
+        if clave.startswith(_PREFIJO_MEMORIA):
+            ahora = self._reloj()
+            with self._candado:
+                self._memoria = {c: v for c, v in self._memoria.items() if v[0] > ahora}
+                self._memoria[clave] = (ahora + _MEMORIA_SEG, datos)
+
+    def guardar(self, clave: str, datos: bytes, tipo: str = "application/octet-stream") -> None:
+        nombre = self.prefijo + validar_clave(clave)
+        try:
+            self.cliente.put_object(self.namespace, self.bucket, nombre, datos, content_type=tipo)
+        except Exception as exc:  # noqa: BLE001 - red, permisos o servicio: quien llama solo conoce AlmacenError
+            with self._candado:
+                self._memoria.pop(clave, None)
+            raise AlmacenError(f"No se pudo guardar {clave} en OCI: {_motivo(exc)}") from exc
+        self._recordar(clave, datos)
+
+    def leer(self, clave: str) -> bytes | None:
+        nombre = self.prefijo + validar_clave(clave)
+        with self._candado:
+            recordado = self._memoria.get(clave)
+        if recordado and recordado[0] > self._reloj():
+            return recordado[1]
+        try:
+            datos = self.cliente.get_object(self.namespace, self.bucket, nombre).data.content
+        except Exception as exc:  # noqa: BLE001
+            # OCI también responde 404 si falta el bucket o el permiso. Tomarlo como «no existe» haría creer que no hay
+            # usuarios, y la próxima alta pisaría el archivo: solo ObjectNotFound es un objeto que no está.
+            if getattr(exc, "status", None) == 404 and getattr(exc, "code", None) == "ObjectNotFound":
+                return None
+            raise AlmacenError(f"No se pudo leer {clave} de OCI: {_motivo(exc)}") from exc
+        self._recordar(clave, datos)
+        return datos
+
+    def listar(self, prefijo: str) -> list[str]:
+        claves: list[str] = []
+        inicio = None
+        try:
+            while True:
+                opciones = {"start": inicio} if inicio else {}
+                pagina = self.cliente.list_objects(self.namespace, self.bucket, prefix=self.prefijo + prefijo, **opciones).data
+                claves += [o.name[len(self.prefijo):] for o in pagina.objects]
+                inicio = pagina.next_start_with
+                if not inicio:
+                    return sorted(claves)
+        except Exception as exc:  # noqa: BLE001
+            raise AlmacenError(f"No se pudo listar {prefijo} en OCI: {_motivo(exc)}") from exc
