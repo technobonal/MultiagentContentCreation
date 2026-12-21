@@ -17,8 +17,9 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Protocol
 
-# Segmentos seguros: letras, dígitos, «_», «-» y «.» (sin «..»): ninguna clave puede salir de su carpeta o prefijo.
-_SEGMENTO = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,120}")
+# Segmentos seguros, sin «/» ni «..»: ninguna clave puede salir de su carpeta o prefijo. Admite tildes, espacios y
+# paréntesis porque las fuentes y fotos conservan el nombre que les puso la persona.
+_SEGMENTO = re.compile(r"[\w()-](?:[\w .()-]{0,119}[\w)-])?")
 
 
 class AlmacenError(Exception):

@@ -22,8 +22,9 @@ from fastapi.responses import JSONResponse
 from app import config
 from app.api.rutas import _mios
 from app.api.sesion import obtener_cuentas, usuario_actual
-from app.cuentas import DUENO_LOCAL, CuentaError, Usuario, carpeta_fuentes
+from app.cuentas import DUENO_LOCAL, CuentaError, Usuario, puede_ver
 from app.cuentas.cupo import aplica_cupo, es_exento, obtener_cupos
+from app.fuentes import nube
 from app.runs.metricas import leer_metricas
 from app.runs.rechazos import leer_rechazos
 
@@ -121,11 +122,13 @@ async def eliminar_cuenta(request: Request) -> JSONResponse:
     cuerpo = await _cuerpo(request)
     if (_texto(cuerpo, "confirmar") or "").strip().casefold() != usuario.email:
         raise HTTPException(422, "Para eliminar la cuenta escribí tu email exactamente.")
-    carpeta = carpeta_fuentes(usuario)
+    # Sus fuentes y fotos se borran primero: si la nube falla, la cuenta sigue y se puede reintentar. Lo común (del
+    # dueño legado) nunca se borra.
+    if not puede_ver(DUENO_LOCAL, usuario):
+        if nube.en_la_nube():
+            await asyncio.to_thread(nube.borrar_de, usuario.id)
+        await asyncio.to_thread(shutil.rmtree, config.FUENTES_DIR / "usuarios" / usuario.id, True)
     await asyncio.to_thread(obtener_cuentas().eliminar, usuario.id)
-    # Sus fuentes subidas se borran; la carpeta común (dueño legado o CUENTAS=0) nunca.
-    if carpeta != config.FUENTES_DIR and carpeta.parent == config.FUENTES_DIR / "usuarios":
-        await asyncio.to_thread(shutil.rmtree, carpeta, True)
     respuesta = JSONResponse({"eliminada": True})
     respuesta.delete_cookie(config.SESION_COOKIE, path="/")
     return respuesta

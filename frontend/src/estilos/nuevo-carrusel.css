@@ -131,6 +131,10 @@
   font-size: var(--letra-detalle);
 }
 
+.zona-vence {
+  margin: 0;
+}
+
 .zona-aviso {
   margin: 0;
   color: #fca5a5;

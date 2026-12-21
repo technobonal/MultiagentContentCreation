@@ -14,6 +14,7 @@ export interface Fuente {
   tipo: string; // md | txt | pdf
   bytes: number;
   modificada: number;
+  vence?: string | null; // SD2: cuándo se borra sola (null = no vence)
 }
 
 /** SD1f-3 · Foto propia (JPG/PNG): el ancho y el alto sirven para avisar si alcanza para imprimir (póster). */
@@ -22,6 +23,7 @@ export interface Foto {
   bytes: number;
   ancho: number;
   alto: number;
+  vence?: string | null;
 }
 
 export interface Plantilla {

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { detalleReel, puedeReintentar } from "../lienzo/FilaReel.tsx";
 import { ListaVencimientos } from "./AvisoVencimientos.tsx";
-import { cuantoFalta, pedirPorVencer, textoVence } from "./vencimiento.ts";
+import { cuantoFalta, pedirPorVencer, textoVence, textoFotos, textoSubida } from "./vencimiento.ts";
 
 const HOY = new Date(2026, 11, 21, 22, 0);
 const el = (mes: number, dia: number, año = 2026) => new Date(año, mes - 1, dia, 9, 0).toISOString();
@@ -33,5 +33,18 @@ describe("vencimiento de los videos", () => {
   it("si el servidor no responde, no hay aviso", async () => {
     expect(await pedirPorVencer(async () => { throw new Error("red"); })).toEqual([]);
     expect(await pedirPorVencer(async () => new Response("{}", { status: 503 }))).toEqual([]);
+  });
+});
+
+describe("lo que sube la persona", () => {
+  const hoy = new Date("2026-12-21T12:00:00");
+  it("dice cuándo se borra y que lo creado queda", () => {
+    expect(textoSubida("2027-01-10T12:00:00+00:00", hoy)).toBe("Se borra sola el 10 de enero de 2027. Lo que ya creaste con ella no se pierde.");
+    expect(textoSubida(null, hoy)).toBe("");
+  });
+  it("con varias fotos avisa por la primera que se va", () => {
+    const fotos = [{ vence: "2027-01-10T12:00:00+00:00" }, { vence: "2026-12-29T12:00:00+00:00" }];
+    expect(textoFotos(fotos, hoy)).toBe("Tus fotos se borran solas; la primera, el 29 de diciembre.");
+    expect([textoFotos([], hoy), textoFotos([{}], hoy)]).toEqual(["", ""]);
   });
 });

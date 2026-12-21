@@ -28,9 +28,10 @@ def _limpio(monkeypatch, tmp_path):
 
 
 def test_tipo_de_cada_clave():
-    assert [tipo_de(c) for c in ("videos/r/a.mp4", "runs/r/imagenes/x", "runs/r/run.json", "cuentas/usuarios.json",
+    assert [tipo_de(c) for c in ("videos/r/a.mp4", "runs/r/imagenes/x", "runs/r/run.json", "cuentas/usuarios.json", "subidas/u/fotos/a.png",
+                                 "subidas/u/fuentes/a.pdf",
                                  "aprendizaje/lecciones.json", "raro/x")] == [
-        "videos", "fotos", "runs", "cuentas", "aprendizaje", "otros"]
+        "videos", "fotos", "runs", "cuentas", "fotos", "fuentes", "aprendizaje", "otros"]
 
 
 def test_suma_por_tipo_usuario_y_dia(monkeypatch, tmp_path):
@@ -48,12 +49,12 @@ def test_suma_por_tipo_usuario_y_dia(monkeypatch, tmp_path):
     almacen.guardar("runs/r2/run.json", b"{}")  # anterior a las cuentas: del dueño legado
     almacen.guardar("runs/r3/run.json", b'{"dueno": "borrado"}')
     cliente.objetos["otro-proyecto/secreto.pdf"] = b"x" * 50
-    (tmp_path / "fuentes").mkdir()
-    (tmp_path / "fuentes" / "a.md").write_bytes(b"hola")
+    almacen.guardar(f"subidas/{ana.id}/fuentes/guía (2).md", b"hola")
+    almacen.guardar("subidas/local/fotos/a.png", b"x" * 10)  # del dueño legado
 
     d = calcular(almacen, HOY)
     tipos = {t["tipo"]: (t["bytes"], t["archivos"]) for t in d["tipos"]}
-    assert tipos["videos"] == (1002, 2) and tipos["fotos"] == (100, 1) and tipos["runs"][1] == 3
+    assert tipos["videos"] == (1002, 2) and tipos["fotos"] == (110, 2) and tipos["fuentes"] == (4, 1) and tipos["runs"][1] == 3
     assert d["total"]["bytes"] == sum(b for b, _ in tipos.values()) and "otros" not in tipos
     assert d["otros_proyectos"] == {"bytes": 50, "archivos": 1} and "secreto" not in json.dumps(d)
     assert d["videos"] == {"cantidad": 1, "bytes_medio": 1000, "vencen_dias": config.VIDEOS_DIAS}
@@ -62,9 +63,8 @@ def test_suma_por_tipo_usuario_y_dia(monkeypatch, tmp_path):
     con_consumo = calcular(almacen, HOY, consumo)
     assert con_consumo["otros_proyectos"] == {"bytes": 57, "archivos": 3} and con_consumo["pedidos"] == {"mes": 5}
     assert len(d["dias"]) == 30 and d["dias"][-1] == {"dia": "2026-12-21", **d["total"]}
-    assert [(f["nombre"], f["bytes"]) for f in d["usuarios"]["filas"]] == [("Ana", 1102 + len(run_ana)), ("Frank", 2)]
+    assert [(f["nombre"], f["bytes"]) for f in d["usuarios"]["filas"]] == [("Ana", 1106 + len(run_ana)), ("Frank", 12)]
     assert d["usuarios"]["total"] == 2 and d["usuarios"]["sin_cuenta_bytes"] == len(b'{"dueno": "borrado"}')
-    assert d["en_disco"] == {"bytes": 4, "archivos": 1}
 
 
 def test_con_la_nube_caida_falla_en_lugar_de_decir_cero():

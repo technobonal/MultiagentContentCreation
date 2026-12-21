@@ -41,6 +41,7 @@ def _almacen_temporal(tmp_path, monkeypatch):
     """P2a: los runs que guarde un test van a una carpeta temporal, nunca a backend/datos/almacen."""
     monkeypatch.setattr(config, "ALMACEN", "local")  # aunque el .env diga oci: un test nunca escribe en la nube
     monkeypatch.setattr(config, "VIDEOS_TEMP_DIR", tmp_path / "videos_temporales")
+    monkeypatch.setattr(config, "SUBIDAS_TEMP_DIR", tmp_path / "subidas_temporales")
     monkeypatch.setattr(config, "ALMACEN_DIR", tmp_path / "almacen")
 
 

@@ -9,13 +9,14 @@ export interface Total {
   archivos: number;
 }
 
-export type Tipo = "videos" | "fotos" | "runs" | "aprendizaje" | "cuentas" | "otros";
+export type Tipo = "videos" | "fotos" | "fuentes" | "runs" | "aprendizaje" | "cuentas" | "otros";
 
 export interface UsoUsuario {
   nombre: string;
   email: string;
   videos: number;
   fotos: number;
+  fuentes: number;
   runs: number;
   bytes: number;
 }
@@ -41,7 +42,6 @@ export interface Informe {
   videos: { cantidad: number; bytes_medio: number; vencen_dias: number };
   dias: ({ dia: string } & Total)[];
   usuarios: { total: number; nuevos: number; filas: UsoUsuario[]; sin_cuenta_bytes: number };
-  en_disco: Total;
 }
 
 export const leerAlmacenamiento = (refrescar = false) =>
@@ -50,6 +50,7 @@ export const leerAlmacenamiento = (refrescar = false) =>
 export const NOMBRE_TIPO: Record<Tipo, [icono: string, nombre: string]> = {
   videos: ["🎬", "Videos"],
   fotos: ["🖼️", "Fotos"],
+  fuentes: ["📎", "Fuentes subidas"],
   runs: ["📄", "Carruseles y textos"],
   aprendizaje: ["🧠", "Métricas y lecciones"],
   cuentas: ["👤", "Cuentas"],

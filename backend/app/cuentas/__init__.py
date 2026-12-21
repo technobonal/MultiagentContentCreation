@@ -104,12 +104,18 @@ def visible_para(dueno_id: str) -> Callable[[str], bool] | None:
 
 def carpeta_fuentes(usuario: Usuario) -> Path:
     """SD1c-3 · Dónde están las fuentes de un usuario. La carpeta de siempre para CUENTAS=0 y para el dueño legado
-    (sus fuentes de antes siguen ahí); para los demás, `usuarios/<id>/` adentro: nadie ve los archivos de otro."""
-    from app import config
+    (sus fuentes de antes siguen ahí); para los demás, `usuarios/<id>/` adentro: nadie ve los archivos de otro.
+    Con `ALMACEN=oci` es la copia temporal de lo que está en la nube y usa la red: desde la API, en un hilo."""
+    return _carpeta_de_dueno(DUENO_LOCAL if puede_ver(DUENO_LOCAL, usuario) else usuario.id)
 
-    if puede_ver(DUENO_LOCAL, usuario):
-        return config.FUENTES_DIR
-    return config.FUENTES_DIR / "usuarios" / usuario.id
+
+def _carpeta_de_dueno(dueno_id: str) -> Path:
+    from app import config
+    from app.fuentes import nube
+
+    if nube.en_la_nube():
+        return nube.carpeta_de(dueno_id)
+    return config.FUENTES_DIR if dueno_id == DUENO_LOCAL else config.FUENTES_DIR / "usuarios" / dueno_id
 
 
 def carpeta_fuentes_de(dueno_id: str) -> Path:
@@ -118,9 +124,9 @@ def carpeta_fuentes_de(dueno_id: str) -> Path:
     from app.almacen import crear_almacen
 
     if not config.CUENTAS:
-        return config.FUENTES_DIR
+        return _carpeta_de_dueno(DUENO_LOCAL)
     usuario = Cuentas(crear_almacen()).buscar(dueno_id)
-    return carpeta_fuentes(usuario) if usuario else config.FUENTES_DIR / "usuarios" / dueno_id
+    return carpeta_fuentes(usuario) if usuario else _carpeta_de_dueno(dueno_id)
 
 
 def _normalizar_email(email: str) -> str:

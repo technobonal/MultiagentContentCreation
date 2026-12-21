@@ -31,6 +31,17 @@ export function textoVence(vence: string | null | undefined, hoy = new Date()): 
   return vence ? `Guardado hasta el ${fechaLarga(vence, hoy)}: descargalo antes.` : "";
 }
 
+/** SD2 · Lo que subió la persona también se borra solo. Con varias fotos, se dice la fecha de la primera que se va. */
+export function textoSubida(vence: string | null | undefined, hoy = new Date()): string {
+  return vence ? `Se borra sola el ${fechaLarga(vence, hoy)}. Lo que ya creaste con ella no se pierde.` : "";
+}
+
+export function textoFotos(fotos: readonly { vence?: string | null }[], hoy = new Date()): string {
+  const primera = fotos.map((f) => f.vence).filter((v): v is string => Boolean(v)).sort()[0];
+  if (!primera) return "";
+  return fotos.length === 1 ? textoSubida(primera, hoy) : `Tus fotos se borran solas; la primera, el ${fechaLarga(primera, hoy)}.`;
+}
+
 /** Los videos de esta persona que se borran pronto ([] si no hay o el servidor no respondió). */
 export async function pedirPorVencer(llamar: typeof fetch = fetch): Promise<VideoPorVencer[]> {
   try {

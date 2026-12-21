@@ -134,7 +134,7 @@ async def iniciar_run(
 
     # SD1f-5: cada foto propia pedida tiene que existir en la carpeta de quien pide.
     pedidas = entrada.get("recursos", {}).get("imagenes", [])
-    if pedidas and (perdidas := faltantes(pedidas, _carpeta_fotos(request))):
+    if pedidas and (perdidas := await asyncio.to_thread(lambda: faltantes(pedidas, _carpeta_fotos(request)))):
         return _rechazo(422, [f"no está la foto «{n}» en tus fotos" for n in perdidas])
 
     fuente = None
@@ -142,8 +142,8 @@ async def iniciar_run(
     if contexto is not None:
         try:
             # Va en un hilo aparte: leer y fragmentar un archivo grande no debe bloquear el bucle de asyncio.
-            fuente = await asyncio.to_thread(cargar_fuente, entrada["fuente"]["referencia"],
-                                           carpeta_fuentes(request.state.usuario))  # SD1c-3: las suyas
+            fuente = await asyncio.to_thread(lambda: cargar_fuente(entrada["fuente"]["referencia"],
+                                                                   carpeta_fuentes(request.state.usuario)))  # SD1c-3: las suyas
         except FuenteError as exc:  # referencia inválida, PDF sin texto o protegido, archivo inexistente, vacío, etc.
             return _rechazo(422, [exc.mensaje])
 
@@ -449,7 +449,8 @@ async def subir_fuente(request: Request, nombre: str = Query(..., max_length=255
             return _rechazo(413, [f"El archivo supera el máximo de {tope // 1024} KB."])
         partes.append(trozo)
     try:
-        final = await asyncio.to_thread(guardar_fuente, nombre, b"".join(partes), carpeta_fuentes(request.state.usuario))
+        final = await asyncio.to_thread(
+            lambda: guardar_fuente(nombre, b"".join(partes), carpeta_fuentes(request.state.usuario)))
     except FuenteError as exc:
         return _rechazo(422, [exc.mensaje])
     return {"nombre": final}
@@ -476,7 +477,7 @@ async def subir_foto(request: Request, nombre: str = Query(..., max_length=255))
             return _rechazo(413, [f"La foto supera el máximo de {tope // 1024} KB."])
         partes.append(trozo)
     try:
-        ficha = await asyncio.to_thread(guardar_foto, nombre, b"".join(partes), _carpeta_fotos(request))
+        ficha = await asyncio.to_thread(lambda: guardar_foto(nombre, b"".join(partes), _carpeta_fotos(request)))
     except FuenteError as exc:
         return _rechazo(422, [exc.mensaje])
     return ficha

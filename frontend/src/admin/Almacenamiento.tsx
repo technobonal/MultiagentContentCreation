@@ -85,12 +85,6 @@ function Tablero({ d }: { d: Informe }) {
         <PorDia d={d} />
       </div>
       <PorUsuario d={d} />
-      {d.lugar === "oci" && d.en_disco.archivos > 0 && (
-        <p className="alm-tenue">
-          Aparte, en el disco del servidor: {tamano(d.en_disco.bytes)} en fuentes y fotos subidas ({archivos(d.en_disco.archivos)}).
-          Todavía no están en la nube.
-        </p>
-      )}
     </>
   );
 }
@@ -295,6 +289,7 @@ function PorUsuario({ d }: { d: Informe }) {
               <th scope="col">Usuario</th>
               <th scope="col">Videos</th>
               <th scope="col">Fotos</th>
+              <th scope="col">Fuentes</th>
               <th scope="col">Textos</th>
               <th scope="col">Total</th>
             </tr>
@@ -308,6 +303,7 @@ function PorUsuario({ d }: { d: Informe }) {
                 </th>
                 <td>{tamano(f.videos)}</td>
                 <td>{tamano(f.fotos)}</td>
+                <td>{tamano(f.fuentes)}</td>
                 <td>{tamano(f.runs)}</td>
                 <td>
                   <strong>{tamano(f.bytes)}</strong>

@@ -34,7 +34,7 @@ def test_limpia_el_nombre_y_rechaza_otras_extensiones():
 
 def test_guarda_mide_y_no_pisa(tmp_path):
     datos = _imagen("PNG", (1200, 800))
-    assert guardar_foto("perfil.png", datos, tmp_path) == {"nombre": "perfil.png", "bytes": len(datos), "ancho": 1200, "alto": 800}
+    assert guardar_foto("perfil.png", datos, tmp_path) == {"nombre": "perfil.png", "bytes": len(datos), "ancho": 1200, "alto": 800, "vence": None}
     assert guardar_foto("perfil.png", datos, tmp_path)["nombre"] == "perfil (2).png"
     assert [f["nombre"] for f in listar_fotos(tmp_path)] in (["perfil (2).png", "perfil.png"], ["perfil.png", "perfil (2).png"])
 

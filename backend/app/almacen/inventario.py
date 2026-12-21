@@ -2,7 +2,7 @@
 
 Los tamaños salen del listado del almacén, sin descargar objetos. Quién hizo cada run sale de sus métricas; si el run no
 llegó a tenerlas, de su `run.json`, que se lee una sola vez porque el dueño de un run no cambia.
-Las fuentes y fotos que suben los usuarios todavía están en el disco (P2c-2): se informan aparte y no suman a la nube.
+Las fotos suman las que sube cada usuario y las que quedaron dentro de sus carruseles.
 """
 from __future__ import annotations
 
@@ -13,16 +13,16 @@ from collections import defaultdict
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 from app import config
 from app.almacen import Almacen, Objeto, crear_almacen
 from app.almacen.consumo_oci import medir_consumo
 from app.cuentas import DUENO_LOCAL, Cuentas, puede_ver
+from app.fuentes.nube import archivos_del_disco
 from app.runs.metricas import leer_metricas
 
 DIAS = 30
-TIPOS = ("videos", "fotos", "runs", "aprendizaje", "cuentas", "otros")
+TIPOS = ("videos", "fotos", "fuentes", "runs", "aprendizaje", "cuentas", "otros")
 _MEMORIA_SEG = 60.0
 _candado = threading.Lock()
 _memoria: tuple[float, dict] | None = None
@@ -33,6 +33,8 @@ def tipo_de(clave: str) -> str:
     partes = clave.split("/")
     if partes[0] == "runs":
         return "fotos" if len(partes) > 3 and partes[2] == "imagenes" else "runs"
+    if partes[0] == "subidas":
+        return "fotos" if len(partes) > 3 and partes[2] == "fotos" else "fuentes"
     return partes[0] if partes[0] in TIPOS else "otros"
 
 
@@ -41,16 +43,11 @@ def _run_de(clave: str) -> str | None:
     return partes[1] if partes[0] in ("runs", "videos") and len(partes) > 2 else None
 
 
-def _archivos(carpeta: Path, prefijo: str) -> list[Objeto]:
-    if not carpeta.is_dir():
-        return []
-    salida = []
-    for p in carpeta.rglob("*"):
-        if p.is_file() and not p.name.startswith("."):
-            dato = p.stat()
-            salida.append(Objeto(prefijo + p.relative_to(carpeta).as_posix(), dato.st_size,
-                                 datetime.fromtimestamp(dato.st_mtime, timezone.utc)))
-    return salida
+def _del_disco() -> list[Objeto]:
+    """En modo local, los videos y las fuentes tienen sus propias carpetas, fuera del almacén."""
+    archivos = {f"videos/{p.parent.name}/{p.name}": p for p in config.VIDEOS_DIR.glob("*/*") if p.is_file()}
+    archivos.update(archivos_del_disco())
+    return [Objeto(c, p.stat().st_size, datetime.fromtimestamp(p.stat().st_mtime, timezone.utc)) for c, p in archivos.items()]
 
 
 def _dueno_guardado(almacen: Almacen, run_id: str) -> str:
@@ -80,8 +77,8 @@ def calcular(almacen: Almacen, ahora: datetime, consumo: dict | None = None) -> 
     objetos, ajenos = almacen.inventario()
     if consumo:  # los demás buckets de la cuenta gastan del mismo límite
         ajenos = {c: ajenos[c] + consumo["otros_buckets"][c] for c in ajenos}
-    if config.ALMACEN != "oci":  # en modo local los videos tienen su propia carpeta
-        objetos = [*objetos, *_archivos(config.VIDEOS_DIR, "videos/")]
+    if config.ALMACEN != "oci":
+        objetos = [*objetos, *_del_disco()]
 
     por_tipo: dict[str, list[Objeto]] = defaultdict(list)
     for o in objetos:
@@ -100,10 +97,11 @@ def calcular(almacen: Almacen, ahora: datetime, consumo: dict | None = None) -> 
     # Lo anterior a las cuentas («local») es del dueño legado: la misma regla que usa el acceso.
     legado = next((u.id for u in usuarios if puede_ver(DUENO_LOCAL, u)), None)
     vivos = {u.id for u in usuarios}
-    uso: dict[str | None, dict[str, int]] = defaultdict(lambda: {"videos": 0, "fotos": 0, "runs": 0})
+    uso: dict[str | None, dict[str, int]] = defaultdict(lambda: {"videos": 0, "fotos": 0, "fuentes": 0, "runs": 0})
     for o in objetos:
-        if run := _run_de(o.clave):
-            dueno = duenos.get(run, DUENO_LOCAL)
+        run = _run_de(o.clave)
+        if run or o.clave.startswith("subidas/"):
+            dueno = duenos.get(run, DUENO_LOCAL) if run else o.clave.split("/")[1]
             dueno = legado if dueno == DUENO_LOCAL else dueno
             uso[dueno if dueno in vivos else None][tipo_de(o.clave)] += o.bytes
     filas = [{"nombre": u.nombre, "email": u.email, **uso[u.id], "bytes": sum(uso[u.id].values())} for u in usuarios]
@@ -124,7 +122,6 @@ def calcular(almacen: Almacen, ahora: datetime, consumo: dict | None = None) -> 
         "dias": [{"dia": d, **v} for d, v in dias.items()],
         "usuarios": {"total": len(usuarios), "nuevos": sum(u.creado >= desde for u in usuarios), "filas": filas[:10],
                      "sin_cuenta_bytes": sum(uso[None].values()) if None in uso else 0},
-        "en_disco": _total(_archivos(config.FUENTES_DIR, "")),
     }
 
 

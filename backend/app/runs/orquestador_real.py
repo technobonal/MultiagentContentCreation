@@ -391,7 +391,8 @@ async def _preparar_fotos(
         # F4: de qué páginas sale el texto de cada slide (según el estratega), para preferir la foto de esa página.
         por_slide = getattr(brief, "fragmentos_por_slide", None) or {}
         paginas = {n: fuente.paginas_de_fragmentos(indices) for n, indices in por_slide.items()}
-        return await agentes.preparar_fotos(fuente, huecos, carpeta=carpeta_fuentes_de(ejecucion.dueno),  # SD1c-3
+        carpeta = await asyncio.to_thread(carpeta_fuentes_de, ejecucion.dueno)  # SD1c-3
+        return await agentes.preparar_fotos(fuente, huecos, carpeta=carpeta,
                                             paginas_por_slide={n: p for n, p in paginas.items() if p})
     except Exception as exc:  # las fotos son opcionales: se registra y se sigue sin ellas
         log.warning("No se pudieron preparar las fotos de la fuente (%s): %s", type(exc).__name__, exc)

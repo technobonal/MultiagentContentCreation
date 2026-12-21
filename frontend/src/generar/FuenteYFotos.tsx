@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { subirFotoAchicada } from "./achicarFoto.ts";
 import type { Foto, Fuente } from "./api.ts";
+import { textoSubida } from "../video/vencimiento.ts";
 import { ACEPTA, repartir, textoRechazo } from "./soltarArchivos.ts";
 
 const KB = (b: number) =>
@@ -58,6 +59,7 @@ export function FuenteYFotos({ fuentes, elegida, onElegir, onSubirFuente, onFoto
       void recibir(Array.from(e.dataTransfer.files));
   }
 
+  const vence = textoSubida(fuentes?.find((f) => f.nombre === elegida)?.vence);
   const bloqueado = ocupado || subiendo !== null;
 
   return (
@@ -79,6 +81,7 @@ export function FuenteYFotos({ fuentes, elegida, onElegir, onSubirFuente, onFoto
           </option>
         ))}
       </select>
+      {vence && <p className="zona-ayuda zona-vence">{vence}</p>}
 
       <button
         type="button"

@@ -367,7 +367,7 @@ function Privacidad({ ficha, sesion }: { ficha: Ficha; sesion: SesionApp }) {
 
       <Tarjeta
         titulo="Eliminar cuenta"
-        bajada="Se borran tu cuenta, tus sesiones y las fuentes que subiste. No se puede deshacer."
+        bajada="Se borran tu cuenta, tus sesiones y las fuentes y fotos que subiste. No se puede deshacer."
         peligro
       >
         <form className="mc-form" onSubmit={eliminar} onChange={() => setAviso(null)}>

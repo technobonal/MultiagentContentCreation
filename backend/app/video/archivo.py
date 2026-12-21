@@ -20,6 +20,7 @@ from typing import Any
 
 from app import config
 from app.almacen import AlmacenError, crear_almacen
+from app.fuentes.nube import limpiar_subidas, vencer_subidas
 from app.runs.bitacora import subir_pendientes
 from app.video.render import guardar_avisos, ruta_avisos, ruta_mp4
 
@@ -185,11 +186,11 @@ def vencer(ahora: datetime | None = None) -> int:
 async def mantenimiento(cada_horas: float = 6) -> None:
     """Mientras el servidor está prendido: sube lo pendiente, borra lo vencido y limpia las copias temporales."""
     while _en_la_nube():
-        for tarea in (subir_pendientes, vencer, limpiar):
+        for tarea in (subir_pendientes, vencer, limpiar, vencer_subidas, limpiar_subidas):
             try:
                 await asyncio.to_thread(tarea)
             except Exception:  # noqa: BLE001 - una vuelta fallida no apaga las siguientes
-                _log.exception("Falló el mantenimiento de videos")
+                _log.exception("Falló el mantenimiento: %s", tarea.__name__)
         await asyncio.sleep(cada_horas * 3600)
 
 

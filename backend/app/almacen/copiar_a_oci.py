@@ -14,9 +14,11 @@ from concurrent.futures import ThreadPoolExecutor
 from app import config
 from app.almacen import Almacen, AlmacenError, almacen_oci
 from app.almacen.local import AlmacenLocal
+from app.fuentes.nube import archivos_del_disco
 from app.runs.bitacora import leer_lineas, subir
 
-_TIPOS = {b"{": "application/json", b"[": "application/json", b"\x89": "image/png", b"\xff": "image/jpeg", b"\0": "video/mp4"}
+_TIPOS = {b"{": "application/json", b"[": "application/json", b"\x89": "image/png", b"\xff": "image/jpeg", b"\0": "video/mp4",
+          b"%": "application/pdf"}
 
 
 def copiar_uno(origen: Almacen, destino: Almacen, clave: str, prefijo: str = "") -> str:
@@ -58,6 +60,10 @@ def main(argv: list[str]) -> int:
         resultado = copiar(AlmacenLocal(carpeta), destino, prefijo=prefijo)
         print(f"{nombre}: " + (", ".join(f"{e} {len(c)}" for e, c in resultado.items()) or "nada para copiar"))
         pendientes += resultado.get("distinto", []) + resultado.get("falló", [])
+    subidas = {clave: copiar_uno(AlmacenLocal(ruta.parent), destino, ruta.name, clave.removesuffix(ruta.name))
+               for clave, ruta in archivos_del_disco().items()}
+    print("Fuentes y fotos subidas: " + (", ".join(f"{e} {n}" for e, n in Counter(subidas.values()).items()) or "nada para copiar"))
+    pendientes += [clave for clave, estado in subidas.items() if estado in ("distinto", "falló")]
     try:
         for ruta in (config.METRICAS_ARCHIVO, config.RECHAZOS_ARCHIVO):
             registros = leer_lineas(ruta)

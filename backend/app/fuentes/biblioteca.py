@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from app import config
+from app.fuentes import nube
 from app.fuentes.cargador_fuente import EXTENSIONES_OK, FuenteError
 
 NOMBRE_MAX_CHARS = 100
@@ -37,7 +38,7 @@ def limpiar_nombre(nombre: str) -> str:
             "extension_no_soportada",
             f"Extensión no soportada ({sufijo or 'sin extensión'}). Solo se aceptan .md, .txt y .pdf.",
         )
-    tallo = re.sub(r"\s+", " ", _NO_PERMITIDO.sub("_", tallo)).strip(" .")
+    tallo = re.sub(r"\.{2,}", ".", re.sub(r"\s+", " ", _NO_PERMITIDO.sub("_", tallo))).strip(" .")
     if not tallo:
         raise FuenteError("referencia_invalida", "El nombre del archivo está vacío.")
     return tallo[: NOMBRE_MAX_CHARS - len(sufijo)] + sufijo
@@ -70,6 +71,7 @@ def guardar_fuente(nombre: str, datos: bytes, carpeta: Path | None = None) -> st
     temporal = carpeta / f".{final}.subiendo"
     temporal.write_bytes(datos)
     os.replace(temporal, carpeta / final)
+    nube.publicar(carpeta / final)
     return final
 
 
@@ -85,6 +87,6 @@ def listar_fuentes(carpeta: Path | None = None) -> list[dict]:
     archivos.sort(key=lambda r: (-r.stat().st_mtime, r.name))
     return [
         {"nombre": r.name, "tipo": r.suffix.lower().lstrip("."), "bytes": r.stat().st_size,
-         "modificada": int(r.stat().st_mtime)}
+         "modificada": int(r.stat().st_mtime), "vence": nube.vence(r.stat().st_mtime)}
         for r in archivos
     ]

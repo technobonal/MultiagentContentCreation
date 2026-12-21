@@ -13,7 +13,6 @@ const informe = (usadoGb: number, otrosGb = 0, bytes_medio = GB / 256): Informe 
   videos: { cantidad: 1, bytes_medio, vencen_dias: 30 },
   dias: [],
   usuarios: { total: 1, nuevos: 0, filas: [], sin_cuenta_bytes: 0 },
-  en_disco: { bytes: 0, archivos: 0 },
 });
 
 describe("almacenamiento", () => {

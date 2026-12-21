@@ -10,6 +10,7 @@
  * sobre otro las intercambia. Las miniaturas son de 320 px; una foto que no entra se achica antes de subirla y una
  * que el disco no entrega (OneDrive) avisa en vez de trabarse. Borrar de la biblioteca (🗑) tiene «Deshacer».
  */
+import { textoFotos } from "../video/vencimiento.ts";
 import { useEffect, useRef, useState } from "react";
 import type { DragEvent, Dispatch, SetStateAction } from "react";
 import { borrarFoto } from "./api.ts";
@@ -269,6 +270,7 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
             </button>
           )}
         </div>
+        {textoFotos(fotos) && <p className="zona-ayuda zona-vence">{textoFotos(fotos)}</p>}
         <ul className="biblioteca-grilla">
           <li>
             <button

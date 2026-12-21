@@ -18,6 +18,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from app import config
+from app.fuentes import nube
 from app.fuentes.biblioteca import NOMBRE_MAX_CHARS, _libre
 from app.fuentes.cargador_fuente import FuenteError
 
@@ -36,7 +37,7 @@ def limpiar_nombre_foto(nombre: str) -> str:
     sufijo = sufijo.lower()
     if sufijo not in EXTENSIONES_FOTO:
         raise FuenteError("extension_no_soportada", "Solo se aceptan fotos .jpg o .png.")
-    tallo = re.sub(r"\s+", " ", _NO_PERMITIDO.sub("_", tallo)).strip(" .")
+    tallo = re.sub(r"\.{2,}", ".", re.sub(r"\s+", " ", _NO_PERMITIDO.sub("_", tallo))).strip(" .")
     if not tallo:
         raise FuenteError("referencia_invalida", "El nombre de la foto está vacío.")
     return tallo[: NOMBRE_MAX_CHARS - len(sufijo)] + sufijo
@@ -73,7 +74,9 @@ def guardar_foto(nombre: str, datos: bytes, carpeta: Path) -> dict:
     temporal = carpeta / f".{final}.subiendo"
     temporal.write_bytes(datos)
     os.replace(temporal, carpeta / final)
-    return {"nombre": final, "bytes": len(datos), "ancho": ancho, "alto": alto}
+    nube.publicar(carpeta / final)
+    return {"nombre": final, "bytes": len(datos), "ancho": ancho, "alto": alto,
+            "vence": nube.vence((carpeta / final).stat().st_mtime)}
 
 
 def listar_fotos(carpeta: Path) -> list[dict]:
@@ -90,7 +93,8 @@ def listar_fotos(carpeta: Path) -> list[dict]:
         except Exception:  # noqa: BLE001 - una foto rota no tumba la lista
             continue
         st = r.stat()
-        fotos.append({"nombre": r.name, "bytes": st.st_size, "ancho": ancho, "alto": alto, "modificada": int(st.st_mtime)})
+        fotos.append({"nombre": r.name, "bytes": st.st_size, "ancho": ancho, "alto": alto, "modificada": int(st.st_mtime),
+                      "vence": nube.vence(st.st_mtime)})
     fotos.sort(key=lambda f: (-f["modificada"], f["nombre"]))
     return fotos
 
@@ -150,7 +154,8 @@ def borrar_foto(carpeta: Path, nombre: str) -> bool:
     hallada = ruta_foto(carpeta, nombre)
     if hallada is None:
         return False
-    hallada[0].unlink()
+    nube.quitar(hallada[0])
+    hallada[0].unlink(missing_ok=True)
     for ancho in ANCHOS_MINIATURA:
         _ruta_miniatura(carpeta, nombre, ancho).unlink(missing_ok=True)
     return True
