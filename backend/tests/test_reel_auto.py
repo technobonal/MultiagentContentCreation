@@ -194,7 +194,7 @@ class _Registro:
     async def obtener_o_cargar(self, run_id):
         return self.runs.get(run_id)
 
-    def lanzar(self, corutina):
+    def lanzar(self, corutina, ejecucion=None):
         self.lanzadas.append(corutina)
         corutina.close()
 

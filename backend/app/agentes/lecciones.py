@@ -319,3 +319,11 @@ def guardar(ruta: Path, lecciones: Sequence[Leccion]) -> None:
         return
     ruta.parent.mkdir(parents=True, exist_ok=True)
     ruta.write_text(texto, encoding="utf-8")
+
+
+def borrar_de(ruta: Path, dueno: str) -> None:
+    """Quita las lecciones que decidió un usuario (elimina su cuenta). Las de los demás no se tocan."""
+    todas = cargar(ruta)
+    quedan = [lec for lec in todas if lec.dueno != dueno]
+    if len(quedan) < len(todas):
+        guardar(ruta, quedan)

@@ -13,6 +13,7 @@ Los rechazos previos (sin run, modo relleno, run no exportable, ya hay uno en cu
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from functools import partial
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
@@ -240,7 +241,8 @@ async def estado_reel_auto(
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if pedido_video(ejecucion.entrada) is None:
         return {"estado": "ninguno"}
-    return _respuesta_reel(ejecucion, lanzar_reel(ejecucion, contexto.cliente if contexto else None, registro.lanzar))
+    return _respuesta_reel(ejecucion, lanzar_reel(ejecucion, contexto.cliente if contexto else None,
+                                                  partial(registro.lanzar, ejecucion=ejecucion)))
 
 
 def _respuesta_reel(ejecucion, estado) -> dict:
@@ -266,7 +268,8 @@ async def reintentar_reel_auto(
     if pedido_video(ejecucion.entrada) is None:
         return _rechazo(409, ["Este trabajo no pidió un Reel."])
     try:
-        estado = reintentar_reel(ejecucion, contexto.cliente if contexto else None, registro.lanzar)
+        estado = reintentar_reel(ejecucion, contexto.cliente if contexto else None,
+                                                  partial(registro.lanzar, ejecucion=ejecucion))
     except SinReintentos:
         return _rechazo(429, ["Ya se reintentó 3 veces. Probá armarlo con el Director."])
     return _respuesta_reel(ejecucion, estado)

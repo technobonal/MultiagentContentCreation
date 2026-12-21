@@ -62,6 +62,7 @@ class Ejecucion:
         self.entrada = entrada  # entrada ya validada contra el esquema
         self.resolucion = resolucion  # plantilla y número de slides ya decididos
         self.origen = origen  # "real" o "grabado"; el servidor no lo reescribe después
+        self.tareas: set[asyncio.Task] = set()  # lo que corre para este run (se cancela al eliminar la cuenta)
         self.dueno = "local"  # SD1c: id del usuario que lo creó (lo fija `RegistroRuns.crear` o lo guardado)
         self.creado = datetime.now().astimezone().isoformat(timespec="seconds")  # SD1f: para «Mis carruseles»
         self.estado = EstadoRun.EN_CURSO
@@ -351,7 +352,7 @@ class RegistroRuns:
             if ejecucion.reanudada:
                 ejecucion.al_cambiar = self._programar_guardado
                 ejecucion._esperando_decision = True  # ya, sin esperar a la tarea: una decisión puede llegar enseguida
-                self.lanzar(self.al_reanudar(ejecucion))
+                self.lanzar(self.al_reanudar(ejecucion), ejecucion)
                 log.info("Run %s recuperado esperando la aprobación: se reanuda la espera", run_id)
             self._podar()
         return ejecucion
@@ -409,19 +410,43 @@ class RegistroRuns:
             run_id = ejecucion.run_id
             self._generando.add(run_id)
             ejecucion.liberar_turno = lambda rid=run_id: self._liberar(rid)
-            self.lanzar(corutina).add_done_callback(lambda _t, e=ejecucion: e.soltar_turno())
+            self.lanzar(corutina, ejecucion).add_done_callback(lambda _t, e=ejecucion: e.soltar_turno())
 
     def _liberar(self, run_id: str) -> None:
         if run_id in self._generando:
             self._generando.discard(run_id)
             self._despachar()
 
-    def lanzar(self, corutina: Coroutine) -> asyncio.Task:
+    def lanzar(self, corutina: Coroutine, ejecucion: Ejecucion | None = None) -> asyncio.Task:
         """Lanza la corutina ya (sin turno: reanudaciones y pruebas) y guarda la tarea hasta que termine."""
         tarea = asyncio.create_task(corutina)
         self._tareas.add(tarea)
         tarea.add_done_callback(self._tareas.discard)  # se suelta sola al terminar
+        if ejecucion is not None:
+            ejecucion.tareas.add(tarea)
+            tarea.add_done_callback(ejecucion.tareas.discard)
         return tarea
+
+    async def olvidar(self, dueno: str) -> set[str]:
+        """Corta todo lo que corre para ese usuario y saca sus runs de la memoria (se elimina su cuenta). Devuelve sus
+        run_id. Nada de lo cortado se vuelve a guardar."""
+        suyas = [e for e in self._runs.values() if e.dueno == dueno]
+        ids = {e.run_id for e in suyas}
+        persistencia.OLVIDADOS.update(ids)
+        for ejecucion, corutina in [par for par in self._fila if par[0].run_id in ids]:
+            self._fila.remove((ejecucion, corutina))
+            corutina.close()
+        for ejecucion in suyas:
+            ejecucion.al_cambiar = ejecucion.al_fallar = ejecucion.al_pedir_aprobacion = None
+        tareas = [t for e in suyas for t in e.tareas]
+        for tarea in tareas:
+            tarea.cancel()
+        await asyncio.gather(*tareas, return_exceptions=True)
+        await asyncio.gather(*(e.ultimo_guardado for e in suyas if e.ultimo_guardado), return_exceptions=True)
+        for ejecucion in suyas:
+            await ejecucion.fallar("La cuenta se eliminó.")  # suelta a quien la estuviera mirando
+            self._runs.pop(ejecucion.run_id, None)
+        return ids
 
     async def cancelar_todo(self) -> None:
         """Cancela las tareas pendientes (apagado de la app) y espera a que acaben."""

@@ -18,6 +18,8 @@ from app.almacen import Almacen, AlmacenError
 log = logging.getLogger(__name__)
 
 VERSION = 1
+# Runs de cuentas eliminadas: lo que todavía estuviera trabajando en ellos ya no puede guardar nada.
+OLVIDADOS: set[str] = set()
 MOTIVO_INTERRUMPIDO = (
     "El servidor se reinició mientras este carrusel seguía abierto: se ve como quedó, pero ya no se puede aprobar "
     "ni corregir. Generá uno nuevo para seguir."
@@ -44,6 +46,8 @@ def serializar(run_id: str, entrada: dict, origen: str, estado: str, fallo: dict
 
 def guardar(almacen: Almacen, run_id: str, run_json: bytes, imagenes_nuevas: dict[str, tuple[bytes, str]]) -> None:
     """Escribe primero las imágenes nuevas y después el run.json (que las nombra): nunca apunta a una que falta."""
+    if run_id in OLVIDADOS:
+        return
     for referencia, (datos, mime) in imagenes_nuevas.items():
         almacen.guardar(clave_imagen(run_id, referencia), datos, mime)
     almacen.guardar(clave_run(run_id), run_json, "application/json")

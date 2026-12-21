@@ -68,6 +68,7 @@ from app.agentes.revisor_codigo import terminos_a_evitar
 from app.agentes.revisor_codigo import revisar_codigo as _revisar_codigo
 from app.agentes.revisor_fidelidad import revisar_fidelidad as _revisar_fidelidad
 from app.fuentes.cargador_fuente import FuenteCargada
+from app.runs.persistencia import OLVIDADOS
 from app.runs.metricas import armar_metricas, guardar_metricas
 from app.runs.rechazos import armar_registro, guardar_rechazo
 from app.runs.semaforo import informe
@@ -875,6 +876,8 @@ async def reanudar_aprobacion(ejecucion: Ejecucion, timeout_seg: float | None = 
 
 def _guardar_metricas(ejecucion: Ejecucion, estado_final: str, operativa: dict | None = None) -> None:
     """Guarda las métricas del run (plan M1). Si el disco falla, el run cierra igual y queda avisado."""
+    if ejecucion.run_id in OLVIDADOS:  # se eliminó la cuenta
+        return
     try:
         fuente = str((ejecucion.entrada.get("fuente") or {}).get("referencia", ""))
         metricas = armar_metricas(

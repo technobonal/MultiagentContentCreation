@@ -57,14 +57,15 @@ def _dueno_guardado(almacen: Almacen, run_id: str) -> str:
         return DUENO_LOCAL
 
 
-def _duenos_de(almacen: Almacen, runs: set[str]) -> dict[str, str]:
+def duenos_de(almacen: Almacen, runs: set[str]) -> dict[str, str]:
+    """run_id -> id de quien lo hizo, para esos runs."""
     if runs - _duenos.keys():
         _duenos.update({m["run_id"]: m.get("dueno") or DUENO_LOCAL
                         for m in leer_metricas(config.METRICAS_ARCHIVO) if m.get("run_id")})
         faltan = sorted(runs - _duenos.keys())
         with ThreadPoolExecutor(8) as hilos:
             _duenos.update(zip(faltan, hilos.map(lambda r: _dueno_guardado(almacen, r), faltan)))
-    return _duenos
+    return {r: _duenos[r] for r in runs}
 
 
 def _total(objetos: Iterable[Objeto]) -> dict:
@@ -93,7 +94,7 @@ def calcular(almacen: Almacen, ahora: datetime, consumo: dict | None = None) -> 
 
     usuarios = Cuentas(almacen).todos()
     runs = {r for o in objetos if (r := _run_de(o.clave))}
-    duenos = _duenos_de(almacen, runs)
+    duenos = duenos_de(almacen, runs)
     # Lo anterior a las cuentas («local») es del dueño legado: la misma regla que usa el acceso.
     legado = next((u.id for u in usuarios if puede_ver(DUENO_LOCAL, u)), None)
     vivos = {u.id for u in usuarios}

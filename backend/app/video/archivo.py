@@ -21,6 +21,7 @@ from typing import Any
 from app import config
 from app.almacen import AlmacenError, crear_almacen
 from app.fuentes.nube import limpiar_subidas, vencer_subidas
+from app.runs.persistencia import OLVIDADOS
 from app.runs.bitacora import subir_pendientes
 from app.video.render import guardar_avisos, ruta_avisos, ruta_mp4
 
@@ -82,6 +83,9 @@ async def ya_renderizado(run_id: str, nombre: str) -> Path | None:
 async def publicar_mp4(temporal: Path, mp4: Path, avisos: list[str]) -> None:
     """Deja el video terminado en su lugar y lo sube. Si la subida falla, el video igual queda disponible en el disco y
     `limpiar` lo vuelve a intentar (nunca borra lo que no está en la nube)."""
+    if mp4.parent.name in OLVIDADOS:  # se eliminó la cuenta mientras se renderizaba
+        temporal.unlink(missing_ok=True)
+        return
     guardar_avisos(mp4, avisos)
     temporal.replace(mp4)  # el archivo final solo existe completo
     if not _en_la_nube():
@@ -205,6 +209,8 @@ def firma_reel(textos: Mapping[tuple[int, str], str], pedido: Any) -> str:
 
 async def anotar_reel(run_id: str, nombre: str, firma: str, musica: str | None, cuando: str | None) -> None:
     """Recuerda el Reel del run: al reiniciar no se vuelve a hacer, y al vencer se sabe que existió."""
+    if run_id in OLVIDADOS:
+        return
     dato = json.dumps({"nombre": nombre, "firma": firma, "musica": musica, "vence": cuando}).encode()
     try:
         await asyncio.to_thread(lambda: crear_almacen().guardar(f"videos/{run_id}/reel.json", dato, "application/json"))

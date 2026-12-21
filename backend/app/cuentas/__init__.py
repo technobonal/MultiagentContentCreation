@@ -254,8 +254,8 @@ class Cuentas:
 
     @_con_candado
     def eliminar(self, usuario_id: str) -> Usuario:
-        """SD1e · Borra la cuenta y cierra todas sus sesiones. Lo que creó (runs, métricas) queda sin dueño que lo
-        pueda abrir; las fuentes subidas las borra la ruta (están en disco, fuera del almacén)."""
+        """SD1e · Borra la cuenta y cierra todas sus sesiones. Lo que creó lo borra antes la ruta
+        (`borrado.borrar_rastro`)."""
         usuarios = self._usuarios()
         quitado = next((u for u in usuarios if u.id == usuario_id), None)
         if quitado is None:

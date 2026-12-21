@@ -7,6 +7,7 @@ POST /api/runs lanza el orquestador real; si es None, el de relleno (simulado).
 import asyncio
 import re
 import time
+from functools import partial
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -172,7 +173,8 @@ async def iniciar_run(
     if contexto is not None:
         corutina = ejecutar_run_real(ejecucion, fuente, contexto.cliente, contexto.kit_para_run())
         # PO1-c5: si pidió Reel, al aprobar se hace solo (en otra tarea: no ocupa el turno del run).
-        registro.encolar(ejecucion, finalizar_con_reel(corutina, ejecucion, contexto.cliente, registro.lanzar))
+        registro.encolar(ejecucion, finalizar_con_reel(corutina, ejecucion, contexto.cliente,
+                                                        partial(registro.lanzar, ejecucion=ejecucion)))
     else:
         registro.encolar(ejecucion, ejecutar_run(ejecucion, ritmo_relleno))
     return {"run_id": ejecucion.run_id, "url_eventos": f"/api/runs/{ejecucion.run_id}/eventos",
@@ -571,7 +573,7 @@ def _lecciones_para_revisar(request: Request, agente: str | None = None) -> dict
     }
 
 
-_decidiendo = asyncio.Lock()
+DECIDIENDO = asyncio.Lock()
 _DIA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -630,7 +632,7 @@ async def decidir_leccion(request: Request):
     leccion = lecc.Leccion(agente, texto, str(cuerpo.get("origen") or ""), str(cuerpo.get("fecha") or ""),
                            evidencia=str(cuerpo.get("evidencia") or "")[:400], dueno=request.state.usuario.id)
     # SD1c-2: se decide sobre las lecciones de quien pide (el tope es por usuario); las de los demás no se tocan.
-    async with _decidiendo:  # leer, cambiar y guardar sin que otra decisión se meta en el medio
+    async with DECIDIENDO:  # leer, cambiar y guardar sin que otra decisión se meta en el medio
         guardadas = await asyncio.to_thread(lecc.cargar, config.LECCIONES_ARCHIVO)
         mias = _mios(guardadas, request)
         ajenas = [l for l in guardadas if l not in mias]

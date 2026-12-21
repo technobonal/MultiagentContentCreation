@@ -5,7 +5,7 @@
 - `POST /api/cuenta/clave`: crear (si entró solo con Google) o cambiar la contraseña (pide la actual).
 - `POST /api/cuenta/cerrar-otras`: cierra la sesión en los otros dispositivos.
 - `GET /api/cuenta/exportar`: descarga sus datos (LGPD / Ley 25.326): perfil, métricas y rechazos.
-- `DELETE /api/cuenta`: borra la cuenta; hay que confirmar escribiendo el email.
+- `DELETE /api/cuenta`: borra la cuenta y todo lo que creó; hay que confirmar escribiendo el email.
 
 Con CUENTAS=0 no hay cuenta que editar: las rutas que cambian algo responden 409.
 """
@@ -13,19 +13,20 @@ from __future__ import annotations
 
 import asyncio
 import json
-import shutil
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
 from app import config
-from app.api.rutas import _mios
+from app.agentes import lecciones
+from app.api.rutas import DECIDIENDO, _mios
 from app.api.sesion import obtener_cuentas, usuario_actual
-from app.cuentas import DUENO_LOCAL, CuentaError, Usuario, puede_ver
+from app.cuentas import DUENO_LOCAL, CuentaError, Usuario, es_admin
+from app.cuentas.borrado import borrar_rastro
 from app.cuentas.cupo import aplica_cupo, es_exento, obtener_cupos
-from app.fuentes import nube
 from app.runs.metricas import leer_metricas
+from app.runs.registro import RegistroRuns, obtener_registro_runs
 from app.runs.rechazos import leer_rechazos
 
 router_cuenta = APIRouter(prefix="/api/cuenta", dependencies=[Depends(usuario_actual)])
@@ -117,17 +118,18 @@ async def exportar_datos(request: Request) -> Response:
 
 
 @router_cuenta.delete("")
-async def eliminar_cuenta(request: Request) -> JSONResponse:
+async def eliminar_cuenta(request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)) -> JSONResponse:
     usuario = _editable(request)
     cuerpo = await _cuerpo(request)
     if (_texto(cuerpo, "confirmar") or "").strip().casefold() != usuario.email:
         raise HTTPException(422, "Para eliminar la cuenta escribí tu email exactamente.")
-    # Sus fuentes y fotos se borran primero: si la nube falla, la cuenta sigue y se puede reintentar. Lo común (del
-    # dueño legado) nunca se borra.
-    if not puede_ver(DUENO_LOCAL, usuario):
-        if nube.en_la_nube():
-            await asyncio.to_thread(nube.borrar_de, usuario.id)
-        await asyncio.to_thread(shutil.rmtree, config.FUENTES_DIR / "usuarios" / usuario.id, True)
+    if es_admin(usuario):  # un clic no puede dejar a la plataforma sin administrador ni borrar su historia
+        raise HTTPException(409, "Esta cuenta administra la plataforma: no se puede eliminar desde acá.")
+    # La cuenta se borra al final: si la nube falla antes, sigue existiendo y se puede reintentar.
+    abiertos = await registro.olvidar(usuario.id)
+    await asyncio.to_thread(borrar_rastro, usuario.id, abiertos)
+    async with DECIDIENDO:
+        await asyncio.to_thread(lecciones.borrar_de, config.LECCIONES_ARCHIVO, usuario.id)
     await asyncio.to_thread(obtener_cuentas().eliminar, usuario.id)
     respuesta = JSONResponse({"eliminada": True})
     respuesta.delete_cookie(config.SESION_COOKIE, path="/")

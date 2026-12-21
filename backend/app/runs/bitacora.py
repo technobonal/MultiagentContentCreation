@@ -119,6 +119,32 @@ def subir(ruta: Path, registros: list[dict], almacen: Almacen) -> int:
     return len(faltan)
 
 
+def _reescribir_sin(archivo: Path, dueno: str) -> int:
+    """Quita de un `.jsonl` los registros de ese usuario. Con `_candado` tomado."""
+    registros = leer_lineas(archivo)
+    quedan = [r for r in registros if r.get("dueno") != dueno]
+    if len(quedan) < len(registros):
+        temporal = archivo.with_suffix(".tmp")
+        temporal.write_text("".join(_texto(r) + "\n" for r in quedan), encoding="utf-8")
+        temporal.replace(archivo)
+    return len(registros) - len(quedan)
+
+
+def borrar_de(ruta: Path, dueno: str) -> int:
+    """Borra los registros de un usuario (elimina su cuenta). Devuelve cuántos eran."""
+    if not en_la_nube():
+        with _candado:
+            return _reescribir_sin(ruta, dueno)
+    leer(ruta)  # deja en memoria los que falten: ahí se ve de quién es cada uno
+    claves = [c for c, r in list(_memoria.items()) if c.startswith(_prefijo(ruta)) and r.get("dueno") == dueno]
+    with ThreadPoolExecutor(8) as hilos:
+        list(hilos.map(crear_almacen().borrar, claves))
+    for clave in claves:
+        _memoria.pop(clave, None)
+    with _candado:
+        return len(claves) + _reescribir_sin(_pendientes(ruta), dueno)
+
+
 def subir_pendientes() -> int:
     """Sube lo que quedó en el disco mientras la nube no respondía."""
     subidos = 0
