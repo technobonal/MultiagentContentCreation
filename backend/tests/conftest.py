@@ -52,4 +52,5 @@ def _cuentas_apagadas(monkeypatch):
     monkeypatch.setattr(config, "CUENTAS", False)
     monkeypatch.setattr(config, "CUENTAS_DUENO_LEGADO", "")
     monkeypatch.setattr(config, "ADMIN_EMAILS", set())
+    monkeypatch.setattr(config, "SMTP_SERVIDOR", "")  # ningún test manda un correo de verdad
     monkeypatch.setattr(config, "REGISTRO_ABIERTO", True)

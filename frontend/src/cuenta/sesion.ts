@@ -16,6 +16,7 @@ export interface EstadoSesion {
   cuentas: boolean; // false: un solo usuario local, sin pantalla de ingreso
   google: boolean; // ¿mostrar «Entrar con Google»?
   registro: boolean; // ¿mostrar «Crear cuenta»?
+  recuperar?: boolean; // ¿el servidor puede mandar el email para una contraseña nueva?
 }
 
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; error: string };
@@ -57,6 +58,17 @@ export const entrar = (email: string, clave: string) =>
 export const crearCuenta = (email: string, nombre: string, clave: string) =>
   pedir<{ usuario: UsuarioPublico }>("/api/sesion/registro", json({ email, nombre, clave }));
 
+/** Pide el email con el enlace. El servidor responde igual exista o no la cuenta. */
+export const pedirRecuperacion = (email: string) => pedir<unknown>("/api/sesion/recuperar", json({ email }));
+
+export const ponerClaveNueva = (codigo: string, clave: string) =>
+  pedir<{ usuario: UsuarioPublico }>("/api/sesion/clave-nueva", json({ codigo, clave }));
+
+/** El código del enlace del email (`#/clave/<código>`; va en el hash para que no quede en ningún registro del servidor). */
+export function codigoDeClave(hash: string): string | null {
+  return /^#\/clave\/([\w.-]+)$/.exec(hash)?.[1] ?? null;
+}
+
 export const salir = () => pedir<unknown>("/api/sesion", { method: "DELETE" });
 
 /** «Entrar con Google» es una navegación completa (Google vuelve a /api/sesion/google/callback y de ahí a «/»). */
@@ -81,12 +93,18 @@ export function mensajeIngreso(busqueda: string): string | null {
   return motivo ? (mensajes[motivo] ?? null) : null;
 }
 
+export const problemaEmail = (email: string): string | null =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? null : "Escribí un email válido.";
+
+export const problemaClaveNueva = (clave: string): string | null =>
+  clave.length < CLAVE_MIN ? `La contraseña necesita al menos ${CLAVE_MIN} caracteres.` : null;
+
 /** Validación previa del formulario (el servidor vuelve a validar). Devuelve el problema o null. */
 export function problemaFormulario(modo: "entrar" | "crear", email: string, clave: string): string | null {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "Escribí un email válido.";
+  const delEmail = problemaEmail(email);
+  if (delEmail) return delEmail;
   if (!clave) return "Escribí tu contraseña.";
-  if (modo === "crear" && clave.length < CLAVE_MIN) return `La contraseña necesita al menos ${CLAVE_MIN} caracteres.`;
-  return null;
+  return modo === "crear" ? problemaClaveNueva(clave) : null;
 }
 
 /** Avisa a la app cuando una llamada a /api responde 401 (la sesión venció): vuelve la pantalla de ingreso. */

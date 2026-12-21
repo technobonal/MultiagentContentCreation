@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -62,6 +63,11 @@ class Usuario:
         return {**self.publico(), "idioma": self.idioma, "pais": self.pais, "verificado": self.verificado,
                 "tiene_clave": bool(self.hash_clave), "creado": self.creado, "plan": self.plan}
 
+
+PREFIJO_RECUPERAR = "cuentas/recuperar/"
+RECUPERAR_DURACION_SEG = 30 * 60
+RECUPERAR_PAUSA_SEG = 60
+RECUPERAR_MAX_DIA = 5
 
 DUENO_LOCAL = "local"  # dueño de lo creado con CUENTAS=0 y de los datos anteriores a SD1
 
@@ -301,6 +307,48 @@ class Cuentas:
             claves.verificar(clave, _hash_falso())  # un scrypt igual: el tiempo no revela si el email existe
             return None
         return usuario if claves.verificar(clave, usuario.hash_clave) else None
+
+    # ---- recuperar la contraseña (SD4) ----
+
+    @_con_candado
+    def pedir_recuperacion(self, email: str) -> tuple[Usuario, str] | None:
+        """El usuario y un código de un solo uso para poner una contraseña nueva; None si no hay cuenta o si pidió
+        demasiados (así nadie puede llenarle la casilla a otro). Pedir uno nuevo anula el anterior."""
+        usuario = self.invitado(email)
+        if usuario is None:
+            return None
+        clave, ahora = f"{PREFIJO_RECUPERAR}{usuario.id}.json", self.reloj()
+        previo = json.loads(self.almacen.leer(clave) or b"{}")
+        pedidos = [t for t in previo.get("pedidos", []) if t > ahora - 24 * 3600]
+        if len(pedidos) >= RECUPERAR_MAX_DIA or (pedidos and ahora - pedidos[-1] < RECUPERAR_PAUSA_SEG):
+            return None
+        secreto = secrets.token_urlsafe(32)
+        dato = {"hash": _hash_token(secreto), "vence": ahora + RECUPERAR_DURACION_SEG, "pedidos": [*pedidos, ahora]}
+        self.almacen.guardar(clave, json.dumps(dato).encode(), "application/json")
+        return usuario, f"{usuario.id}.{secreto}"
+
+    @_con_candado
+    def recuperar(self, codigo: str, nueva: str) -> Usuario:
+        """Pone la contraseña nueva y cierra todas las sesiones (si alguien había entrado, queda afuera). El código
+        llegó a su casilla: eso también prueba que el email es suyo. CuentaError si no vale o la contraseña es corta
+        (en ese caso el código sigue sirviendo)."""
+        usuario_id, _, secreto = (codigo or "").partition(".")
+        invalido = CuentaError("El enlace no es válido o ya venció. Pedí uno nuevo.")
+        if not re.fullmatch(r"u_[0-9a-f]{1,32}", usuario_id) or not 0 < len(secreto) <= 200:
+            raise invalido
+        clave = f"{PREFIJO_RECUPERAR}{usuario_id}.json"
+        dato = json.loads(self.almacen.leer(clave) or b"{}")
+        if dato.get("vence", 0) <= self.reloj() or not hmac.compare_digest(dato.get("hash", ""), _hash_token(secreto)):
+            raise invalido
+        try:
+            hash_clave = claves.hashear(nueva)
+        except ValueError as exc:
+            raise CuentaError(str(exc)) from exc
+        # El código se gasta antes de cambiar nada; quedan los pedidos, para el tope del día.
+        self.almacen.guardar(clave, json.dumps({"pedidos": dato.get("pedidos", [])}).encode(), "application/json")
+        usuario = self._reemplazar(usuario_id, lambda u: replace(u, hash_clave=hash_clave, verificado=True))
+        self.cerrar_otras_sesiones(usuario_id, None)
+        return usuario
 
     # ---- sesiones ----
 

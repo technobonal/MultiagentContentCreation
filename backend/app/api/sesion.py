@@ -4,6 +4,8 @@
 - `POST /api/sesion`: entrar con email y contraseña de respaldo.
 - `DELETE /api/sesion`: salir (la sesión queda cerrada en el servidor, no solo se borra la cookie).
 - `POST /api/sesion/registro`: crear la cuenta con email, nombre y contraseña (si `REGISTRO_ABIERTO`).
+- `POST /api/sesion/recuperar`: manda por email un enlace para poner una contraseña nueva; `POST /api/sesion/clave-nueva`
+  la guarda con el código de ese enlace.
 - `GET /api/sesion/google` → Google → `GET /api/sesion/google/callback`: entrar con Google; sin cuenta, la crea
   (si `REGISTRO_ABIERTO`), y una cuenta sin verificar con ese email pasa a ser del dueño real del email.
 
@@ -12,15 +14,18 @@ Con `CUENTAS=0` (desarrollo local y tests) no se pide nada: todo es del usuario 
 from __future__ import annotations
 
 import asyncio
+import logging
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from app import config
-from app.almacen import crear_almacen
-from app.cuentas import DUENO_LOCAL, CuentaError, Cuentas, Usuario
+from app.almacen import AlmacenError, crear_almacen
+from app.cuentas import DUENO_LOCAL, RECUPERAR_DURACION_SEG, CuentaError, Cuentas, Usuario
+from app import correo
 from app.cuentas import google
 
+_log = logging.getLogger(__name__)
 router_sesion = APIRouter(prefix="/api/sesion")
 
 USUARIO_LOCAL = Usuario(DUENO_LOCAL, "local@localhost", "Local", "", 0.0)
@@ -70,7 +75,8 @@ async def quien_soy(request: Request) -> dict:
 
 def _opciones() -> dict:
     """Qué ofrece la pantalla de ingreso (también sin sesión)."""
-    return {"cuentas": config.CUENTAS, "google": _google_listo(), "registro": config.REGISTRO_ABIERTO}
+    return {"cuentas": config.CUENTAS, "google": _google_listo(), "registro": config.REGISTRO_ABIERTO,
+            "recuperar": correo.configurado()}
 
 
 @router_sesion.post("")
@@ -111,6 +117,57 @@ async def registrarse(request: Request) -> JSONResponse:
         raise HTTPException(409 if "Ya existe" in str(exc) else 422, str(exc)) from exc
     token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)
     respuesta = JSONResponse({"usuario": usuario.publico()}, status_code=201)
+    _poner_cookie(respuesta, request, config.SESION_COOKIE, token, DURACION_COOKIE)
+    return respuesta
+
+
+async def _cuerpo_con(request: Request, *campos: str) -> list[str]:
+    try:
+        cuerpo = await request.json()
+    except ValueError:
+        cuerpo = None
+    if not isinstance(cuerpo, dict) or not all(isinstance(cuerpo.get(c), str) for c in campos):
+        raise HTTPException(422, "Faltan datos.")
+    return [cuerpo[c] for c in campos]
+
+
+def _mandar_recuperacion(email: str) -> None:
+    try:
+        if (pedido := obtener_cuentas().pedir_recuperacion(email)) is None:
+            return
+        usuario, codigo = pedido
+        minutos = RECUPERAR_DURACION_SEG // 60
+        correo.enviar(correo.armar(
+            usuario.email, "Poné una contraseña nueva",
+            [f"Hola, {usuario.nombre}:", "Pediste cambiar tu contraseña. Tocá el botón para elegir una nueva.",
+             f"El enlace vale {minutos} minutos y se puede usar una sola vez."],
+            ("Elegir contraseña nueva", f"{correo.base()}/#/clave/{codigo}"),
+            "¿No fuiste vos? Ignorá este mensaje: tu contraseña sigue igual."))
+    except (correo.CorreoError, AlmacenError) as exc:
+        _log.error("No salió el correo para recuperar la contraseña: %s", exc)
+
+
+@router_sesion.post("/recuperar", status_code=202)
+async def pedir_recuperacion(request: Request, tareas: BackgroundTasks) -> dict:
+    """Responde siempre igual y al instante, exista o no la cuenta: no revela quién está registrado."""
+    [email] = await _cuerpo_con(request, "email")
+    if not correo.configurado():
+        raise HTTPException(503, "Todavía no podemos mandar emails.")
+    tareas.add_task(_mandar_recuperacion, email[:320])
+    return {"ok": True}
+
+
+@router_sesion.post("/clave-nueva")
+async def poner_clave_nueva(request: Request) -> JSONResponse:
+    """Cambia la contraseña con el código del email y deja la sesión abierta. 422 si el código no vale."""
+    codigo, clave = await _cuerpo_con(request, "codigo", "clave")
+    cuentas = obtener_cuentas()
+    try:
+        usuario = await asyncio.to_thread(cuentas.recuperar, codigo, clave)
+    except CuentaError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)
+    respuesta = JSONResponse({"usuario": usuario.publico()})
     _poner_cookie(respuesta, request, config.SESION_COOKIE, token, DURACION_COOKIE)
     return respuesta
 

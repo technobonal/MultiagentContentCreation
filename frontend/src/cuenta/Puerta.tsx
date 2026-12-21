@@ -5,7 +5,8 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { PantallaIngreso } from "./PantallaIngreso";
-import { leerSesion, salir, vigilarSesion, type EstadoSesion, type UsuarioPublico } from "./sesion";
+import { ClaveNueva } from "./RecuperarClave";
+import { codigoDeClave, leerSesion, salir, vigilarSesion, type EstadoSesion, type UsuarioPublico } from "./sesion";
 
 export interface SesionApp {
   usuario: UsuarioPublico;
@@ -22,6 +23,14 @@ interface Props {
 export function Puerta({ children }: Props) {
   const [estado, setEstado] = useState<EstadoSesion | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+
+  const [codigo, setCodigo] = useState(() => codigoDeClave(window.location.hash)); // llegó desde el email
+
+  useEffect(() => {
+    const alCambiar = () => setCodigo(codigoDeClave(window.location.hash));
+    window.addEventListener("hashchange", alCambiar);
+    return () => window.removeEventListener("hashchange", alCambiar);
+  }, []);
 
   useEffect(() => {
     let vivo = true;
@@ -41,6 +50,20 @@ export function Puerta({ children }: Props) {
 
   if (!estado) return null; // un instante, mientras responde /api/sesion
   if (!estado.cuentas) return <>{children(null)}</>;
+  if (codigo) {
+    return (
+      <ClaveNueva
+        codigo={codigo}
+        alTerminar={(usuario) => {
+          window.history.replaceState(null, "", window.location.pathname); // el código no queda en la barra
+          setCodigo(null);
+          if (!usuario) return;
+          setAviso(null);
+          setEstado({ ...estado, usuario });
+        }}
+      />
+    );
+  }
   if (!estado.usuario) {
     return (
       <PantallaIngreso

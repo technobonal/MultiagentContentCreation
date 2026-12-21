@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { iniciales, mensajeIngreso, problemaFormulario, vigilarSesion } from "./sesion";
+import {
+  codigoDeClave,
+  iniciales,
+  mensajeIngreso,
+  problemaClaveNueva,
+  problemaEmail,
+  problemaFormulario,
+  vigilarSesion,
+} from "./sesion";
 
 describe("sesion", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -35,5 +43,19 @@ describe("sesion", () => {
     expect(alVencer).toHaveBeenCalledTimes(1);
     soltar();
     globalThis.fetch = original;
+  });
+});
+
+describe("recuperar la contraseña", () => {
+  it("lee el código del enlace del email y nada más", () => {
+    expect(codigoDeClave("#/clave/u_1a.Ab-_9")).toBe("u_1a.Ab-_9");
+    for (const h of ["", "#/clave/", "#/run/run_1", "#/clave/a/b", "#/clave/<x>"]) expect(codigoDeClave(h)).toBeNull();
+  });
+
+  it("pide el mínimo antes de mandar la contraseña nueva", () => {
+    expect(problemaClaveNueva("corta")).toMatch(/10/);
+    expect(problemaClaveNueva("clave nueva 456")).toBeNull();
+    expect(problemaEmail("sin arroba")).not.toBeNull();
+    expect(problemaEmail(" ana@ejemplo.com ")).toBeNull();
   });
 });

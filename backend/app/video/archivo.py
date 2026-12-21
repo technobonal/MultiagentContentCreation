@@ -13,7 +13,7 @@ import json
 import logging
 import os
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -187,10 +187,10 @@ def vencer(ahora: datetime | None = None) -> int:
     return borrados
 
 
-async def mantenimiento(cada_horas: float = 6) -> None:
+async def mantenimiento(cada_horas: float = 6, ademas: Sequence[Callable[[], Any]] = ()) -> None:
     """Mientras el servidor está prendido: sube lo pendiente, borra lo vencido y limpia las copias temporales."""
     while _en_la_nube():
-        for tarea in (subir_pendientes, vencer, limpiar, vencer_subidas, limpiar_subidas):
+        for tarea in (subir_pendientes, vencer, limpiar, vencer_subidas, limpiar_subidas, *ademas):
             try:
                 await asyncio.to_thread(tarea)
             except Exception:  # noqa: BLE001 - una vuelta fallida no apaga las siguientes

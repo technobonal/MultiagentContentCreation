@@ -27,6 +27,7 @@ from app.api.cuenta import router_cuenta
 from app.api.sesion import router_sesion, usuario_actual
 from app.runs.contexto_real import construir_contexto
 from app.runs.registro import obtener_registro_runs
+from app.correo.vencimientos import avisar_vencimientos
 from app.video.archivo import mantenimiento
 from app.video.render import RESIDENTE
 
@@ -56,7 +57,7 @@ async def ciclo_de_vida(app: FastAPI):
         contexto = construir_contexto()
     app.state.contexto = contexto  # None = modo relleno
 
-    limpieza = asyncio.create_task(mantenimiento())  # videos vencidos y copias temporales (solo con OCI)
+    limpieza = asyncio.create_task(mantenimiento(ademas=(avisar_vencimientos,)))  # videos vencidos y copias temporales (solo con OCI)
     try:
         yield
     finally:

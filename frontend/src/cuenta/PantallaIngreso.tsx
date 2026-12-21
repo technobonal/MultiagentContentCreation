@@ -3,9 +3,10 @@
  * «Entrar» y «Crear cuenta». Lo que se ofrece lo dice el servidor (`google`, `registro`); nada se muestra si no anda.
  */
 import { useState, type FormEvent } from "react";
+import { CampoClave } from "./CampoClave";
 import { Marca } from "./Marca";
+import { PedirEnlace } from "./RecuperarClave";
 import {
-  CLAVE_MIN,
   crearCuenta,
   entrar,
   mensajeIngreso,
@@ -28,7 +29,7 @@ export function PantallaIngreso({ opciones, alEntrar, aviso }: Props) {
   const [email, setEmail] = useState("");
   const [nombre, setNombre] = useState("");
   const [clave, setClave] = useState("");
-  const [verClave, setVerClave] = useState(false);
+  const [olvido, setOlvido] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(() => mensajeIngreso(window.location.search));
   const registro = opciones.registro;
@@ -50,6 +51,8 @@ export function PantallaIngreso({ opciones, alEntrar, aviso }: Props) {
     setModo(m);
     setError(null);
   }
+
+  if (olvido) return <PedirEnlace emailInicial={email} alVolver={() => setOlvido(false)} />;
 
   return (
     <main className="ingreso">
@@ -117,28 +120,7 @@ export function PantallaIngreso({ opciones, alEntrar, aviso }: Props) {
               required
             />
           </label>
-          <label className="ingreso-campo">
-            Contraseña
-            <span className="ingreso-clave">
-              <input
-                type={verClave ? "text" : "password"}
-                value={clave}
-                onChange={(e) => setClave(e.currentTarget.value)}
-                autoComplete={modo === "crear" ? "new-password" : "current-password"}
-                minLength={modo === "crear" ? CLAVE_MIN : undefined}
-                required
-              />
-              <button
-                type="button"
-                className="boton boton--sutil boton--chico"
-                aria-pressed={verClave}
-                onClick={() => setVerClave((v) => !v)}
-              >
-                {verClave ? "Ocultar" : "Mostrar"}
-              </button>
-            </span>
-            {modo === "crear" && <small className="ingreso-ayuda">Al menos {CLAVE_MIN} caracteres.</small>}
-          </label>
+          <CampoClave etiqueta="Contraseña" valor={clave} alCambiar={setClave} nueva={modo === "crear"} />
 
           {error && (
             <p className="ingreso-error" role="alert">
@@ -149,6 +131,11 @@ export function PantallaIngreso({ opciones, alEntrar, aviso }: Props) {
           <button type="submit" className="boton boton--principal boton--grande ingreso-enviar" aria-busy={enviando} disabled={enviando}>
             {enviando ? "Un momento…" : modo === "crear" ? "Crear cuenta" : "Entrar"}
           </button>
+          {modo === "entrar" && opciones.recuperar && (
+            <button type="button" className="boton boton--sutil ingreso-olvido" onClick={() => setOlvido(true)}>
+              ¿Olvidaste tu contraseña?
+            </button>
+          )}
         </form>
 
         {!registro && <p className="ingreso-pie">¿Sin cuenta? El acceso es por invitación.</p>}

@@ -131,6 +131,10 @@
   box-shadow: inset 0 -2px 0 var(--acento);
 }
 
+.ingreso-olvido {
+  justify-self: center;
+}
+
 .ingreso-form {
   display: grid;
   gap: var(--esp-4);

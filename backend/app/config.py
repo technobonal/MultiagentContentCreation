@@ -449,6 +449,13 @@ GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 SESSION_SECRET_KEY = os.environ.get("SESSION_SECRET_KEY", "").strip()
 # Dirección pública para armar la vuelta de Google (…/api/sesion/google/callback). Vacía = la del pedido.
 URL_PUBLICA = os.environ.get("URL_PUBLICA", "").strip().rstrip("/")
+# SD4 · Correo por SMTP (app/correo). Los valores van SOLO en el .env. Sin ellos no se envía nada.
+SMTP_SERVIDOR = os.environ.get("SMTP_SERVIDOR", "").strip()
+SMTP_PUERTO = int(os.environ.get("SMTP_PUERTO", "587"))
+SMTP_USUARIO = os.environ.get("SMTP_USUARIO", "").strip()
+SMTP_CLAVE = os.environ.get("SMTP_CLAVE", "").strip()
+CORREO_REMITENTE = os.environ.get("CORREO_REMITENTE", "").strip() or SMTP_USUARIO
+CORREO_NOMBRE = os.environ.get("CORREO_NOMBRE", "").strip() or "Fidalia"
 # SD1c · Los datos de antes de las cuentas (sin dueño) son de este email (el de Frank). Vacío = de nadie con CUENTAS=1.
 CUENTAS_DUENO_LEGADO = os.environ.get("CUENTAS_DUENO_LEGADO", "").strip().casefold()
 # Quién administra la plataforma (ve «Almacenamiento OCI»), separados por comas. Vacío = el dueño legado.
