@@ -10,7 +10,7 @@ import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { INTER, MONO } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -54,7 +54,8 @@ const Cinta: React.FC<{ texto: string; top: number; invertida?: boolean; giro?: 
   const fila = unidad.repeat(Math.ceil(60 / Math.max(4, unidad.length)) + 2);
   const desplazo = -((frame * velocidad) % (unidad.length * 30)); // ~30 px por carácter en 46 px mono
   return (
-    <div style={{ position: "absolute", top, left: -60, width: ANCHO + 120, height: 78, background: invertida ? NEGRO : LIMA, borderTop: `3px solid ${LIMA}`, borderBottom: `3px solid ${LIMA}`, overflow: "hidden", transform: `rotate(${giro}deg)` }}>
+    // data-qa-cinta: sale del cuadro a propósito (el QA de estilos no lo cuenta como texto cortado).
+    <div data-qa-cinta="" style={{ position: "absolute", top, left: -60, width: ANCHO + 120, height: 78, background: invertida ? NEGRO : LIMA, borderTop: `3px solid ${LIMA}`, borderBottom: `3px solid ${LIMA}`, overflow: "hidden", transform: `rotate(${giro}deg)` }}>
       <div style={{ whiteSpace: "nowrap", fontFamily: MONO, fontWeight: 700, fontSize: 46, lineHeight: "72px", color: invertida ? LIMA : NEGRO, transform: `translateX(${desplazo}px)` }}>
         {fila}
       </div>
@@ -185,14 +186,14 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const frame = useCurrentFrame();
   const llega = alGolpe(usePulso(), 30, 36);
   const avance = interpolate(frame, [4, llega], [0, 1], { ...limitar, easing: Easing.out(Easing.cubic) });
-  const cuenta = Math.round(avance * escena.numero);
+  const cuenta = contarHasta(avance, escena);
   const largo = escena.unidad.length;
   const letras = largo === 0 ? 0 : Math.floor(interpolate(frame, [llega, llega + largo * 2], [0, largo], limitar));
   const digitos = Math.max(2, String(escena.numero).length);
   // Con foto (recuadro a la derecha, de 230 a 930) el número se queda en la mitad izquierda; sin foto, más grande.
   const tamNumero = Math.min(escena.imagen ? 360 : 420, Math.round((escena.imagen ? 440 : 900) / (0.62 * digitos)));
   // El número mide 0,8 × tamaño y se estira (ESTIRA + 0,25): debajo van la unidad, la barra y la caja.
-  const yUnidad = 360 + Math.round(tamNumero * 0.8 * (ESTIRA + 0.25)) + 20;
+  const yUnidad = 360 + Math.round(tamNumero * 0.8 * (ESTIRA + 0.25)) + (Number.isInteger(escena.numero) ? 20 : 90); // la coma baja de la línea
   const yBarra = Math.max(yUnidad + 100, escena.imagen ? 970 : 0);
   const yCaja = yBarra + 70;
   const textoEn = llega + 4;
@@ -230,6 +231,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const { fps } = useVideoConfig();
   const pie = interpolate(frame, [40, 56], [0, 1], limitar);
   const s = spring({ frame, fps, config: { damping: 14, mass: 0.6 } });
+  const llamado = interpolate(frame, [12, 22], [0, 1], { ...limitar, easing: Easing.out(Easing.cubic) });
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   // La marca ocupa todo el ancho: el tamaño sale de su largo; se estira en vertical como cartel.
   const tamMarca = Math.min(300, Math.round(1500 / Math.max(3, guion.marca.length)));
@@ -242,6 +244,10 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       </div>
       <Cinta texto={escena.texto} top={880} giro={-4} velocidad={7} />
       <Cinta texto={escena.texto} top={985} invertida giro={3} velocidad={-6} />
+      {/* El llamado también va quieto y entero: en las cintas uno largo pasa y no se llega a leer. */}
+      <div style={{ position: "absolute", top: 1130, left: SEGURA.izq, right: SEGURA.der, fontFamily: INTER, fontWeight: 900, fontSize: tamanoQueEntra(escena.texto, { ancho: ANCHO - SEGURA.izq - SEGURA.der, alto: 270, max: 76, min: 44, relacion: 0.68, interlineado: 1.08 }), lineHeight: 1.08, letterSpacing: "-0.035em", textTransform: "uppercase", color: BLANCO, opacity: llamado, transform: `translateY(${(1 - llamado) * 40}px)` }}>
+        {escena.texto}
+      </div>
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: TENUE, opacity: pie }}>
         {guion.atribucion}
       </div>

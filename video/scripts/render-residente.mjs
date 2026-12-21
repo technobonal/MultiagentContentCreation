@@ -2,7 +2,7 @@
 // (~1,5 s: módulos, bundle, abrir Chrome dos veces) en cada Reel. Lo lanza y lo usa el backend (app/video/render.py).
 // Protocolo, una línea JSON por mensaje:
 //   entrada  {"tipo":"render","id":"…","props":"<props.json>","salida":"<salida.mp4>"}  |  {"tipo":"cancelar","id":"…"}
-//   salida   {"id":"…","tipo":"progreso","pct":42} … {"id":"…","tipo":"medida",…} {"id":"…","tipo":"listo"}
+//   salida   {"id":"…","tipo":"revision","fallos":[…]} {"id":"…","tipo":"progreso","pct":42} … {"id":"…","tipo":"medida",…} {"id":"…","tipo":"listo"}
 //            o {"id":"…","tipo":"error","mensaje":"…"}
 // Los trabajos van de a uno (en orden). Si stdin se cierra (el servidor terminó) o pasa RENDER_OCIOSO_MS sin
 // trabajo (10 min), cierra Chrome y sale: no queda memoria tomada. Si Chrome falla, se vuelve a abrir en el próximo.
@@ -10,6 +10,7 @@ import { makeCancelSignal, openBrowser, renderMedia, selectComposition } from "@
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { empaquetado, opcionesChrome, opcionesCodificado } from "./opciones-render.mjs";
+import { mensajeDeRevision } from "./revisar.mjs";
 
 const OCIOSO_MS = Number(process.env.RENDER_OCIOSO_MS ?? 600000);
 const decir = (dato) => process.stdout.write(JSON.stringify(dato) + "\n");
@@ -50,6 +51,8 @@ async function renderizar({ id, props, salida }) {
     marcar("bundle");
     const puppeteerInstance = await chrome();
     marcar("chrome_listo");
+    decir({ id, ...(await mensajeDeRevision({ serveUrl, inputProps, puppeteerInstance })) });
+    marcar("revision");
     const composition = await selectComposition({ serveUrl, id: "Guion", inputProps, puppeteerInstance });
     marcar("composicion");
     let ultimo = -1;

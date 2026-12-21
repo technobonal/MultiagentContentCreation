@@ -30,7 +30,9 @@ from app.agentes.director_video import corregir_dato, dirigir_video, fotos_candi
 from app.render.exportar import es_poster, motivo_no_exportable
 from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
 from app.video.guion import validar_guion
-from app.video.render import TURNO_RENDER, RenderError, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4
+from app.video.render import (
+    TURNO_RENDER, RenderError, guardar_avisos, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
+)
 
 log = logging.getLogger(__name__)
 
@@ -43,10 +45,11 @@ class EstadoReel:
     url: str | None = None
     musica: str | None = None
     motivos: list[str] = field(default_factory=list)
+    avisos: list[str] = field(default_factory=list)  # lo que la revisión previa al MP4 vio para mirar
 
     def como_dict(self) -> dict:
         return {"estado": self.estado, "estilo": self.estilo, "pct": self.pct, "url": self.url,
-                "musica": self.musica, "motivos": list(self.motivos)}
+                "musica": self.musica, "motivos": list(self.motivos), "avisos": list(self.avisos)}
 
 
 _reels: dict[str, EstadoReel] = {}
@@ -187,8 +190,10 @@ async def producir_reel(
                 if not salida.is_file():  # otro render del mismo guion pudo terminar mientras esperaba el turno
                     temporal = salida.with_suffix(".parcial.mp4")
                     salida.parent.mkdir(parents=True, exist_ok=True)
-                    await render(preparado, temporal, lambda pct: setattr(estado, "pct", pct))
+                    avisos = await render(preparado, temporal, lambda pct: setattr(estado, "pct", pct))
+                    guardar_avisos(salida, avisos)
                     temporal.replace(salida)  # el archivo final solo existe completo
+        estado.avisos = leer_avisos(salida)
         estado.estado, estado.pct, estado.url = "listo", 100, url_mp4(run_id, nombre)
     except (AgenteError, LLMError) as exc:
         estado.estado, estado.motivos = "error", [getattr(exc, "mensaje", None) or str(exc)]

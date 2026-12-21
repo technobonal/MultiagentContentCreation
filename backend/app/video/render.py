@@ -40,7 +40,8 @@ NOMBRE_MP4 = "video-{run}-{huella}.mp4"
 HUELLA = re.compile(r"[0-9a-f]{12}")
 # Cambia cuando cambia cómo se codifica el MP4 (render-guion.mjs): un guion ya renderizado se vuelve a hacer.
 # v2 (2026-12-14): CRF 20 + slow, ~40 % menos peso.
-VERSION_RENDER = "v2:"
+# v3 (2026-12-21): estilos corregidos por el QA (textos cortados, decimales): los MP4 viejos no se reusan.
+VERSION_RENDER = "v3:"
 
 _log = logging.getLogger(__name__)
 
@@ -66,6 +67,43 @@ def ruta_mp4(run_id: str, nombre: str) -> Path:
 
 def url_mp4(run_id: str, nombre: str) -> str:
     return f"/api/runs/{run_id}/video/mp4/{nombre}"
+
+
+# Revisión previa al MP4 (video/scripts/revisar.mjs): qué decirle a la persona por cada tipo de fallo.
+_AVISOS = {
+    "falta_texto": "hay texto que no se llega a leer completo",
+    "fuera_del_cuadro": "hay texto que se sale de la pantalla",
+    "encimado": "hay textos encimados",
+    "numero_distinto": "el número grande no coincide con el del texto",
+}
+SIN_REVISAR = "No se pudo revisar el Reel antes de armarlo: miralo completo antes de publicarlo."
+
+
+def avisos_de_revision(dato: Mapping[str, Any]) -> list[str]:
+    """Los avisos (en palabras, sin repetir) del mensaje `revision` de Node. Lista vacía = todo bien."""
+    if dato.get("error") or not isinstance(dato.get("fallos"), list):
+        _log.warning("No se pudo revisar el Reel: %s", dato.get("error"))
+        return [SIN_REVISAR]
+    if dato["fallos"]:
+        _log.warning("Revisión del Reel: %s", json.dumps(dato["fallos"], ensure_ascii=False))
+    avisos = [f"Escena {f.get('escena')}: {_AVISOS.get(f.get('tipo'), 'hay algo para revisar')}." for f in dato["fallos"]]
+    return list(dict.fromkeys(avisos))
+
+
+def _ruta_avisos(mp4: Path) -> Path:
+    return mp4.with_suffix(".avisos.json")
+
+
+def guardar_avisos(mp4: Path, avisos: list[str]) -> None:
+    """Junto al MP4: si se vuelve a pedir el mismo video, los avisos siguen estando."""
+    _ruta_avisos(mp4).write_text(json.dumps(avisos, ensure_ascii=False), encoding="utf-8")
+
+
+def leer_avisos(mp4: Path) -> list[str]:
+    try:
+        return list(json.loads(_ruta_avisos(mp4).read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return []
 
 
 class RenderError(Exception):
@@ -189,7 +227,8 @@ class Residente:
         async for linea in proceso.stderr:  # leído siempre: si el búfer se llena, Node se traba
             self._errores = (self._errores + [linea.decode("utf-8", "replace").rstrip()])[-25:]
 
-    async def renderizar(self, props: Path, salida: Path, al_progreso: Callable[[int], None]) -> None:
+    async def renderizar(self, props: Path, salida: Path, al_progreso: Callable[[int], None]) -> list[str]:
+        avisos = [SIN_REVISAR]  # hasta que llegue la revisión
         proceso = await self._asegurar()
         assert proceso.stdin is not None
         trabajo = uuid.uuid4().hex
@@ -209,8 +248,10 @@ class Residente:
                     al_progreso(int(dato.get("pct", 0)))
                 elif tipo == "medida":
                     _log.info("Render por fase (ms): %s", json.dumps(dato, ensure_ascii=False))  # R1
+                elif tipo == "revision":
+                    avisos = avisos_de_revision(dato)
                 elif tipo == "listo":
-                    return
+                    return avisos
                 elif tipo == "error":
                     mensaje = str(dato.get("mensaje", ""))
                     _log.warning("Render residente falló:\n%s", "\n".join(mensaje.strip().splitlines()[-25:]))
@@ -232,8 +273,10 @@ RESIDENTE = Residente()
 async def renderizar(
     guion: dict, salida: Path, al_progreso: Callable[[int], None], *, node: str = "node", script: Path = SCRIPT_RENDER,
     residente: Residente | None = None,
-) -> None:
+) -> list[str]:
     """Corre el render en Node y avisa el porcentaje. Lanza RenderError si Node falla.
+
+    Devuelve los avisos de la revisión previa (textos cortados, encimados…): [] si todo quedó bien.
 
     Con el script por defecto usa el Node residente (R3) y, si este no arranca o se cae, el de un solo uso.
     """
@@ -245,14 +288,15 @@ async def renderizar(
         props.write_text(json.dumps({"guion": guion}, ensure_ascii=False), encoding="utf-8")
         if residente is not None:
             try:
-                await residente.renderizar(props, salida, al_progreso)
+                avisos = await residente.renderizar(props, salida, al_progreso)
                 if salida.is_file():
-                    return
+                    return avisos
                 _log.warning("El render residente terminó sin archivo: se repite con el de un solo uso.")
             except _ResidenteCaido as error:
                 _log.warning("Render residente caído, se repite con el de un solo uso:\n%s", error)
         proceso = await _lanzar_node(node, str(script), str(props), str(salida), cwd=script.parent.parent, stdin=asyncio.subprocess.DEVNULL)
         listo = False
+        avisos = [SIN_REVISAR]
         # stderr se lee en paralelo: si se llena su búfer mientras se lee stdout, Node se trabaría.
         assert proceso.stdout is not None and proceso.stderr is not None
         lectura_error = asyncio.create_task(proceso.stderr.read())
@@ -266,6 +310,8 @@ async def renderizar(
                     al_progreso(int(dato.get("pct", 0)))
                 elif dato.get("tipo") == "medida":
                     _log.info("Render por fase (ms): %s", json.dumps(dato, ensure_ascii=False))  # R1
+                elif dato.get("tipo") == "revision":
+                    avisos = avisos_de_revision(dato)
                 listo = listo or dato.get("tipo") == "listo"
             error = (await lectura_error).decode("utf-8", "replace")
             codigo = await proceso.wait()
@@ -279,3 +325,4 @@ async def renderizar(
         _log.warning("Render de video falló (código %s):\n%s", codigo, "\n".join(error.strip().splitlines()[-25:]))
         ultima = _causa(error) or f"código {codigo}"
         raise RenderError([f"No se pudo renderizar el video ({ultima[:200]})."])
+    return avisos

@@ -12,7 +12,7 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { BEBAS, INTER, MONO } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -246,12 +246,15 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const frame = useCurrentFrame();
   const llega = alGolpe(usePulso(), 30, 36);
   const avance = interpolate(frame, [4, llega], [0, 1], { ...limitar, easing: Easing.out(Easing.cubic) });
-  const cuenta = Math.round(avance * escena.numero);
+  const cuenta = contarHasta(avance, escena);
   const baja = escena.imagen ? BAJA_CON_FOTO : 0;
   const banda = 440 + baja;
   const largo = escena.unidad.length;
   const letras = largo === 0 ? 0 : Math.floor(interpolate(frame, [llega + 2, llega + 2 + largo * 2], [0, largo], limitar));
-  const tamNumero = Math.min(500, Math.round(1500 / Math.max(2.4, String(escena.numero).length)));
+  const cifras = Math.max(2.4, String(escena.numero).length);
+  // La unidad va abajo a la derecha de la banda: si no entra al lado del número, el número se achica para quedar arriba.
+  const alLado = cifras * 500 * 0.4 + largo * 150 * 0.44 <= 860;
+  const tamNumero = Math.min(alLado ? 500 : 310, Math.round(1500 / cifras));
   const numero: React.CSSProperties = { fontFamily: BEBAS, fontSize: tamNumero, lineHeight: 0.9, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
   return (
     <AbsoluteFill>

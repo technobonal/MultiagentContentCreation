@@ -9,7 +9,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { INTER, MONO } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -88,7 +88,7 @@ const Subtitulos: React.FC<{ texto: string; destacar?: string; retraso: number; 
   const { fps, durationInFrames } = useVideoConfig();
   const palabras = partirPalabras(texto, destacar);
   // Repartidas en ~60 % de la escena: ni tan rápido que no se lea, ni tan lento que la última llegue al corte.
-  const ventana = Math.max(12, Math.round(durationInFrames * 0.6) - retraso);
+  const ventana = Math.max(12, Math.min(Math.round(durationInFrames * 0.6), durationInFrames - 44) - retraso);
   const paso = Math.max(3, Math.min(10, Math.floor(ventana / Math.max(1, palabras.length))));
   const entradas = entradasDePalabras(usePulso(), palabras.length, retraso, paso, ventana);
   if (abreYa && entradas.length > 0) entradas[0] = -20;
@@ -162,7 +162,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const { fps } = useVideoConfig();
   const llega = alGolpe(usePulso(), 26, 30);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
-  const cuenta = Math.round(avance * escena.numero);
+  const cuenta = contarHasta(avance, escena);
   const golpe = spring({ frame: frame - llega, fps, config: { damping: 8, mass: 0.4 } });
   const escala = 1 + 0.15 * Math.sin(Math.min(1, golpe) * Math.PI);
   const tamNumero = Math.min(380, Math.round(1300 / Math.max(2.4, String(escena.numero).length)));
@@ -178,7 +178,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
       </div>
       {escena.unidad && <Sticker texto={escena.unidad} en={llega} x={ANCHO / 2 + 40} y={380 + tamNumero * 0.9} giro={6} fondo={ROSA} color={BLANCO} tamano={60} />}
       <div style={{ position: "absolute", top: 380 + tamNumero + 140, left: SEGURA.izq, right: SEGURA.izq }}>
-        <Subtitulos texto={escena.texto} destacar={escena.destacar} retraso={llega + 4} tamano={tamano} />
+        <Subtitulos texto={escena.texto} destacar={escena.destacar} retraso={llega} tamano={tamano} />
       </div>
     </AbsoluteFill>
   );
@@ -196,7 +196,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       <div style={{ position: "absolute", top: 560, left: SEGURA.izq, right: SEGURA.izq }}>
         <Subtitulos texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={4} tamano={tamano} abreYa />
       </div>
-      <Sticker texto={`@${guion.marca.toLowerCase().replace(/[^a-z0-9]+/g, "")}`} en={30} x={SEGURA.izq + 60} y={1080} giro={-4} fondo={BLANCO} />
+      <Sticker texto={`@${guion.marca.toLowerCase().replace(/[^a-z0-9]+/g, "")}`} en={30} x={SEGURA.izq + 60} y={1140} giro={-4} fondo={BLANCO} />
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: "rgba(255,255,255,0.8)", opacity: pie }}>
         {guion.atribucion}
       </div>

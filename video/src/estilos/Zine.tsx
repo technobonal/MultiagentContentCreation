@@ -14,7 +14,7 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { BEBAS, INTER, MONO } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -46,14 +46,15 @@ const FUENTES = [
   { familia: "serif", peso: 700, escala: 1.02 },
 ] as const;
 
-/** Borde roto: un polígono con los cuatro lados dentados (semilla fija = el mismo recorte siempre). */
-function roto(semilla: string, diente = 6): string {
+/** Borde roto: un polígono con los cuatro lados dentados (semilla fija = el mismo recorte siempre). Dientes en %. */
+function roto(semilla: string, diente = 6, dienteLado = diente): string {
   const r = (i: number) => random(`${semilla}-${i}`) * diente;
+  const lado = (i: number) => random(`${semilla}-${i}`) * dienteLado;
   const pts: string[] = [];
   for (let i = 0; i <= 5; i++) pts.push(`${i * 20}% ${r(i)}%`);
-  for (let i = 1; i <= 3; i++) pts.push(`${100 - r(10 + i)}% ${i * 25}%`);
+  for (let i = 1; i <= 3; i++) pts.push(`${100 - lado(10 + i)}% ${i * 25}%`);
   for (let i = 5; i >= 0; i--) pts.push(`${i * 20}% ${100 - r(20 + i)}%`);
-  for (let i = 3; i >= 1; i--) pts.push(`${r(30 + i)}% ${i * 25}%`);
+  for (let i = 3; i >= 1; i--) pts.push(`${lado(30 + i)}% ${i * 25}%`);
   return `polygon(${pts.join(", ")})`;
 }
 
@@ -155,7 +156,7 @@ const Rescate: React.FC<{ texto: string; destacar?: string; tamano: number; retr
         return (
           <span key={i} style={{ display: "inline-flex", alignItems: "center" }}>
             {palabra.map((l, j) => {
-              const t = frame - e - j;
+              const t = frame - e - Math.floor(j * Math.min(1, 8 / palabra.length));
               if (t < 0) return <span key={j} style={{ display: "inline-block", width: tamano * 0.62 * l.escala }} />;
               const s = spring({ frame: t, fps, config: { damping: 11, mass: 0.4 } });
               const h = desvio(`${semilla}-${i}-${j}`, juego);
@@ -195,6 +196,9 @@ const Marcador: React.FC<{ desde: number }> = ({ desde }) => {
   );
 };
 
+/** El diente del costado, en % del ancho de la tira: en una palabra larga, un 9 % fijo se comía la 1.ª y la última letra. */
+const dienteDeTira = (palabra: string): number => Math.min(9, 16 / (palabra.length * 0.6 + 0.44));
+
 /** Tiras de papel roto, una por palabra (más legible que letra por letra en frases largas). */
 const Tiras: React.FC<{ texto: string; destacar?: string; tamano: number; retraso: number; semilla: string }> = ({
   texto, destacar, tamano, retraso, semilla,
@@ -205,7 +209,7 @@ const Tiras: React.FC<{ texto: string; destacar?: string; tamano: number; retras
   const palabras = partirPalabras(texto, destacar);
   const entradas = entradasDePalabras(usePulso(), palabras.length, retraso, 4);
   const forma = useMemo(
-    () => palabras.map((_, i) => ({ clip: roto(`${semilla}-t${i}`, 9), giro: (random(`${semilla}-tg${i}`) - 0.5) * 6, amarilla: random(`${semilla}-ta${i}`) < 0.18 })),
+    () => palabras.map((p, i) => ({ clip: roto(`${semilla}-t${i}`, 9, dienteDeTira(p.texto)), giro: (random(`${semilla}-tg${i}`) - 0.5) * 6, amarilla: random(`${semilla}-ta${i}`) < 0.18 })),
     [texto, destacar, semilla],
   );
   const sombra = Math.round(tamano * 0.08);
@@ -311,7 +315,7 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
   const frame = useCurrentFrame();
   const llega = alGolpe(usePulso(), 24, 28);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
-  const cuenta = String(Math.round(avance * escena.numero));
+  const cuenta = contarHasta(avance, escena);
   const digitos = Math.max(2, String(escena.numero).length);
   const tamNumero = Math.min(escena.imagen ? 260 : 420, Math.round(860 / (0.82 * digitos)));
   // Temblor del golpe: 6 cuadros de translate.
@@ -330,7 +334,7 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
             <span style={{ fontSize: 84, letterSpacing: "0.06em" }}>{escena.unidad.toUpperCase()}</span>
           </Cinta>
         )}
-        <Tiras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={llega + 4} semilla="dato" />
+        <Tiras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={llega} semilla="dato" />
       </Centro>
     </AbsoluteFill>
   );

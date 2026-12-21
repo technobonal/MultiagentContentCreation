@@ -28,7 +28,7 @@ from app.runs.contexto_real import ContextoReal
 from app.runs.registro import RegistroRuns, obtener_registro_runs
 from app.video.reel_auto import SinReintentos, lanzar_reel, pedido_video, reintentar_reel, reintentos_restantes
 from app.video.render import (
-    HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
+    HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, guardar_avisos, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
 )
 
 router_video = APIRouter(prefix="/api")
@@ -156,7 +156,7 @@ async def renderizar_mp4(
     nombre = nombre_mp4(run_id, cuerpo["guion"])
     url = url_mp4(run_id, nombre)
     if ruta_mp4(run_id, nombre).is_file():
-        return StreamingResponse(iter([_linea({"tipo": "listo", "url": url})]), media_type="application/x-ndjson")
+        return StreamingResponse(iter([_linea({"tipo": "listo", "url": url, "avisos": leer_avisos(ruta_mp4(run_id, nombre))})]), media_type="application/x-ndjson")
     if _renders.get(run_id, 0) >= config.VIDEO_RENDER_MAX:
         return _rechazo(409, [f"Ya renderizaste {config.VIDEO_RENDER_MAX} videos de este carrusel."])
     _renders[run_id] = _renders.get(run_id, 0) + 1
@@ -175,9 +175,10 @@ async def _flujo_render(guion: dict, salida, url: str) -> AsyncIterator[bytes]:
             async with TURNO_RENDER:
                 cola.put_nowait({"tipo": "progreso", "pct": 0})
                 temporal = salida.with_suffix(".parcial.mp4")
-                await renderizar(guion, temporal, lambda pct: cola.put_nowait({"tipo": "progreso", "pct": pct}))
+                avisos = await renderizar(guion, temporal, lambda pct: cola.put_nowait({"tipo": "progreso", "pct": pct}))
+                guardar_avisos(salida, avisos)
                 temporal.replace(salida)  # el archivo final solo existe completo
-            cola.put_nowait({"tipo": "listo", "url": url})
+            cola.put_nowait({"tipo": "listo", "url": url, "avisos": avisos})
         except RenderError as exc:
             cola.put_nowait({"tipo": "error", "motivos": exc.motivos})
         except Exception:  # noqa: BLE001 - un error inesperado no puede dejar la conexión colgada

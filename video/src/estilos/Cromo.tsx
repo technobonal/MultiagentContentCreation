@@ -13,7 +13,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { INTER, MONO } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -37,26 +37,26 @@ const BRILLO = "linear-gradient(105deg, transparent 0 42%, rgba(255,255,255,0.95
 
 /** Como tamanoQueEntra, pero además la palabra más larga entra en una línea (Inter 900 en mayúsculas, con volumen). */
 function tamanoCromo(texto: string, opciones: Parameters<typeof tamanoQueEntra>[1]): number {
-  const larga = Math.max(1, ...texto.split(/\s+/).map((p) => p.length));
-  return Math.min(tamanoQueEntra(texto, opciones), Math.floor(opciones.ancho / (larga * 0.8)));
+  return tamanoQueEntra(texto, { ...opciones, anchoLetra: 0.8 });
 }
 
 /** Fondo: noche índigo, resplandor magenta en el horizonte y grilla de neón que corre (solo background-position). */
-const Fondo: React.FC = () => {
+/** `baja`: con foto el texto ocupa la mitad de abajo, así que el horizonte baja para no cruzarlo. */
+const Fondo: React.FC<{ baja?: number }> = ({ baja = 0 }) => {
   const frame = useCurrentFrame();
   return (
     <AbsoluteFill style={{ background: `radial-gradient(120% 70% at 50% 30%, ${INDIGO}, ${PROFUNDO} 55%, ${NOCHE})`, overflow: "hidden" }}>
-      <div style={{ position: "absolute", left: -200, right: -200, top: 1250, height: 260, background: `radial-gradient(50% 50% at 50% 50%, rgba(255,43,214,0.55), rgba(255,43,214,0) 70%)` }} />
+      <div style={{ position: "absolute", left: -200, right: -200, top: 1250 + baja, height: 260, background: `radial-gradient(50% 50% at 50% 50%, rgba(255,43,214,0.55), rgba(255,43,214,0) 70%)` }} />
       <div
         style={{
-          position: "absolute", left: -600, right: -600, top: 1384, height: 900,
+          position: "absolute", left: -600, right: -600, top: 1384 + baja, height: 900,
           transform: "perspective(520px) rotateX(64deg)", transformOrigin: "50% 0%",
           backgroundImage: `linear-gradient(rgba(43,240,255,0.75) 3px, transparent 3px), linear-gradient(90deg, rgba(43,240,255,0.75) 3px, transparent 3px)`,
           backgroundSize: "120px 120px", backgroundPosition: `0 ${(frame * 5) % 120}px`,
         }}
       />
       {/* La línea del horizonte, nítida. */}
-      <div style={{ position: "absolute", left: 0, right: 0, top: 1380, height: 6, background: `linear-gradient(90deg, transparent, ${MAGENTA} 20%, #FFFFFF 50%, ${CIAN} 80%, transparent)` }} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: 1380 + baja, height: 6, background: `linear-gradient(90deg, transparent, ${MAGENTA} 20%, #FFFFFF 50%, ${CIAN} 80%, transparent)` }} />
       <Burbujas />
       <Destellos />
     </AbsoluteFill>
@@ -223,7 +223,7 @@ const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
   const t = frame - golpe;
   return (
     <AbsoluteFill>
-      <Fondo />
+      <Fondo baja={escena.imagen ? 150 : 0} />
       {escena.imagen && <FotoCromo imagen={escena.imagen} />}
       <Centro arriba={escena.imagen ? 840 : 300} abajo={escena.imagen ? 560 : 600}>
         <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={2} abreYa />
@@ -237,7 +237,7 @@ const Frase: React.FC<{ escena: EscenaFrase }> = ({ escena }) => {
   const tamano = tamanoCromo(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 480 : 920, max: 150, min: 56, relacion: 0.8, interlineado: 1.3 });
   return (
     <AbsoluteFill>
-      <Fondo />
+      <Fondo baja={escena.imagen ? 150 : 0} />
       {escena.imagen && <FotoCromo imagen={escena.imagen} />}
       <Centro arriba={escena.imagen ? 840 : 300} abajo={escena.imagen ? 560 : 600}>
         <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={4} />
@@ -251,24 +251,24 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
   const { fps } = useVideoConfig();
   const llega = alGolpe(usePulso(), 24, 28);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
-  const cuenta = String(Math.round(avance * escena.numero));
+  const cuenta = contarHasta(avance, escena);
   const digitos = Math.max(2, String(escena.numero).length);
-  const tamNumero = Math.min(escena.imagen ? 280 : 440, Math.round(900 / (0.72 * digitos)));
+  const tamNumero = Math.min(escena.imagen ? 230 : 440, Math.round(900 / (0.72 * digitos)));
   const golpe = spring({ frame: frame - llega, fps, config: { damping: 9, mass: 0.5 } });
   const latido = frame >= llega ? interpolate(golpe, [0, 1], [1.25, 1]) : 1;
-  const tamano = tamanoCromo(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 240 : 420, max: 104, min: 48, relacion: 0.8, interlineado: 1.3 });
-  const yNumero = escena.imagen ? 1000 : 620;
+  const tamano = tamanoCromo(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 250 : 420, max: 104, min: 44, relacion: 0.8, interlineado: 1.3 });
+  const yNumero = escena.imagen ? 970 : 620;
   return (
     <AbsoluteFill>
-      <Fondo />
+      <Fondo baja={escena.imagen ? 150 : 0} />
       {escena.imagen && <FotoCromo imagen={escena.imagen} />}
       <Onda en={llega} y={yNumero} />
-      <Centro arriba={escena.imagen ? 820 : 280} abajo={escena.imagen ? 540 : 600} gap={36}>
+      <Centro arriba={escena.imagen ? 850 : 280} abajo={escena.imagen ? 450 : 600} gap={36}>
         <div style={{ transform: `skewX(-7deg) scale(${latido})` }}>
           <TextoCromo texto={cuenta} tamano={tamNumero} iris={frame >= llega} brillo={posicionBrillo(frame, llega)} estilo={{ fontVariantNumeric: "tabular-nums", letterSpacing: "-0.05em" }} />
         </div>
         {escena.unidad && <Aqua tamano={70} escala={frame >= llega ? interpolate(golpe, [0, 1], [0.4, 1]) : 0}>{escena.unidad}</Aqua>}
-        <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={llega + 4} />
+        <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={llega} />
       </Centro>
       {frame >= llega && [0, 1, 2].map((i) => (
         <Estrella key={i} x={[230, 860, 760][i] ?? 0} y={yNumero + ([-160, -60, 170][i] ?? 0)} tamano={[90, 70, 54][i] ?? 60} escala={spring({ frame: frame - llega - i * 3, fps, config: { damping: 11, mass: 0.4 } })} giro={frame * 2} color={[LIMA, "#FFFFFF", MAGENTA][i] ?? "#FFFFFF"} />

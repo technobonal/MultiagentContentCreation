@@ -63,6 +63,7 @@ class _Render:
         self.guiones.append(guion)
         al_progreso(50)
         salida.write_bytes(b"mp4")
+        return ["Escena 2: hay textos encimados."]
 
 
 @pytest.fixture(autouse=True)
@@ -103,6 +104,7 @@ def test_aprobado_arma_el_guion_con_el_estilo_y_renderiza():
     assert estado.musica == DEL_DIRECTOR
     guion = _guion() | {"musica": {"pista": DEL_DIRECTOR}}
     assert estado.estado == "listo" and estado.pct == 100, estado.motivos
+    assert estado.como_dict()["avisos"] == ["Escena 2: hay textos encimados."]  # la revisión previa llega a la pantalla
     assert estado.url == f"/api/runs/run_r/video/mp4/{nombre_mp4('run_r', guion)}"
     assert (config.VIDEOS_DIR / "run_r" / nombre_mp4("run_r", guion)).read_bytes() == b"mp4"
     assert not list(config.VIDEOS_DIR.glob("run_r/*.parcial.mp4"))

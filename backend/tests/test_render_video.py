@@ -12,7 +12,7 @@ from app import config
 from app.api import video
 from app.main import app
 from app.runs.registro import obtener_registro_runs
-from app.video.render import RenderError, Residente, preparar_guion, renderizar
+from app.video.render import SIN_REVISAR, RenderError, Residente, avisos_de_revision, preparar_guion, renderizar
 
 TEXTOS = {(1, "titulo"): "Eventos de Scrum", (2, "cuerpo"): "El Daily dura 15 minutos."}
 FOTO = (b"\x89PNGdatos", "image/png")
@@ -92,6 +92,8 @@ RESIDENTE_FALSO = (
     "    if 'muere' in guion: sys.exit(3)\n"
     "    if 'falla' in guion:\n"
     "        print(json.dumps({'id': p['id'], 'tipo': 'error', 'mensaje': 'Error: boom'}), flush=True); continue\n"
+    "    fallos = [{'escena': 2, 'tipo': 'falta_texto'}] if 'corta' in guion else []\n"
+    "    print(json.dumps({'id': p['id'], 'tipo': 'revision', 'fallos': fallos}), flush=True)\n"
     "    print(json.dumps({'id': p['id'], 'tipo': 'progreso', 'pct': 50}), flush=True)\n"
     "    print('aviso suelto', flush=True)\n"
     "    open(p['salida'], 'wb').write(str(os.getpid()).encode())\n"
@@ -107,8 +109,9 @@ def test_residente_reusa_el_proceso_y_reporta_errores(tmp_path):
     vistos = []
 
     async def correr():
-        await renderizar({"x": 1}, tmp_path / "a.mp4", vistos.append, residente=residente)
-        await renderizar({"x": 2}, tmp_path / "b.mp4", vistos.append, residente=residente)
+        assert await renderizar({"x": 1}, tmp_path / "a.mp4", vistos.append, residente=residente) == []
+        avisos = await renderizar({"corta": 2}, tmp_path / "b.mp4", vistos.append, residente=residente)
+        assert avisos == ["Escena 2: hay texto que no se llega a leer completo."]
         with pytest.raises(RenderError, match="boom"):
             await renderizar({"falla": 1}, tmp_path / "c.mp4", vistos.append, residente=residente)
         await residente.cerrar()
@@ -134,6 +137,14 @@ def test_residente_caido_repite_con_el_de_un_solo_uso_y_se_relanza(tmp_path):
     asyncio.run(correr())
     assert (tmp_path / "a.mp4").read_bytes() == b"uno"  # el Reel salió igual
     assert (tmp_path / "b.mp4").read_bytes().isdigit()  # y el residente volvió a arrancar
+
+
+def test_avisos_de_revision_en_palabras_y_sin_repetir():
+    fallo = {"escena": 3, "tipo": "encimado", "detalle": "ABC"}
+    assert avisos_de_revision({"fallos": []}) == []
+    assert avisos_de_revision({"fallos": [fallo, fallo]}) == ["Escena 3: hay textos encimados."]
+    # Si no se pudo medir no se dice «está bien».
+    assert avisos_de_revision({"error": "Chrome"}) == [SIN_REVISAR] == avisos_de_revision({})
 
 
 class _Registro:
@@ -164,6 +175,7 @@ def test_rutas_renderizan_una_vez_y_entregan_el_archivo(tmp_path, monkeypatch):
         al_progreso(100)
         salida.parent.mkdir(parents=True, exist_ok=True)
         salida.write_bytes(b"mp4")
+        return ["Escena 1: hay textos encimados."]
 
     monkeypatch.setattr(video, "renderizar", render_falso)
     app.dependency_overrides[obtener_registro_runs] = lambda: _Registro({"run_a": _ejecucion(), "run_r": _ejecucion("rechazada")})
@@ -174,7 +186,9 @@ def test_rutas_renderizan_una_vez_y_entregan_el_archivo(tmp_path, monkeypatch):
         assert lineas[-1]["tipo"] == "listo" and len(llamadas) == 1
         # El mismo guion no se vuelve a renderizar.
         r2 = c.post("/api/runs/run_a/video/mp4", json={"guion": _guion()})
-        assert json.loads(r2.text.splitlines()[0])["url"] == lineas[-1]["url"] and len(llamadas) == 1
+        repetido = json.loads(r2.text.splitlines()[0])
+        assert repetido["url"] == lineas[-1]["url"] and len(llamadas) == 1
+        assert repetido["avisos"] == lineas[-1]["avisos"] == ["Escena 1: hay textos encimados."]
         archivo = c.get(lineas[-1]["url"])
         assert archivo.status_code == 200 and archivo.content == b"mp4" and archivo.headers["content-type"] == "video/mp4"
         # Rechazos: run sin aprobar, guion infiel y nombres raros.

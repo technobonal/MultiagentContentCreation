@@ -12,6 +12,9 @@ describe("reducirRender", () => {
     expect(enCurso(e)).toBe(true);
     expect(textoBoton(e)).toBe("Renderizando 40 %");
     e = reducirRender(e, { tipo: "listo", url: "/api/runs/r/video/mp4/v.mp4" });
+    expect(e).toEqual({ fase: "listo", url: "/api/runs/r/video/mp4/v.mp4", avisos: [] });
+    const conAviso = reducirRender(e, { tipo: "listo", url: "v.mp4", avisos: ["Escena 2: hay textos encimados."] });
+    expect(conAviso).toMatchObject({ avisos: ["Escena 2: hay textos encimados."] });
     expect(enCurso(e)).toBe(false);
     expect(textoBoton(e)).toBe("Descargar de nuevo");
     expect(reducirRender(e, { tipo: "reiniciar" })).toBe(RENDER_INICIAL);

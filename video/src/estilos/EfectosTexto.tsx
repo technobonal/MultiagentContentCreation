@@ -9,7 +9,7 @@ import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { INTER, MONO } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -164,7 +164,7 @@ const Rebote: React.FC<{ texto: string; destacar?: string; retraso: number; tama
             />
           )}
           {[...p.texto].map((letra, j) => {
-            const s = spring({ frame: frame - (entradas[i] ?? retraso) - j, fps, config: { damping: 9, mass: 0.5 } });
+            const s = spring({ frame: frame - (entradas[i] ?? retraso) - j * Math.min(1, 8 / p.texto.length), fps, config: { damping: 9, mass: 0.5 } });
             return (
               <span
                 key={j}
@@ -241,7 +241,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   // La cuenta y el relleno terminan juntos, en un golpe (sin música, en el cuadro 36).
   const llega = alGolpe(usePulso(), 30, 36);
   const avance = interpolate(frame, [4, llega], [0, 1], { ...limitar, easing: Easing.out(Easing.cubic) });
-  const cuenta = Math.round(avance * escena.numero);
+  const cuenta = contarHasta(avance, escena);
   // Golpe: al terminar de contar el número late (sube 12 % y vuelve con resorte).
   const { fps } = useVideoConfig();
   const golpe = spring({ frame: frame - llega, fps, config: { damping: 8, mass: 0.4 } });
@@ -251,7 +251,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const numero: React.CSSProperties = {
     fontFamily: INTER,
     fontWeight: 900,
-    fontSize: 380,
+    fontSize: tamanoNumero(escena.numero, 930, 380),
     lineHeight: 1,
     letterSpacing: "-0.06em",
     fontVariantNumeric: "tabular-nums",
@@ -263,7 +263,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
       <Onda en={llega} x={SEGURA.izq + 220} y={640} />
       {/* Centrado en la pantalla: el golpe pesa más en el medio que pegado arriba. */}
       <div style={{ position: "absolute", top: 450, left: SEGURA.izq - 10, transform: `scale(${escala})`, transformOrigin: "left center" }}>
-        <ContornoRelleno texto={String(cuenta)} avance={avance} estilo={numero} />
+        <ContornoRelleno texto={cuenta} avance={avance} estilo={numero} />
       </div>
       <Destello en={llega} color={CIAN} />
       <div style={{ position: "absolute", top: 860, left: SEGURA.izq, fontFamily: MONO, fontSize: 64, letterSpacing: "0.3em", color: CIAN }}>
@@ -289,7 +289,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
         <ContornoRelleno texto={guion.marca} avance={relleno} estilo={marca} />
       </div>
       <div style={{ position: "absolute", top: 1000, left: SEGURA.izq, right: SEGURA.der }}>
-        <Revelar texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={14} tamano={80} />
+        <Revelar texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={14} tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 330, max: 80, min: 48 })} />
       </div>
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: TENUE, opacity: pie }}>
         {guion.atribucion}

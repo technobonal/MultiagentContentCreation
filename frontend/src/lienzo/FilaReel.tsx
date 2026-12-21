@@ -17,6 +17,8 @@ export interface EstadoReel {
   readonly pct?: number;
   readonly url?: string | null;
   readonly motivos?: readonly string[];
+  /** Lo que la revisión previa al MP4 vio para mirar (texto cortado, encimado…). */
+  readonly avisos?: readonly string[];
   /** Cuántas veces más se puede tocar «Reintentar» (el servidor pone el tope). */
   readonly reintentos?: number;
 }
@@ -48,7 +50,7 @@ export function detalleReel(e: EstadoReel): string {
     case "render":
       return `Paso 2 de 2 · Preparando tu descarga · ${Math.max(0, Math.min(100, e.pct ?? 0))} %`;
     case "listo":
-      return "MP4 · 9:16\nInstagram, TikTok, Shorts";
+      return `MP4 · 9:16\n${e.avisos?.length ? `Mirá antes de publicar: ${e.avisos[0]}` : "Instagram, TikTok, Shorts"}`;
     default:
       return e.motivos?.[0] ?? "No se pudo hacer el Reel.";
   }

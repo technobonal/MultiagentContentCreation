@@ -1,10 +1,11 @@
 // RM1-e · Renderiza un guion a MP4 en un proceso de un solo uso (node scripts/render-guion.mjs <props.json> <salida.mp4>).
 // El backend usa primero el render residente (render-residente.mjs, R3) y vuelve a este si aquel falla.
-// Escribe una línea JSON por avance en stdout: {"tipo":"progreso","pct":42} y al final {"tipo":"listo"}.
+// Escribe una línea JSON por avance en stdout: {"tipo":"revision","fallos":[]}, {"tipo":"progreso","pct":42} y al final {"tipo":"listo"}.
 // Opciones de codificación, de Chrome y el bundle reusado: opciones-render.mjs (compartidas con el residente).
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { readFileSync } from "node:fs";
 import { empaquetado, opcionesChrome, opcionesCodificado } from "./opciones-render.mjs";
+import { mensajeDeRevision } from "./revisar.mjs";
 
 const [propsRuta, salida] = process.argv.slice(2);
 if (!propsRuta || !salida) {
@@ -20,6 +21,8 @@ marcar("modulos");
 const inputProps = JSON.parse(readFileSync(propsRuta, "utf8"));
 const serveUrl = await empaquetado();
 marcar("bundle");
+decir(await mensajeDeRevision({ serveUrl, inputProps, chromiumOptions: opcionesChrome() }));
+marcar("revision");
 const composition = await selectComposition({ serveUrl, id: "Guion", inputProps, chromiumOptions: opcionesChrome() });
 marcar("composicion");
 let ultimo = -1;

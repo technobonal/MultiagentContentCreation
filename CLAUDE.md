@@ -28,6 +28,10 @@ npm run dev          # Vite en :5173; proxy /api -> 127.0.0.1:8000
 npm test             # vitest run
 npx vitest run src/timeline/reducer.test.ts     # un archivo
 npx tsc --noEmit     # chequeo de tipos
+
+# Video (desde video/): correrlo al tocar un estilo del Reel
+npm run qa                    # texto entero, dentro del cuadro y a tiempo en los 10 estilos
+npm run qa -- zine cromo      # solo esos estilos
 ```
 
 `predev`/`prebuild` copian la plantilla SVG y las tipografías de `templates/` a `frontend/public/plantillas/` (`scripts/copiar-plantillas.mjs`). `templates/` es la única fuente de verdad: no editar las copias.

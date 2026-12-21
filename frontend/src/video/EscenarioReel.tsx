@@ -9,6 +9,7 @@
  * principal, hasta 3 veces) y «✎ Armarlo con el Director» (antes la persona caía al estudio sin saber por qué).
  */
 import type { ReactNode } from "react";
+import { AvisosReel } from "./AvisosReel.tsx";
 import { detalleReel, IconoReel, puedeReintentar, useReelAuto, useReintentoReel } from "../lienzo/FilaReel.tsx";
 
 /** ¿Se muestra el escenario del Reel automático (y no el estudio)? Sin Reel automático, va el estudio. */
@@ -62,6 +63,7 @@ export function EscenarioReel({
           </div>
         )}
       </div>
+      {listo && <AvisosReel avisos={reel.avisos} comoArreglarlo="Lo podés cambiar con «✎ Editarlo con el Director»." />}
       <div className="escenario-reel-acciones">
         {fallo && puedeReintentar(reel) && (
           <button type="button" className="boton boton--decision boton--grande" onClick={() => void reintentar()} disabled={reintentando}>

@@ -1,0 +1,33 @@
+{
+  "$comment": "Guiones de prueba del QA de estilos. Largos medidos en 200 carruseles reales (2026-12-21): título p50 36 / máx 60, cuerpo p50 90 / máx 215, CTA p50 33 / máx 89 (el contrato corta en 80). mutant-club es la pista más lenta: el peor caso para que las palabras entren a tiempo.",
+  "tipico": {
+    "musica": { "pista": "mutant-club" },
+    "atribucion": "Fuente: Guía de Scrum",
+    "escenas": [
+      { "tipo": "portada", "texto": "Eventos de Scrum: cuánto dura cada uno", "destacar": "cuánto dura", "segundos": 2.5 },
+      { "tipo": "dato", "texto": "La Retrospective dura 45 minutos para un Sprint de una semana.", "destacar": "45 minutos", "numero": 45, "unidad": "min", "segundos": 3.5 },
+      { "tipo": "frase", "texto": "Cada evento es una oportunidad para revisar el trabajo del equipo y adaptarlo a tiempo.", "destacar": "adaptarlo a tiempo", "segundos": 4 },
+      { "tipo": "cierre", "texto": "Guardalo para tu próximo Sprint", "segundos": 2 }
+    ]
+  },
+  "limite": {
+    "atribucion": "Fuente: Organización Mundial de la Salud, 2024",
+    "escenas": [
+      { "tipo": "portada", "texto": "Cómo se prepara un equipo de salud antes de una emergencia", "destacar": "antes de una emergencia", "segundos": 3.5 },
+      { "tipo": "dato", "texto": "Cerca de 4,5 millones de personas recibieron atención en los centros de salud de la región durante el primer año, según el informe que publicó el equipo.", "destacar": "4,5 millones", "numero": 4.5, "unidad": "millones", "segundos": 4 },
+      { "tipo": "frase", "texto": "Los equipos que practican con simulacros cada tres meses responden más rápido, cometen menos errores y coordinan mejor con otros hospitales de la zona, porque cada persona ya sabe qué hacer y a quién avisar primero.", "destacar": "responden más rápido", "segundos": 4 },
+      { "tipo": "cierre", "texto": "Compartilo con tu equipo y guardalo para la próxima reunión de planificación", "segundos": 3.5 }
+    ]
+  },
+  "palabra_larga": {
+    "musica": { "pista": "love-love-love" },
+    "atribucion": "Fuente: Biblioteca Nacional",
+    "escenas": [
+      { "tipo": "portada", "texto": "Responsabilidades interinstitucionales", "destacar": "interinstitucionales", "segundos": 1.5 },
+      { "tipo": "dato", "texto": "En 1948 empezó la internacionalización del conocimiento.", "destacar": "1948", "numero": 1948, "unidad": "", "segundos": 2.5 },
+      { "tipo": "dato", "texto": "Recorrieron 12500 kilómetros de infraestructura.", "destacar": "12500 kilómetros", "numero": 12500, "unidad": "kilómetros", "segundos": 2.5 },
+      { "tipo": "frase", "texto": "Electrocardiograma y otorrinolaringología.", "destacar": "otorrinolaringología", "segundos": 2 },
+      { "tipo": "cierre", "texto": "Recomendaciones complementarias", "segundos": 1.5 }
+    ]
+  }
+}

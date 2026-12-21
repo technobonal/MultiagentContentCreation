@@ -14,7 +14,7 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { MONO, PINCEL } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -134,8 +134,7 @@ const Fondo: React.FC<{ semilla: string }> = ({ semilla }) => (
 
 /** Como tamanoQueEntra, pero la palabra más larga entra en una línea (letra de pincel, angosta). */
 function tamanoPincel(texto: string, opciones: Parameters<typeof tamanoQueEntra>[1]): number {
-  const larga = Math.max(1, ...texto.split(/\s+/).map((p) => p.length));
-  return Math.min(tamanoQueEntra(texto, opciones), Math.floor(opciones.ancho / (larga * 0.46)));
+  return tamanoQueEntra(texto, { ...opciones, anchoLetra: 0.46 });
 }
 
 /** Subrayado ondulado que se dibuja bajo lo destacado. */
@@ -273,17 +272,17 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
   const { fps } = useVideoConfig();
   const llega = alGolpe(usePulso(), 24, 28);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
-  const cuenta = String(Math.round(avance * escena.numero));
+  const cuenta = contarHasta(avance, escena);
   const digitos = Math.max(2, String(escena.numero).length);
-  const tamNumero = Math.min(escena.imagen ? 300 : 460, Math.round(760 / (0.5 * digitos)));
+  const tamNumero = Math.min(escena.imagen ? 250 : 460, Math.round(760 / (0.5 * digitos)));
   const golpe = spring({ frame: frame - llega, fps, config: { damping: 9, mass: 0.5 } });
   const latido = frame >= llega ? interpolate(golpe, [0, 1], [1.2, 1]) : 1;
-  const tamano = tamanoPincel(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 260 : 420, max: 130, min: 64, relacion: 0.5, interlineado: 1.15 });
+  const tamano = tamanoPincel(escena.texto, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 250 : 420, max: 130, min: 56, relacion: 0.5, interlineado: 1.15 });
   return (
     <AbsoluteFill>
       <Fondo semilla="dato" />
       {escena.imagen && <FotoDibujada imagen={escena.imagen} />}
-      <Centro arriba={escena.imagen ? 820 : 280} abajo={escena.imagen ? 380 : 440} gap={30}>
+      <Centro arriba={escena.imagen ? 870 : 280} abajo={escena.imagen ? 330 : 440} gap={30}>
         <div style={{ position: "relative", transform: `scale(${latido})` }}>
           <span data-palabra="" style={{ position: "relative", fontFamily: PINCEL, fontSize: tamNumero, lineHeight: 1, color: BLANCO, textShadow: `8px 8px 0 ${TINTA}` }}>{cuenta}</span>
           <CirculoGarabato desde={4} ancho={tamNumero * (0.5 * digitos + 0.7)} alto={tamNumero * 1.25} />

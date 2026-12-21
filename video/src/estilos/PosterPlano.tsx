@@ -7,7 +7,8 @@ import { creditoMusica } from "../sonido/biblioteca";
 import type { Imagen } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
+import { entradasDePalabras } from "../sonido/pulso";
 
 const ROJO = "#C8102E";
 const CREMA = "#F6E7CF";
@@ -36,11 +37,12 @@ const TituloMascara: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const palabras = partirPalabras(texto, destacar);
+  const entradas = entradasDePalabras([], palabras.length, retraso, 4); // sin compás, pero siempre a tiempo
   return (
     <div style={{ display: "flex", flexWrap: "wrap", columnGap: tamano * 0.28, rowGap: tamano * 0.08 }}>
       {palabras.map((p, i) => {
-        const avance = spring({ frame: frame - retraso - i * 4, fps, config: { damping: 16 } });
-        const barra = spring({ frame: frame - retraso - palabras.length * 4 - 6, fps, config: { damping: 20 } });
+        const avance = spring({ frame: frame - (entradas[i] ?? retraso), fps, config: { damping: 16 } });
+        const barra = spring({ frame: frame - (entradas.at(-1) ?? retraso) - 10, fps, config: { damping: 20 } });
         return (
           <span
             key={i}
@@ -195,8 +197,11 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
 const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const circulo = useResorte(0, 15);
-  const cuenta = Math.round(
-    interpolate(frame, [6, 40], [0, escena.numero], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }),
+  const tamNumero = tamanoNumero(escena.numero, 930, 560);
+  const topNumero = 300 + (560 - tamNumero); // apoyado sobre la unidad, tenga las cifras que tenga
+  const cuenta = contarHasta(
+    interpolate(frame, [6, 40], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }),
+    escena,
   );
   const sombraX = interpolate(frame, [0, 110], [70, 26], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
   const unidad = useResorte(30, 20);
@@ -205,7 +210,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
     position: "absolute",
     fontFamily: INTER,
     fontWeight: 900,
-    fontSize: 560,
+    fontSize: tamNumero,
     lineHeight: 1,
     letterSpacing: "-0.06em",
     fontVariantNumeric: "tabular-nums",
@@ -228,8 +233,8 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         {escena.imagen && <FotoDuotono imagen={escena.imagen} tinte={ROJO} />}
       </div>
       <Etiqueta texto={guion.marca} color={MARINO} />
-      <div style={{ ...numeroEstilo, top: 300 + 24, left: SEGURA.izq + sombraX, color: ROSA, filter: "blur(2px)" }}>{cuenta}</div>
-      <div style={{ ...numeroEstilo, top: 300, left: SEGURA.izq, color: MARINO }}>{cuenta}</div>
+      <div style={{ ...numeroEstilo, top: topNumero + 24, left: SEGURA.izq + sombraX, color: ROSA, filter: "blur(2px)" }}>{cuenta}</div>
+      <div style={{ ...numeroEstilo, top: topNumero, left: SEGURA.izq, color: MARINO }}>{cuenta}</div>
       <div
         style={{
           position: "absolute",
@@ -254,7 +259,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
           color={MARINO}
           colorDestacado={CREMA}
           fondoDestacado={ROJO}
-          tamano={58}
+          tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 400, max: 58, min: 38 })}
         />
       </div>
       <div style={{ position: "absolute", top: 1430, left: 0, display: "flex", flexDirection: "column", gap: 16 }}>
@@ -303,7 +308,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
         <div style={{ ...marca, color: ROJO }}>{guion.marca}</div>
       </div>
       <div style={{ position: "absolute", top: 1220, left: SEGURA.izq, right: SEGURA.der, display: "flex", justifyContent: "center" }}>
-        <TituloMascara texto={escena.texto} retraso={14} color={CREMA} colorDestacado={MARINO} fondoDestacado={CREMA} tamano={76} />
+        <TituloMascara texto={escena.texto} retraso={14} color={CREMA} colorDestacado={MARINO} fondoDestacado={CREMA} tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 150, max: 76, min: 40 })} />
       </div>
       <div
         style={{

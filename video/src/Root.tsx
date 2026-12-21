@@ -2,6 +2,7 @@
 import React from "react";
 import { Composition } from "remotion";
 import { ALTO, ANCHO, duracionTotal, FPS, type Estilo, type Guion } from "./guion";
+import { cuadrosDePrueba, Sonda } from "./qa/Sonda";
 import { Video } from "./Video";
 import scrum from "../guiones/scrum.json";
 
@@ -24,6 +25,17 @@ export const Root: React.FC = () => (
       durationInFrames={duracionTotal(scrum as Guion)}
       defaultProps={{ guion: scrum as Guion }}
       calculateMetadata={({ props }) => ({ durationInFrames: duracionTotal(props.guion) })}
+    />
+    {/* QA de estilos (npm run qa): una escena por panel, congelada antes del corte. No la usa el producto. */}
+    <Composition
+      id="QA"
+      component={Sonda}
+      fps={FPS}
+      width={ANCHO}
+      height={ALTO}
+      durationInFrames={duracionTotal(scrum as Guion)}
+      defaultProps={{ guion: scrum as Guion }}
+      calculateMetadata={({ props }) => ({ durationInFrames: duracionTotal(props.guion), width: ANCHO * cuadrosDePrueba(props.guion).length })}
     />
     {COMPOSICIONES.map(({ id, estilo }) => (
       <Composition

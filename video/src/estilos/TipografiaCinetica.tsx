@@ -8,7 +8,7 @@ import { Foto } from "../comun/Foto";
 import type { Imagen } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
 
 const TINTA = "#0A0D18";
 const BLANCO = "#F4F6FB";
@@ -219,8 +219,10 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const { fps } = useVideoConfig();
   // S3: la cuenta termina justo en un golpe (sin música, en el cuadro 36 como antes).
   const llega = alGolpe(usePulso(), 30, 36);
-  const cuenta = Math.round(
-    interpolate(frame, [4, llega], [0, escena.numero], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }),
+  const tamNumero = tamanoNumero(escena.numero, 930, 520);
+  const cuenta = contarHasta(
+    interpolate(frame, [4, llega], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }),
+    escena,
   );
   const entrada = spring({ frame, fps, config: { damping: 12 } });
   const brillo = 0.55 + Math.sin(frame / 7) * 0.2;
@@ -237,11 +239,11 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
       <div
         style={{
           position: "absolute",
-          top: 300,
+          top: 300 + (520 - tamNumero), // apoyado sobre la unidad
           left: SEGURA.izq - 10,
           fontFamily: INTER,
           fontWeight: 900,
-          fontSize: 520,
+          fontSize: tamNumero,
           lineHeight: 1,
           letterSpacing: "-0.07em",
           fontVariantNumeric: "tabular-nums",
@@ -258,7 +260,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         <span style={{ opacity: cursor ? 1 : 0 }}>▍</span>
       </div>
       <div style={{ position: "absolute", top: 1020, left: SEGURA.izq, right: SEGURA.der }}>
-        <PalabrasGolpe texto={escena.texto} destacar={escena.destacar} retraso={18} tamano={60} paso={3} />
+        <PalabrasGolpe texto={escena.texto} destacar={escena.destacar} retraso={18} tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 460, max: 60, min: 40 })} paso={3} />
       </div>
     </AbsoluteFill>
   );
@@ -306,7 +308,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
         {guion.marca}
       </div>
       <div style={{ position: "absolute", top: 1100, left: SEGURA.izq, right: SEGURA.der }}>
-        <PalabrasGolpe texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={12} tamano={84} />
+        <PalabrasGolpe texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={12} tamano={tamanoQueEntra(escena.texto, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 250, max: 84, min: 44 })} />
       </div>
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: TENUE, opacity: pie }}>
         {guion.atribucion}

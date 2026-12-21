@@ -12,7 +12,7 @@ import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { INTER, MONO } from "../comun/fuentes";
-import { partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { contarHasta, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -226,7 +226,7 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
   const frame = useCurrentFrame();
   const llega = alGolpe(usePulso(), 24, 28);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
-  const cuenta = Math.round(avance * escena.numero);
+  const cuenta = contarHasta(avance, escena);
   const digitos = Math.max(2, String(escena.numero).length);
   const diametro = 720;
   const cx = (ANCHO - diametro) / 2;
@@ -251,8 +251,8 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
           </span>
         </Vidrio>
       )}
-      <Vidrio x={SEGURA.izq} y={yTexto} ancho={ancho} alto={altoPanel(escena.texto, ancho, tamano, 240, 480)} radio={60} imagen={escena.imagen} en={llega + 2}>
-        <Palabras texto={escena.texto} destacar={escena.destacar} retraso={llega + 6} tamano={tamano} />
+      <Vidrio x={SEGURA.izq} y={yTexto} ancho={ancho} alto={altoPanel(escena.texto, ancho, tamano, 240, 480)} radio={60} imagen={escena.imagen} en={llega - 4}>
+        <Palabras texto={escena.texto} destacar={escena.destacar} retraso={llega} tamano={tamano} />
       </Vidrio>
     </AbsoluteFill>
   );

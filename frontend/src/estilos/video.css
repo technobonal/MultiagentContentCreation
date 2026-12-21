@@ -770,6 +770,27 @@
   justify-content: center;
   gap: var(--esp-2);
 }
+/* Revisión previa al MP4: qué mirar antes de publicar (ámbar, sin alarmar: el video se puede descargar igual). */
+.avisos-reel {
+  max-width: 460px;
+  margin: var(--esp-2) auto;
+  padding: var(--esp-2) var(--esp-4);
+  border-left: 3px solid #fbbf24;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.1);
+  font-size: var(--letra-detalle);
+}
+.avisos-reel p,
+.avisos-reel ul {
+  margin: 0 0 4px;
+}
+.avisos-reel ul {
+  padding-left: 18px;
+}
+.avisos-reel-titulo {
+  font-weight: 700;
+  color: #fbbf24;
+}
 /* Pantalla de descarga · el Reel falló: el marco lo dice (sin alarmar: rosa tenue) y debajo va «↻ Reintentar». */
 .escenario-reel-error .escenario-reel-icono svg {
   color: #f9a8d4;

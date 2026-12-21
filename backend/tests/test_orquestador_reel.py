@@ -111,6 +111,7 @@ class _Render:
     async def __call__(self, guion, salida, al_progreso):
         self.guiones.append(guion)
         salida.write_bytes(b"mp4")
+        return []
 
 
 @pytest.fixture
