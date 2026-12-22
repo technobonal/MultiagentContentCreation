@@ -84,7 +84,7 @@ describe("aplicarDisposicion", () => {
       ],
     };
     aplicarDisposicion(raiz, sel(raiz, "#slide-3"), 3, estadoCon(fotoArriba));
-    const [y, alto] = geo(titulo).map(Number);
+    const [y = Number.NaN, alto = Number.NaN] = geo(titulo).map(Number);
     expect(y).toBeGreaterThanOrEqual(820);
     expect(y + alto).toBe(1000); // conserva el borde de abajo
   });

@@ -308,6 +308,10 @@ function aplicarTipo(estado: Estado, evento: Evento): Resultado {
       // Se guarda la última revisión; sus alertas las muestra el semáforo de cada slide.
       return resultado({ revisionVisual: { ...evento.payload, seq: evento.seq } });
 
+    case "control_dibujo":
+      // Lo mide el propio lienzo: no cambia nada que se dibuje. El semáforo del servidor lo usa para el rojo.
+      return resultado({});
+
     case "asesoria":
       // Se guarda la asesoría completa; sus alertas se muestran junto a cada slide.
       return resultado({ asesor: { ...evento.payload, seq: evento.seq } });

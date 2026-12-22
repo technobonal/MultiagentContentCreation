@@ -21,6 +21,9 @@ from typing import Any
 from app.runs.sello import GRAVEDADES_QUE_BLOQUEAN, hallazgos_abiertos
 
 
+NOMBRE_DIBUJO = {"texto_sobre_foto": "texto sobre la foto", "texto_cortado": "texto cortado",
+                 "fuera_del_slide": "fuera del slide"}
+
 NOMBRE_PROBLEMA = {"recorte": "recorte", "texto_tapa": "el texto tapa la foto", "desentona": "la foto desentona",
                    "calidad": "calidad de la foto"}
 
@@ -36,7 +39,9 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
     del_redactor: set[int] = set()
     # Último cambio de texto por slide: cuenta tanto `escribir_texto` como una `editada` a mano (A5).
     ultimo_cambio: dict[int, int] = {}
+    foto_cambio: dict[int, int] = {}  # última foto colocada por slide (cambia el dibujo, no el texto)
     verificaciones: list[Mapping[str, Any]] = []
+    ultimo_control: dict[int, Mapping[str, Any]] = {}  # control del slide terminado más reciente de cada slide
     abiertos_por_id: dict[str, Mapping[str, Any]] = {}
     # Solo las ediciones de una decisión sin emitir: se aplican al aprobar y no se re-verifican.
     editados: list[tuple[int, str]] = [(e.slide, e.campo) for e in ediciones]
@@ -68,12 +73,17 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
             if isinstance(campo, str):
                 cambio_campo[(slide, campo)] = e["seq"]
                 texto_campo[(slide, campo)] = payload.get("texto" if tipo == "escribir_texto" else "texto_despues", "")
+        elif tipo == "colocar_imagen" and isinstance(slide, int):
+            foto_cambio[slide] = e["seq"]
         elif tipo == "verificacion_fidelidad":
             verificaciones.append(e)
         elif tipo == "hallazgo_abierto":
             abiertos_por_id[payload["hallazgo_id"]] = e
         elif tipo == "revision_visual":
             revisiones.append(e)
+        elif tipo == "control_dibujo":
+            for n in payload["slides"]:
+                ultimo_control[n] = e
         elif tipo == "asesoria":
             consultas.append(e)
             for i, alerta in enumerate(payload.get("alertas", [])):
@@ -134,6 +144,17 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
             motivo = f"Alerta del crítico visual ({NOMBRE_PROBLEMA.get(alerta['tipo'], alerta['tipo'])}): {alerta['explicacion']}"
             if revision["seq"] > ultimo_cambio.get(n, 0) and motivo not in motivos.setdefault(n, []):
                 motivos[n].append(motivo)
+
+    # Control del slide terminado: vale el último de cada slide, y solo si nada cambió en él después (el lienzo
+    # vuelve a medir al repintar). Un slide arreglado vuelve a verde con el control nuevo.
+    for n, control in ultimo_control.items():
+        if control["seq"] < max(ultimo_cambio.get(n, 0), foto_cambio.get(n, 0)):
+            continue
+        for p in control["payload"]["problemas"]:
+            if p["slide"] == n:
+                motivo = f"Dibujo ({NOMBRE_DIBUJO[p['tipo']]}, «{p['campo']}»): {p['explicacion']}"
+                if motivo not in motivos.setdefault(n, []):
+                    motivos[n].append(motivo)
 
     for slide, campo in editados:
         motivos.setdefault(slide, []).append(f"Editaste «{campo}» a mano: no se vuelve a verificar contra la fuente.")

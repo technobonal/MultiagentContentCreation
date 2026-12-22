@@ -270,7 +270,7 @@ describe("reductor: inmutabilidad", () => {
   });
 });
 
-// --- Tabla por tipo (los 21 tipos) -------------------------------------------
+// --- Tabla por tipo (los 22 tipos) -------------------------------------------
 interface CasoTipo {
   tipo: string;
   eventos: Borrador[];
@@ -327,6 +327,11 @@ const CASOS: CasoTipo[] = [
       expect(e.revisionVisual?.alertas[0]?.tipo).toBe("recorte"); // F4 tanda 3: las alertas las muestra el semáforo
       expect(e.decision).toBeNull();
     } },
+  { tipo: "control_dibujo", eventos: [d("sistema", "control_dibujo", { slides: [2], problemas: [{ slide: 2, campo: "titulo", tipo: "texto_sobre_foto", explicacion: "Letras debajo de la foto" }] })],
+    verificar: (e) => {
+      expect(e.lienzo.textos).toEqual({}); // lo mide el lienzo: no cambia nada que se dibuje
+      expect(e.decision).toBeNull();
+    } },
   { tipo: "rechazada", eventos: [d("humano", "rechazada", { decision: "rechazada", motivo: "No es lo que dice la fuente", responsable: "revisor" }, { slide: 3 })],
     verificar: (e) => {
       expect(e.decision?.rechazo).toEqual({ decision: "rechazada", motivo: "No es lo que dice la fuente", responsable: "revisor", slide: 3 });
@@ -344,7 +349,7 @@ const CASOS: CasoTipo[] = [
 ];
 
 describe("reductor: un caso mínimo por tipo", () => {
-  it("la tabla cubre exactamente los 21 tipos del catálogo", () => {
+  it("la tabla cubre exactamente los 22 tipos del catálogo", () => {
     expect(CASOS.map((c) => c.tipo).sort()).toEqual([...TIPOS_EVENTO].sort());
   });
 

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://multiagent.local/contracts/events/control_dibujo.schema.json",
+  "$comment": "Control del slide terminado (2026-12-22): el lienzo midió por código, sin LLM, las cajas del dibujo real de cada slide mientras el run esperaba la decisión. Cada control reemplaza al anterior en los slides que revisó: un slide arreglado vuelve a verde. Sus problemas solo ponen en rojo; decide la persona.",
+  "title": "control_dibujo",
+  "required": ["agente", "payload"],
+  "properties": {
+    "agente": { "const": "sistema" },
+    "payload": {
+      "$comment": "Qué slides se midieron y qué problemas tiene cada uno. Sin problemas, esos slides están bien dibujados.",
+      "type": "object",
+      "required": ["slides", "problemas"],
+      "additionalProperties": false,
+      "properties": {
+        "slides": {
+          "$comment": "Slides medidos en este control (sin repetir).",
+          "type": "array",
+          "items": { "$ref": "../common.schema.json#/$defs/slide_num" },
+          "uniqueItems": true,
+          "maxItems": 7
+        },
+        "problemas": {
+          "$comment": "Problemas medidos en el dibujo real.",
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "$comment": "Un problema: qué slide, qué campo de texto, qué clase y qué se ve.",
+            "type": "object",
+            "required": ["slide", "campo", "tipo", "explicacion"],
+            "additionalProperties": false,
+            "properties": {
+              "slide": { "$ref": "../common.schema.json#/$defs/slide_num" },
+              "campo": {
+                "$comment": "Nombre del campo de texto sin llaves (titulo, cuerpo, cta...).",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+              },
+              "tipo": {
+                "$comment": "texto_sobre_foto: las letras se pisan con una foto que no es fondo; texto_cortado: el texto no entra en su caja y se corta; fuera_del_slide: las letras salen del borde del slide.",
+                "type": "string",
+                "enum": ["texto_sobre_foto", "texto_cortado", "fuera_del_slide"]
+              },
+              "explicacion": { "$ref": "../common.schema.json#/$defs/texto" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

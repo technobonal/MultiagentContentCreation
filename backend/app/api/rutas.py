@@ -29,6 +29,7 @@ from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
 from app.cuentas import carpeta_fuentes, puede_ver
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
+from app.runs.control_dibujo import ControlInvalido, es_repetido, validar_control
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
 from app.cuentas.cupo import CupoAgotado, aplica_cupo, es_exento, obtener_cupos
 from app.runs.metricas import leer_metricas
@@ -351,6 +352,30 @@ async def pedir_revision_visual(
         return _rechazo(503, [exc.mensaje])
     finally:
         ejecucion.revisando_visual = False
+    return informe(ejecucion.eventos)
+
+
+@router.post("/runs/{run_id}/control_dibujo")
+async def recibir_control_dibujo(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
+    """Control del slide terminado: el lienzo manda lo que midió en el dibujo real (texto sobre foto, cortado o fuera
+    del slide) y se emite `control_dibujo`; el semáforo pone en rojo esos slides. Un control igual al último no se
+    repite. Devuelve el semáforo. 404 sin run; 409 si no espera decisión; 422 si el cuerpo no cumple el contrato.
+    """
+    ejecucion = _del_usuario(registro.obtener(run_id), request)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    if not ejecucion.esperando_decision or ejecucion.decision_recibida:
+        return _rechazo(409, ["El control del dibujo solo cuenta mientras el run espera tu decisión."])
+    try:
+        cuerpo = await request.json()
+    except ValueError:
+        return _rechazo(422, ["el cuerpo no es un JSON válido"])
+    try:
+        payload = validar_control(cuerpo, ejecucion.eventos, run_id)
+    except ControlInvalido as exc:
+        return _rechazo(422, exc.motivos)
+    if not es_repetido(payload, ejecucion.eventos):
+        await ejecucion.emitir(agente="sistema", tipo="control_dibujo", payload=payload)
     return informe(ejecucion.eventos)
 
 

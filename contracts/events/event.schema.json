@@ -171,6 +171,15 @@
       "then": { "$ref": "revision_visual.schema.json" }
     },
     {
+      "$comment": "Si el tipo es control_dibujo, aplica su esquema (el lienzo midió por código el dibujo real de los slides).",
+      "if": {
+        "$comment": "Detecta el tipo control_dibujo.",
+        "required": ["tipo"],
+        "properties": { "tipo": { "const": "control_dibujo" } }
+      },
+      "then": { "$ref": "control_dibujo.schema.json" }
+    },
+    {
       "$comment": "Si el tipo es rechazada, aplica su esquema (el motivo sirve para aprender después).",
       "if": {
         "$comment": "Detecta el tipo rechazada.",

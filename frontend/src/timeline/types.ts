@@ -22,6 +22,7 @@ export const TIPOS_EVENTO = [
   "aprobacion_solicitada",
   "asesoria",
   "revision_visual",
+  "control_dibujo",
   "aprobada",
   "rechazada",
   "editada",
@@ -243,6 +244,19 @@ export interface PayloadRevisionVisual {
   readonly alertas: readonly { readonly slide: number; readonly tipo: TipoProblemaVisual; readonly explicacion: string }[];
 }
 
+/** Control del slide terminado: problemas que el lienzo midió en el dibujo real (2026-12-22). */
+export type TipoProblemaDibujo = "texto_sobre_foto" | "texto_cortado" | "fuera_del_slide";
+export interface ProblemaDibujo {
+  readonly slide: number;
+  readonly campo: string;
+  readonly tipo: TipoProblemaDibujo;
+  readonly explicacion: string;
+}
+export interface PayloadControlDibujo {
+  readonly slides: readonly number[];
+  readonly problemas: readonly ProblemaDibujo[];
+}
+
 export interface PayloadAsesoria {
   readonly modelo: string;
   readonly frases_revisadas: number;
@@ -311,6 +325,7 @@ export type Evento =
   | Sobre<"aprobacion_solicitada", PayloadAprobacionSolicitada>
   | Sobre<"asesoria", PayloadAsesoria>
   | Sobre<"revision_visual", PayloadRevisionVisual>
+  | Sobre<"control_dibujo", PayloadControlDibujo>
   | Sobre<"aprobada", PayloadAprobada>
   | Sobre<"rechazada", PayloadRechazada>
   | Sobre<"editada", PayloadEditada>

@@ -199,12 +199,12 @@ def comprobar_catalogo_eventos(esquemas):
             problemas.append(
                 f"{nombre} difiere del sobre: faltan {sorted(tipos_envelope - conjunto)}, sobran {sorted(conjunto - tipos_envelope)}"
             )
-    if len(tipos_envelope) != 21:  # catálogo 0.1: 15 originales + colocar_imagen, rechazada, asesoria, critica_visual, revision_visual y nota_director (RM1-d4)
-        problemas.append(f"el catálogo 0.1 debe tener 21 eventos y tiene {len(tipos_envelope)}")
+    if len(tipos_envelope) != 22:  # catálogo 0.1: 15 originales + colocar_imagen, rechazada, asesoria, critica_visual, revision_visual, nota_director (RM1-d4) y control_dibujo
+        problemas.append(f"el catálogo 0.1 debe tener 22 eventos y tiene {len(tipos_envelope)}")
     if problemas:
         registrar("FALLA", "Catálogo de eventos coherente", problemas)
     else:
-        registrar("OK", "Catálogo de eventos coherente (21 eventos)")
+        registrar("OK", "Catálogo de eventos coherente (22 eventos)")
 
 
 # --------------------------------------------------------------------------------------
