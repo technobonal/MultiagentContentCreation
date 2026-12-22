@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { crearFuenteEnVivo, type FuenteEnVivo } from "../timeline/fuenteEnVivo.ts";
 import type { Estado } from "../timeline/types.ts";
 import { esperarFuentes, parsearPlantilla } from "./cargarPlantilla.ts";
+import { medirProblemas, medirSlideDOM, type MedidaSlide } from "./controlDibujo.ts";
 import { pintarLienzo } from "./pintarLienzo.ts";
 import { useEnVivo } from "./useEnVivo.ts";
 import { eleccionDelRun, usePlantilla } from "./usePlantilla.ts";
@@ -76,17 +77,30 @@ function Slides({ svg, estado }: { svg: string; estado: Estado }) {
     void (async () => {
       await esperarFuentes();
       if (cancelado) return;
+      const desbordes = new Map<number, Set<string>>();
       for (const caja of Array.from(contenedor.querySelectorAll<HTMLElement>(".slide-export"))) {
         const clon = document.importNode(parsearPlantilla(svg), true);
         clon.setAttribute("width", "1080");
         clon.setAttribute("height", "1350");
         caja.replaceChildren(clon);
-        pintarLienzo(caja, { ...estado, slideActivo: Number(caja.dataset.slide) });
+        const n = Number(caja.dataset.slide);
+        const resultados = pintarLienzo(caja, { ...estado, slideActivo: n });
+        desbordes.set(n, new Set(resultados.filter((r) => r.slide === n && r.resultado?.estado === "desborda").map((r) => r.campo)));
       }
       const motivo = await esperarImagenes(contenedor);
       if (cancelado) return;
       if (motivo) marcar("error", motivo);
-      else marcar("listo");
+      else {
+        // Control del slide terminado: la misma medida que hace el lienzo, para revisarla desde afuera (data-control).
+        const medidas = Array.from(contenedor.querySelectorAll<HTMLElement>(".slide-export")).flatMap((caja): MedidaSlide[] => {
+          const n = Number(caja.dataset.slide);
+          const slide = estado.lienzo.textos[n] ? caja.querySelector<SVGGElement>(`g.slide#slide-${n}`) : null;
+          const m = slide ? medirSlideDOM(slide, n, desbordes.get(n)) : null;
+          return m ? [m] : [];
+        });
+        document.documentElement.dataset.control = JSON.stringify(medirProblemas(medidas));
+        marcar("listo");
+      }
     })();
     return () => {
       cancelado = true;

@@ -18,3 +18,27 @@
 .exportar .slide-export svg {
   display: block;
 }
+/* Control del slide terminado (tanda 2): los slides a tamaño real, fuera de la vista, solo para medirlos. */
+.control-dibujo {
+  position: fixed;
+  left: -30000px;
+  top: 0;
+  width: 1080px;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout paint;
+}
+.control-dibujo *,
+.control-dibujo *::before,
+.control-dibujo *::after {
+  transition: none !important;
+  animation: none !important;
+}
+.control-dibujo-slide {
+  width: 1080px;
+  height: 1350px;
+  overflow: hidden;
+}
+.control-dibujo-slide svg {
+  display: block;
+}

@@ -37,6 +37,7 @@ import { RevisionSlide } from "./lienzo/RevisionSlide.tsx";
 import { TiraMiniaturas } from "./lienzo/TiraMiniaturas.tsx";
 // NUEVO: estado de la conexión SSE.
 import { useEnVivo } from "./lienzo/useEnVivo.ts";
+import { ControlDibujo } from "./lienzo/ControlDibujo.tsx";
 import { eleccionDelRun, usePlantilla } from "./lienzo/usePlantilla.ts";
 import { useReproductor } from "./lienzo/useReproductor.ts";
 // NUEVO: fuente de eventos por SSE (misma interfaz que Reproductor).
@@ -502,6 +503,8 @@ function PantallaServidor({
             }
           />
           <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
+          {/* Control del slide terminado: mide el dibujo real de cada slide y avisa al semáforo. */}
+          <ControlDibujo estado={estado} runId={runId} />
           {/* M4: el respaldo de lo publicado; su botón va arriba a la derecha, en la barra del run. */}
           <ReporteImpresion estado={estado} destino={accionesRun} />
         </>
