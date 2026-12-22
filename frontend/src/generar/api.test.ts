@@ -146,6 +146,8 @@ describe("nombrePlantilla", () => {
   it("toma el estilo del id", () => {
     expect(nombrePlantilla("ig_carrusel_pasos_capsula_6slides")).toBe("Cápsula");
     expect(nombrePlantilla("ig_carrusel_pasos_neon_6slides")).toBe("Neon");
+    // Con números en el estilo («y2k») también: antes salía el id entero en la tarjeta.
+    expect(nombrePlantilla("ig_carrusel_pasos_y2k_6slides")).toBe("Cromo Y2K");
   });
 });
 

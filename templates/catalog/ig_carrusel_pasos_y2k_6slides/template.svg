@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · ig_carrusel_pasos_y2k_6slides · v0.1.0 (generado; ver la tanda «Cromo Y2K» en docs/roadmap.md)
+  Estilo Y2K iridiscente propio (sin cromo plateado): índigo profundo, cintas líquidas tornasol, burbujas,
+  destellos de 4 puntas, grilla en perspectiva y ventanas redondeadas con borde tornasol. Las cajas de texto y los
+  huecos de foto (y sus disposiciones en card.json) son los de Oscuro: fotos, moldes y efectos funcionan igual.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Carrusel lista de pasos (cromo Y2K, 6 slides)</title>
+  <style>
+  :root { --fondo:#120A3A; --texto:#FFFFFF; --acento:#7CF5FF; }
+  @font-face { font-family:"Inter"; src:url("../../typography/inter/Inter-Variable.ttf") format("truetype"); font-weight:100 900; font-style:normal; font-display:block; }
+  @font-face { font-family:"JetBrains Mono"; src:url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  @font-face { font-family:"Bebas Neue"; src:url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  .slide { display:none; }
+  .slide.activo { display:inline; }
+  .molde { display:none; }
+  .slide .molde { display:inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .slide foreignObject { overflow:visible; }
+  .slide .titulo, .slide .grande { overflow:clip; overflow-clip-margin:20px; }
+  /* Título Y2K: grotesca pesada con un resplandor tornasol (sin plateado). */
+  .slide .titulo { font-weight:800; letter-spacing:-.02em; text-shadow:0 0 .18em rgb(183 156 255/.55), .04em .05em 0 #6D28D9; }
+  .slide .grande, .slide .numero { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; }
+  .slide .numero { overflow:visible; align-content:end; }
+  .slide .numero:not(.efecto) { background:linear-gradient(170deg,#FF7AD9,#B79CFF 35%,#7CF5FF 65%,#FFF27A); -webkit-background-clip:text;
+       background-clip:text; -webkit-text-fill-color:transparent; }
+  .cuerpo { font-weight:400; }
+  .fuerte { font-weight:700; }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+  .sobre-acento { color:#0B0B10; font-weight:800; }
+  .slide:has(foreignObject[data-campo="{{subtitulo}}"][style*="none"]) .caja-subtitulo { display:none; }
+</style>
+  <defs>
+    <clipPath id="recorte-foto-1"><rect x="80" y="850" width="920" height="280" rx="30"/></clipPath>
+    <clipPath id="recorte-foto-2"><rect x="80" y="200" width="920" height="422" rx="30"/></clipPath>
+    <clipPath id="recorte-foto-3"><rect x="80" y="880" width="920" height="250" rx="30"/></clipPath>
+    <clipPath id="recorte-foto-4"><rect x="80" y="880" width="920" height="250" rx="30"/></clipPath>
+    <clipPath id="recorte-foto-5"><rect x="80" y="830" width="920" height="300" rx="30"/></clipPath>
+    <linearGradient id="tornasol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7AD9"/><stop offset=".35" stop-color="#B79CFF"/><stop offset=".65" stop-color="#7CF5FF"/><stop offset="1" stop-color="#FFF27A"/></linearGradient>
+    <linearGradient id="tornasol-h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF7AD9"/><stop offset=".35" stop-color="#B79CFF"/><stop offset=".65" stop-color="#7CF5FF"/><stop offset="1" stop-color="#FFF27A"/></linearGradient>
+    <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="burbuja" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset=".9" stop-color="#B79CFF" stop-opacity=".35"/><stop offset="1" stop-color="#7CF5FF" stop-opacity=".6"/></radialGradient>
+    <radialGradient id="resplandor" cx=".5" cy=".95" r=".7"><stop offset="0" stop-color="#6D28D9" stop-opacity=".55"/><stop offset="1" stop-color="#6D28D9" stop-opacity="0"/></radialGradient>
+    <linearGradient id="niebla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120A3A"/><stop offset="1" stop-color="#120A3A" stop-opacity="0"/></linearGradient>
+    <filter id="halo" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <rect id="fondo" width="1080" height="1350" fill="#120A3A"/>
+  <!-- ============ Slide 1 · gancho: cintas tornasol, burbujas y destellos ============ -->
+  <g id="slide-1" class="slide activo" data-rol="gancho">
+    <rect width="1080" height="1350" fill="#120A3A"/>
+    <rect width="1080" height="1350" fill="url(#resplandor)"/>
+    <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
+    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
+    <path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
+    <circle cx="660" cy="120" r="64" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="4"/><ellipse cx="638" cy="94" rx="18" ry="10" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 638 94)"/>
+    <circle cx="560" cy="60" r="26" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="551" cy="50" rx="7" ry="4" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 551 50)"/>
+    <path d="M980 186Q986.12 213.88 1014 220Q986.12 226.12 980 254Q973.88 226.12 946 220Q973.88 213.88 980 186Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M980 186Q986.12 213.88 1014 220Q986.12 226.12 980 254Q973.88 226.12 946 220Q973.88 213.88 980 186Z" fill="#FFFFFF"/>
+    <path d="M440 130Q443.6 146.4 460 150Q443.6 153.6 440 170Q436.4 153.6 420 150Q436.4 146.4 440 130Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M440 130Q443.6 146.4 460 150Q443.6 153.6 440 170Q436.4 153.6 420 150Q436.4 146.4 440 130Z" fill="#FFFFFF"/>
+    <foreignObject x="80" y="230" width="920" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" data-efecto-texto="portada" data-efecto-caja="y:230;alto:330;fuente:124;linea:110;min:76;abajo:1" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:108px;line-height:108px;height:330px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="64" y="644" width="924" height="182" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6" class="caja-subtitulo" data-ancla="{{subtitulo}}"/>
+    <foreignObject x="104" y="660" width="860" height="150" data-campo="{{subtitulo}}" data-lineas-max="3" data-fuente-min="32" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:50px;color:#FFFFFF;height:150px;">{{subtitulo}}</div>
+    </foreignObject>
+    <g id="imagen-portada" class="hueco-imagen" data-campo="{{imagen_portada}}" data-opcional="true">
+      <title>Foto de portada</title>
+      <rect x="80" y="850" width="920" height="280" rx="30" fill="#1E1458" stroke="#7CF5FF" stroke-opacity=".5" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-1)"><image x="80" y="850" width="920" height="280" preserveAspectRatio="xMidYMid slice" href="{{imagen_portada}}"/></g>
+      <rect x="80" y="850" width="920" height="280" rx="30" fill="none" stroke="url(#tornasol)" stroke-width="8"/>
+    </g>
+    <g id="progreso-1">
+      <rect x="80" y="1172" width="140" height="16" rx="8" fill="url(#tornasol)"/>
+      <rect x="236" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="392" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="548" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="704" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="860" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+    </g>
+  </g>
+  <!-- ============ Slide 2 · segundo gancho: foto en ventana tornasol ============ -->
+  <g id="slide-2" class="slide" data-rol="segundo_gancho">
+    <rect width="1080" height="1350" fill="#120A3A"/>
+    <rect width="1080" height="1350" fill="url(#resplandor)"/>
+    <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
+    <path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
+    <circle cx="900" cy="100" r="58" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="880" cy="77" rx="16" ry="9" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 880 77)"/>
+    <circle cx="1000" cy="160" r="24" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="992" cy="150" rx="7" ry="4" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 992 150)"/>
+    <path d="M760 44Q764.68 65.32 786 70Q764.68 74.68 760 96Q755.32 74.68 734 70Q755.32 65.32 760 44Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M760 44Q764.68 65.32 786 70Q764.68 74.68 760 96Q755.32 74.68 734 70Q755.32 65.32 760 44Z" fill="#FFFFFF"/>
+    <foreignObject x="80" y="662" width="920" height="210" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:72px;height:210px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="884" width="920" height="256" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="124" y="908" width="832" height="208" data-campo="{{cuerpo}}" data-lineas-max="4" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#FFFFFF;height:208px;">{{cuerpo}}</div>
+    </foreignObject>
+    <g id="imagen-producto" class="hueco-imagen" data-campo="{{imagen_producto}}" data-opcional="true">
+      <title>Foto del producto</title>
+      <rect x="80" y="200" width="920" height="422" rx="30" fill="#1E1458" stroke="#7CF5FF" stroke-opacity=".5" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-2)"><image x="80" y="200" width="920" height="422" preserveAspectRatio="xMidYMid slice" href="{{imagen_producto}}"/></g>
+      <rect x="80" y="200" width="920" height="422" rx="30" fill="none" stroke="url(#tornasol)" stroke-width="8"/>
+    </g>
+    <g id="progreso-2">
+      <rect x="80" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="236" y="1172" width="140" height="16" rx="8" fill="url(#tornasol)"/>
+      <rect x="392" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="548" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="704" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="860" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+    </g>
+  </g>
+  <!-- ============ Slide 3 · desarrollo: número en burbuja, título con resplandor y ventana ============ -->
+  <g id="slide-3" class="slide" data-rol="desarrollo">
+    <rect width="1080" height="1350" fill="#120A3A"/>
+    <rect width="1080" height="1350" fill="url(#resplandor)"/>
+    <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
+    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
+    <circle cx="900" cy="230" r="40" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="886" cy="214" rx="11" ry="6" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 886 214)"/>
+    <path d="M780 94Q784.68 115.32 806 120Q784.68 124.68 780 146Q775.32 124.68 754 120Q775.32 115.32 780 94Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M780 94Q784.68 115.32 806 120Q784.68 124.68 780 146Q775.32 124.68 754 120Q775.32 115.32 780 94Z" fill="#FFFFFF"/>
+    <circle cx="190" cy="220" r="110" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="6"/>
+    <text x="190" y="272" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="150" fill="url(#tornasol)">01</text>
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:68px;height:124px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="504" width="920" height="360" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="116" y="528" width="848" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#FFFFFF;height:312px;">{{cuerpo}}</div>
+    </foreignObject>
+    <g id="imagen-apoyo-3" class="hueco-imagen" data-campo="{{imagen_apoyo_3}}" data-opcional="true">
+      <title>Foto de apoyo</title>
+      <rect x="80" y="880" width="920" height="250" rx="30" fill="#1E1458" stroke="#7CF5FF" stroke-opacity=".5" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-3)"><image x="80" y="880" width="920" height="250" preserveAspectRatio="xMidYMid slice" href="{{imagen_apoyo_3}}"/></g>
+      <rect x="80" y="880" width="920" height="250" rx="30" fill="none" stroke="url(#tornasol)" stroke-width="8"/>
+    </g>
+    <g id="progreso-3">
+      <rect x="80" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="236" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="392" y="1172" width="140" height="16" rx="8" fill="url(#tornasol)"/>
+      <rect x="548" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="704" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="860" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+    </g>
+  </g>
+  <!-- ============ Slide 4 · desarrollo: número en burbuja, título con resplandor y ventana ============ -->
+  <g id="slide-4" class="slide" data-rol="desarrollo">
+    <rect width="1080" height="1350" fill="#120A3A"/>
+    <rect width="1080" height="1350" fill="url(#resplandor)"/>
+    <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
+    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
+    <circle cx="760" cy="200" r="52" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="742" cy="179" rx="15" ry="8" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 742 179)"/>
+    <path d="M960 220Q965.4 244.6 990 250Q965.4 255.4 960 280Q954.6 255.4 930 250Q954.6 244.6 960 220Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M960 220Q965.4 244.6 990 250Q965.4 255.4 960 280Q954.6 255.4 930 250Q954.6 244.6 960 220Z" fill="#FFFFFF"/>
+    <circle cx="190" cy="220" r="110" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="6"/>
+    <text x="190" y="272" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="150" fill="url(#tornasol)">02</text>
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:68px;height:124px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="504" width="920" height="360" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="116" y="528" width="848" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#FFFFFF;height:312px;">{{cuerpo}}</div>
+    </foreignObject>
+    <g id="imagen-apoyo-4" class="hueco-imagen" data-campo="{{imagen_apoyo_4}}" data-opcional="true">
+      <title>Foto de apoyo</title>
+      <rect x="80" y="880" width="920" height="250" rx="30" fill="#1E1458" stroke="#7CF5FF" stroke-opacity=".5" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-4)"><image x="80" y="880" width="920" height="250" preserveAspectRatio="xMidYMid slice" href="{{imagen_apoyo_4}}"/></g>
+      <rect x="80" y="880" width="920" height="250" rx="30" fill="none" stroke="url(#tornasol)" stroke-width="8"/>
+    </g>
+    <g id="progreso-4">
+      <rect x="80" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="236" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="392" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="548" y="1172" width="140" height="16" rx="8" fill="url(#tornasol)"/>
+      <rect x="704" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="860" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+    </g>
+  </g>
+  <!-- ============ Slide 5 · cierre: el llamado en una píldora iridiscente ============ -->
+  <g id="slide-5" class="slide" data-rol="cierre">
+    <rect width="1080" height="1350" fill="#120A3A"/>
+    <rect width="1080" height="1350" fill="url(#resplandor)"/>
+    <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
+    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
+    <path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
+    <circle cx="540" cy="200" r="80" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="4"/><ellipse cx="512" cy="168" rx="22" ry="13" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 512 168)"/>
+    <path d="M400 92Q405.04 114.96 428 120Q405.04 125.04 400 148Q394.96 125.04 372 120Q394.96 114.96 400 92Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M400 92Q405.04 114.96 428 120Q405.04 125.04 400 148Q394.96 125.04 372 120Q394.96 114.96 400 92Z" fill="#FFFFFF"/>
+    <path d="M690 278Q693.96 296.04 712 300Q693.96 303.96 690 322Q686.04 303.96 668 300Q686.04 296.04 690 278Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M690 278Q693.96 296.04 712 300Q693.96 303.96 690 322Q686.04 303.96 668 300Q686.04 296.04 690 278Z" fill="#FFFFFF"/>
+    <circle cx="320" cy="290" r="26" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="311" cy="280" rx="7" ry="4" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 311 280)"/>
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:68px;text-align:center;height:124px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="532" width="920" height="258" rx="129" fill="url(#tornasol-h)" data-ancla="{{cta}}"/>
+    <rect x="80" y="532" width="920" height="258" rx="129" fill="url(#brillo)" fill-opacity=".55" data-ancla="{{cta}}"/>
+    <foreignObject x="140" y="580" width="800" height="162" data-campo="{{cta}}" data-lineas-max="3" data-fuente-min="36">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t sobre-acento" style="display:flex;align-items:center;justify-content:center;text-align:center;font-size:44px;line-height:54px;height:162px;">{{cta}}</div>
+    </foreignObject>
+    <g id="imagen-cierre" class="hueco-imagen" data-campo="{{imagen_cierre}}" data-opcional="true">
+      <title>Foto de cierre</title>
+      <rect x="80" y="830" width="920" height="300" rx="30" fill="#1E1458" stroke="#7CF5FF" stroke-opacity=".5" stroke-width="3" stroke-dasharray="14 10"/>
+      <g clip-path="url(#recorte-foto-5)"><image x="80" y="830" width="920" height="300" preserveAspectRatio="xMidYMid slice" href="{{imagen_cierre}}"/></g>
+      <rect x="80" y="830" width="920" height="300" rx="30" fill="none" stroke="url(#tornasol)" stroke-width="8"/>
+    </g>
+    <g id="progreso-5">
+      <rect x="80" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="236" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="392" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="548" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="704" y="1172" width="140" height="16" rx="8" fill="url(#tornasol)"/>
+      <rect x="860" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+    </g>
+  </g>
+  <!-- ============ Slide 6 · fuentes: ventana de la fuente y sello burbuja (sin palabras fijas) ============ -->
+  <g id="slide-6" class="slide" data-rol="fuentes">
+    <rect width="1080" height="1350" fill="#120A3A"/>
+    <rect width="1080" height="1350" fill="url(#resplandor)"/>
+    <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
+    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
+    <path d="M980 234Q984.68 255.32 1006 260Q984.68 264.68 980 286Q975.32 264.68 954 260Q975.32 255.32 980 234Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M980 234Q984.68 255.32 1006 260Q984.68 264.68 980 286Q975.32 264.68 954 260Q975.32 255.32 980 234Z" fill="#FFFFFF"/>
+    <circle cx="190" cy="220" r="110" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="6"/><ellipse cx="152" cy="176" rx="31" ry="18" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 152 176)"/>
+    <path d="M140 222l36 38 82-104" fill="none" stroke="url(#tornasol)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="80" y="391" width="920" height="306" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6" data-ancla="{{fuente_atribucion}}"/>
+    <foreignObject x="112" y="415" width="856" height="120" data-campo="{{fuente_atribucion}}" data-lineas-max="3" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:30px;line-height:40px;color:#FFFFFF;height:120px;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <rect x="112" y="563" width="856" height="2" fill="url(#tornasol-h)"/>
+    <foreignObject x="112" y="593" width="856" height="80" data-campo="{{fuente_licencia}}" data-lineas-max="2" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:28px;line-height:40px;color:#FFFFFF;opacity:.85;height:80px;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="745" width="920" height="40" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:24px;line-height:40px;color:#7CF5FF;height:40px;">{{sello_revision}}</div>
+    </foreignObject>
+    <circle cx="800" cy="990" r="150" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="8"/>
+    <path d="M700 856Q704.32 875.68 724 880Q704.32 884.32 700 904Q695.68 884.32 676 880Q695.68 875.68 700 856Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M700 856Q704.32 875.68 724 880Q704.32 884.32 700 904Q695.68 884.32 676 880Q695.68 875.68 700 856Z" fill="#FFFFFF"/>
+    <text x="800" y="1012" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="64" letter-spacing="5" fill="url(#tornasol)">FIDALIA</text>
+    <g id="progreso-6">
+      <rect x="80" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="236" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="392" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="548" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="704" y="1172" width="140" height="16" rx="8" fill="#FFFFFF" fill-opacity=".2"/>
+      <rect x="860" y="1172" width="140" height="16" rx="8" fill="url(#tornasol)"/>
+    </g>
+  </g>
+  <!-- ==== Moldes (app/moldes.py): aplicarMoldes los copia adentro del slide y conserva su progreso. ==== -->
+  <!-- Molde · Dato gigante: la cifra tornasol con burbujas -->
+  <g class="molde" data-molde="dato">
+    <rect width="1080" height="1350" fill="#120A3A"/>
+    <rect width="1080" height="1350" fill="url(#resplandor)"/>
+    <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
+    <circle cx="130" cy="140" r="60" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="109" cy="116" rx="17" ry="10" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 109 116)"/>
+    <circle cx="960" cy="760" r="50" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="942" cy="740" rx="14" ry="8" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 942 740)"/>
+    <path d="M980 110Q985.4 134.6 1010 140Q985.4 145.4 980 170Q974.6 145.4 950 140Q974.6 134.6 980 110Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M980 110Q985.4 134.6 1010 140Q985.4 145.4 980 170Q974.6 145.4 950 140Q974.6 134.6 980 110Z" fill="#FFFFFF"/>
+    <foreignObject x="40" y="90" width="1000" height="720" data-campo="{{numero}}" data-lineas-max="1" data-fuente-min="200" data-paso="20" data-efecto-texto="numero" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t numero" style="font-size:860px;line-height:720px;color:#FFFFFF;text-align:center;letter-spacing:-8px;height:720px;">{{numero}}</div>
+    </foreignObject>
+    <rect x="66" y="830" width="920" height="168" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6" data-ancla="{{titulo}}"/>
+    <foreignObject x="96" y="842" width="860" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="display:flex;align-items:center;font-size:76px;line-height:72px;color:#FFFFFF;height:144px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="66" y="1010" width="920" height="144" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="4"/>
+    <foreignObject x="96" y="1016" width="860" height="132" data-campo="{{cuerpo}}" data-lineas-max="3" data-fuente-min="28">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:34px;line-height:44px;color:#FFFFFF;height:132px;">{{cuerpo}}</div>
+    </foreignObject>
+  </g>
+  <!-- Molde · Comparación: dos ventanas y un «VS» en burbuja -->
+  <g class="molde" data-molde="comparacion">
+    <foreignObject x="80" y="110" width="920" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:72px;height:144px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="60" y="330" width="470" height="800" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6"/>
+    <rect x="550" y="330" width="470" height="800" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6"/>
+    <foreignObject x="100" y="380" width="400" height="126" data-campo="{{lado_a}}" data-lineas-max="1" data-fuente-min="56">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;color:#FF7AD9;height:126px;">{{lado_a}}</div>
+    </foreignObject>
+    <rect x="100" y="526" width="96" height="10" rx="5" fill="url(#tornasol-h)"/>
+    <foreignObject x="100" y="566" width="400" height="520" data-campo="{{texto_a}}" data-lineas-max="10" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:36px;line-height:50px;color:#FFFFFF;height:520px;">{{texto_a}}</div>
+    </foreignObject>
+    <foreignObject x="590" y="380" width="400" height="126" data-campo="{{lado_b}}" data-lineas-max="1" data-fuente-min="56">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;color:#7CF5FF;height:126px;">{{lado_b}}</div>
+    </foreignObject>
+    <rect x="590" y="526" width="96" height="10" rx="5" fill="url(#tornasol-h)"/>
+    <foreignObject x="590" y="566" width="400" height="520" data-campo="{{texto_b}}" data-lineas-max="10" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:36px;line-height:50px;color:#FFFFFF;height:520px;">{{texto_b}}</div>
+    </foreignObject>
+    <circle cx="540" cy="330" r="76" fill="#120A3A"/>
+    <circle cx="540" cy="330" r="76" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="4"/><ellipse cx="513" cy="300" rx="21" ry="12" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 513 300)"/>
+    <text x="540" y="356" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="72" fill="#FFFFFF">VS</text>
+  </g>
+  <!-- Molde · Lista para marcar: casillas burbuja con tildes tornasol -->
+  <g class="molde" data-molde="lista">
+    <foreignObject x="80" y="110" width="920" height="156" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="46" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:76px;line-height:76px;height:156px;">{{titulo}}</div>
+    </foreignObject>
+    <circle cx="136" cy="496" r="56" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="116" cy="474" rx="16" ry="9" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 116 474)"/><circle cx="136" cy="678" r="56" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="116" cy="656" rx="16" ry="9" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 116 656)"/><circle cx="136" cy="858" r="56" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="116" cy="836" rx="16" ry="9" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 116 836)"/><circle cx="136" cy="1040" r="56" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="116" cy="1018" rx="16" ry="9" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 116 1018)"/>
+    <g fill="none" stroke="url(#tornasol)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M110 496l20 24 40-50"/><path d="M110 678l20 24 40-50"/><path d="M110 858l20 24 40-50"/></g>
+    <foreignObject x="240" y="438" width="760" height="112" data-campo="{{punto_1}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_1}}</div>
+    </foreignObject>
+    <foreignObject x="240" y="620" width="760" height="112" data-campo="{{punto_2}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_2}}</div>
+    </foreignObject>
+    <foreignObject x="240" y="800" width="760" height="112" data-campo="{{punto_3}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_3}}</div>
+    </foreignObject>
+    <foreignObject x="240" y="982" width="760" height="112" data-campo="{{punto_4}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_4}}</div>
+    </foreignObject>
+  </g>
+</svg>

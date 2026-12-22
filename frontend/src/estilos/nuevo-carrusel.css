@@ -342,6 +342,9 @@
 .plantillas-mosaico .plantilla-nombre {
   grid-area: auto;
   font-size: var(--letra-detalle);
+  /* Los nombres de dos líneas («Bento aurora») quedan centrados como los de una. */
+  text-align: center;
+  line-height: 1.2;
 }
 
 .plantilla .solo-lector {
