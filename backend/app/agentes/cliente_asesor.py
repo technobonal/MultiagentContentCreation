@@ -74,12 +74,14 @@ def _objeto_json(respuesta: Any) -> dict | None:
 class ClienteAsesor:
     def __init__(
         self, api_key: str | None = None, modelos: tuple[str, ...] | None = None, enviar: Enviar | None = None,
-        cuenta: str | None = None,
+        cuenta: str | None = None, timeout_seg: float | None = None,
     ):
         self._api_key = config.CLOUDFLARE_API_TOKEN if api_key is None else api_key
         self._cuenta = config.CLOUDFLARE_ACCOUNT_ID if cuenta is None else cuenta
         self.modelos = config.ASESOR_MODELOS if modelos is None else modelos
         self._enviar = enviar or _enviar_httpx
+        # Tope por modelo; el paso «elegir» del crítico usa uno corto (si falla, queda el reparto por código).
+        self.timeout_seg = config.ASESOR_TIMEOUT_SEG if timeout_seg is None else timeout_seg
 
     async def pedir(
         self, sistema: str, usuario: str | list[dict[str, Any]], validar: Callable[[dict], bool],
@@ -107,7 +109,7 @@ class ClienteAsesor:
                 "response_format": {"type": "json_object"},
             }
             try:
-                codigo, respuesta = await self._enviar(url, cabeceras, cuerpo, config.ASESOR_TIMEOUT_SEG)
+                codigo, respuesta = await self._enviar(url, cabeceras, cuerpo, self.timeout_seg)
             except (httpx.TimeoutException, httpx.TransportError) as exc:
                 fallas.append(f"{modelo}: {type(exc).__name__}")
             else:

@@ -277,4 +277,5 @@ async def criticar_fotos_real(fotos: Any, textos: Mapping[int, str], dueno: str 
     las fotos que ese dueño ya hizo describir."""
     memoria = MemoriaVistas(crear_almacen(), dueno) if dueno else None
     return await criticar_fotos(ClienteAsesor(modelos=config.CRITICO_MODELOS), fotos, textos,
-                                ClienteAsesor(modelos=config.CRITICO_MODELOS_ELEGIR), memoria)
+                                ClienteAsesor(modelos=config.CRITICO_MODELOS_ELEGIR,
+                                              timeout_seg=config.CRITICO_ELEGIR_TIMEOUT_SEG), memoria)

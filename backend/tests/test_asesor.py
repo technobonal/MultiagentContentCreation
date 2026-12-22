@@ -41,6 +41,7 @@ class CloudflareFalso:
         self.direcciones: list[str] = []
 
     async def __call__(self, url, cabeceras, cuerpo, timeout):
+        self.topes = [*getattr(self, "topes", []), timeout]
         self.pedidos.append(cuerpo)
         self.direcciones.append(url)
         r = self.respuestas.pop(0)
@@ -57,6 +58,16 @@ def _cliente(*respuestas):
 def _asesorar(*respuestas):
     cliente, red = _cliente(*respuestas)
     return asyncio.run(asesorar(cliente, FRASES, {1: ("El taller dura dos horas.",)})), red
+
+
+def test_el_tope_por_modelo_es_el_del_asesor_salvo_que_se_pida_otro():
+    """El paso «elegir» del crítico pide un tope corto: un modelo colgado ya no frena el run un minuto entero."""
+    _, red = _asesorar(httpx.ReadTimeout("lento"), _ok([_juicio(1)]))
+    assert red.topes == [config.ASESOR_TIMEOUT_SEG] * 2
+    red2 = CloudflareFalso(httpx.ReadTimeout("lento"), _ok([_juicio(1)]))
+    corto = ClienteAsesor("k", MODELOS, red2, CUENTA, timeout_seg=config.CRITICO_ELEGIR_TIMEOUT_SEG)
+    asyncio.run(asesorar(corto, FRASES, {1: ("El taller dura dos horas.",)}))
+    assert red2.topes == [15.0, 15.0]
 
 
 # ---------------------------- qué se envía ----------------------------

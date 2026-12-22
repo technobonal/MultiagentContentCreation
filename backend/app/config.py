@@ -360,6 +360,9 @@ CRITICO_MODELOS_ELEGIR = tuple(
         "CRITICO_MODELOS_ELEGIR", "@cf/meta/llama-4-scout-17b-16e-instruct,@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     ).split(",") if m.strip()
 )
+# Tope por modelo del paso «elegir» (solo texto; tardaba de 8 a 20 s). El 2026-12-22 Scout se colgó el minuto entero
+# en run_56c64273 y run_9626872a (crítico de 63 a 77 s): elegir es opcional, así que a los 15 s pasa al siguiente.
+CRITICO_ELEGIR_TIMEOUT_SEG = float(os.environ.get("CRITICO_ELEGIR_TIMEOUT_SEG", "15"))
 # F4 tanda 3: revisiones del carrusel armado que la persona puede pedir por run (cada una, una llamada por slide con foto).
 CRITICO_REVISION_MAX = int(os.environ.get("CRITICO_REVISION_MAX", "2"))
 CRITICO_MAX_FOTOS = int(os.environ.get("CRITICO_MAX_FOTOS", "8"))  # fotos que describe (una llamada cada una)

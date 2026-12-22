@@ -24,6 +24,7 @@ import { PUBLICACIONES, avisoDiseno, recomendada } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
 import { Credito } from "./Credito.tsx";
+import { useFijoSiCabe } from "./fijoSiCabe.ts";
 
 // c5-7a · Remotion pesa: el panel del Reel se baja solo si se elige Reel.
 const VistaReel = lazy(() => import("./VistaReel.tsx"));
@@ -85,6 +86,7 @@ const sugerirAutor = (nombre: string) => nombre.replace(/\.[^.]+$/, "").replace(
 
 export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: string) => void; enCurso: boolean }) {
   const [pedido, setPedido] = useState<Pedido>(leerGuardado);
+  const fijoSiCabe = useFijoSiCabe<HTMLDivElement>(); // columna «Diseño» fija solo si entra (un único scroll)
   const [fuentes, setFuentes] = useState<Fuente[] | null>(null);
   const [catalogo, setCatalogo] = useState<Plantilla[]>([]); // carruseles y pósters
   const plantillas = useMemo(() => catalogo.filter(esCarrusel), [catalogo]);
@@ -367,7 +369,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       {!esPoster && !reelSolo && (
       <fieldset className="paso paso-plantilla">
         <span className="paso-numero" aria-hidden="true">5</span>
-        <div className="paso-cuerpo">
+        <div className="paso-cuerpo" ref={fijoSiCabe}>
           <legend className="paso-titulo">Diseño</legend>
           <p className="paso-ayuda">
             {pedido.publicacion

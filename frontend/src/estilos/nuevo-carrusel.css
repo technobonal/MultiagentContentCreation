@@ -2246,24 +2246,20 @@
 }
 
 /* Paso 5 fijo (2026-12-21): mientras se completan los pasos de la izquierda, la vista previa y el diseño quedan a la
-   vista. Solo en pantallas altas: en una baja, la columna no entra y fijarla escondería sus opciones de abajo. */
-@media (min-width: 960px) and (min-height: 860px) {
-  /* Si al abrir «Slides extra» o «Letras con efecto» no entra, la columna se desplaza sola (nunca queda nada fuera
-     de alcance, que es lo que pasa con un sticky más alto que la pantalla). */
+   vista. 2026-12-22: sin scroll propio. La columna tenía uno con `overscroll-behavior: contain` y la rueda «se
+   quedaba pegada» en ella sin bajar la página. Ahora es fija SOLO si entra entera (`data-cabe="si"`, lo mide
+   useFijoSiCabe); si no entra (pantalla baja, «Slides extra» abierto), baja con la página: un único scroll. */
+@media (min-width: 960px) {
   /* El paso se estira a su zona de la grilla y lo fijo es su contenido: así no baja más allá de su zona (fijar el
      paso entero lo dejaba encima del botón «Generar», porque se movía en todo el formulario). */
   .nuevo-carrusel:has(.paso-publicacion) .paso-plantilla {
     align-self: stretch;
   }
 
-  .nuevo-carrusel:has(.paso-publicacion) .paso-plantilla > .paso-cuerpo {
+  .nuevo-carrusel:has(.paso-publicacion) .paso-plantilla > .paso-cuerpo[data-cabe="si"] {
     position: sticky;
     top: var(--esp-4);
     align-self: start;
-    max-height: calc(100vh - 2 * var(--esp-4) - 140px); /* deja libre la barra fija del ▶ */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
 }
 
