@@ -66,4 +66,27 @@ describe("aplicarDisposicion", () => {
     expect(geo(sel(raiz, "#recorte-foto-3 rect"))).toEqual(["880", "250"]);
     expect(geo(sel(raiz, "[data-ancla]"))).toEqual(["528", "312"]);
   });
+
+  it("un título con efecto crece hacia arriba pero nunca se mete debajo de la foto que tiene encima", () => {
+    // run_55b92078: foto arriba (200-820) y título abajo (860-1000); con efecto crecía a su alto de plantilla (210)
+    // y arrancaba en 790, con la mitad de las letras tapadas por la foto.
+    const raiz = crearRaiz();
+    const titulo = sel(raiz, '[data-campo="{{titulo}}"]');
+    titulo.setAttribute("height", "210");
+    titulo.setAttribute("data-efecto-activo", "galaxia");
+    titulo.querySelector("div")!.style.lineHeight = "70px";
+    const fotoArriba: DisposicionSlide = {
+      id: "alta",
+      elementos: [
+        { campo: "imagen_apoyo_3", y: 200, alto: 620 },
+        { campo: "titulo", y: 860, alto: 140, lineas_max: 2 },
+        { campo: "cuerpo", y: 1030, alto: 100, lineas_max: 2 },
+      ],
+    };
+    aplicarDisposicion(raiz, sel(raiz, "#slide-3"), 3, estadoCon(fotoArriba));
+    const [y, alto] = geo(titulo).map(Number);
+    expect(y).toBeGreaterThanOrEqual(820);
+    expect(y + alto).toBe(1000); // conserva el borde de abajo
+  });
 });
+

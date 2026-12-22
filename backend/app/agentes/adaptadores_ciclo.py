@@ -22,14 +22,21 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from app.agentes.ciclo_correccion import HallazgoAbierto, Revision
-from app.agentes.comun import AgenteError
+from app.agentes.comun import AgenteError, pedir_json
 from app.agentes.estratega import Brief
 from app.agentes.cliente_llm import LLMError
 from app.agentes.red_seguridad import arreglar_slide
+from app.agentes.revisor_codigo import comprobar_sin_traducir, crear_hallazgo, detectar_idioma
 from app.agentes.redactor import PedidoLote, TextoSlide, campos_del_redactor, redactar_lote, redactar_slide
 from app.agentes.revisor_fidelidad import aviso_idioma
 
 log = logging.getLogger(__name__)
+
+# Red de seguridad: traducción de UNA oración de la fuente (sin agregar nada; la verifica el revisor como siempre).
+TRADUCIR_ORACION = (
+    "Traducí la oración al idioma indicado, fiel y natural, sin agregar ni quitar información. Si está toda en "
+    "mayúsculas, escribila en minúsculas normales. Respondé solo JSON: {\"texto\": \"...\"}"
+)
 
 # Escalón 2 de la escalera: va primero entre las correcciones (parte variable del mensaje: no rompe el caché).
 CORRECCION_ESTRICTA = (
@@ -101,6 +108,10 @@ class RevisorCarrusel:
         self._lecciones = _aviso_idioma(entrada, fuente) + lecciones
         # Últimas verificaciones por slide: el orquestador las usa para el sello final.
         self.verificaciones: dict[int, list[dict]] = {}
+        # «Que lo corrija el agente» (2026-12-22, run_0c1ace14): una frase «no_verificada» (cita no literal) pone el
+        # slide en rojo pero no abre hallazgo, así que el agente no tenía nada que corregir. Encendido, cada una se
+        # vuelve un hallazgo del redactor y la escalera la arregla. Apagado durante el run (la invariante de siempre).
+        self.exigir_verificadas = False
 
     def todas_las_verificaciones(self) -> list[dict]:
         """Verificaciones vigentes de todos los slides, ordenadas por número de slide."""
@@ -115,6 +126,11 @@ class RevisorCarrusel:
         todos = [estado.textos[n] for n in sorted(estado.textos)]
         # El código es determinista y barato: se revisa siempre todo el carrusel.
         hallazgos = self._con_ids(self._revisar_codigo(self.resolucion, self.kit, todos, self.entrada))
+        # Copias de la fuente sin traducir: necesitan la fuente, que `revisar_codigo` no recibe (es por código igual).
+        texto_fuente = getattr(self.fuente, "texto", None)
+        hallazgos = hallazgos + self._con_ids(
+            comprobar_sin_traducir(todos, self.entrada, texto_fuente if isinstance(texto_fuente, str) else None)
+        )
 
         # La fidelidad cuesta LLM: solo los slides del alcance (o todos si no hay alcance).
         subconjunto = [t for t in todos if alcance is None or t.numero in alcance]
@@ -126,6 +142,14 @@ class RevisorCarrusel:
             )
             hallazgos = hallazgos + self._con_ids(resultado.hallazgos)
             eventos = [a.a_evento() for a in resultado.afirmaciones]
+            if self.exigir_verificadas:
+                hallazgos = hallazgos + self._con_ids([
+                    crear_hallazgo(
+                        "fidelidad", "mayor", a.slide, f"Sin cita literal: {a.afirmacion}",
+                        "El revisor no encontró en la fuente una cita literal que respalde esta frase.",
+                        "Reescribe la frase con algo que esté en los fragmentos, o quítala.", "redactor")
+                    for a in resultado.afirmaciones if a.veredicto == "no_verificada"
+                ])
 
         # Se reemplazan las verificaciones de los slides revisados; las de los demás se conservan.
         for texto in subconjunto:  # cada slide revisado parte de cero
@@ -163,6 +187,9 @@ class CorrectorCarrusel:
         # Escalera: último escalón usado por slide. Va por slide y no por hallazgo porque cada reescritura cambia la
         # frase, y el revisor la marca como un hallazgo NUEVO (otra evidencia) con sus intentos en cero.
         self._escalones: dict[int, int] = {}
+        # Oraciones de la fuente que la red ya puso en cada slide (en su idioma original): si el revisor vuelve a
+        # marcar el slide, la red pone OTRA (pedido de Frank: «que pueda colocar otra si esa no queda bien»).
+        self._probadas: dict[int, set[str]] = {}
 
     def _escalon(self, slide: int, hallazgos: list[HallazgoAbierto]) -> int:
         """Escalón que toca: uno más que el último usado en el slide o que los intentos de sus hallazgos."""
@@ -225,7 +252,7 @@ class CorrectorCarrusel:
         escalon = self._escalon(slide, hallazgos)
         self._escalones[slide] = escalon
         if escalon >= 3:
-            return self._red_de_seguridad(slide, hallazgos, estado)
+            return await self._red_de_seguridad(slide, hallazgos, estado)
         correcciones = self._correcciones(hallazgos)
         if escalon == 2:
             correcciones = (CORRECCION_ESTRICTA, *correcciones)
@@ -240,12 +267,14 @@ class CorrectorCarrusel:
             )
         except (AgenteError, LLMError) as exc:  # salida inválida, truncada o sin cupo: salta a la red
             log.warning("El redactor no pudo reescribir el slide %s (%s): entra la red de seguridad", slide, exc)
-            return self._red_de_seguridad(slide, hallazgos, estado)
+            return await self._red_de_seguridad(slide, hallazgos, estado)
         # Estado nuevo con una copia del diccionario: el anterior no se toca.
         return replace(estado, textos={**estado.textos, slide: nuevo})
 
-    def _red_de_seguridad(self, slide: int, hallazgos: list[HallazgoAbierto], estado: EstadoCarrusel) -> EstadoCarrusel:
-        """Escalón 3: arregla el slide por código. Si no reconoce ninguna frase marcada, deja el estado igual."""
+    async def _red_de_seguridad(self, slide: int, hallazgos: list[HallazgoAbierto], estado: EstadoCarrusel) -> EstadoCarrusel:
+        """Escalón 3: arregla el slide por código. Si no reconoce ninguna frase marcada, deja el estado igual. Una
+        oración de la fuente en otro idioma se traduce con un pedido mínimo; si eso falla, el campo queda como estaba
+        antes de la red (nunca en otro idioma)."""
         slides = (getattr(self.resolucion, "ficha", None) or {}).get("slides", ())
         ficha = next((s for s in slides if s["numero"] == slide), None)
         actual = estado.textos.get(slide)
@@ -257,10 +286,44 @@ class CorrectorCarrusel:
         fragmentos = [self.fuente.fragmentos[i] for i in indices]
         arreglo = arreglar_slide(
             actual, campos, obligatorios, [h.payload for h in hallazgos], fragmentos,
-            mismo_idioma=not _aviso_idioma(self.entrada, self.fuente),
+            mismo_idioma=self._mismo_idioma(), probadas=self._probadas.get(slide, ()),
         )
         if arreglo is None:
             log.warning("Red de seguridad: el slide %s no tiene frases reconocibles para quitar", slide)
             return estado
-        log.info("Red de seguridad: slide %s arreglado por código (%s)", slide, arreglo.acciones)
-        return replace(estado, textos={**estado.textos, slide: arreglo.texto})
+        self._probadas.setdefault(slide, set()).update(
+            arreglo.texto.campos[n] for n, a in arreglo.acciones.items() if a == "literal")
+        self._probadas[slide].update(arreglo.a_traducir.values())
+        campos_nuevos = dict(arreglo.texto.campos)
+        maximos = dict(campos)
+        for nombre, oracion in arreglo.a_traducir.items():
+            traducida = await self._traducir(oracion, maximos.get(nombre, 120))
+            campos_nuevos[nombre] = traducida if traducida else actual.campos.get(nombre, "")
+            arreglo.acciones[nombre] = "traducida" if traducida else "sin_cambio"
+        log.info("Red de seguridad: slide %s arreglado (%s)", slide, arreglo.acciones)
+        return replace(estado, textos={**estado.textos, slide: replace(arreglo.texto, campos=campos_nuevos)})
+
+    def _mismo_idioma(self) -> bool:
+        """True solo si la fuente está CONFIRMADA en el idioma del carrusel (texto entero; sin pistas, no se arriesga)."""
+        texto = getattr(self.fuente, "texto", None)
+        salida = str(((self.entrada or {}).get("fuente") or {}).get("idioma_salida") or "").split("-")[0].casefold()
+        return isinstance(texto, str) and bool(salida) and detectar_idioma(texto) == salida
+
+    async def _traducir(self, oracion: str, maximo: int) -> str | None:
+        """Traduce UNA oración de la fuente al idioma del carrusel (pedido mínimo, fiel por construcción)."""
+        idioma = ((self.entrada or {}).get("fuente") or {}).get("idioma_salida") or "es"
+        mensajes = [
+            {"role": "system", "content": TRADUCIR_ORACION},
+            {"role": "user", "content": f"Idioma de destino: {idioma}. Máximo {maximo} caracteres.\nOración: {oracion}"},
+        ]
+        try:
+            dato, _ = await pedir_json(
+                self.cliente, "redactor", mensajes,
+                lambda d: [] if isinstance(d, dict) and isinstance(d.get("texto"), str) and 0 < len(d["texto"].strip()) <= maximo
+                else [f"«texto» debe tener entre 1 y {maximo} caracteres"],
+                max_tokens=300,
+            )
+        except (AgenteError, LLMError) as exc:
+            log.warning("Red de seguridad: no se pudo traducir «%s»: %s", oracion[:60], exc)
+            return None
+        return dato["texto"].strip()

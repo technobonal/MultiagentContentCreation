@@ -80,9 +80,18 @@ const MATERIALES = `
 .plantilla-svg .desde-abajo.efecto-holografico::after, .plantilla-svg .desde-abajo.efecto-aurora::after { background-position:0 100%,0 0; }
 `;
 
+/**
+ * Tope del halo (2026-12-22, run_55b92078): los brillos se miden en `em` y en la cifra gigante (900 px) un halo de
+ * .25em medía 225 px; la caja lo cortaba y quedaba un rectángulo de color detrás del número. Se topa en px: en un
+ * título (~70-124 px) no cambia nada.
+ */
+const HALO_MAX_PX = 28;
+const toparHalos = (css: string) =>
+  css.replace(/drop-shadow\((\S+) (\S+) ([\d.]+)em /g, `drop-shadow($1 $2 min($3em,${HALO_MAX_PX}px) `);
+
 const CAPA = "content:attr(data-texto);position:absolute;inset:0;display:block;align-content:inherit;pointer-events:none;";
 
-export const CSS_EFECTOS = `
+export const CSS_EFECTOS = toparHalos(`
 .plantilla-svg .efecto { overflow:visible; position:relative; isolation:isolate; color:var(--ef-tinta) !important; }
 .plantilla-svg .impacto { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; text-transform:uppercase; text-wrap:balance; }
 .plantilla-svg .efecto::before, .plantilla-svg .efecto::after { ${CAPA} background:none; -webkit-mask-image:none; mask-image:none; }
@@ -105,7 +114,7 @@ export const CSS_EFECTOS = `
 .plantilla-svg .desde-abajo { align-content:end; }
 ${MATERIALES}
 ${TEXTURAS}
-`;
+`);
 
 /** «y:276;alto:336» -> { y: 276, alto: 336 }. */
 function leerCaja(texto: string | null): Record<string, number> {

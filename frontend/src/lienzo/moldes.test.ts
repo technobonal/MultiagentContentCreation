@@ -148,6 +148,12 @@ describe("efecto en todos los títulos", () => {
     expect(css).toMatch(/\.efecto-neon::before \{ z-index:-1;[^}]*drop-shadow/);
   });
 
+  it("los halos tienen tope en px: en la cifra gigante no dibujan un rectángulo detrás del número", () => {
+    const css = doc(aplicarEfecto(CARRUSEL, "galaxia")).querySelector("style")!.textContent ?? "";
+    expect(css).toMatch(/drop-shadow\(0 0 min\(\.25em,28px\)/);
+    expect(css).not.toMatch(/drop-shadow\(\S+ \S+ [\d.]+em /);
+  });
+
   it("las texturas son SVG de ruido en línea, sin pedir archivos afuera", () => {
     const css = doc(aplicarEfecto(CARRUSEL, "lava")).querySelector("style")!.textContent ?? "";
     expect(css).toContain('url("data:image/svg+xml,');

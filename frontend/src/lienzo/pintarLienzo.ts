@@ -126,18 +126,31 @@ function moverA(el: Element, y: number, alto: number): void {
 
 // Hasta dónde puede subir un título con efecto cuando la foto le deja menos lugar.
 const TOPE_TITULO_EFECTO = 150;
+// Aire mínimo entre el título que crece y lo que tiene arriba en la disposición (la foto, casi siempre).
+const AIRE_SOBRE_TITULO = 16;
+
+/** Borde de abajo más bajo de los elementos de la disposición que están ENTERAMENTE por encima de `y`. */
+function techoSobre(y: number, elementos: Iterable<{ y: number; alto: number }>): number {
+  let techo = TOPE_TITULO_EFECTO;
+  for (const otro of elementos) if (otro.y + otro.alto <= y) techo = Math.max(techo, otro.y + otro.alto + AIRE_SOBRE_TITULO);
+  return techo;
+}
 
 /**
  * Un título con efecto usa letra más grande que la caja de la disposición: conserva su borde de abajo (el que lo separa
  * del subtítulo) y crece hacia arriba. Si aun así no le alcanza, la letra se achica en proporción (`data-factor`).
+ * Nunca sube por encima de lo que la disposición puso arriba (2026-12-22, run_55b92078: crecía hasta su alto de
+ * plantilla y quedaba debajo de la foto, con la mitad de las letras tapadas).
  */
-function conEfecto<T extends { y: number; alto: number; lineas_max?: number }>(campoEl: SVGElement, e: T | undefined, alto0: number): T | undefined {
+function conEfecto<T extends { y: number; alto: number; lineas_max?: number }>(
+  campoEl: SVGElement, e: T | undefined, alto0: number, otros: Iterable<{ y: number; alto: number }> = [],
+): T | undefined {
   const div = campoEl.querySelector<HTMLElement>("div");
   if (!div || !campoEl.hasAttribute("data-efecto-activo")) return e;
   delete div.dataset.factor;
   if (!e) return e;
   const abajo = e.y + e.alto;
-  const alto = Math.min(alto0, abajo - TOPE_TITULO_EFECTO);
+  const alto = Math.max(e.alto, Math.min(alto0, abajo - techoSobre(e.y, otros)));
   const linea = parseFloat(div.dataset.baseLh ?? div.style.lineHeight);
   const lineas = e.lineas_max ?? original(campoEl, "data-lineas-max");
   if (linea * lineas > alto) div.dataset.factor = String(alto / (linea * lineas));
@@ -166,7 +179,7 @@ export function aplicarDisposicion(raiz: ParentNode, slide: ParentNode, numero: 
     if (!principal?.hasAttribute("y")) continue;
     const y0 = original(principal, "y");
     const h0 = original(principal, "height");
-    const e = conEfecto(campoEl, destino.get(nombre), h0);
+    const e = conEfecto(campoEl, destino.get(nombre), h0, [...destino.values()].filter((o) => o.campo !== nombre));
     const y = e?.y ?? y0;
     const alto = e?.alto ?? h0;
     desplazamiento.set(nombre, { dy: y - y0, dh: alto - h0 });

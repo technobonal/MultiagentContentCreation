@@ -783,12 +783,16 @@ async def _correr(
         # «edición»: solo revisar (tope 1, sin corrección). «agente»: ciclo corregir→re-revisar con su tope.
         corregir, tope = (_sin_correccion, 1) if pedido.modo == "edicion" else (corregir_medido, config.REVERIF_RONDAS_AGENTE)
         corrector.reiniciar_escalera()
-        res = await agentes.ciclo(
-            EstadoCarrusel(dict(textos_vigentes), brief),
-            revisar=revisar_medido, corregir=corregir, emitir=ejecucion.emitir,
-            max_rondas=tope, abiertos_iniciales=reconstruir_abiertos(ejecucion.eventos),
-            alcance_inicial={pedido.slide},
-        )
+        revisor.exigir_verificadas = pedido.modo == "agente"  # el agente arregla también las frases sin cita literal
+        try:
+            res = await agentes.ciclo(
+                EstadoCarrusel(dict(textos_vigentes), brief),
+                revisar=revisar_medido, corregir=corregir, emitir=ejecucion.emitir,
+                max_rondas=tope, abiertos_iniciales=reconstruir_abiertos(ejecucion.eventos),
+                alcance_inicial={pedido.slide},
+            )
+        finally:
+            revisor.exigir_verificadas = False
         textos_vigentes.update(res.estado.textos)  # las correcciones del agente quedan para el próximo pedido
 
     # Se pide la aprobación con el mismo estado y sello del cierre.

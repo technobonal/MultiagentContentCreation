@@ -5,10 +5,10 @@
 módulo lo arregla con CÓDIGO, sin inventar nada:
 
   1. Quita del slide las frases que el revisor marcó (lo que la fuente no respalda) y deja el resto.
-  2. Si un campo obligatorio queda vacío, lo llena con otra frase del mismo slide que no fue marcada o, si la fuente
-     está en el mismo idioma que el carrusel, con una oración LITERAL de los fragmentos del slide (cita ubicada en la
-     fuente: `fuente.texto[inicio:fin] == cita`). Con fuente en otro idioma no se pega texto literal: quedaría en
-     inglés dentro de un carrusel en español.
+  2. Si un campo obligatorio queda vacío, lo llena con una oración LITERAL de los fragmentos del slide (cita ubicada
+     en la fuente: `fuente.texto[inicio:fin] == cita`). Si la fuente NO está confirmada en el idioma del carrusel, esa
+     oración queda «a_traducir»: el corrector la traduce con un pedido mínimo (run_d8f34f81 pegó «MOTOR CITY DUBAI…»
+     en inglés en un carrusel en español). Nunca se copia una frase de otro campo: el slide quedaba repetido.
 
 Funciones puras: reciben los textos, los hallazgos y los fragmentos; devuelven el `TextoSlide` nuevo y qué se hizo.
 """
@@ -33,10 +33,12 @@ _LITERAL_MIN = 12  # una oración literal más corta no dice nada útil
 
 @dataclass(frozen=True)
 class Arreglo:
-    """Resultado de la red: el slide nuevo y, por campo, qué se hizo («quitada», «otra_frase» o «literal»)."""
+    """Resultado de la red: el slide nuevo y, por campo, qué se hizo («quitada», «literal» o «a_traducir»).
+    `a_traducir`: campo -> oración literal de la fuente (en otro idioma) que el corrector debe traducir."""
 
     texto: TextoSlide
     acciones: dict[str, str]
+    a_traducir: dict[str, str]
 
 
 def _norm(texto: str) -> str:
@@ -99,8 +101,10 @@ def arreglar_slide(
     hallazgos: Iterable[Mapping[str, Any]],
     fragmentos: Sequence[Any],
     mismo_idioma: bool,
+    probadas: Iterable[str] = (),
 ) -> Arreglo | None:
-    """Paso 3 de la escalera. None si no se reconoce ninguna frase marcada (no hay nada seguro que tocar)."""
+    """Paso 3 de la escalera. None si no se reconoce ninguna frase marcada (no hay nada seguro que tocar).
+    `probadas`: oraciones de la fuente que ya se pusieron y el revisor volvió a marcar: se elige OTRA."""
     marcadas = frases_marcadas(texto.campos, list(hallazgos))
     if not marcadas:
         return None
@@ -111,22 +115,20 @@ def arreglar_slide(
         acciones[nombre] = "quitada"
     maximos = dict(campos)
     literales: list[str] = []
+    a_traducir: dict[str, str] = {}
+    usadas = {_norm(f) for t in (*texto.campos.values(), *nuevos.values()) for f in separar_campo(t or "")}
+    usadas |= {_norm(o) for o in probadas}
     for nombre in [n for n in marcadas if not nuevos[n] and n in obligatorios]:
-        maximo = maximos.get(nombre, 120)
-        usadas = {_norm(f) for t in nuevos.values() for f in separar_campo(t or "")}
-        otra = next(
-            (f for n, t in nuevos.items() if n != nombre for f in separar_campo(t or "")
-             if len(f) <= maximo and sum(c.isalpha() for c in f) >= _LITERAL_MIN),
-            None,
-        )
-        literal = oracion_literal(fragmentos, maximo, usadas) if mismo_idioma else None
-        if literal:
-            nuevos[nombre], acciones[nombre] = literal, "literal"
-            literales.append(literal)
-        elif otra:
-            nuevos[nombre], acciones[nombre] = otra, "otra_frase"
-        elif not mismo_idioma and (literal := oracion_literal(fragmentos, maximo, usadas)):
-            nuevos[nombre], acciones[nombre] = literal, "literal"  # último recurso: nada más que poner
-            literales.append(literal)
+        literal = oracion_literal(fragmentos, maximos.get(nombre, 120), usadas)
+        if not literal:
+            continue
+        usadas.add(_norm(literal))  # dos campos vacíos no reciben la misma oración
+        literales.append(literal)
+        nuevos[nombre] = literal
+        if mismo_idioma:
+            acciones[nombre] = "literal"
+        else:
+            acciones[nombre], a_traducir[nombre] = "a_traducir", literal
     ubicados, _ = ubicar_hechos(literales, list(fragmentos)) if literales else ([], [])
-    return Arreglo(replace(texto, campos=nuevos, hechos=(*texto.hechos, *ubicados), modelo=MODELO, fallback=False), acciones)
+    nuevo = replace(texto, campos=nuevos, hechos=(*texto.hechos, *ubicados), modelo=MODELO, fallback=False)
+    return Arreglo(nuevo, acciones, a_traducir)

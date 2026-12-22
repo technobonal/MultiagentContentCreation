@@ -55,10 +55,13 @@ def test_campo_obligatorio_vacio_con_fuente_en_el_mismo_idioma_lleva_una_oracion
     assert FUENTE_ES[hecho.inicio:hecho.fin] == literal  # la invariante de fidelidad: la cita está en la fuente
 
 
-def test_con_fuente_en_otro_idioma_no_pega_texto_literal_sino_otra_frase_del_slide():
+def test_con_fuente_en_otro_idioma_la_oracion_queda_para_traducir_y_nunca_se_repite_otro_campo():
+    """run_d8f34f81: pegó «MOTOR CITY DUBAI…» en inglés y llenó el cuerpo copiando el título."""
     texto = _texto(titulo="El taller dura dos horas", cuerpo="Garantiza un empleo seguro.")
     arreglo = arreglar_slide(texto, CAMPOS, {"titulo", "cuerpo"}, [_hallazgo().payload], [FRAG], mismo_idioma=False)
-    assert arreglo.texto.campos["cuerpo"] == "El taller dura dos horas" and arreglo.acciones == {"cuerpo": "otra_frase"}
+    assert arreglo.acciones == {"cuerpo": "a_traducir"}
+    assert arreglo.a_traducir == {"cuerpo": arreglo.texto.campos["cuerpo"]}
+    assert arreglo.texto.campos["cuerpo"] != texto.campos["titulo"]
 
 
 def test_una_cifra_marcada_por_el_codigo_se_reconoce_por_campo_y_numero():
@@ -117,3 +120,62 @@ def test_cada_pedido_de_la_persona_arranca_la_escalera_de_nuevo():
     corrector.reiniciar_escalera()
     asyncio.run(corrector("redactor", 1, [_hallazgo()], _estado()))
     assert llamadas[2][0] != CORRECCION_ESTRICTA
+
+
+def test_la_red_traduce_la_oracion_y_si_no_puede_no_pega_otro_idioma(monkeypatch):
+    fuente_en = "The workshop lasts two hours. A certificate is given at the end of the course."
+    frag = Fragmento(0, 0, len(fuente_en), fuente_en)
+    fuente = SimpleNamespace(texto=fuente_en, fragmentos=[frag])
+    corrector = CorrectorCarrusel(None, {"fuente": {"idioma_salida": "es"}}, SimpleNamespace(ficha=FICHA), fuente,
+                                  redactar=None)
+    corrector._escalones[1] = 2  # el próximo intento es el escalón 3
+    estado = _estado()
+    estado = EstadoCarrusel({1: _texto(cuerpo="Garantiza un empleo seguro.")}, estado.brief)
+
+    async def traducir(oracion, maximo):
+        return "Se entrega un certificado al final del curso."
+    monkeypatch.setattr(corrector, "_traducir", traducir)
+    nuevo = asyncio.run(corrector("redactor", 1, [_hallazgo()], estado))
+    assert nuevo.textos[1].campos["cuerpo"] == "Se entrega un certificado al final del curso."
+
+    async def falla(oracion, maximo):
+        return None
+    monkeypatch.setattr(corrector, "_traducir", falla)
+    corrector._escalones[1] = 2
+    nuevo = asyncio.run(corrector("redactor", 1, [_hallazgo()], estado))
+    assert "certificate" not in nuevo.textos[1].campos["cuerpo"].casefold()
+
+
+def test_si_no_se_detecta_el_idioma_de_la_fuente_no_se_da_por_igual():
+    fuente = SimpleNamespace(texto="RESIDENCES 268 GYM SAUNA", fragmentos=[])
+    corrector = CorrectorCarrusel(None, {"fuente": {"idioma_salida": "es"}}, SimpleNamespace(ficha=FICHA), fuente)
+    assert corrector._mismo_idioma() is False
+
+
+
+def test_con_el_agente_una_frase_sin_cita_literal_se_vuelve_un_hallazgo_para_corregir():
+    """run_0c1ace14: «Piscina para niños…» quedó «no_verificada» (cita no literal) y el agente no tenía qué corregir."""
+    from app.agentes.adaptadores_ciclo import RevisorCarrusel
+
+    afirmacion = SimpleNamespace(slide=1, afirmacion="Piscina para niños y tu espacio privado", veredicto="no_verificada",
+                                 a_evento=lambda: {"slide": 1, "payload": {}})
+
+    async def revisar_fidelidad(*a, **kw):
+        return SimpleNamespace(hallazgos=[], afirmaciones=[afirmacion])
+
+    revisor = RevisorCarrusel(None, None, {}, {}, FUENTE, revisar_codigo=lambda *a: [],
+                              revisar_fidelidad=revisar_fidelidad, con_ids=lambda hs, primer_numero=1: list(hs))
+    assert asyncio.run(revisor(_estado(), {1})).hallazgos == []  # durante el run, la invariante de siempre
+    revisor.exigir_verificadas = True
+    (h,) = asyncio.run(revisor(_estado(), {1})).hallazgos
+    assert h.responsable == "redactor" and "Piscina para niños" in h.evidencia
+
+
+def test_si_la_oracion_puesta_no_pasa_la_red_pone_otra_distinta():
+    """Pedido de Frank: «que tenga el poder para colocar otra si esa no queda bien»."""
+    texto = _texto(cuerpo="Garantiza un empleo seguro.")
+    primera = arreglar_slide(texto, CAMPOS, {"cuerpo"}, [_hallazgo().payload], [FRAG], mismo_idioma=False)
+    puesta = primera.a_traducir["cuerpo"]
+    marcada = _hallazgo(evidencia=f"Sin cita literal: {puesta}").payload
+    segunda = arreglar_slide(primera.texto, CAMPOS, {"cuerpo"}, [marcada], [FRAG], mismo_idioma=False, probadas={puesta})
+    assert segunda.a_traducir["cuerpo"] not in (puesta, "")

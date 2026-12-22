@@ -552,6 +552,40 @@ def comprobar_marca(kit: object, textos: Iterable[TextoSlide]) -> list[Hallazgo]
     return hallazgos
 
 
+# Palabras de 3 letras o más que debe tener una frase para contar como copia (con menos, «TOTAL 268» o un nombre propio
+# suelto darían falsas alarmas).
+COPIA_PALABRAS_MIN = 2
+
+
+def comprobar_sin_traducir(textos: Iterable[TextoSlide], entrada: object, texto_fuente: str | None) -> list[Hallazgo]:
+    """Frases copiadas tal cual de una fuente en OTRO idioma (2026-12-22, run_55b92078): «BUILDING CONFIGURATION» y
+    «picaoso cenamies TOTAL 268» (basura de la lectura del PDF) en un carrusel en español. El revisor de fidelidad las
+    daba por buenas porque están literales en la fuente, y `comprobar_idioma` no las veía: no tienen palabras como
+    «the» u «of». Si el carrusel traduce, una frase idéntica a la fuente no está traducida."""
+    from app.agentes.frases import separar_campo  # import local: frases depende de este módulo
+
+    salida = str(_dato_fuente(entrada, "idioma_salida") or "").split("-")[0].casefold()
+    if not texto_fuente or salida not in _PALABRAS_IDIOMA:
+        return []
+    origen = detectar_idioma(texto_fuente)
+    if origen is None or origen == salida:
+        return []
+    fuente = " ".join(texto_fuente.split()).casefold()
+    hallazgos = []
+    for t in textos:
+        for nombre, valor in t.campos.items():
+            for frase in separar_campo(valor if isinstance(valor, str) else ""):
+                if sum(len(p) >= 3 for p in _PALABRA.findall(frase)) < COPIA_PALABRAS_MIN:
+                    continue
+                if " ".join(frase.split()).casefold() in fuente:
+                    hallazgos.append(crear_hallazgo(
+                        "idioma", "bloqueante", t.numero, frase,
+                        f"«{nombre}» copia la fuente ({origen}) sin traducir y el carrusel va en {salida}.",
+                        f"Reescribe «{nombre}» en {salida}, traduciendo lo que dice la fuente; si es texto sin sentido "
+                        "(mal leído del PDF), usa otra idea de los fragmentos.", "redactor"))
+    return hallazgos
+
+
 def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide],
                    entrada: object) -> list[Hallazgo]:
     """Ejecuta todas las comprobaciones deterministas y devuelve los hallazgos ordenados."""
