@@ -327,7 +327,7 @@
   grid-template-columns: none;
   grid-template-areas: none;
   justify-items: center;
-  align-content: center;
+  align-content: start; /* miniatura, nombre y «Recomendado» a la misma altura en todas las tarjetas */
   gap: var(--esp-1);
   min-height: 44px;
   padding: var(--esp-2) var(--esp-1);
@@ -342,7 +342,12 @@
 .plantillas-mosaico .plantilla-nombre {
   grid-area: auto;
   font-size: var(--letra-detalle);
-  /* Los nombres de dos líneas («Bento aurora») quedan centrados como los de una. */
+  /* Los nombres de dos líneas («Bento aurora») quedan centrados como los de una, y todos ocupan el alto de dos
+     líneas: así la etiqueta «Recomendado» queda alineada en toda la fila. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4em;
   text-align: center;
   line-height: 1.2;
 }

@@ -26,33 +26,32 @@
   },
   "variantes": [
     {
-      "id": "shonen",
-      "nombre": "Shōnen (rojo y amarillo)",
+      "id": "aurora",
+      "nombre": "Aurora (violeta y cian)",
       "reemplazos": {}
     },
     {
-      "id": "neon",
-      "nombre": "Neón (violeta y cian)",
+      "id": "fucsia",
+      "nombre": "Fucsia (magenta y cian)",
       "reemplazos": {
-        "#FF2D3D": "#7C3AED",
-        "#FFE14D": "#22D3EE",
-        "#FF4D9D": "#F472B6"
+        "#8B5CF6": "#FF3FB4",
+        "#FF3FB4": "#8B5CF6"
       }
     },
     {
-      "id": "atardecer",
-      "nombre": "Atardecer (naranja y oro)",
+      "id": "glaciar",
+      "nombre": "Glaciar (cian y rosa)",
       "reemplazos": {
-        "#FF2D3D": "#FF6B1A",
-        "#FFE14D": "#FFD60A",
-        "#FF4D9D": "#E11D74"
+        "#8B5CF6": "#0EA5C6",
+        "#22D3EE": "#FF8AD0",
+        "#FF3FB4": "#8B5CF6"
       }
     }
   ],
   "slides": [
     {
       "numero": 1,
-      "fondo": "#FF2D3D",
+      "fondo": "#8B5CF6",
       "rol": "gancho",
       "campos": [
         {
@@ -162,7 +161,7 @@
     },
     {
       "numero": 2,
-      "fondo": "#0B0B10",
+      "fondo": "#0B0A1D",
       "rol": "segundo_gancho",
       "campos": [
         {
@@ -243,7 +242,7 @@
     },
     {
       "numero": 3,
-      "fondo": "#0B0B10",
+      "fondo": "#0B0A1D",
       "rol": "desarrollo",
       "campos": [
         {
@@ -353,7 +352,7 @@
     },
     {
       "numero": 4,
-      "fondo": "#0B0B10",
+      "fondo": "#0B0A1D",
       "rol": "desarrollo",
       "campos": [
         {
@@ -463,7 +462,7 @@
     },
     {
       "numero": 5,
-      "fondo": "#FF4D9D",
+      "fondo": "#FF3FB4",
       "rol": "cierre",
       "campos": [
         {
@@ -544,7 +543,7 @@
     },
     {
       "numero": 6,
-      "fondo": "#0B0B10",
+      "fondo": "#0B0A1D",
       "rol": "fuentes",
       "campos": [
         {
@@ -585,7 +584,7 @@
         3,
         4
       ],
-      "fondo": "#FFE14D",
+      "fondo": "#22D3EE",
       "campos": [
         {
           "nombre": "{{numero}}",
@@ -623,7 +622,7 @@
         3,
         4
       ],
-      "fondo": "#0B0B10",
+      "fondo": "#0B0A1D",
       "campos": [
         {
           "nombre": "{{titulo}}",
@@ -679,7 +678,7 @@
         3,
         4
       ],
-      "fondo": "#0B0B10",
+      "fondo": "#0B0A1D",
       "campos": [
         {
           "nombre": "{{titulo}}",

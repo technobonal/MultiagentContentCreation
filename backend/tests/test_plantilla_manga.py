@@ -16,7 +16,7 @@ MANGA = "ig_carrusel_pasos_manga_6slides"
 FICHA = json.loads((CATALOGO / MANGA / "card.json").read_text(encoding="utf-8"))
 OSCURO = json.loads((CATALOGO / "ig_carrusel_pasos_oscuro_6slides" / "card.json").read_text(encoding="utf-8"))
 SVG = (CATALOGO / MANGA / "template.svg").read_text(encoding="utf-8")
-NEG, BLA, AMA = "#0B0B10", "#FFFFFF", "#FFE14D"
+NEG, BLA, AMA = "#0B0A1D", "#FFFFFF", "#22D3EE"
 
 
 def grupo(n: int) -> str:
@@ -54,7 +54,7 @@ def test_ofrece_los_tres_moldes_y_los_cuatro_efectos():
 
 def colores(variante: str) -> dict[str, str]:
     reemplazos = next(v["reemplazos"] for v in FICHA["variantes"] if v["id"] == variante)
-    return {c: reemplazos.get(c, c) for c in (NEG, BLA, AMA, "#FF2D3D", "#FF4D9D")}
+    return {c: reemplazos.get(c, c) for c in (NEG, BLA, AMA, "#8B5CF6", "#FF3FB4")}
 
 
 @pytest.mark.parametrize("variante", [v["id"] for v in FICHA["variantes"]])
@@ -64,7 +64,7 @@ def test_los_textos_se_leen_sobre_su_caja_en_cada_paleta(variante):
     c = colores(variante)
     assert razon_contraste(c[NEG], c[BLA]) >= 4.5
     assert razon_contraste(c[AMA], c[NEG]) >= 4.5
-    assert "-webkit-text-stroke:.1em #0B0B10" in SVG
+    assert "-webkit-text-stroke:.1em #0B0A1D" in SVG
 
 
 def test_cada_variante_cambia_colores_que_existen_en_el_svg():
