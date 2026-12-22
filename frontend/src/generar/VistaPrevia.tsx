@@ -29,12 +29,13 @@ interface Props {
   atribucion: string;
   licencia: string;
   efecto?: Pedido["efecto"]; // sin valor: la plantilla no lleva efectos (póster)
+  mascota?: boolean; // Kira en cada slide; sin valor, sí
   /** Lo último que la persona pidió ver: un slide especial o la portada (null). `vez` cambia en cada pedido. */
   ver?: { molde: Molde | null; vez: number };
   fotos?: (string | null)[]; // SD1f-6: URL de tu foto en cada hueco, en orden de la plantilla (null = sin foto tuya)
 }
 
-export function VistaPrevia({ plantilla, variante, composicion, idioma, atribucion, licencia, efecto = "ninguno", ver, fotos = SIN_FOTOS }: Props) {
+export function VistaPrevia({ plantilla, variante, composicion, idioma, atribucion, licencia, efecto = "ninguno", mascota = true, ver, fotos = SIN_FOTOS }: Props) {
   const [pagina, setPagina] = useState(1);
   const [abiertaMovil, setAbiertaMovil] = useState(false);
   const reemplazos = plantilla?.variantes?.find((v) => v.id === variante)?.reemplazos;
@@ -44,8 +45,8 @@ export function VistaPrevia({ plantilla, variante, composicion, idioma, atribuci
   const eleccion = useMemo(() => {
     const moldes: MoldeDeSlide[] = molde ? [{ slide: PAGINA_MOLDE, molde }] : [];
     const deLetra = efecto === "auto" ? EFECTO_DE_MUESTRA : efecto === "ninguno" ? undefined : efecto;
-    return { reemplazos, composicion: forma, moldes, efecto: plantilla?.efectos?.length ? deLetra : undefined };
-  }, [reemplazos, forma, molde, efecto, plantilla]);
+    return { reemplazos, composicion: forma, moldes, efecto: plantilla?.efectos?.length ? deLetra : undefined, mascota };
+  }, [reemplazos, forma, molde, efecto, plantilla, mascota]);
   const { svg, error } = usePlantilla(plantilla?.id, eleccion);
   useEffect(() => {
     if (ver) setPagina(ver.molde ? PAGINA_MOLDE : 1);

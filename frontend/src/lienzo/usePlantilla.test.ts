@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { crearCargadorDePlantillas } from "./cargarPlantilla.ts";
+import { eleccionDelRun } from "./usePlantilla.ts";
 
 describe("crearCargadorDePlantillas", () => {
   it("descarga cada plantilla una sola vez", async () => {
@@ -24,5 +25,12 @@ describe("crearCargadorDePlantillas", () => {
     await expect(cargador("a")).rejects.toThrow("HTTP 404");
     await expect(cargador("a")).resolves.toBe("<svg/>");
     expect(cargar).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("eleccionDelRun", () => {
+  it("Kira va salvo que el run diga mascota: false", () => {
+    expect(eleccionDelRun({ plantilla_id: "x" } as never).mascota).toBe(true);
+    expect(eleccionDelRun({ plantilla_id: "x", mascota: false } as never).mascota).toBe(false);
   });
 });

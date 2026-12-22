@@ -75,6 +75,13 @@ describe("submenú de la plantilla", () => {
     expect(comprobarEntrada(e)).toEqual([]);
   });
 
+  it("«Sin mascota» manda mascota: false y cumple el contrato; «Con Kira» no manda nada", () => {
+    const e = armarEntrada({ ...PEDIDO, mascota: false });
+    expect(e.diseno).toEqual({ mascota: false });
+    expect(comprobarEntrada(e)).toEqual([]);
+    expect(armarEntrada({ ...PEDIDO, mascota: true }).diseno).toBeUndefined();
+  });
+
   it("«automático» no manda nada, y sin plantilla fija tampoco", () => {
     expect(armarEntrada({ ...PEDIDO, plantilla: GEO }).diseno).toEqual({ plantilla: { modo: "fijo", valor: GEO } });
     expect(armarEntrada({ ...PEDIDO, variante: "solar" }).diseno).toBeUndefined();

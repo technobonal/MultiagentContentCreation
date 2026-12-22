@@ -384,6 +384,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             atribucion={pedido.atribucion}
             licencia={pedido.licencia}
             efecto={pedido.efecto ?? "auto"}
+            mascota={pedido.mascota !== false}
             ver={ver}
             fotos={urlsFotos}
           />
@@ -435,6 +436,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           <SlidesEspeciales
             moldes={pedido.moldes}
             efecto={pedido.efecto}
+            mascota={pedido.mascota !== false}
             faltantes={moldesFaltantes(pedido.moldes ?? MOLDES.map((m) => m.id), plantilla, plantillas)}
             nombreDiseno={nombrePlantilla}
             onCambiar={cambiar}

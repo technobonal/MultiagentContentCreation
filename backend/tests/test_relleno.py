@@ -331,3 +331,20 @@ def test_real_todo_el_guion_cumple_el_contrato(guion_real):
     ejecucion = asyncio.run(escenario())  # un EventoInvalido haría fallar la prueba con sus motivos
     assert [e["seq"] for e in ejecucion.eventos] == list(range(1, 33))
     assert {e["origen"] for e in ejecucion.eventos} == {"grabado"}
+
+def test_real_sin_mascota_la_plantilla_elegida_lo_dice_y_cumple_el_contrato(guion_real):
+    """`diseno.mascota: false` viaja como `mascota: false` en plantilla_elegida; sin pedirlo, el campo no aparece."""
+    guion, resolucion, entrada = guion_real
+    assert "mascota" not in next(p for p in guion if p["tipo"] == "plantilla_elegida")["payload"]
+    sin = {**entrada, "diseno": {**entrada.get("diseno", {}), "mascota": False}}
+    paso = next(p for p in construir_guion("run_sin_kira", sin, resolucion, "#112233") if p["tipo"] == "plantilla_elegida")
+    assert paso["payload"]["mascota"] is False
+
+    async def escenario():
+        ejecucion = Ejecucion("run_sin_kira", sin, resolucion, ORIGEN_RELLENO)
+        for p in construir_guion("run_sin_kira", sin, resolucion, "#112233"):
+            await ejecucion.emitir(p["agente"], p["tipo"], p["payload"], slide=p.get("slide"))
+            if p["tipo"] == "plantilla_elegida":
+                break
+
+    asyncio.run(escenario())  # el validador real acepta el campo nuevo

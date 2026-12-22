@@ -151,6 +151,8 @@ export interface PayloadPlantillaElegida {
   readonly moldes?: readonly MoldeDeSlide[];
   /** Efecto de texto de la portada y el dato gigante; ausente si va sin efecto. */
   readonly efecto?: EfectoTexto;
+  /** Solo false: la persona pidió el carrusel sin Kira. Ausente: con Kira. */
+  readonly mascota?: false;
   readonly plantilla_id: string;
   /** Composición (siluetas y adornos), si la plantilla declara composiciones. */
   readonly composicion?: string;

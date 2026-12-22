@@ -147,6 +147,7 @@ export interface Pedido {
   publicacion?: Publicacion; // qué tipo de publicación quiere hacer (decide qué diseños se recomiendan)
   moldes?: Molde[]; // slides especiales que el agente PUEDE usar; sin valor, todos
   efecto?: "auto" | EfectoTexto | "ninguno"; // efecto de las letras grandes; sin valor o "auto", se sortea
+  mascota?: boolean; // Kira en cada slide; sin valor, sí
   idioma: Idioma;
   atribucion: string;
   licencia: string;
@@ -299,6 +300,7 @@ function armarEntradaPieza(p: Pedido): Record<string, unknown> {
   const diseno: Record<string, unknown> = {
     ...(p.moldes ? { moldes: p.moldes } : {}),
     ...(p.efecto && p.efecto !== "auto" ? { efecto: p.efecto } : {}),
+    ...(p.mascota === false ? { mascota: false } : {}),
   };
   if (p.plantilla !== "auto") {
     diseno.plantilla = { modo: "fijo", valor: p.plantilla };

@@ -38,6 +38,11 @@ export function resumenSlides(moldes: readonly Molde[]): string {
   return nombres.length === MOLDES.length ? "Todos" : nombres.length === 0 ? "Ninguno" : nombres.join(", ");
 }
 
+const OPCIONES_MASCOTA = [
+  { valor: true, nombre: "Con Kira" },
+  { valor: false, nombre: "Sin mascota" },
+] as const;
+
 /** Lo que se ve con la tarjeta plegada: el nombre del efecto elegido. */
 export const resumenEfecto = (efecto: Pedido["efecto"] = "auto") => EFECTOS.find((e) => e.id === efecto)?.nombre ?? "Automático";
 
@@ -59,6 +64,7 @@ export function moldesFaltantes(
 export function SlidesEspeciales({
   moldes = MOLDES.map((m) => m.id),
   efecto = "auto",
+  mascota = true,
   faltantes = [],
   nombreDiseno = (id: string) => id,
   onCambiar,
@@ -66,6 +72,8 @@ export function SlidesEspeciales({
 }: {
   moldes?: readonly Molde[];
   efecto?: Pedido["efecto"];
+  /** Kira en cada slide (sin valor, sí). */
+  mascota?: boolean;
   /** Slides elegidos que el diseño actual no tiene (`moldesFaltantes`). */
   faltantes?: readonly { molde: Molde; nombre: string; en: string[] }[];
   nombreDiseno?: (id: string) => string;
@@ -160,6 +168,35 @@ export function SlidesEspeciales({
                   )}
                   {e.nombre}
                 </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
+    </details>
+    <details className="mas-opciones">
+      <summary>
+        <span className="mas-opciones-titulo">
+          Mascota <span className="paso-opcional">(opcional)</span>
+        </span>
+        <span className="mas-opciones-resumen">{mascota ? "Con Kira" : "Sin mascota"}</span>
+      </summary>
+      <div className="submenu-plantilla" role="group" aria-label="Mascota">
+        <div className="submenu-fila">
+          <p className="submenu-ayuda">Kira, la mascota de Fidalia, acompaña cada slide chiquita y sin tapar nada. Aventura Kira la lleva siempre.</p>
+          <div className="segmentos">
+            {OPCIONES_MASCOTA.map((o) => (
+              <label key={o.nombre} className={mascota === o.valor ? "segmento segmento-activo" : "segmento"}>
+                <input
+                  type="radio"
+                  name="mascota"
+                  checked={mascota === o.valor}
+                  onChange={() => {
+                    onCambiar({ mascota: o.valor });
+                    onVer(null);
+                  }}
+                />
+                <span className="submenu-opcion">{o.nombre}</span>
               </label>
             ))}
           </div>

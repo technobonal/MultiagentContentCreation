@@ -23,7 +23,9 @@ const cargador = crearCargadorDePlantillas();
 
 /** La elección que trae el evento, en la forma que pide `usePlantilla`. */
 export const eleccionDelRun = (p: PayloadPlantillaElegida | null): EleccionPlantilla =>
-  p ? { composicion: p.composicion, moldes: p.moldes, efecto: p.efecto, reemplazos: p.variante?.reemplazos } : SIN_ELECCION;
+  p
+    ? { composicion: p.composicion, moldes: p.moldes, efecto: p.efecto, reemplazos: p.variante?.reemplazos, mascota: p.mascota !== false }
+    : SIN_ELECCION;
 
 // Kira va después de los moldes: su pose depende del molde que quedó en cada slide.
 const conMascota = (svg: string, mascota: boolean) => (mascota ? ponerMascota(svg, POSES_KIRA) : svg);

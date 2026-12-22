@@ -53,6 +53,10 @@
           "$ref": "../common.schema.json#/$defs/efecto_id",
           "description": "Efecto de texto de las letras grandes. Ausente si el run va sin efecto."
         },
+        "mascota": {
+          "$comment": "Solo false: la persona pidió el carrusel sin Kira y el lienzo no la dibuja. Ausente: con Kira.",
+          "const": false
+        },
         "variante": {
           "$comment": "Variante de color de la plantilla, solo si su ficha declara variantes. Viaja completa para que el lienzo la aplique sin leer la ficha y el run conserve sus colores. Los fondos de colocar_fondo ya vienen con la variante aplicada.",
           "type": "object",

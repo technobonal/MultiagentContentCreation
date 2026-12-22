@@ -100,6 +100,11 @@ def ficha_con_variante(ficha: dict, variante: Variante | None) -> dict:
     return {**ficha, "slides": slides}
 
 
+def con_mascota(payload: dict, diseno: dict | None) -> dict:
+    """`plantilla_elegida` con `mascota: false` si la persona pidió el carrusel sin Kira (ausente = con Kira)."""
+    return {**payload, "mascota": False} if (diseno or {}).get("mascota") is False else payload
+
+
 def payload_con_variante(
     payload: dict, variante: Variante | None, composicion: Composicion | None = None, efecto: Efecto | None = None
 ) -> dict:
