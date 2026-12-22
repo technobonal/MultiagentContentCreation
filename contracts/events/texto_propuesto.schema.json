@@ -20,6 +20,11 @@
         },
         "texto": {
           "$ref": "../common.schema.json#/$defs/texto"
+        },
+        "arreglo": {
+          "$comment": "Escalera de corrección, tanda 2 (2026-12-22). Solo en una reescritura tras un hallazgo: cómo se arregló el slide. agente: reescritura normal; agente_estricto: reescritura que solo dice lo que dice la fuente; quito_frase: el código quitó la frase marcada; frase_fuente: el código puso una oración literal de la fuente; frase_traducida: puso una oración de la fuente traducida.",
+          "type": "string",
+          "enum": ["agente", "agente_estricto", "quito_frase", "frase_fuente", "frase_traducida"]
         }
       }
     }

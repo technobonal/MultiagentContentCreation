@@ -258,8 +258,9 @@ class CorrectorCarrusel:
             correcciones = (CORRECCION_ESTRICTA, *correcciones)
         # CR1: si ya salió en el lote de esta ronda, no se gasta otra llamada.
         anticipado = self._anticipados.pop((slide, correcciones), None)
+        arreglo = "agente_estricto" if escalon == 2 else "agente"
         if anticipado is not None:
-            return replace(estado, textos={**estado.textos, slide: anticipado})
+            return replace(estado, textos={**estado.textos, slide: replace(anticipado, arreglo=arreglo)})
         try:
             nuevo = await self._redactar(
                 self.cliente, self.entrada, self.resolucion, self.fuente, estado.brief, slide,
@@ -269,7 +270,7 @@ class CorrectorCarrusel:
             log.warning("El redactor no pudo reescribir el slide %s (%s): entra la red de seguridad", slide, exc)
             return await self._red_de_seguridad(slide, hallazgos, estado)
         # Estado nuevo con una copia del diccionario: el anterior no se toca.
-        return replace(estado, textos={**estado.textos, slide: nuevo})
+        return replace(estado, textos={**estado.textos, slide: replace(nuevo, arreglo=arreglo)})
 
     async def _red_de_seguridad(self, slide: int, hallazgos: list[HallazgoAbierto], estado: EstadoCarrusel) -> EstadoCarrusel:
         """Escalón 3: arregla el slide por código. Si no reconoce ninguna frase marcada, deja el estado igual. Una
@@ -301,7 +302,9 @@ class CorrectorCarrusel:
             campos_nuevos[nombre] = traducida if traducida else actual.campos.get(nombre, "")
             arreglo.acciones[nombre] = "traducida" if traducida else "sin_cambio"
         log.info("Red de seguridad: slide %s arreglado (%s)", slide, arreglo.acciones)
-        return replace(estado, textos={**estado.textos, slide: replace(arreglo.texto, campos=campos_nuevos)})
+        acciones = set(arreglo.acciones.values())
+        como = "frase_traducida" if "traducida" in acciones else "frase_fuente" if "literal" in acciones else "quito_frase"
+        return replace(estado, textos={**estado.textos, slide: replace(arreglo.texto, campos=campos_nuevos, arreglo=como)})
 
     def _mismo_idioma(self) -> bool:
         """True solo si la fuente está CONFIRMADA en el idioma del carrusel (texto entero; sin pistas, no se arriesga)."""

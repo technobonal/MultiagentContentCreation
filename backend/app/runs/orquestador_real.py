@@ -326,9 +326,11 @@ async def _emitir_textos_propuestos(ejecucion: Ejecucion, texto: TextoSlide, cau
     """Emite un texto_propuesto por cada campo que redactó el redactor para ese slide."""
     # Un evento por campo, en el orden en que llegó la redacción.
     for campo, valor in texto.campos.items():
+        payload = {"campo": campo, "texto": valor}
+        if causa is not None and texto.arreglo:  # escalera, tanda 2: cómo se arregló (solo en correcciones)
+            payload["arreglo"] = texto.arreglo
         await ejecucion.emitir(
-            agente="redactor", tipo="texto_propuesto", slide=texto.numero, causa=causa,
-            payload={"campo": campo, "texto": valor},
+            agente="redactor", tipo="texto_propuesto", slide=texto.numero, causa=causa, payload=payload,
         )
 
 

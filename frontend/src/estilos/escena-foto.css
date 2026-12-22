@@ -224,6 +224,16 @@
   transform: rotate(180deg);
 }
 
+/* Escalera, tanda 2: cómo se arregló el slide (franja suave, cian de la paleta aurora). */
+.revision-arreglo {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border-left: 3px solid #22d3ee;
+  background: rgb(34 211 238 / 0.08);
+  font-size: 0.9em;
+}
+
 .revision-zona-vacia {
   margin: 0;
   opacity: 0.75;

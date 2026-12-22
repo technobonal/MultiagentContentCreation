@@ -4,6 +4,7 @@ Escalón 1 reescritura normal, 2 reescritura estricta, 3 red de seguridad por c�
 """
 
 import asyncio
+from dataclasses import replace
 from types import SimpleNamespace
 
 from app.agentes.adaptadores_ciclo import CORRECCION_ESTRICTA, CorrectorCarrusel, EstadoCarrusel
@@ -93,8 +94,11 @@ def test_sube_un_escalon_por_intento_aunque_el_revisor_abra_hallazgos_nuevos():
         return _texto(cuerpo="El taller dura dos horas. Garantiza un empleo seguro.")
 
     corrector, estado = _corrector(redactar), _estado()
+    arreglos = []
     for _ in range(3):  # cada ronda trae un hallazgo «nuevo» (intentos 0): la escalera va por slide
         estado = asyncio.run(corrector("redactor", 1, [_hallazgo()], estado))
+        arreglos.append(estado.textos[1].arreglo)
+    assert arreglos == ["agente", "agente_estricto", "quito_frase"]  # escalera, tanda 2: cómo se arregló
     assert len(pedidos) == 2 and pedidos[0][0] != CORRECCION_ESTRICTA and pedidos[1][0] == CORRECCION_ESTRICTA
     assert estado.textos[1].modelo == MODELO and "Garantiza" not in estado.textos[1].campos["cuerpo"]
 
@@ -105,6 +109,7 @@ def test_si_el_redactor_falla_entra_la_red_de_seguridad_en_el_acto():
 
     estado = asyncio.run(_corrector(redactar)("redactor", 1, [_hallazgo()], _estado()))
     assert estado.textos[1].campos["cuerpo"] == "El taller dura dos horas."
+    assert estado.textos[1].arreglo == "quito_frase"
 
 
 def test_cada_pedido_de_la_persona_arranca_la_escalera_de_nuevo():
@@ -137,6 +142,7 @@ def test_la_red_traduce_la_oracion_y_si_no_puede_no_pega_otro_idioma(monkeypatch
     monkeypatch.setattr(corrector, "_traducir", traducir)
     nuevo = asyncio.run(corrector("redactor", 1, [_hallazgo()], estado))
     assert nuevo.textos[1].campos["cuerpo"] == "Se entrega un certificado al final del curso."
+    assert nuevo.textos[1].arreglo == "frase_traducida"
 
     async def falla(oracion, maximo):
         return None
@@ -179,3 +185,20 @@ def test_si_la_oracion_puesta_no_pasa_la_red_pone_otra_distinta():
     marcada = _hallazgo(evidencia=f"Sin cita literal: {puesta}").payload
     segunda = arreglar_slide(primera.texto, CAMPOS, {"cuerpo"}, [marcada], [FRAG], mismo_idioma=False, probadas={puesta})
     assert segunda.a_traducir["cuerpo"] not in (puesta, "")
+
+
+def test_la_correccion_dice_como_se_arreglo_en_el_texto_propuesto():
+    from app.runs.orquestador_real import _emitir_textos_propuestos
+
+    class Ejecucion:
+        def __init__(self):
+            self.eventos = []
+
+        async def emitir(self, **kw):
+            self.eventos.append(kw)
+
+    ejecucion = Ejecucion()
+    corregido = replace(_texto(), arreglo="frase_fuente")
+    asyncio.run(_emitir_textos_propuestos(ejecucion, corregido, causa=7))
+    asyncio.run(_emitir_textos_propuestos(ejecucion, corregido))  # sin causa no es una corrección
+    assert [e["payload"].get("arreglo") for e in ejecucion.eventos] == ["frase_fuente"] * 2 + [None] * 2

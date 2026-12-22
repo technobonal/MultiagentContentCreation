@@ -88,6 +88,9 @@ class TextoSlide:
     hechos: tuple[HechoUbicado, ...]  # hechos verificados, con su rango en la fuente
     modelo: str  # modelo que realmente contestó ("" si no hubo llamada)
     fallback: bool
+    # Escalera, tanda 2: cómo se arregló el slide en una corrección (None en la redacción original). Viaja en
+    # `texto_propuesto.payload.arreglo`: agente, agente_estricto, quito_frase, frase_fuente, frase_traducida.
+    arreglo: str | None = None
 
 
 def campos_del_redactor(slide: dict) -> list[tuple[str, int]]:

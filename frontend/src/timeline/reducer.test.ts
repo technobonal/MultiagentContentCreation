@@ -290,6 +290,7 @@ const CASOS: CasoTipo[] = [
   { tipo: "texto_propuesto", eventos: [b(7)], verificar: (e) => {
     expect(e.propuestas[3]?.cuerpo).toBe("La Daily dura 30 minutos");
     expect(e.lienzo.textos[3]).toBeUndefined(); // no se dibuja
+    expect(e.arreglos?.[3]).toBeUndefined(); // la redacción original no es un arreglo
   } },
   { tipo: "colocar_fondo", eventos: [b(5)], verificar: (e) => expect(e.lienzo.fondos[1]).toEqual({ tipo: "color", valor: "#112233" }) },
   { tipo: "colocar_imagen", eventos: [d("director_arte", "colocar_imagen", IMAGEN, { slide: 2 })], verificar: (e) => {
@@ -550,5 +551,13 @@ describe.skipIf(!real)("grabación real b5_cifra_inventada", () => {
     expect(final.hallazgos.h1?.estado).toBe("corregido");
     expect(calcularSello(final.ledger)).toEqual({ afirmaciones_respaldadas: 2, afirmaciones_totales: 2 });
     expect(final.lienzo.textos[3]?.cuerpo).toContain("como máximo 15 minutos");
+  });
+});
+
+describe("escalera, tanda 2", () => {
+  it("guarda cómo se arregló cada slide corregido", () => {
+    const borradores = [b(1), d("redactor", "texto_propuesto", { campo: "cuerpo", texto: "Dura 15 minutos", arreglo: "quito_frase" }, { slide: 3 })];
+    const estado = reducirTodos(crearEstadoInicial(), secuenciar(borradores));
+    expect(estado.arreglos?.[3]).toBe("quito_frase");
   });
 });

@@ -4,7 +4,7 @@
  * aprobación, los demás motivos por los que el semáforo del servidor lo tiene en rojo.
  */
 import { useEffect, useRef, useState } from "react";
-import type { Estado } from "../timeline/types.ts";
+import type { Arreglo, Estado } from "../timeline/types.ts";
 import { alertaVigente, camposEditables, claveCampo, esperaAprobacion, motivosSinHallazgo, nombreDeCampoVisible, pedirInforme, textoActual } from "./aprobacion.ts";
 import type { Borradores, Informe } from "./aprobacion.ts";
 import {
@@ -19,6 +19,15 @@ const SONDEO_MS = 1500;
 const PLEGAR_VERDE_MS = 4000;
 import { problemasDelSlide } from "./slideManual.ts";
 import { nombrePieza, nombreUnidad } from "./fase.ts";
+
+/** Escalera, tanda 2: cómo se arregló el slide, en palabras de la persona. */
+export const COMO_SE_ARREGLO: Record<Arreglo, string> = {
+  agente: "El agente reescribió este slide.",
+  agente_estricto: "El agente reescribió este slide diciendo solo lo que dice la fuente.",
+  quito_frase: "Se quitó una frase que la fuente no respalda.",
+  frase_fuente: "Se puso una frase copiada tal cual de la fuente.",
+  frase_traducida: "Se puso una frase de la fuente, traducida.",
+};
 
 export function RevisionSlide({
   estado,
@@ -129,6 +138,7 @@ export function RevisionSlide({
   }
 
   const ocupado = reverificando || pendiente !== null;
+  const arreglo = estado.arreglos?.[slide];
   const sinProblemas = abiertos.length === 0 && otros.length === 0 && alertas.length === 0 && fila?.color !== "rojo";
 
   return (
@@ -153,6 +163,11 @@ export function RevisionSlide({
       </header>
       {!plegada && (
         <>
+      {arreglo && (
+        <p className="revision-arreglo" role="status">
+          <span aria-hidden="true">🛠</span> {COMO_SE_ARREGLO[arreglo]}
+        </p>
+      )}
 
       {/* ① Problemas: por qué está en rojo (alertas del asesor + hallazgos del revisor). Plegados: el botón ya dice
           cuántos hay abiertos (en rojo) y corregidos; la lista se abre solo si la persona quiere el detalle. */}

@@ -164,7 +164,10 @@ export interface PayloadTextoCampo {
   // Sirve para texto_propuesto y escribir_texto (misma forma).
   readonly campo: string;
   readonly texto: string;
+  /** Escalera, tanda 2: solo en un texto_propuesto que corrige un hallazgo, cómo se arregló el slide. */
+  readonly arreglo?: Arreglo;
 }
+export type Arreglo = "agente" | "agente_estricto" | "quito_frase" | "frase_fuente" | "frase_traducida";
 export interface PayloadColocarFondo {
   readonly fondo: Fondo;
   // F5b: el slide quedó sin foto y la ficha trae cómo reacomodar el texto («sin_foto»).
@@ -415,6 +418,8 @@ export interface Estado {
   readonly plantilla: PayloadPlantillaElegida | null;
   // Capa borrador (redactor): lo que se propuso pero aún no se dibuja.
   readonly propuestas: TextosPorSlide;
+  // Escalera, tanda 2: cómo se arregló cada slide corregido (el último arreglo manda).
+  readonly arreglos?: Readonly<Record<number, Arreglo>>;
   // Capa dibujada: lo único que pinta el lienzo.
   readonly lienzo: {
     readonly fondos: Readonly<Record<number, Fondo>>;

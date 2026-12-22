@@ -133,9 +133,10 @@ function aplicarTipo(estado: Estado, evento: Evento): Resultado {
     case "texto_propuesto": {
       // Capa borrador: no toca el lienzo.
       if (evento.slide === undefined) return sinSlide(evento.tipo);
-      const { campo, texto } = evento.payload;
+      const { campo, texto, arreglo } = evento.payload;
       return resultado({
         propuestas: conCampo(estado.propuestas, evento.slide, campo, texto),
+        ...(arreglo ? { arreglos: { ...estado.arreglos, [evento.slide]: arreglo } } : {}),
       });
     }
 
