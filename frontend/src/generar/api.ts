@@ -373,7 +373,7 @@ export async function iniciarRun(p: Pedido, llamar: Llamar = fetch): Promise<Res
 }
 
 /** «ig_carrusel_pasos_capsula_6slides» → «Cápsula». */
-const NOMBRES: Record<string, string> = { bento: "Bento aurora", capsula: "Cápsula", collage: "Collage pop", geometrica: "Geométrica", manga: "Manga", neobrutal: "Neo-brutalista", oscuro: "Oscuro", y2k: "Cromo Y2K" };
+const NOMBRES: Record<string, string> = { bento: "Bento aurora", capsula: "Cápsula", collage: "Collage pop", geometrica: "Geométrica", kira: "Aventura Kira", manga: "Manga", neobrutal: "Neo-brutalista", oscuro: "Oscuro", y2k: "Cromo Y2K" };
 
 /**
  * Descripción para la tarjeta: sin lo que ya dicen el nombre y el formato («Carrusel de lista de pasos estilo

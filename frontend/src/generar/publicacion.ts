@@ -2,7 +2,7 @@
  * Tipo de publicación del carrusel: qué quiere hacer la persona. Decide qué diseños se recomiendan (`ideal_para` de
  * cada ficha) y, con «Automática», cuál elige el backend. Nunca bloquea: un diseño que no encaja solo se avisa.
  */
-export type Publicacion = "tutorial" | "tips" | "promocion" | "marca" | "noticia";
+export type Publicacion = "tutorial" | "tips" | "promocion" | "marca" | "noticia" | "educativo" | "infantil";
 
 export const PUBLICACIONES: readonly { id: Publicacion; nombre: string; ejemplo: string; icono: string }[] = [
   { id: "tutorial", nombre: "Tutorial", ejemplo: "Explicar algo paso a paso", icono: "①" },
@@ -10,6 +10,8 @@ export const PUBLICACIONES: readonly { id: Publicacion; nombre: string; ejemplo:
   { id: "promocion", nombre: "Promoción", ejemplo: "Un producto, un proyecto o un lanzamiento", icono: "◆" },
   { id: "marca", nombre: "Marca", ejemplo: "Valores e inspiración", icono: "✦" },
   { id: "noticia", nombre: "Noticia", ejemplo: "Una novedad o un anuncio", icono: "◉" },
+  { id: "educativo", nombre: "Educativo", ejemplo: "Enseñar un tema en clase o para estudiar", icono: "✎" },
+  { id: "infantil", nombre: "Infantil", ejemplo: "Contenido para chicos, simple y divertido", icono: "★" },
 ];
 
 type ConIdeal = { id: string; ideal_para?: readonly string[] };

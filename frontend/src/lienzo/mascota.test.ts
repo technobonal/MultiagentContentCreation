@@ -42,4 +42,21 @@ describe("mascota", () => {
     const simple = '<svg xmlns="http://www.w3.org/2000/svg"><g id="slide-1"/></svg>';
     expect(ponerMascota(simple, IMAGENES)).toBe(simple);
   });
+
+  it("un slide sin tramo rectangular la lleva en la esquina de abajo a la derecha", () => {
+    const rombos =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350">' +
+      '<g id="slide-1" data-rol="gancho"/><g id="slide-3" data-rol="desarrollo"><g id="progreso-3"><path d="M0 0"/></g></g></svg>';
+    const d = doc(ponerMascota(rombos, IMAGENES));
+    for (const n of [1, 3]) {
+      const k = d.querySelector(`[id="slide-${n}"] image.mascota`)!;
+      expect(Number(k.getAttribute("x"))).toBe(1080 - ALTO_MASCOTA - 40);
+      expect(Number(k.getAttribute("y"))).toBe(1350 - ALTO_MASCOTA - 14);
+    }
+  });
+
+  it("un diseño con Kira propia no suma otra", () => {
+    const propia = SVG.replace("<svg ", '<svg data-mascota="propia" ');
+    expect(ponerMascota(propia, IMAGENES)).toBe(propia);
+  });
 });

@@ -1,4 +1,4 @@
-"""Diseños de fondo claro y saturado (Neo-brutalista y Collage pop): misma estructura que Oscuro (cajas, huecos de foto
+"""Diseños de fondo claro y saturado (Neo-brutalista, Collage pop y Aventura Kira): misma estructura que Oscuro (cajas, huecos de foto
 y disposiciones), su ficha coincide con el SVG, el texto negro se lee sobre cada fondo en cada paleta, no ofrecen los
 efectos de letra clara y se pueden pedir en modo fijo sin desplazar a la de siempre."""
 import json
@@ -12,7 +12,7 @@ from app.moldes import disponibles
 from app.resolution import cargar_fichas, resolver
 
 CATALOGO = Path(__file__).resolve().parents[2] / "templates" / "catalog"
-PLANTILLAS = ["ig_carrusel_pasos_neobrutal_6slides", "ig_carrusel_pasos_collage_6slides"]
+PLANTILLAS = ["ig_carrusel_pasos_neobrutal_6slides", "ig_carrusel_pasos_collage_6slides", "ig_carrusel_pasos_kira_6slides"]
 OSCURO = json.loads((CATALOGO / "ig_carrusel_pasos_oscuro_6slides" / "card.json").read_text(encoding="utf-8"))
 NEG, BLA = "#0B0B10", "#FFFFFF"
 
@@ -68,6 +68,14 @@ def test_cada_variante_cambia_colores_que_existen_en_el_svg(pid):
     ficha, svg = cargar(pid)
     for v in ficha["variantes"]:
         assert all(de in svg for de in v["reemplazos"]), v["id"]
+
+
+def test_educativo_e_infantil_eligen_aventura_kira_en_auto_y_recomiendan_tambien_collage():
+    for publicacion in ("educativo", "infantil"):
+        destino = {"red": "instagram", "formato": "carrusel_1080x1350", "publicacion": publicacion}
+        auto, errores = resolver({"destino": destino, "fuente": {"idioma_salida": "es"}}, cargar_fichas())
+        assert errores == [] and auto.plantilla_id == "ig_carrusel_pasos_kira_6slides", publicacion
+        assert publicacion in cargar("ig_carrusel_pasos_collage_6slides")[0]["ideal_para"]  # recomendada también
 
 
 @pytest.mark.parametrize("pid", PLANTILLAS)

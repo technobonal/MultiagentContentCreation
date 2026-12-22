@@ -138,11 +138,13 @@ def resolver(entrada: dict, fichas: dict[str, dict]) -> tuple[Resolucion | None,
             return None, errores
     else:
         # Con plantilla en auto gana una recomendada para el tipo de publicación pedido (`ideal_para`); entre ellas,
-        # la de por defecto; si no, la primera compatible (orden estable por id).
+        # la principal de ese tipo (si tiene una), después la de por defecto; si no, la primera compatible (orden
+        # estable por id).
         publicacion = entrada.get("destino", {}).get("publicacion")
+        principal = config.PLANTILLA_PRINCIPAL_POR_PUBLICACION.get(publicacion or "")
         orden = sorted(fichas.items(), key=lambda par: (
             publicacion is not None and publicacion not in (par[1].get("ideal_para") or []),
-            par[0] != config.PLANTILLA_POR_DEFECTO, par[0]))
+            par[0] != principal, par[0] != config.PLANTILLA_POR_DEFECTO, par[0]))
         candidatas = [f for _, f in orden if _es_compatible(entrada, f)]
         if not candidatas:  # ninguna encaja: error visible, no se elige "la más parecida"
             return None, ["ninguna plantilla del catálogo cumple la entrada (red, idioma, número de slides o imágenes)"]

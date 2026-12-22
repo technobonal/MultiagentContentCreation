@@ -62,7 +62,7 @@ def test_los_textos_se_leen_en_cada_paleta(pid, fondo, tarjeta, cta):
 
 @pytest.mark.parametrize(("pid", "fondo", "tarjeta", "cta"), DISENOS, ids=IDS)
 def test_se_puede_pedir_en_modo_fijo_y_no_cambia_lo_que_elige_auto(pid, fondo, tarjeta, cta):
-    for publicacion in (None, "tutorial", "tips", "promocion", "marca", "noticia"):
+    for publicacion in (None, "tutorial", "tips", "promocion", "marca", "noticia", "educativo", "infantil"):
         destino = {"red": "instagram", "formato": "carrusel_1080x1350"} | ({"publicacion": publicacion} if publicacion else {})
         auto, _ = resolver({"destino": destino, "fuente": {"idioma_salida": "es"}}, cargar_fichas())
         assert auto.plantilla_id != pid, publicacion
