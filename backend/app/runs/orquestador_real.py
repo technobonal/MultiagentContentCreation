@@ -421,7 +421,7 @@ async def _preparar_fotos(
         return {}
 
 
-async def _criticar(fotos: Any, textos: dict, agentes: Agentes, medidor: Any) -> list:
+async def _criticar(fotos: Any, textos: dict, agentes: Agentes, medidor: Any, dueno: str | None = None) -> list:
     """F4 tanda 2 · El crítico visual elige la foto de cada slide mirándolas. Opcional y nunca tumba el run: apagado
     (CRITICO_VISUAL=0), sin fotos o ante cualquier falla devuelve [] y quedan las fotos del reparto por código."""
     if not config.CRITICO_VISUAL or not fotos:
@@ -429,7 +429,8 @@ async def _criticar(fotos: Any, textos: dict, agentes: Agentes, medidor: Any) ->
     textos_slide = {n: " ".join(str(v) for v in t.campos.values() if v) for n, t in textos.items()}
     try:
         with medidor.etapa("critico_visual"):
-            return await agentes.criticar_fotos(fotos, textos_slide)  # una `Criticas` (lista con `descartadas`)
+            # Una `Criticas` (lista con `descartadas`); con el dueño, recuerda las fotos que ya hizo describir.
+            return await agentes.criticar_fotos(fotos, textos_slide, dueno=dueno)
     except Exception as exc:
         log.warning("Crítico visual: falló (%s): %s; quedan las fotos del reparto por código", type(exc).__name__, exc)
         return []
@@ -720,7 +721,7 @@ async def _correr(
         n: {p for h in t.hechos if (p := fuente.pagina_de(h.inicio)) is not None} for n, t in textos.items()
     }
     fotos = agentes.reasignar_fotos(fotos, paginas_citadas)
-    criticas = await _criticar(fotos, textos, agentes, medidor)
+    criticas = await _criticar(fotos, textos, agentes, medidor, ejecucion.dueno)
     if criticas or getattr(criticas, "descartadas", ()):
         fotos = agentes.reasignar_fotos(fotos, paginas_citadas, preferidas_de(criticas),
                                         getattr(criticas, "descartadas", ()))

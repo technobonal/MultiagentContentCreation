@@ -118,7 +118,7 @@ def test_en_el_run_se_emite_la_critica_de_cada_foto_que_quedo_y_valida_el_contra
         fotos.huecos, fotos.imagenes, fotos.opciones = list(huecos), ["a", "b", "c"], opciones
         return fotos
 
-    async def criticar(fotos, textos):
+    async def criticar(fotos, textos, dueno=None):
         assert {1, 2, 5} <= set(textos)  # el texto de cada slide con foto
         return [Critica(1, "b", 2, "Una piscina", "Habla de la piscina", "@cf/falso"),
                 Critica(2, "b", 2, "Una piscina", "También", "@cf/falso"),  # repetida: el reparto se la da al 1

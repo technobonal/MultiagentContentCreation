@@ -115,6 +115,17 @@ def test_lee_la_pista_de_espera_de_groq(mensaje, esperado):
         assert resultado == pytest.approx(esperado)
 
 
+def test_con_tope_de_2_s_un_429_largo_no_hace_esperar_a_nadie():
+    """run_d66bc0c6: Groq pidió 19 s y el slide siguiente los esperó. Con el tope de 2 s (el de hoy) el slide que
+    choca y el siguiente los escribe el respaldo en el acto, sin dormir."""
+    cliente, sdk, reloj = _cliente({QWEN: [_error_429("Please try again in 19s.")], RESPALDO: [_respuesta(), _respuesta()]})
+    cliente.espera_antes_de_saltar_seg = 2.0
+    primero, segundo = _completar(cliente), _completar(cliente)
+    assert sdk.llamadas == [QWEN, RESPALDO, RESPALDO]  # qwen queda bloqueado: el segundo ni lo intenta
+    assert primero.motivo_salto == "falla_tecnica" and segundo.motivo_salto == "cupo"
+    assert reloj.dormidos == [] and segundo.espera_cupo_seg == 0
+
+
 def test_429_corto_espera_y_reintenta_en_el_mismo_modelo():
     """Un 429 con 2,3 s de espera no gasta el respaldo: se duerme lo justo y qwen responde."""
     cliente, sdk, reloj = _cliente({QWEN: [_error_429("Please try again in 2.3s."), _respuesta()], RESPALDO: []})

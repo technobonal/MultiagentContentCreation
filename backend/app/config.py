@@ -236,9 +236,10 @@ ROLES_RESPALDO_SOLO_POR_FALLA = tuple(
 # Si el modelo principal de uno de esos roles tendría que esperar MÁS de estos segundos, deja de esperar y se
 # permite el salto por cupo al respaldo (evita que un run falle con «sin_cupo» o se quede dormido un minuto).
 # Desde la tanda 1 de velocidad también decide si un 429 de qwen se espera (pista de Groq dentro de este tope)
-# o salta al respaldo. Con qwen limitado a 1000 tokens de salida por minuto conviene 40 en el .env
-# (LLM_ESPERA_ANTES_DE_SALTAR_SEG=40): esperar unos segundos sale más barato que ensuciar la ventana del revisor.
-LLM_ESPERA_ANTES_DE_SALTAR_SEG = float(os.environ.get("LLM_ESPERA_ANTES_DE_SALTAR_SEG", "20"))
+# o salta al respaldo. Desde el 2026-12-21 (pedido de Frank: «no quiero más espera por cupo») el tope es 2 s:
+# en run_d66bc0c6 qwen chocó con su límite de 1000 tokens de SALIDA por minuto, Groq pidió 19 s y el slide 2 los
+# esperó. Ahora ese slide lo escribe el respaldo en el acto; el revisor igual verifica cada frase contra la fuente.
+LLM_ESPERA_ANTES_DE_SALTAR_SEG = float(os.environ.get("LLM_ESPERA_ANTES_DE_SALTAR_SEG", "2"))
 
 # Tokens de SALIDA que el limitador reserva por rol (se suman a la entrada estimada). Antes se reservaba el
 # `max_tokens` completo (1500 a 2000) aunque el gasto real era de 1.050 tokens (redactor) y 1.200 a 1.750

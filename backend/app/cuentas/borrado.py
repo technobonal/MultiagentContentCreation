@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from app import config
 from app.almacen import Almacen, crear_almacen
+from app.agentes import memoria_vistas
 from app.almacen.inventario import duenos_de
 from app.correo.vencimientos import PREFIJO_AVISOS
 from app.cuentas import DUENO_LOCAL, PREFIJO_CONFIRMAR, PREFIJO_RECUPERAR
@@ -56,6 +57,7 @@ def borrar_rastro(usuario_id: str, en_memoria: set[str]) -> dict[str, int]:
     else:
         subidas = 0
         shutil.rmtree(config.FUENTES_DIR / "usuarios" / usuario_id, ignore_errors=True)
+    subidas += memoria_vistas.borrar_de(usuario_id, almacen)  # lo que el crítico recordaba de sus fotos
     registros = sum(bitacora.borrar_de(ruta, usuario_id) for ruta in (config.RECHAZOS_ARCHIVO, config.METRICAS_ARCHIVO))
     for prefijo in (PREFIJO_USO, PREFIJO_AVISOS, PREFIJO_RECUPERAR, PREFIJO_CONFIRMAR):
         almacen.borrar(f"{prefijo}{usuario_id}.json")

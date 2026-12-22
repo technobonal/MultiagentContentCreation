@@ -25,6 +25,8 @@ from app import config
 from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
 from app.agentes.comun import cargar_prompt
 from app.agentes.foto_de_fuente import FotosElegidas
+from app.agentes.memoria_vistas import MemoriaVistas
+from app.almacen import crear_almacen
 
 log = logging.getLogger(__name__)
 
@@ -214,16 +216,32 @@ def preferidas_de(criticas: list[Critica]) -> dict[int, list[str]]:
     return salida
 
 
+async def _describir_o_recordar(cliente: ClienteAsesor, foto: FotoCandidata,
+                                memoria: MemoriaVistas | None) -> tuple[str, bool] | None:
+    """La descripción guardada de esta foto si ya se hizo; si no, la pide al modelo y la guarda para la próxima."""
+    if memoria is not None:
+        recordada = await asyncio.to_thread(memoria.leer, foto.sha)
+        if recordada is not None:
+            return recordada
+    descrita = await _describir(cliente, foto)
+    if memoria is not None and descrita is not None:
+        await asyncio.to_thread(memoria.guardar, foto.sha, *descrita)
+    return descrita
+
+
 async def criticar_fotos(cliente: ClienteAsesor, fotos: Any, textos: Mapping[int, str],
-                         cliente_elegir: ClienteAsesor | None = None) -> Criticas:
+                         cliente_elegir: ClienteAsesor | None = None, memoria: MemoriaVistas | None = None) -> Criticas:
     """Las propuestas del crítico (hasta 3 por slide con foto, con su puesto); [] si no hay nada que decidir o si el modelo no ayudó.
-    `cliente` ve las fotos (paso 1); `cliente_elegir` (o el mismo) elige con texto solo (paso 2)."""
+    `cliente` ve las fotos (paso 1); `cliente_elegir` (o el mismo) elige con texto solo (paso 2). Con `memoria`, una
+    foto ya descrita antes no se vuelve a mandar al modelo."""
     if not isinstance(fotos, FotosElegidas) or not fotos:
         return []
     candidatas, por_slide = ofrecidas(fotos)
     if not candidatas or not por_slide:
         return []
-    descritas = await asyncio.gather(*(_describir(cliente, f) for f in candidatas))
+    descritas = await asyncio.gather(*(_describir_o_recordar(cliente, f, memoria) for f in candidatas))
+    if memoria is not None:
+        log.info("Crítico visual: %d de %d fotos ya estaban descritas (no se mandan al modelo)", memoria.recordadas, len(candidatas))
     descripciones = {f.id: d[0] for f, d in zip(candidatas, descritas) if d is not None and d[1]}
     descartadas = frozenset(f.sha for f, d in zip(candidatas, descritas) if d is not None and not d[1])
     if not descripciones:
@@ -254,7 +272,9 @@ def _criticas(lista: list[Critica], descartadas: frozenset[str]) -> Criticas:
     return salida
 
 
-async def criticar_fotos_real(fotos: Any, textos: Mapping[int, str]) -> Criticas:
-    """El crítico con el cliente real de Cloudflare (sus propios modelos, ver config.CRITICO_MODELOS)."""
+async def criticar_fotos_real(fotos: Any, textos: Mapping[int, str], dueno: str | None = None) -> Criticas:
+    """El crítico con el cliente real de Cloudflare (sus propios modelos, ver config.CRITICO_MODELOS), recordando
+    las fotos que ese dueño ya hizo describir."""
+    memoria = MemoriaVistas(crear_almacen(), dueno) if dueno else None
     return await criticar_fotos(ClienteAsesor(modelos=config.CRITICO_MODELOS), fotos, textos,
-                                ClienteAsesor(modelos=config.CRITICO_MODELOS_ELEGIR))
+                                ClienteAsesor(modelos=config.CRITICO_MODELOS_ELEGIR), memoria)
