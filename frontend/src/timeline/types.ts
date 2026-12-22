@@ -139,7 +139,7 @@ export interface PayloadBriefEmitido {
   readonly roles: readonly RolSlide[];
 }
 /** Slides especiales (contracts/common.schema.json, molde_id). */
-export type Molde = "dato" | "comparacion" | "lista";
+export type Molde = "dato" | "comparacion" | "lista" | "carta";
 export interface MoldeDeSlide {
   readonly slide: number;
   readonly molde: Molde;

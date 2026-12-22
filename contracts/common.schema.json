@@ -36,9 +36,9 @@
       "maximum": 7
     },
     "molde_id": {
-      "$comment": "Slide especial que reemplaza a uno de desarrollo cuando el contenido lo pide: 'dato' (una cifra gigante), 'comparacion' (dos cosas lado a lado) o 'lista' (cuatro puntos para marcar).",
+      "$comment": "Slide especial que reemplaza a uno de desarrollo cuando el contenido lo pide: 'dato' (una cifra gigante), 'comparacion' (dos cosas lado a lado) o 'lista' (cuatro puntos para marcar) o 'carta' (carta coleccionable con la mascota: un nombre, tres rasgos y una habilidad; el número de carta lo pone el lienzo).",
       "type": "string",
-      "enum": ["dato", "comparacion", "lista"]
+      "enum": ["dato", "comparacion", "lista", "carta"]
     },
     "publicacion_id": {
       "$comment": "Tipo de publicación del carrusel, como lo elige el cliente: un tutorial o paso a paso, tips y datos, una promoción o lanzamiento, marca e inspiración, o una noticia. Decide qué diseños se recomiendan.",

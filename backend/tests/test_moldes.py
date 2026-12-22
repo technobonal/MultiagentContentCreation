@@ -34,14 +34,15 @@ def test_unir_textos_trabaja_por_slide():
 @pytest.mark.parametrize("nombre", FICHAS)
 def test_las_fichas_ofrecen_los_tres_moldes_y_los_doce_efectos(nombre):
     ficha = FICHAS[nombre]
-    assert disponibles(ficha, None) == {"dato": [3, 4], "comparacion": [3, 4], "lista": [3, 4]}
+    extra = {"carta": [3, 4]} if nombre == "oscuro" else {}  # la carta coleccionable, por ahora solo en Oscuro
+    assert disponibles(ficha, None) == {"dato": [3, 4], "comparacion": [3, 4], "lista": [3, 4], **extra}
     assert {e["id"] for e in ficha["efectos"]} == {"marcador", "bloque3d", "corte", "trama", "holografico", "globo", "aurora", "neon", "purpurina", "galaxia", "lava", "liquido"}
 
 
 def test_disponibles_respeta_lo_permitido_y_los_slides_con_foto():
     assert disponibles(FICHA, ["lista"]) == {"lista": [3, 4]}
     assert disponibles(FICHA, []) == {}
-    assert disponibles(FICHA, None, ocupados=[3]) == {"dato": [4], "comparacion": [4], "lista": [4]}
+    assert disponibles(FICHA, None, ocupados=[3]) == {"dato": [4], "comparacion": [4], "lista": [4], "carta": [4]}
     assert disponibles({"slides": []}, None) == {}
 
 
@@ -103,3 +104,14 @@ def test_payload_con_moldes_y_efecto_es_un_evento_valido():
     assert payload["efecto"] == "trama"
     assert comprobar_evento({"version": "0.1", "run_id": "run_prueba_0001", "seq": 1,
                              "timestamp": "2026-12-21T12:00:00.000+00:00", "origen": "real", "agente": "director_arte", "tipo": "plantilla_elegida", "payload": payload}) == []
+
+
+def test_la_carta_coleccionable_tiene_guias_y_su_dibujo_trae_los_campos_y_el_numero():
+    assert '"carta" (slides 3, 4)' in guia_estratega({"carta": [3, 4]})
+    slide = ficha_con_moldes(FICHA, {3: "carta"})["slides"][2]
+    assert [c["nombre"] for c in slide["campos"]] == ["{{titulo}}", "{{rasgo_1}}", "{{rasgo_2}}", "{{rasgo_3}}", "{{cuerpo}}"]
+    assert "carta coleccionable" in guia_redactor(slide)
+    svg = (CATALOGO / "ig_carrusel_pasos_oscuro_6slides" / "template.svg").read_text(encoding="utf-8")
+    dibujo = svg[svg.index('data-molde="carta"'):]
+    assert all(f'data-campo="{c}"' in dibujo for c in ("{{titulo}}", "{{rasgo_1}}", "{{rasgo_2}}", "{{rasgo_3}}", "{{cuerpo}}"))
+    assert "data-carta-numero" in dibujo  # el «3/6» lo pone el lienzo, nunca el LLM

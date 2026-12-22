@@ -19,7 +19,7 @@ import { HUECOS_POR_DEFECTO, HUECOS_REEL, depurar, tocarFoto, urlsPorHueco } fro
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import type { Molde } from "../timeline/types.ts";
-import { SlidesEspeciales } from "./SlidesEspeciales.tsx";
+import { MOLDES, SlidesEspeciales, moldesFaltantes } from "./SlidesEspeciales.tsx";
 import { PUBLICACIONES, avisoDiseno, recomendada } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
@@ -435,6 +435,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           <SlidesEspeciales
             moldes={pedido.moldes}
             efecto={pedido.efecto}
+            faltantes={moldesFaltantes(pedido.moldes ?? MOLDES.map((m) => m.id), plantilla, plantillas)}
+            nombreDiseno={nombrePlantilla}
             onCambiar={cambiar}
             onVer={(molde) => setVer((v) => ({ molde, vez: (v?.vez ?? 0) + 1 }))}
           />

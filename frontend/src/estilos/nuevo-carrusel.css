@@ -559,6 +559,15 @@
   font-size: var(--letra-detalle);
 }
 
+/* El slide extra elegido no está en este diseño: se avisa con un botón para pasar a uno que lo tiene. */
+.submenu-aviso {
+  color: var(--texto);
+  padding: var(--esp-1) var(--esp-2);
+  border-left: 3px solid #b26bff;
+  border-radius: 6px;
+  background: rgba(178, 107, 255, 0.1);
+}
+
 .submenu-ver {
   min-height: 32px;
   padding: 0;

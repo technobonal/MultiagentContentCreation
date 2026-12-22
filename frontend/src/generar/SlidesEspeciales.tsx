@@ -12,6 +12,7 @@ export const MOLDES: readonly { id: Molde; nombre: string; ayuda: string; icono:
   { id: "dato", nombre: "Dato gigante", ayuda: "si la fuente trae una cifra", icono: "15" },
   { id: "comparacion", nombre: "Comparación", ayuda: "si compara dos cosas", icono: "A|B" },
   { id: "lista", nombre: "Lista", ayuda: "si enumera 4 cosas o más", icono: "☑" },
+  { id: "carta", nombre: "Carta coleccionable", ayuda: "si presenta una cosa con 3 rasgos (en los diseños que la tienen)", icono: "✦" },
 ];
 
 export const EFECTOS: readonly { id: "auto" | EfectoTexto | "ninguno"; nombre: string }[] = [
@@ -34,24 +35,45 @@ export const EFECTOS: readonly { id: "auto" | EfectoTexto | "ninguno"; nombre: s
 /** Lo que se ve con la tarjeta plegada: «Dato gigante, Lista» o «Ninguno». */
 export function resumenSlides(moldes: readonly Molde[]): string {
   const nombres = MOLDES.filter((m) => moldes.includes(m.id)).map((m) => m.nombre);
-  return nombres.length === MOLDES.length ? "Los 3" : nombres.length === 0 ? "Ninguno" : nombres.join(", ");
+  return nombres.length === MOLDES.length ? "Todos" : nombres.length === 0 ? "Ninguno" : nombres.join(", ");
 }
 
 /** Lo que se ve con la tarjeta plegada: el nombre del efecto elegido. */
 export const resumenEfecto = (efecto: Pedido["efecto"] = "auto") => EFECTOS.find((e) => e.id === efecto)?.nombre ?? "Automático";
 
+/** Los slides elegidos que el diseño actual no dibuja, con los diseños que sí (para avisar en vez de no hacer nada). */
+export function moldesFaltantes(
+  elegidos: readonly Molde[],
+  diseno: { moldes?: { id: Molde }[] } | undefined,
+  disenos: readonly { id: string; moldes?: { id: Molde }[] }[],
+): { molde: Molde; nombre: string; en: string[] }[] {
+  if (!diseno) return [];
+  const tiene = (d: { moldes?: { id: Molde }[] }, m: Molde) => (d.moldes ?? []).some((x) => x.id === m);
+  return MOLDES.filter((m) => elegidos.includes(m.id) && !tiene(diseno, m.id)).map((m) => ({
+    molde: m.id,
+    nombre: m.nombre,
+    en: disenos.filter((d) => tiene(d, m.id)).map((d) => d.id),
+  }));
+}
+
 export function SlidesEspeciales({
   moldes = MOLDES.map((m) => m.id),
   efecto = "auto",
+  faltantes = [],
+  nombreDiseno = (id: string) => id,
   onCambiar,
   onVer,
 }: {
   moldes?: readonly Molde[];
   efecto?: Pedido["efecto"];
+  /** Slides elegidos que el diseño actual no tiene (`moldesFaltantes`). */
+  faltantes?: readonly { molde: Molde; nombre: string; en: string[] }[];
+  nombreDiseno?: (id: string) => string;
   onCambiar: (p: Partial<Pedido>) => void;
   /** Muestra un slide especial (o la portada, con null) en la vista previa. */
   onVer: (molde: Molde | null) => void;
 }) {
+  const sinDibujo = new Set(faltantes.map((f) => f.molde));
   return (
     <>
     {/* Dos tarjetas aparte (pedido de Frank): QUÉ slides puede sumar el agente y CÓMO se ven las letras. */}
@@ -64,7 +86,7 @@ export function SlidesEspeciales({
       </summary>
       <div className="submenu-plantilla" role="group" aria-label="Slides extra">
         <div className="submenu-fila">
-          <p className="submenu-ayuda">Comparación, lista o dato gigante: el agente pone uno en el slide 3 o 4 solo si tu fuente da para eso.</p>
+          <p className="submenu-ayuda">Comparación, lista, dato gigante o carta coleccionable: el agente pone uno en el slide 3 o 4 solo si tu fuente da para eso.</p>
           <div className="segmentos">
             {MOLDES.map((m) => {
               const activo = moldes.includes(m.id);
@@ -90,13 +112,23 @@ export function SlidesEspeciales({
           {moldes.length > 0 && (
             <p className="submenu-ayuda">
               Ver ejemplo:
-              {MOLDES.filter((m) => moldes.includes(m.id)).map((m) => (
+              {MOLDES.filter((m) => moldes.includes(m.id) && !sinDibujo.has(m.id)).map((m) => (
                 <button key={m.id} type="button" className="submenu-ver" onClick={() => onVer(m.id)}>
                   {m.nombre}
                 </button>
               ))}
             </p>
           )}
+          {faltantes.map((f) => (
+            <p key={f.molde} className="submenu-ayuda submenu-aviso" role="status">
+              {f.nombre}: este diseño no la tiene{f.en.length ? "; está en " : "."}
+              {f.en.map((id) => (
+                <button key={id} type="button" className="submenu-ver" onClick={() => { onCambiar({ plantilla: id, variante: "auto", composicion: "auto" }); onVer(f.molde); }}>
+                  {nombreDiseno(id)}
+                </button>
+              ))}
+            </p>
+          ))}
         </div>
       </div>
     </details>

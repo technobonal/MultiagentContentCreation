@@ -77,6 +77,10 @@ const EJEMPLOS_MOLDE: Record<Idioma, Record<Molde, Record<string, string>>> = {
       titulo: "Lo que no puede faltar", punto_1: "El primer punto de tu fuente", punto_2: "El segundo, igual de corto",
       punto_3: "El tercero, para guardar", punto_4: "Y el que falta marcar",
     },
+    carta: {
+      titulo: "Tu tema", rasgo_1: "Un rasgo que da tu fuente", rasgo_2: "Otro rasgo, igual de corto",
+      rasgo_3: "Y el tercero para guardar", cuerpo: "Lo que mejor hace, según tu fuente, en una frase.",
+    },
   },
   "pt-BR": {
     dato: { numero: "15", titulo: "minutos de leitura", cuerpo: "O número mais forte da sua fonte, em página inteira." },
@@ -87,6 +91,10 @@ const EJEMPLOS_MOLDE: Record<Idioma, Record<Molde, Record<string, string>>> = {
     lista: {
       titulo: "O que não pode faltar", punto_1: "O primeiro ponto da sua fonte", punto_2: "O segundo, bem curto",
       punto_3: "O terceiro, para salvar", punto_4: "E o que falta marcar",
+    },
+    carta: {
+      titulo: "Seu tema", rasgo_1: "Um traço que a fonte traz", rasgo_2: "Outro traço, bem curto",
+      rasgo_3: "E o terceiro para salvar", cuerpo: "O que faz de melhor, segundo a sua fonte, em uma frase.",
     },
   },
 };

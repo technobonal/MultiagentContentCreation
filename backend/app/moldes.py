@@ -41,6 +41,12 @@ GUIAS: dict[str, Guia] = {
         "lista para marcar. «punto_1» a «punto_4»: cuatro elementos distintos que estén en los fragmentos, cortos y "
         "con la misma estructura, sin numerarlos. «titulo»: de qué es la lista, sin decir cuántos son.",
     ),
+    "carta": Guia(
+        "la fuente presenta UNA herramienta, producto, concepto o protagonista con tres rasgos propios",
+        "carta coleccionable. «titulo»: solo el nombre de esa cosa, de una a tres palabras. «rasgo_1» a «rasgo_3»: "
+        "tres rasgos distintos que estén en los fragmentos, cortos, sin números inventados. «cuerpo»: lo que mejor "
+        "hace, en una frase.",
+    ),
 }
 
 # Campos que solos no dicen nada: se leen unidos al que les sigue («15» + «minutos por reunión»).

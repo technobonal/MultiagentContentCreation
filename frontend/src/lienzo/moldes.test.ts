@@ -32,6 +32,15 @@ describe("aplicarMoldes", () => {
     expect(d.querySelector('[id="otro"]')).not.toBeNull();
   });
 
+  it("la carta coleccionable dice su lugar en el carrusel (lo calcula el código)", () => {
+    const conCarta = SVG.replace(
+      "</svg>",
+      '<g id="slide-N"/><g class="molde" data-molde="carta"><text data-carta-numero="">0/0</text></g></svg>',
+    );
+    const d = doc(aplicarMoldes(conCarta, [{ slide: 4, molde: "carta" }]));
+    expect(d.querySelector('[id="slide-4"] [data-carta-numero]')!.textContent).toBe("4/2");
+  });
+
   it("una plantilla sin moldes queda idéntica", () => {
     const simple = '<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>';
     expect(aplicarMoldes(simple, [{ slide: 3, molde: "dato" }])).toBe(simple);

@@ -165,6 +165,16 @@
         {"nombre": "{{punto_3}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 58, "lineas_max": 2, "tamano_fuente_min": 32},
         {"nombre": "{{punto_4}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 58, "lineas_max": 2, "tamano_fuente_min": 32}
       ]
+    },
+    {
+      "id": "carta", "nombre": "Carta coleccionable", "slides": [3, 4], "fondo": "#0B0A1D",
+      "campos": [
+        {"nombre": "{{titulo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 18, "lineas_max": 1, "tamano_fuente_min": 56},
+        {"nombre": "{{rasgo_1}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 40, "lineas_max": 1, "tamano_fuente_min": 26},
+        {"nombre": "{{rasgo_2}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 40, "lineas_max": 1, "tamano_fuente_min": 26},
+        {"nombre": "{{rasgo_3}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 40, "lineas_max": 1, "tamano_fuente_min": 26},
+        {"nombre": "{{cuerpo}}", "tipo": "texto", "obligatorio": true, "origen_valor": "llm", "longitud_max": 96, "lineas_max": 2, "tamano_fuente_min": 24}
+      ]
     }
   ],
   "efectos": [

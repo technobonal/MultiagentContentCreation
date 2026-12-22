@@ -18,6 +18,8 @@ export function aplicarMoldes(texto: string, moldes: readonly MoldeDeSlide[] = [
   const originales = new Map(
     Array.from(doc.querySelectorAll(".molde")).map((m) => [m.getAttribute("data-molde"), m] as const),
   );
+  // Páginas reales del carrusel (`slide-N` es un molde de la plantilla, no una página).
+  const total = Array.from(doc.querySelectorAll('[id^="slide-"]')).filter((g) => /^slide-\d+$/.test(g.id)).length;
   for (const { slide, molde } of moldes) {
     const destino = doc.querySelector(`[id="slide-${slide}"]`);
     const dibujo = originales.get(molde);
@@ -27,7 +29,12 @@ export function aplicarMoldes(texto: string, moldes: readonly MoldeDeSlide[] = [
     if (progreso && tinta) {
       for (const el of Array.from(progreso.querySelectorAll("[fill]"))) el.setAttribute("fill", tinta);
     }
-    destino.replaceChildren(dibujo.cloneNode(true), ...(progreso ? [progreso] : []));
+    const copia = dibujo.cloneNode(true) as Element;
+    // La carta coleccionable dice su lugar en el carrusel («3/6»): lo calcula el código, nunca el LLM.
+    for (const numero of Array.from(copia.querySelectorAll("[data-carta-numero]"))) {
+      numero.textContent = `${slide}/${total}`;
+    }
+    destino.replaceChildren(copia, ...(progreso ? [progreso] : []));
     destino.setAttribute("data-molde-activo", molde);
   }
   for (const original of originales.values()) original.remove();
