@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · ig_carrusel_pasos_collage_6slides · v0.1.0 (generado; ver la tanda «Collage pop» en docs/roadmap.md)
+  Estilo collage pop propio: papeles recortados con borde rasgado, trama de imprenta, cinta adhesiva, fotos tipo
+  polaroid, stickers y garabatos de marcador. Las cajas de texto y los huecos de foto (y sus disposiciones en
+  card.json) son los de Oscuro, así que las fotos, los moldes y los efectos de texto funcionan igual.
+  Las cajas llevan data-ancla: se mueven con su texto en cada disposición.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Carrusel lista de pasos (collage pop, 6 slides)</title>
+  <style>
+  :root { --fondo:#FF5FA2; --texto:#0B0B10; --acento:#FFE14D; }
+  @font-face { font-family:"Inter"; src:url("../../typography/inter/Inter-Variable.ttf") format("truetype"); font-weight:100 900; font-style:normal; font-display:block; }
+  @font-face { font-family:"JetBrains Mono"; src:url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  @font-face { font-family:"Bebas Neue"; src:url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  .slide { display:none; }
+  .slide.activo { display:inline; }
+  .molde { display:none; }
+  .slide .molde { display:inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  /* Título de afiche recortado: Bebas con un borde blanco de papel. Un efecto de texto quita .titulo y pone el suyo. */
+  .slide foreignObject { overflow:visible; }
+  .slide .titulo, .slide .grande { overflow:clip; overflow-clip-margin:20px; }
+  .slide .titulo { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; letter-spacing:.01em;
+       -webkit-text-stroke:.09em #FFFFFF; paint-order:stroke fill; text-shadow:.06em .06em 0 #0B0B10; }
+  .slide .grande, .slide .numero { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; }
+  .slide .numero { overflow:visible; align-content:end; }
+  .slide .numero:not(.efecto) { -webkit-text-stroke:20px #FFFFFF; paint-order:stroke fill; text-shadow:24px 24px 0 #0B0B10; }
+  .cuerpo { font-weight:600; }
+  .fuerte { font-weight:700; }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+  .sobre-acento { color:#0B0B10; font-weight:800; }
+  .slide:has(foreignObject[data-campo="{{subtitulo}}"][style*="none"]) .caja-subtitulo { display:none; }
+</style>
+  <defs>
+    <clipPath id="recorte-foto-1"><rect x="80" y="850" width="920" height="280"/></clipPath>
+    <clipPath id="recorte-foto-2"><rect x="80" y="200" width="920" height="422"/></clipPath>
+    <clipPath id="recorte-foto-3"><rect x="80" y="880" width="920" height="250"/></clipPath>
+    <clipPath id="recorte-foto-4"><rect x="80" y="880" width="920" height="250"/></clipPath>
+    <clipPath id="recorte-foto-5"><rect x="80" y="830" width="920" height="300"/></clipPath>
+    <pattern id="trama-imprenta" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(20)"><circle cx="11" cy="11" r="4.2" fill="#0B0B10" fill-opacity=".2"/></pattern>
+    <pattern id="trama-papel" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r=".9" fill="#0B0B10" fill-opacity=".07"/></pattern>
+    <radialGradient id="desvanece-sup" cx="100%" cy="0%" r="90%"><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="desvanece-inf" cx="0%" cy="100%" r="90%"><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="mascara-sup"><rect width="1080" height="1350" fill="url(#desvanece-sup)"/></mask>
+    <mask id="mascara-inf"><rect width="1080" height="1350" fill="url(#desvanece-inf)"/></mask>
+  </defs>
+  <rect id="fondo" width="1080" height="1350" fill="#FF5FA2"/>
+  <!-- ============ Slide 1 · gancho: afiche recortado con papeles, cinta y sticker ============ -->
+  <g id="slide-1" class="slide activo" data-rol="gancho">
+    <rect width="1080" height="1350" fill="#FF5FA2"/>
+    <rect x="0" y="0" width="1080" height="1350" fill="url(#trama-imprenta)" mask="url(#mascara-sup)"/>
+    <polygon points="-30,38 -4,35 22,42 48,34 74,41 100,38 126,34 152,40 178,34 204,39 230,34 256,34 282,39 308,45 334,35 360,36 386,42 412,46 438,41 464,39 490,47 484,66 495,92 487,118 485,144 485,170 490,187 464,194 438,186 412,191 386,192 360,188 334,191 308,184 282,184 256,186 230,193 204,189 178,187 152,191 126,189 100,187 74,194 48,193 22,186 -4,191 -30,190 -25,170 -27,144 -33,118 -23,92 -35,66" fill="#FFE14D" transform="rotate(-4 230 115)"/>
+    <polygon points="700,-21 726,-16 752,-25 778,-20 804,-26 830,-18 856,-16 882,-19 908,-15 934,-23 960,-17 986,-19 1012,-19 1038,-21 1064,-15 1090,-14 1116,-20 1122,6 1114,32 1123,58 1122,84 1127,110 1125,136 1117,162 1116,168 1090,172 1064,163 1038,169 1012,165 986,165 960,164 934,174 908,165 882,166 856,168 830,175 804,164 778,169 752,171 726,175 700,174 705,162 697,136 699,110 698,84 705,58 706,32 695,6" fill="#5CC8FF" transform="rotate(6 910 75)"/>
+    <path d="M205 37L395 37L401 45L395 52L401 60L395 68L401 75L395 83L205 83L199 75L205 68L199 60L205 52L199 45L205 37Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(-12 300 60)"/>
+    <polygon points="955,82 966,127 1010,143 970,168 968,214 933,184 888,197 905,154 879,115 926,118" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round"/><polygon points="955,82 966,127 1010,143 970,168 968,214 933,184 888,197 905,154 879,115 926,118" fill="#6FF2C2" stroke="#0B0B10" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M70 1250l30 22l30 -22l30 22l30 -22l30 22l30 -22l30 22l30 -22l30 22l30 -22" fill="none" stroke="#0B0B10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-3 70 1250)"/>
+    <polygon points="760,1215 786,1216 812,1216 838,1220 864,1221 890,1217 916,1213 942,1219 968,1218 994,1221 1020,1226 1046,1223 1072,1220 1098,1222 1122,1246 1114,1272 1126,1298 1124,1324 1125,1350 1124,1376 1098,1378 1072,1379 1046,1374 1020,1382 994,1374 968,1374 942,1376 916,1375 890,1378 864,1374 838,1373 812,1375 786,1374 760,1378 753,1376 765,1350 762,1324 755,1298 757,1272 758,1246" fill="#C9A7FF" transform="rotate(-5 940 1300)"/>
+    <foreignObject x="80" y="230" width="920" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" data-efecto-texto="portada" data-efecto-caja="y:230;alto:330;fuente:124;linea:110;min:76;abajo:1" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:120px;line-height:110px;height:330px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="64" y="644" width="924" height="182" rx="0" fill="#FFE14D" stroke="#0B0B10" stroke-width="4" transform="rotate(-1.6 526 735)" class="caja-subtitulo" data-ancla="{{subtitulo}}"/>
+    <rect x="64" y="644" width="924" height="182" rx="0" fill="#FFF8EC" stroke="#0B0B10" stroke-width="4" class="caja-subtitulo" data-ancla="{{subtitulo}}"/>
+    <rect x="64" y="644" width="924" height="182" rx="0" fill="url(#trama-papel)" class="caja-subtitulo" data-ancla="{{subtitulo}}"/>
+    <foreignObject x="104" y="660" width="860" height="150" data-campo="{{subtitulo}}" data-lineas-max="3" data-fuente-min="32" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:50px;color:#0B0B10;font-weight:700;height:150px;">{{subtitulo}}</div>
+    </foreignObject>
+    <g id="imagen-portada" class="hueco-imagen" data-campo="{{imagen_portada}}" data-opcional="true">
+      <title>Foto de portada</title>
+      <rect x="80" y="850" width="920" height="280" fill="#FFFFFF" fill-opacity=".35" stroke="#0B0B10" stroke-opacity=".6" stroke-width="4" stroke-dasharray="16 10"/>
+      <g clip-path="url(#recorte-foto-1)"><image x="80" y="850" width="920" height="280" preserveAspectRatio="xMidYMid slice" href="{{imagen_portada}}"/></g>
+      <rect x="80" y="850" width="920" height="280" fill="none" stroke="#FFF8EC" stroke-width="22"/>
+      <rect x="69" y="839" width="942" height="302" fill="none" stroke="#0B0B10" stroke-width="3"/>
+    </g>
+    <g id="progreso-1">
+      <rect x="80" y="1172" width="140" height="18" fill="#FFE14D" stroke="#0B0B10" stroke-width="4" transform="rotate(2 150 1181)"/>
+      <rect x="236" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 306 1181)"/>
+      <rect x="392" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 462 1181)"/>
+      <rect x="548" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 618 1181)"/>
+      <rect x="704" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 774 1181)"/>
+      <rect x="860" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 930 1181)"/>
+    </g>
+  </g>
+  <!-- ============ Slide 2 · segundo gancho: polaroid pegada con cinta ============ -->
+  <g id="slide-2" class="slide" data-rol="segundo_gancho">
+    <rect width="1080" height="1350" fill="#5CC8FF"/>
+    <rect x="0" y="0" width="1080" height="1350" fill="url(#trama-imprenta)" mask="url(#mascara-inf)"/>
+    <polygon points="620,28 646,25 672,35 698,37 724,30 750,30 776,24 802,24 828,28 854,27 880,35 906,25 932,23 958,36 984,30 1010,25 1036,31 1062,23 1088,30 1114,37 1125,56 1123,82 1117,108 1118,134 1115,160 1114,174 1088,170 1062,174 1036,168 1010,166 984,174 958,177 932,175 906,174 880,174 854,173 828,166 802,170 776,168 750,163 724,163 698,167 672,167 646,173 620,176 619,160 626,134 627,108 626,82 618,56" fill="#FF9A3C" transform="rotate(4 870 100)"/>
+    <polygon points="100,55 122,85 159,84 138,114 150,149 115,138 85,160 85,123 55,102 90,91" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round"/><polygon points="100,55 122,85 159,84 138,114 150,149 115,138 85,160 85,123 55,102 90,91" fill="#FFE14D" stroke="#0B0B10" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M430 163L650 163L656 171L650 178L656 186L650 194L656 201L650 209L430 209L424 201L430 194L424 186L430 178L424 171L430 163Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(3 540 186)"/>
+    <path d="M720 1250l30 22l30 -22l30 22l30 -22l30 22l30 -22l30 22l30 -22" fill="none" stroke="#0B0B10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="rotate(2 720 1250)"/>
+    <foreignObject x="80" y="662" width="920" height="210" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:80px;line-height:74px;height:210px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="884" width="920" height="256" rx="0" fill="#FF5FA2" stroke="#0B0B10" stroke-width="4" transform="rotate(1.6 540 1012)" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="884" width="920" height="256" rx="0" fill="#FFF8EC" stroke="#0B0B10" stroke-width="4" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="884" width="920" height="256" rx="0" fill="url(#trama-papel)" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="124" y="908" width="832" height="208" data-campo="{{cuerpo}}" data-lineas-max="4" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:50px;color:#0B0B10;height:208px;">{{cuerpo}}</div>
+    </foreignObject>
+    <g id="imagen-producto" class="hueco-imagen" data-campo="{{imagen_producto}}" data-opcional="true">
+      <title>Foto del producto</title>
+      <rect x="80" y="200" width="920" height="422" fill="#FFFFFF" fill-opacity=".35" stroke="#0B0B10" stroke-opacity=".6" stroke-width="4" stroke-dasharray="16 10"/>
+      <g clip-path="url(#recorte-foto-2)"><image x="80" y="200" width="920" height="422" preserveAspectRatio="xMidYMid slice" href="{{imagen_producto}}"/></g>
+      <rect x="80" y="200" width="920" height="422" fill="none" stroke="#FFF8EC" stroke-width="22"/>
+      <rect x="69" y="189" width="942" height="444" fill="none" stroke="#0B0B10" stroke-width="3"/>
+    </g>
+    <g id="progreso-2">
+      <rect x="80" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 150 1181)"/>
+      <rect x="236" y="1172" width="140" height="18" fill="#FF5FA2" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 306 1181)"/>
+      <rect x="392" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 462 1181)"/>
+      <rect x="548" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 618 1181)"/>
+      <rect x="704" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 774 1181)"/>
+      <rect x="860" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 930 1181)"/>
+    </g>
+  </g>
+  <!-- ============ Slide 3 · desarrollo: número en sticker redondo, título de afiche y papel ============ -->
+  <g id="slide-3" class="slide" data-rol="desarrollo">
+    <rect width="1080" height="1350" fill="#FF9A3C"/>
+    <rect x="0" y="0" width="1080" height="1350" fill="url(#trama-imprenta)" mask="url(#mascara-sup)"/>
+    <polygon points="250,110 276,108 302,110 328,113 354,114 380,112 406,112 432,104 458,105 484,107 510,113 536,107 562,111 588,103 614,104 640,107 666,112 692,113 718,112 744,107 770,110 796,110 810,136 805,162 816,188 806,214 796,237 770,236 744,223 718,229 692,234 666,237 640,229 614,227 588,226 562,236 536,226 510,231 484,225 458,230 432,236 406,225 380,234 354,230 328,235 302,233 276,226 250,236 250,214 243,188 243,162 250,136" fill="#C9A7FF" transform="rotate(-3 530 170)"/>
+    <g transform="rotate(-8 170 210)">
+      <circle cx="170" cy="210" r="112" fill="#FFFFFF"/>
+      <circle cx="170" cy="210" r="98" fill="#FFE14D" stroke="#0B0B10" stroke-width="5"/>
+      <text x="170" y="258" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="140" fill="#0B0B10">01</text>
+    </g>
+    <path d="M865 127L1035 127L1041 135L1035 142L1041 150L1035 158L1041 165L1035 173L865 173L859 165L865 158L859 150L865 142L859 135L865 127Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(35 950 150)"/>
+    <path d="M330 172l30 24l30 -24l30 24l30 -24l30 24l30 -24l30 24l30 -24l30 24l30 -24l30 24l30 -24l30 24l30 -24" fill="none" stroke="#0B0B10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-3 330 172)"/>
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:68px;height:124px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="504" width="920" height="360" rx="0" fill="#C9A7FF" stroke="#0B0B10" stroke-width="4" transform="rotate(-1.4 540 684)" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="504" width="920" height="360" rx="0" fill="#FFF8EC" stroke="#0B0B10" stroke-width="4" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="504" width="920" height="360" rx="0" fill="url(#trama-papel)" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="116" y="528" width="848" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:50px;color:#0B0B10;height:312px;">{{cuerpo}}</div>
+    </foreignObject>
+    <g id="imagen-apoyo-3" class="hueco-imagen" data-campo="{{imagen_apoyo_3}}" data-opcional="true">
+      <title>Foto de apoyo</title>
+      <rect x="80" y="880" width="920" height="250" fill="#FFFFFF" fill-opacity=".35" stroke="#0B0B10" stroke-opacity=".6" stroke-width="4" stroke-dasharray="16 10"/>
+      <g clip-path="url(#recorte-foto-3)"><image x="80" y="880" width="920" height="250" preserveAspectRatio="xMidYMid slice" href="{{imagen_apoyo_3}}"/></g>
+      <rect x="80" y="880" width="920" height="250" fill="none" stroke="#FFF8EC" stroke-width="22"/>
+      <rect x="69" y="869" width="942" height="272" fill="none" stroke="#0B0B10" stroke-width="3"/>
+    </g>
+    <g id="progreso-3">
+      <rect x="80" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 150 1181)"/>
+      <rect x="236" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 306 1181)"/>
+      <rect x="392" y="1172" width="140" height="18" fill="#FFE14D" stroke="#0B0B10" stroke-width="4" transform="rotate(2 462 1181)"/>
+      <rect x="548" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 618 1181)"/>
+      <rect x="704" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 774 1181)"/>
+      <rect x="860" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 930 1181)"/>
+    </g>
+  </g>
+  <!-- ============ Slide 4 · desarrollo: número en sticker redondo, título de afiche y papel ============ -->
+  <g id="slide-4" class="slide" data-rol="desarrollo">
+    <rect width="1080" height="1350" fill="#C9A7FF"/>
+    <rect x="0" y="0" width="1080" height="1350" fill="url(#trama-imprenta)" mask="url(#mascara-sup)"/>
+    <polygon points="250,109 276,107 302,105 328,108 354,107 380,115 406,103 432,114 458,115 484,105 510,116 536,113 562,116 588,107 614,108 640,109 666,117 692,111 718,108 744,109 770,107 796,104 804,136 815,162 807,188 816,214 796,226 770,227 744,230 718,226 692,228 666,236 640,235 614,234 588,232 562,236 536,236 510,231 484,233 458,224 432,233 406,229 380,234 354,232 328,227 302,224 276,236 250,225 250,214 248,188 247,162 253,136" fill="#6FF2C2" transform="rotate(-3 530 170)"/>
+    <g transform="rotate(-8 170 210)">
+      <circle cx="170" cy="210" r="112" fill="#FFFFFF"/>
+      <circle cx="170" cy="210" r="98" fill="#FF5FA2" stroke="#0B0B10" stroke-width="5"/>
+      <text x="170" y="258" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="140" fill="#0B0B10">02</text>
+    </g>
+    <path d="M865 127L1035 127L1041 135L1035 142L1041 150L1035 158L1041 165L1035 173L865 173L859 165L865 158L859 150L865 142L859 135L865 127Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(35 950 150)"/>
+    <path d="M330 172l30 24l30 -24l30 24l30 -24l30 24l30 -24l30 24l30 -24l30 24l30 -24l30 24l30 -24l30 24l30 -24" fill="none" stroke="#0B0B10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-3 330 172)"/>
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:68px;height:124px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="504" width="920" height="360" rx="0" fill="#6FF2C2" stroke="#0B0B10" stroke-width="4" transform="rotate(-1.4 540 684)" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="504" width="920" height="360" rx="0" fill="#FFF8EC" stroke="#0B0B10" stroke-width="4" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="504" width="920" height="360" rx="0" fill="url(#trama-papel)" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="116" y="528" width="848" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:50px;color:#0B0B10;height:312px;">{{cuerpo}}</div>
+    </foreignObject>
+    <g id="imagen-apoyo-4" class="hueco-imagen" data-campo="{{imagen_apoyo_4}}" data-opcional="true">
+      <title>Foto de apoyo</title>
+      <rect x="80" y="880" width="920" height="250" fill="#FFFFFF" fill-opacity=".35" stroke="#0B0B10" stroke-opacity=".6" stroke-width="4" stroke-dasharray="16 10"/>
+      <g clip-path="url(#recorte-foto-4)"><image x="80" y="880" width="920" height="250" preserveAspectRatio="xMidYMid slice" href="{{imagen_apoyo_4}}"/></g>
+      <rect x="80" y="880" width="920" height="250" fill="none" stroke="#FFF8EC" stroke-width="22"/>
+      <rect x="69" y="869" width="942" height="272" fill="none" stroke="#0B0B10" stroke-width="3"/>
+    </g>
+    <g id="progreso-4">
+      <rect x="80" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 150 1181)"/>
+      <rect x="236" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 306 1181)"/>
+      <rect x="392" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 462 1181)"/>
+      <rect x="548" y="1172" width="140" height="18" fill="#FF5FA2" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 618 1181)"/>
+      <rect x="704" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 774 1181)"/>
+      <rect x="860" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 930 1181)"/>
+    </g>
+  </g>
+  <!-- ============ Slide 5 · cierre: el llamado en una entrada recortada ============ -->
+  <g id="slide-5" class="slide" data-rol="cierre">
+    <rect width="1080" height="1350" fill="#FFE14D"/>
+    <rect x="0" y="0" width="1080" height="1350" fill="url(#trama-imprenta)" mask="url(#mascara-sup)"/>
+    <polygon points="-30,56 -4,56 22,56 48,56 74,62 100,66 126,65 152,60 178,62 204,64 230,54 256,62 282,66 308,64 334,64 360,60 386,55 412,64 428,86 434,112 437,138 429,164 429,190 436,216 412,233 386,225 360,225 334,225 308,236 282,234 256,225 230,235 204,237 178,232 152,228 126,231 100,225 74,223 48,237 22,232 -4,230 -30,236 -31,216 -25,190 -25,164 -34,138 -33,112 -33,86" fill="#FF5FA2" transform="rotate(5 200 145)"/>
+    <polygon points="640,86 666,91 692,87 718,89 744,85 770,96 796,88 822,89 848,91 874,96 900,89 926,96 952,90 978,90 1004,90 1030,83 1056,89 1082,86 1108,83 1114,116 1105,142 1110,168 1113,194 1111,220 1108,238 1082,240 1056,241 1030,244 1004,234 978,241 952,236 926,237 900,244 874,240 848,241 822,244 796,246 770,239 744,242 718,240 692,240 666,243 640,239 640,220 640,194 646,168 643,142 645,116" fill="#5CC8FF" transform="rotate(-4 875 165)"/>
+    <polygon points="540,98 558,135 599,141 569,170 576,210 540,191 504,210 511,170 481,141 522,135" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round"/><polygon points="540,98 558,135 599,141 569,170 576,210 540,191 504,210 511,170 481,141 522,135" fill="#6FF2C2" stroke="#0B0B10" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M80 1250l30 22l30 -22l30 22l30 -22l30 22l30 -22l30 22l30 -22l30 22l30 -22" fill="none" stroke="#0B0B10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="rotate(0 80 1250)"/>
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:68px;text-align:center;height:124px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="532" width="920" height="258" rx="36" fill="#5CC8FF" stroke="#0B0B10" stroke-width="4" transform="rotate(2.2 540 661)" data-ancla="{{cta}}"/>
+    <rect x="80" y="532" width="920" height="258" rx="36" fill="#FF5FA2" stroke="#0B0B10" stroke-width="4" data-ancla="{{cta}}"/>
+    <rect x="80" y="532" width="920" height="258" rx="36" fill="url(#trama-papel)" data-ancla="{{cta}}"/>
+    <foreignObject x="140" y="580" width="800" height="162" data-campo="{{cta}}" data-lineas-max="3" data-fuente-min="36">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t sobre-acento" style="display:flex;align-items:center;justify-content:center;text-align:center;font-size:44px;line-height:54px;height:162px;">{{cta}}</div>
+    </foreignObject>
+    <g id="imagen-cierre" class="hueco-imagen" data-campo="{{imagen_cierre}}" data-opcional="true">
+      <title>Foto de cierre</title>
+      <rect x="80" y="830" width="920" height="300" fill="#FFFFFF" fill-opacity=".35" stroke="#0B0B10" stroke-opacity=".6" stroke-width="4" stroke-dasharray="16 10"/>
+      <g clip-path="url(#recorte-foto-5)"><image x="80" y="830" width="920" height="300" preserveAspectRatio="xMidYMid slice" href="{{imagen_cierre}}"/></g>
+      <rect x="80" y="830" width="920" height="300" fill="none" stroke="#FFF8EC" stroke-width="22"/>
+      <rect x="69" y="819" width="942" height="322" fill="none" stroke="#0B0B10" stroke-width="3"/>
+    </g>
+    <g id="progreso-5">
+      <rect x="80" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 150 1181)"/>
+      <rect x="236" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 306 1181)"/>
+      <rect x="392" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 462 1181)"/>
+      <rect x="548" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 618 1181)"/>
+      <rect x="704" y="1172" width="140" height="18" fill="#FF5FA2" stroke="#0B0B10" stroke-width="4" transform="rotate(2 774 1181)"/>
+      <rect x="860" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 930 1181)"/>
+    </g>
+  </g>
+  <!-- ============ Slide 6 · fuentes: ficha de papel y sello (sin palabras fijas) ============ -->
+  <g id="slide-6" class="slide" data-rol="fuentes">
+    <rect width="1080" height="1350" fill="#6FF2C2"/>
+    <rect x="0" y="0" width="1080" height="1350" fill="url(#trama-imprenta)" mask="url(#mascara-sup)"/>
+    <polygon points="-20,86 6,77 32,81 58,86 84,85 110,75 136,75 162,79 188,74 214,76 240,74 266,82 292,84 318,86 344,75 370,83 396,82 422,75 448,85 474,87 500,76 506,106 499,132 500,158 507,184 505,210 495,236 500,239 474,240 448,238 422,236 396,237 370,243 344,233 318,241 292,239 266,233 240,238 214,242 188,240 162,234 136,247 110,244 84,247 58,234 32,237 6,234 -20,244 -23,236 -25,210 -21,184 -14,158 -16,132 -23,106" fill="#C9A7FF" transform="rotate(-3 240 160)"/>
+    <polygon points="160,101 174,145 219,158 181,185 183,232 145,205 101,220 116,176 87,139 134,139" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round"/><polygon points="160,101 174,145 219,158 181,185 183,232 145,205 101,220 116,176 87,139 134,139" fill="#FFE14D" stroke="#0B0B10" stroke-width="4" stroke-linejoin="round"/>
+    <text x="150" y="196" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="70" fill="#0B0B10">✓</text>
+    <rect x="80" y="391" width="920" height="306" rx="0" fill="#FF5FA2" stroke="#0B0B10" stroke-width="4" transform="rotate(-1.2 540 544)" data-ancla="{{fuente_atribucion}}"/>
+    <rect x="80" y="391" width="920" height="306" rx="0" fill="#FFF8EC" stroke="#0B0B10" stroke-width="4" data-ancla="{{fuente_atribucion}}"/>
+    <rect x="80" y="391" width="920" height="306" rx="0" fill="url(#trama-papel)" data-ancla="{{fuente_atribucion}}"/>
+    <foreignObject x="112" y="415" width="856" height="120" data-campo="{{fuente_atribucion}}" data-lineas-max="3" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:30px;line-height:40px;color:#0B0B10;height:120px;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <rect x="112" y="563" width="856" height="3" fill="#0B0B10" fill-opacity=".35"/>
+    <foreignObject x="112" y="593" width="856" height="80" data-campo="{{fuente_licencia}}" data-lineas-max="2" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:28px;line-height:40px;color:#0B0B10;font-weight:400;height:80px;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <path d="M440 369L640 369L646 377L640 384L646 392L640 400L646 407L640 415L440 415L434 407L440 400L434 392L440 384L434 377L440 369Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(-4 540 392)"/>
+    <rect x="80" y="737" width="920" height="56" fill="#0B0B10"/>
+    <foreignObject x="100" y="745" width="880" height="40" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:24px;line-height:40px;color:#FFE14D;height:40px;">{{sello_revision}}</div>
+    </foreignObject>
+    <g transform="rotate(-10 800 990)">
+      <circle cx="800" cy="990" r="150" fill="#FFF8EC" stroke="#0B0B10" stroke-width="6"/>
+      <circle cx="800" cy="990" r="128" fill="none" stroke="#FF5FA2" stroke-width="6" stroke-dasharray="14 10"/>
+      <path d="M730 990l48 50 100-130" fill="none" stroke="#FF5FA2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="800" y="1092" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="38" letter-spacing="4" fill="#0B0B10">FIDALIA</text>
+    </g>
+    <g id="progreso-6">
+      <rect x="80" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 150 1181)"/>
+      <rect x="236" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 306 1181)"/>
+      <rect x="392" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 462 1181)"/>
+      <rect x="548" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 618 1181)"/>
+      <rect x="704" y="1172" width="140" height="18" fill="#FFFFFF" stroke="#0B0B10" stroke-width="4" transform="rotate(2 774 1181)"/>
+      <rect x="860" y="1172" width="140" height="18" fill="#FF5FA2" stroke="#0B0B10" stroke-width="4" transform="rotate(-2 930 1181)"/>
+    </g>
+  </g>
+  <!-- ==== Moldes (app/moldes.py): aplicarMoldes los copia adentro del slide y conserva su progreso. ==== -->
+  <!-- Molde · Dato gigante: la cifra recortada sobre papeles -->
+  <g class="molde" data-molde="dato" data-tinta="#0B0B10">
+    <rect width="1080" height="1350" fill="#FFE14D"/>
+    <rect x="0" y="0" width="1080" height="1350" fill="url(#trama-imprenta)" mask="url(#mascara-sup)"/>
+    <polygon points="-20,135 6,146 32,141 58,143 84,134 110,134 136,143 162,139 188,134 214,146 240,142 266,144 292,134 318,145 344,134 370,145 396,139 422,138 448,141 474,146 500,137 526,135 552,140 578,136 575,166 575,192 574,218 576,244 577,270 577,296 584,322 577,348 580,374 575,400 578,426 573,452 577,478 578,493 552,503 526,501 500,496 474,500 448,506 422,494 396,504 370,499 344,500 318,505 292,499 266,500 240,503 214,507 188,498 162,505 136,503 110,502 84,499 58,498 32,494 6,495 -20,494 -17,478 -23,452 -25,426 -26,400 -15,374 -15,348 -18,322 -23,296 -24,270 -23,244 -21,218 -25,192 -21,166" fill="#5CC8FF" transform="rotate(-6 280 320)"/>
+    <polygon points="500,377 526,386 552,387 578,381 604,376 630,387 656,377 682,378 708,373 734,378 760,380 786,380 812,376 838,380 864,373 890,377 916,374 942,379 968,374 994,373 1020,377 1046,376 1072,381 1098,380 1124,406 1122,432 1123,458 1125,484 1118,510 1118,536 1127,562 1115,588 1123,614 1122,640 1114,666 1125,692 1125,718 1122,744 1098,763 1072,764 1046,755 1020,760 994,760 968,765 942,764 916,765 890,761 864,765 838,763 812,763 786,756 760,753 734,755 708,758 682,754 656,765 630,761 604,762 578,762 552,763 526,760 500,753 504,744 503,718 500,692 500,666 502,640 494,614 503,588 497,562 494,536 497,510 503,484 496,458 503,432 507,406" fill="#FF5FA2" transform="rotate(5 810 570)"/>
+    <foreignObject x="40" y="90" width="1000" height="720" data-campo="{{numero}}" data-lineas-max="1" data-fuente-min="200" data-paso="20" data-efecto-texto="numero" style="--ef-tinta:#FF5FA2;--ef-sombra:#0B0B10;--ef-acento:#FFFFFF;--ef-sobre:#0B0B10;--ef-corte:#0B0B10">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t numero" style="font-size:860px;line-height:720px;color:#0B0B10;text-align:center;letter-spacing:-8px;height:720px;">{{numero}}</div>
+    </foreignObject>
+    <rect x="66" y="830" width="920" height="168" rx="0" fill="#6FF2C2" stroke="#0B0B10" stroke-width="4" transform="rotate(-1.5 526 914)" data-ancla="{{titulo}}"/>
+    <rect x="66" y="830" width="920" height="168" rx="0" fill="#0B0B10" stroke="#0B0B10" stroke-width="4" data-ancla="{{titulo}}"/>
+    <rect x="66" y="830" width="920" height="168" rx="0" fill="url(#trama-papel)" data-ancla="{{titulo}}"/>
+    <foreignObject x="96" y="842" width="860" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="display:flex;align-items:center;font-size:76px;line-height:72px;color:#FFFFFF;height:144px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="66" y="1010" width="920" height="144" fill="#FFF8EC" stroke="#0B0B10" stroke-width="4"/>
+    <foreignObject x="96" y="1016" width="860" height="132" data-campo="{{cuerpo}}" data-lineas-max="3" data-fuente-min="28">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:34px;line-height:44px;color:#0B0B10;height:132px;">{{cuerpo}}</div>
+    </foreignObject>
+  </g>
+  <!-- Molde · Comparación: dos papeles pegados con cinta y un «VS» en sticker -->
+  <g class="molde" data-molde="comparacion">
+    <foreignObject x="80" y="110" width="920" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:80px;line-height:74px;height:144px;">{{titulo}}</div>
+    </foreignObject>
+    <g transform="rotate(-2 300 720)">
+      <rect x="50" y="320" width="510" height="800" fill="#FFE14D" stroke="#0B0B10" stroke-width="4"/>
+    <foreignObject x="92" y="366" width="420" height="126" data-campo="{{lado_a}}" data-lineas-max="1" data-fuente-min="56">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;color:#0B0B10;height:126px;">{{lado_a}}</div>
+    </foreignObject>
+      <rect x="92" y="512" width="96" height="10" fill="#0B0B10"/>
+    <foreignObject x="92" y="552" width="410" height="500" data-campo="{{texto_a}}" data-lineas-max="10" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:37px;line-height:50px;color:#0B0B10;height:500px;">{{texto_a}}</div>
+    </foreignObject>
+    </g>
+    <g transform="rotate(2.5 780 760)">
+      <rect x="536" y="376" width="500" height="780" fill="#FFF8EC" stroke="#0B0B10" stroke-width="4"/>
+    <foreignObject x="580" y="422" width="410" height="126" data-campo="{{lado_b}}" data-lineas-max="1" data-fuente-min="56">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;color:#0B0B10;height:126px;">{{lado_b}}</div>
+    </foreignObject>
+      <rect x="580" y="568" width="96" height="10" fill="#FF5FA2"/>
+    <foreignObject x="580" y="608" width="410" height="500" data-campo="{{texto_b}}" data-lineas-max="10" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:37px;line-height:50px;color:#0B0B10;height:500px;">{{texto_b}}</div>
+    </foreignObject>
+    </g>
+    <path d="M210 297L390 297L396 305L390 312L396 320L390 328L396 335L390 343L210 343L204 335L210 328L204 320L210 312L204 305L210 297Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(-8 300 320)"/>
+    <path d="M700 355L880 355L886 363L880 370L886 378L880 386L886 393L880 401L700 401L694 393L700 386L694 378L700 370L694 363L700 355Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(6 790 378)"/>
+    <circle cx="548" cy="330" r="86" fill="#FFFFFF"/>
+    <circle cx="548" cy="330" r="74" fill="#FF5FA2" stroke="#0B0B10" stroke-width="5"/>
+    <text x="548" y="358" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="76" fill="#0B0B10">VS</text>
+  </g>
+  <!-- Molde · Lista para marcar: casillas de papel y tildes de marcador -->
+  <g class="molde" data-molde="lista">
+    <foreignObject x="80" y="110" width="920" height="156" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="46" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:84px;line-height:78px;height:156px;">{{titulo}}</div>
+    </foreignObject>
+    <g fill="#FFF8EC" stroke="#0B0B10" stroke-width="4"><rect x="80" y="440" width="112" height="112" transform="rotate(-3 136 496)"/><rect x="80" y="622" width="112" height="112" transform="rotate(2 136 678)"/><rect x="80" y="802" width="112" height="112" transform="rotate(-2 136 858)"/><rect x="80" y="984" width="112" height="112" transform="rotate(3 136 1040)"/></g>
+    <g fill="none" stroke="#FF5FA2" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M100 494l36 42 70-100"/><path d="M100 676l36 40 70-100"/><path d="M100 856l38 42 68-100"/></g>
+    <foreignObject x="240" y="438" width="760" height="112" data-campo="{{punto_1}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_1}}</div>
+    </foreignObject>
+    <foreignObject x="240" y="620" width="760" height="112" data-campo="{{punto_2}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_2}}</div>
+    </foreignObject>
+    <foreignObject x="240" y="800" width="760" height="112" data-campo="{{punto_3}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_3}}</div>
+    </foreignObject>
+    <foreignObject x="240" y="982" width="760" height="112" data-campo="{{punto_4}}" data-lineas-max="2" data-fuente-min="32">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_4}}</div>
+    </foreignObject>
+  </g>
+</svg>

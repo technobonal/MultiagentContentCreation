@@ -1,0 +1,78 @@
+"""Diseños de fondo claro y saturado (Neo-brutalista y Collage pop): misma estructura que Oscuro (cajas, huecos de foto
+y disposiciones), su ficha coincide con el SVG, el texto negro se lee sobre cada fondo en cada paleta, no ofrecen los
+efectos de letra clara y se pueden pedir en modo fijo sin desplazar a la de siempre."""
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from app.agentes.revisor_codigo import razon_contraste
+from app.moldes import disponibles
+from app.resolution import cargar_fichas, resolver
+
+CATALOGO = Path(__file__).resolve().parents[2] / "templates" / "catalog"
+PLANTILLAS = ["ig_carrusel_pasos_neobrutal_6slides", "ig_carrusel_pasos_collage_6slides"]
+OSCURO = json.loads((CATALOGO / "ig_carrusel_pasos_oscuro_6slides" / "card.json").read_text(encoding="utf-8"))
+NEG, BLA = "#0B0B10", "#FFFFFF"
+
+
+def cargar(pid: str) -> tuple[dict, str]:
+    return (json.loads((CATALOGO / pid / "card.json").read_text(encoding="utf-8")),
+            (CATALOGO / pid / "template.svg").read_text(encoding="utf-8"))
+
+
+def grupo(svg: str, n: int) -> str:
+    inicio = svg.index(f'<g id="slide-{n}"')
+    fin = svg.index(f'<g id="slide-{n + 1}"') if n < 6 else svg.index('<g class="molde"')
+    return svg[inicio:fin]
+
+
+@pytest.mark.parametrize("pid", PLANTILLAS)
+def test_la_ficha_y_el_svg_tienen_los_mismos_campos_de_texto(pid):
+    ficha, svg = cargar(pid)
+    for s in ficha["slides"]:
+        textos = {c["nombre"].strip("{}") for c in s["campos"] if c["tipo"] != "imagen"}
+        assert set(re.findall(r'<foreignObject[^>]*data-campo="\{\{(\w+)\}\}"', grupo(svg, s["numero"]))) == textos
+
+
+@pytest.mark.parametrize("pid", PLANTILLAS)
+def test_misma_estructura_de_fotos_que_oscuro(pid):
+    ficha, _ = cargar(pid)
+    for propia, oscuro in zip(ficha["slides"], OSCURO["slides"]):
+        assert [c["nombre"] for c in propia["campos"]] == [c["nombre"] for c in oscuro["campos"]]
+        for cp, co in zip(propia["campos"], oscuro["campos"]):
+            if cp["tipo"] == "imagen":
+                assert cp["hueco"] == co["hueco"]
+
+
+@pytest.mark.parametrize("pid", PLANTILLAS)
+def test_moldes_y_efectos_sin_letra_clara(pid):
+    ficha, svg = cargar(pid)
+    assert disponibles(ficha, None) == {"dato": [3, 4], "comparacion": [3, 4], "lista": [3, 4]}
+    assert 'data-efecto-texto="portada"' in grupo(svg, 1) and 'data-efecto-texto="numero"' in svg
+    ids = {e["id"] for e in ficha["efectos"]}
+    assert "galaxia" not in ids and "neon" not in ids and {"holografico", "aurora", "lava"} <= ids
+
+
+@pytest.mark.parametrize("pid", PLANTILLAS)
+def test_el_texto_negro_se_lee_sobre_cada_fondo_en_cada_paleta(pid):
+    ficha, _ = cargar(pid)
+    for v in ficha["variantes"]:
+        fondos = {v["reemplazos"].get(s["fondo"], s["fondo"]) for s in ficha["slides"]}
+        assert all(razon_contraste(NEG, f) >= 4.5 for f in fondos | {BLA}), (v["id"], fondos)
+
+
+@pytest.mark.parametrize("pid", PLANTILLAS)
+def test_cada_variante_cambia_colores_que_existen_en_el_svg(pid):
+    ficha, svg = cargar(pid)
+    for v in ficha["variantes"]:
+        assert all(de in svg for de in v["reemplazos"]), v["id"]
+
+
+@pytest.mark.parametrize("pid", PLANTILLAS)
+def test_se_puede_pedir_en_modo_fijo_y_no_reemplaza_a_la_de_siempre_en_auto(pid):
+    entrada = {"destino": {"red": "instagram", "formato": "carrusel_1080x1350"}, "fuente": {"idioma_salida": "es"}}
+    auto, _ = resolver(entrada, cargar_fichas())
+    fija, errores = resolver(entrada | {"diseno": {"plantilla": {"modo": "fijo", "valor": pid}}}, cargar_fichas())
+    assert auto.plantilla_id != pid and errores == [] and fija.plantilla_id == pid
