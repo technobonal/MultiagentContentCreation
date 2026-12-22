@@ -32,10 +32,10 @@ def test_unir_textos_trabaja_por_slide():
 
 
 @pytest.mark.parametrize("nombre", FICHAS)
-def test_las_fichas_ofrecen_los_tres_moldes_y_los_cuatro_efectos(nombre):
+def test_las_fichas_ofrecen_los_tres_moldes_y_los_doce_efectos(nombre):
     ficha = FICHAS[nombre]
     assert disponibles(ficha, None) == {"dato": [3, 4], "comparacion": [3, 4], "lista": [3, 4]}
-    assert {e["id"] for e in ficha["efectos"]} == {"marcador", "bloque3d", "corte", "trama"}
+    assert {e["id"] for e in ficha["efectos"]} == {"marcador", "bloque3d", "corte", "trama", "holografico", "globo", "aurora", "neon", "purpurina", "galaxia", "lava", "liquido"}
 
 
 def test_disponibles_respeta_lo_permitido_y_los_slides_con_foto():

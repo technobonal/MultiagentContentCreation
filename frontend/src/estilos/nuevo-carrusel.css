@@ -2266,3 +2266,54 @@
     scrollbar-width: thin;
   }
 }
+
+/* Materiales: el degradado recortado a la letra y un borde oscuro hecho con sombras, como en el carrusel. */
+.muestra-efecto--holografico,
+.muestra-efecto--globo,
+.muestra-efecto--aurora,
+.muestra-efecto--purpurina,
+.muestra-efecto--galaxia,
+.muestra-efecto--lava,
+.muestra-efecto--liquido {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(1px 0 0 #140b2a) drop-shadow(-1px 0 0 #140b2a) drop-shadow(0 1px 0 #140b2a) drop-shadow(0 -1px 0 #140b2a);
+}
+
+.muestra-efecto--holografico {
+  background-image: linear-gradient(112deg, #ff5fc8, #6ff3ff 35%, #a98bff 55%, #fff29a 75%, #ff7ad6);
+}
+
+.muestra-efecto--globo {
+  background-image: linear-gradient(180deg, transparent 15%, #fff 22% 32%, transparent 42%),
+    linear-gradient(180deg, #bae6fd, #38bdf8 50%, #0c4a6e);
+}
+
+.muestra-efecto--aurora {
+  background-image: linear-gradient(100deg, #ff2ea6, #a855f7 45%, #22d3ee);
+}
+
+.muestra-efecto--purpurina {
+  background-image: radial-gradient(circle, #fff 0 1px, transparent 1.5px), linear-gradient(112deg, #ff4fc3, #b57bff 35%, #5fe3ff 60%, #ffe16b);
+  background-size: 4px 4px, 100% 100%;
+}
+
+.muestra-efecto--galaxia {
+  background-image: radial-gradient(circle, #fff 0 .6px, transparent 1px), radial-gradient(circle at 30% 40%, #d946ef, transparent 60%),
+    linear-gradient(180deg, #4c1d95, #0c4a6e);
+  background-size: 5px 5px, 100% 100%, 100% 100%;
+}
+
+.muestra-efecto--lava {
+  background-image: radial-gradient(circle at 30% 30%, #fff3a0, transparent 40%), linear-gradient(160deg, #ffb020, #ff4d00 50%, #8a1000);
+}
+
+.muestra-efecto--liquido {
+  background-image: repeating-radial-gradient(circle at 20% 80%, #ff7ad9 0 3px, #4fe6ff 3px 6px, #8bffc9 6px 9px);
+}
+
+.muestra-efecto--neon {
+  color: #fff;
+  text-shadow: 0 0 2px #ff2ea6, 0 0 6px #ff2ea6, 0 0 10px #a855f7;
+}

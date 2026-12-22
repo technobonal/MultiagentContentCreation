@@ -20,6 +20,14 @@ export const EFECTOS: readonly { id: "auto" | EfectoTexto | "ninguno"; nombre: s
   { id: "bloque3d", nombre: "Bloque 3D" },
   { id: "corte", nombre: "Corte" },
   { id: "trama", nombre: "Trama" },
+  { id: "holografico", nombre: "Holográfico" },
+  { id: "globo", nombre: "Globo" },
+  { id: "aurora", nombre: "Aurora" },
+  { id: "neon", nombre: "Neón" },
+  { id: "purpurina", nombre: "Purpurina" },
+  { id: "galaxia", nombre: "Galaxia" },
+  { id: "lava", nombre: "Lava" },
+  { id: "liquido", nombre: "Líquido" },
   { id: "ninguno", nombre: "Sin efecto" },
 ];
 

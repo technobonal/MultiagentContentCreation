@@ -144,7 +144,7 @@ export interface MoldeDeSlide {
   readonly molde: Molde;
 }
 /** Efectos de texto de las letras grandes (efecto_id). */
-export type EfectoTexto = "marcador" | "bloque3d" | "corte" | "trama";
+export type EfectoTexto = "marcador" | "bloque3d" | "corte" | "trama" | "holografico" | "globo" | "aurora" | "neon" | "purpurina" | "galaxia" | "lava" | "liquido";
 export interface PayloadPlantillaElegida {
   /** Slides que usan un molde en este run; ausente si van todos como siempre. */
   readonly moldes?: readonly MoldeDeSlide[];

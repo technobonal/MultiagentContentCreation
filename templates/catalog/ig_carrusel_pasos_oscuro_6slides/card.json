@@ -171,7 +171,15 @@
     {"id": "marcador", "nombre": "Marcador a mano"},
     {"id": "bloque3d", "nombre": "Bloque 3D"},
     {"id": "corte", "nombre": "Corte"},
-    {"id": "trama", "nombre": "Trama impresa"}
+    {"id": "trama", "nombre": "Trama impresa"},
+    {"id": "holografico", "nombre": "Holográfico"},
+    {"id": "globo", "nombre": "Globo"},
+    {"id": "aurora", "nombre": "Aurora"},
+    {"id": "neon", "nombre": "Neón"},
+    {"id": "purpurina", "nombre": "Purpurina"},
+    {"id": "galaxia", "nombre": "Galaxia"},
+    {"id": "lava", "nombre": "Lava"},
+    {"id": "liquido", "nombre": "Líquido"}
   ],
   "recursos": {
     "fuentes_tipograficas": [

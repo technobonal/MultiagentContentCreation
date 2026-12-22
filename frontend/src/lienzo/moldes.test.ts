@@ -130,6 +130,31 @@ describe("efecto en todos los títulos", () => {
     expect(d.querySelector('[data-campo="{{cuerpo}}"]')!.hasAttribute("data-efecto-activo")).toBe(false);
   });
 
+  it("los materiales y las texturas marcan la letra y su CSS pone el material encima, en ::after", () => {
+    for (const material of ["holografico", "globo", "aurora", "purpurina", "galaxia", "lava", "liquido"] as const) {
+      const d = doc(aplicarEfecto(CARRUSEL, material));
+      const titulo3 = d.querySelector('[id="slide-3"] [data-campo="{{titulo}}"]')!;
+      expect(titulo3.querySelector("div")!.getAttribute("class")).toBe(`t impacto efecto efecto-${material}`);
+      // El fondo de un elemento se pinta debajo de sus capas con z-index negativo: el material no puede ir en él.
+      const css = d.querySelector("style")!.textContent ?? "";
+      expect(css).toMatch(new RegExp(`\\.efecto-${material}::after \\{ background:[^}]*background-clip:text`));
+      expect(css).not.toMatch(new RegExp(`\\.efecto-${material} \\{[^}]*background:`));
+    }
+  });
+
+  it("el neón es letra blanca con el resplandor detrás (sin capa de material)", () => {
+    const css = doc(aplicarEfecto(CARRUSEL, "neon")).querySelector("style")!.textContent ?? "";
+    expect(css).toContain(".efecto-neon::after { content:none; }");
+    expect(css).toMatch(/\.efecto-neon::before \{ z-index:-1;[^}]*drop-shadow/);
+  });
+
+  it("las texturas son SVG de ruido en línea, sin pedir archivos afuera", () => {
+    const css = doc(aplicarEfecto(CARRUSEL, "lava")).querySelector("style")!.textContent ?? "";
+    expect(css).toContain('url("data:image/svg+xml,');
+    expect(css).toContain(encodeURIComponent("<feTurbulence"));
+    expect(css).not.toMatch(/url\("?https?:/);
+  });
+
   it("un slide que ya tiene su letra grande con efecto (la cifra) no suma otro", () => {
     const d = doc(aplicarEfecto(CARRUSEL, "trama"));
     expect(d.querySelector('[id="slide-4"] [data-campo="{{titulo}}"]')!.hasAttribute("data-efecto-activo")).toBe(false);

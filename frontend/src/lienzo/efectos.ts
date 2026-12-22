@@ -1,6 +1,7 @@
 /**
- * efectos.ts — Efectos de texto de las letras grandes (portada, títulos y dato gigante): marcador, bloque 3D, corte y
- * trama. El efecto elegido vale para TODOS los títulos del carrusel: un solo estilo de letra en toda la pieza.
+ * efectos.ts — Efectos de texto de las letras grandes (portada, títulos y dato gigante): marcador, bloque 3D, corte,
+ * trama, neón, los materiales (holográfico, globo, aurora) y las texturas (purpurina, galaxia, lava, líquido). El
+ * efecto elegido vale para TODOS los títulos del carrusel: un solo estilo de letra en toda la pieza.
  *
  * El SVG de la plantilla marca qué cajas los aceptan (`data-efecto-texto`), cómo cambia la caja cuando hay efecto
  * (`data-efecto-caja="y:276;alto:336;fuente:124;linea:112;min:76"`) y con qué colores (`--ef-*` en su style, en hex:
@@ -13,6 +14,71 @@ import type { EfectoTexto } from "../timeline/types.ts";
 /** `box` y sombras en `em`: el efecto escala con la letra cuando el texto se achica para entrar. */
 const pila = (capas: number, paso: number) =>
   Array.from({ length: capas }, (_, i) => `${((i + 1) * paso).toFixed(4)}em ${((i + 1) * paso).toFixed(4)}em 0 var(--ef-sombra)`).join(",");
+
+/**
+ * Materiales (al estilo de los efectos de texto de Adobe), en tres capas del mismo texto: ::before es el borde oscuro
+ * con su sombra, la letra misma es el cuerpo engordado y ::after (encima) lleva el material, un degradado recortado
+ * al texto. El fondo de un elemento se pinta debajo de sus capas con z-index negativo: por eso el material va en
+ * ::after y no en el fondo de la letra. El degradado se repite por renglón (`1lh`) para que cada línea tenga su
+ * brillo. El borde es oscuro fijo: se lee sobre fondo claro u oscuro.
+ */
+const MATERIAL = "-webkit-text-stroke:0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;";
+const CUERPO = (color: string, grosor: string) => `text-shadow:none;-webkit-text-fill-color:${color};-webkit-text-stroke:${grosor} ${color};`;
+const BORDE = (color: string, grosor: string, baja: string) =>
+  `z-index:-1;-webkit-text-fill-color:${color};-webkit-text-stroke:${grosor} ${color};transform:translateY(${baja});`;
+const BRILLO = "linear-gradient(180deg,transparent 0 14%,rgb(255 255 255/.7) 20% 24%,transparent 32%) 0 0/100% 1lh";
+/** Textura de ruido (feTurbulence) como imagen SVG en línea, en mosaico sin costuras: el grano de los efectos tipo Adobe. */
+const textura = (lado: number, filtro: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${lado}' height='${lado}'><filter id='f' x='0' y='0' width='100%' height='100%'>${filtro}</filter><rect width='100%' height='100%' filter='url(#f)'/></svg>`,
+  )}") 0 0/${lado}px ${lado}px`;
+const RUIDO = (frecuencia: number, octavas: number, semilla: number, tipo = "fractalNoise") =>
+  `<feTurbulence type='${tipo}' baseFrequency='${frecuencia}' numOctaves='${octavas}' seed='${semilla}' stitchTiles='stitch'/>`;
+/** Puntos blancos donde el ruido pasa un umbral: brillos de purpurina o estrellas. */
+const DESTELLOS = (lado: number, frecuencia: number, umbral: number, semilla: number) =>
+  textura(lado, `${RUIDO(frecuencia, 2, semilla)}<feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 14 ${-umbral * 14}'/>`);
+const TEXTURAS = `
+.plantilla-svg .efecto-purpurina { ${CUERPO("#F3E8FF", ".04em")} }
+.plantilla-svg .efecto-purpurina::after { background:${DESTELLOS(90, 0.9, 0.62, 3)}, ${DESTELLOS(140, 0.55, 0.66, 8)},
+    ${textura(160, `${RUIDO(0.7, 2, 5)}<feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 -.55'/>`)},
+    linear-gradient(112deg,#FF4FC3 0%,#B57BFF 30%,#5FE3FF 55%,#FFE16B 78%,#FF6AD5 100%); ${MATERIAL} }
+.plantilla-svg .efecto-purpurina::before { ${BORDE("#1B1035", ".11em", ".03em")} filter:drop-shadow(0 0 .14em rgb(255 79 195/.7)); }
+.plantilla-svg .efecto-galaxia { ${CUERPO("#C4B5FD", ".04em")} }
+.plantilla-svg .efecto-galaxia::after { background:${DESTELLOS(120, 0.85, 0.7, 11)},
+    ${textura(320, `${RUIDO(0.012, 4, 2)}<feColorMatrix values='1.9 0 0 0 -.45 0 .5 0 0 -.1 0 0 2.2 0 -.35 0 0 0 0 1'/>`)},
+    linear-gradient(180deg,#2A0B5E,#120835 55%,#06263F); ${MATERIAL} }
+.plantilla-svg .efecto-galaxia::before { ${BORDE("#F5EEFF", ".07em", "0")} filter:drop-shadow(0 0 .1em #A855F7) drop-shadow(0 0 .25em rgb(34 211 238/.55)); }
+.plantilla-svg .efecto-lava { ${CUERPO("#FF5A1F", ".04em")} }
+.plantilla-svg .efecto-lava::after { background:${textura(260, `${RUIDO(0.028, 3, 7)}<feColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/>` +
+    "<feComponentTransfer><feFuncR type='table' tableValues='.25 .85 1 1 1'/><feFuncG type='table' tableValues='0 .05 .35 .75 1'/>" +
+    "<feFuncB type='table' tableValues='0 0 0 .1 .7'/></feComponentTransfer>")}; ${MATERIAL} }
+.plantilla-svg .efecto-lava::before { ${BORDE("#1A0500", ".11em", ".035em")} filter:drop-shadow(0 0 .16em rgb(255 106 0/.8)); }
+.plantilla-svg .efecto-liquido { ${CUERPO("#E0F2FE", ".04em")} }
+.plantilla-svg .efecto-liquido::after { background:${BRILLO},
+    ${textura(300, `${RUIDO(0.018, 2, 4, "turbulence")}<feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -.2'/><feComponentTransfer><feFuncA type='table' tableValues='0 .9 0 .9 0'/></feComponentTransfer>`)},
+    linear-gradient(120deg,#FF7AD9 0%,#9D7CFF 25%,#4FE6FF 50%,#8BFFC9 70%,#FF9EE6 100%); ${MATERIAL} }
+.plantilla-svg .efecto-liquido::before { ${BORDE("#141033", ".11em", ".03em")} filter:drop-shadow(0 0 .12em rgb(79 230 255/.7)); }
+`;
+const MATERIALES = `
+.plantilla-svg .efecto-holografico { ${CUERPO("#E9DDFF", ".04em")} }
+.plantilla-svg .efecto-holografico::after { background:${BRILLO},
+    linear-gradient(112deg,#FF5FC8 0%,#FFC4EC 14%,#6FF3FF 28%,#A98BFF 42%,#FFF29A 56%,#5FE3FF 70%,#FF7AD6 84%,#C7B8FF 100%); ${MATERIAL} }
+.plantilla-svg .efecto-holografico::before { ${BORDE("#1B1035", ".11em", ".03em")} filter:drop-shadow(0 0 .12em rgb(169 139 255/.75)); }
+.plantilla-svg .efecto-globo { ${CUERPO("var(--ef-acento)", ".085em")} }
+.plantilla-svg .efecto-globo::after { background:linear-gradient(180deg,transparent 0 12%,rgb(255 255 255/.92) 17% 25%,transparent 34%) 0 0/100% 1lh,
+    linear-gradient(180deg,color-mix(in srgb,var(--ef-acento) 45%,#fff) 0%,var(--ef-acento) 48%,color-mix(in srgb,var(--ef-acento) 62%,#000) 100%) 0 0/100% 1lh; ${MATERIAL} }
+.plantilla-svg .efecto-globo::before { ${BORDE("#120A24", ".18em", ".04em")} filter:drop-shadow(0 .06em .08em rgb(0 0 0/.4)); }
+.plantilla-svg .efecto-aurora { ${CUERPO("#F5D0FE", ".04em")} }
+.plantilla-svg .efecto-aurora::after { background:${BRILLO},
+    linear-gradient(100deg,#FF2EA6 0%,#FF6BD5 18%,#A855F7 40%,#7C83FF 58%,#22D3EE 80%,#7CF7FF 100%); ${MATERIAL} }
+.plantilla-svg .efecto-aurora::before { ${BORDE("#170B2E", ".11em", ".03em")} filter:drop-shadow(-.06em 0 .14em rgb(255 46 166/.7)) drop-shadow(.06em 0 .14em rgb(34 211 238/.7)); }
+.plantilla-svg .efecto-neon { text-shadow:none; -webkit-text-fill-color:#FFFFFF; -webkit-text-stroke:.025em #FFE4FA; }
+.plantilla-svg .efecto-neon::before { z-index:-1; -webkit-text-fill-color:#FF2EA6; -webkit-text-stroke:.06em #FF2EA6;
+  filter:blur(.03em) drop-shadow(0 0 .08em #FF2EA6) drop-shadow(0 0 .22em #A855F7) drop-shadow(0 0 .45em rgb(34 211 238/.8)); }
+.plantilla-svg .efecto-neon::after { content:none; }
+.plantilla-svg .desde-abajo.efecto-globo::after { background-position:0 100%; }
+.plantilla-svg .desde-abajo.efecto-holografico::after, .plantilla-svg .desde-abajo.efecto-aurora::after { background-position:0 100%,0 0; }
+`;
 
 const CAPA = "content:attr(data-texto);position:absolute;inset:0;display:block;align-content:inherit;pointer-events:none;";
 
@@ -37,6 +103,8 @@ export const CSS_EFECTOS = `
   -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
 .plantilla-svg .efecto-trama::before { z-index:-1; color:var(--ef-sombra); -webkit-text-fill-color:var(--ef-sombra); transform:translate(.05em,.05em); }
 .plantilla-svg .desde-abajo { align-content:end; }
+${MATERIALES}
+${TEXTURAS}
 `;
 
 /** «y:276;alto:336» -> { y: 276, alto: 336 }. */
