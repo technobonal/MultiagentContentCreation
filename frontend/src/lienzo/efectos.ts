@@ -89,9 +89,15 @@ const HALO_MAX_PX = 28;
 const toparHalos = (css: string) =>
   css.replace(/drop-shadow\((\S+) (\S+) ([\d.]+)em /g, `drop-shadow($1 $2 min($3em,${HALO_MAX_PX}px) `);
 
-const CAPA = "content:attr(data-texto);position:absolute;inset:0;display:block;align-content:inherit;pointer-events:none;";
+/**
+ * Capas del efecto (::before y ::after). Sobresalen .3em arriba y abajo con el mismo relleno, así el texto queda en el
+ * mismo lugar pero el material alcanza las letras que pasan su caja (un número de 900 px con line-height menor):
+ * sin esto, el relleno se cortaba plano arriba (run_4314d75a).
+ */
+const CAPA = "content:attr(data-texto);position:absolute;inset:-.3em 0;padding:.3em 0;background-origin:content-box;-webkit-mask-origin:content-box;mask-origin:content-box;display:block;align-content:inherit;pointer-events:none;";
 
 export const CSS_EFECTOS = toparHalos(`
+.plantilla-svg foreignObject[data-efecto-texto]:has(> .efecto) { overflow:visible; }
 .plantilla-svg .efecto { overflow:visible; position:relative; isolation:isolate; color:var(--ef-tinta) !important; }
 .plantilla-svg .impacto { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; text-transform:uppercase; text-wrap:balance; }
 .plantilla-svg .efecto::before, .plantilla-svg .efecto::after { ${CAPA} background:none; -webkit-mask-image:none; mask-image:none; }
