@@ -781,7 +781,8 @@ async def _correr(
             actual = textos_vigentes[ed.slide]
             textos_vigentes[ed.slide] = replace(actual, campos={**actual.campos, ed.campo: ed.texto_despues})
         # «edición»: solo revisar (tope 1, sin corrección). «agente»: ciclo corregir→re-revisar con su tope.
-        corregir, tope = (_sin_correccion, 1) if pedido.modo == "edicion" else (corregir_medido, config.REVERIF_MAX_RONDAS)
+        corregir, tope = (_sin_correccion, 1) if pedido.modo == "edicion" else (corregir_medido, config.REVERIF_RONDAS_AGENTE)
+        corrector.reiniciar_escalera()
         res = await agentes.ciclo(
             EstadoCarrusel(dict(textos_vigentes), brief),
             revisar=revisar_medido, corregir=corregir, emitir=ejecucion.emitir,

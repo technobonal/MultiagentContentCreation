@@ -165,6 +165,14 @@ def _mapa_de_enteros(texto: str) -> dict[str, int]:
 # Los números reales de tu cuenta están en la consola de Groq (sección de límites).
 GROQ_TPM_POR_MODELO = _mapa_de_enteros(os.environ.get("GROQ_TPM_POR_MODELO", ""))
 
+# Tope de max_tokens por modelo (2026-12-22, run_7dbe7125): qwen tiene un límite de 1000 tokens de SALIDA por minuto
+# y Groq rechaza SIEMPRE un pedido con más («Request too large»). El corrector en lote pedía 1200 y el estratega 1200:
+# la llamada se perdía y el slide caía en gpt-oss, que es la ventana del revisor. Recortado, qwen responde (la salida
+# real del redactor: p99 922 tokens).
+LLM_TOPE_SALIDA_POR_MODELO = _mapa_de_enteros(
+    os.environ.get("LLM_TOPE_SALIDA_POR_MODELO", "qwen/qwen3.8-27b=1000")
+)
+
 # Tokens de salida que se piden (y se reservan en el límite por minuto) en cada llamada del revisor de
 # fidelidad. Medido en la 10A: una llamada gasta entre 1.200 y 1.750 tokens en total, entrada incluida.
 LLM_MAX_TOKENS_REVISOR = int(os.environ.get("LLM_MAX_TOKENS_REVISOR", "2000"))
@@ -323,6 +331,10 @@ APROBACION_TIMEOUT_SEG = float(os.environ.get("APROBACION_TIMEOUT_SEG", "900"))
 # Re-verificación a pedido (A5): cuántas veces se puede volver a verificar un slide en un mismo run antes de que
 # solo queden aprobar-con-excepción o rechazar. En modo «agente» cada pedido corre un ciclo interno de este tope.
 REVERIF_MAX_RONDAS = int(os.environ.get("REVERIF_MAX_RONDAS", "3"))
+# Rondas del ciclo interno de «Que lo corrija el agente» (2026-12-22, escalera de corrección): revisar + 3 escalones
+# (reescritura, reescritura estricta, red de seguridad por código) + la re-revisión final. Con 3 no llegaba a la red.
+# 5 = la red puede pasar dos veces (si la revisión final marca otra frase, también la quita; la red no usa LLM).
+REVERIF_RONDAS_AGENTE = int(os.environ.get("REVERIF_RONDAS_AGENTE", "5"))
 
 # OCR de PDF escaneados: ver PDF_OCR_MAX_PAGINAS arriba. Arranca encendido; PDF_OCR=0 vuelve a rechazarlos con `pdf_sin_texto`.
 PDF_OCR = _booleano(os.environ.get("PDF_OCR", ""), True)

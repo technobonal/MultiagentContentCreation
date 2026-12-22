@@ -63,6 +63,7 @@ class _SdkFalso:
         """Devuelve (o lanza) el siguiente paso del guion del modelo pedido."""
         modelo = kwargs["model"]
         self.llamadas.append(modelo)
+        self.topes = [*getattr(self, "topes", []), kwargs.get("max_completion_tokens")]
         paso = self.guion[modelo].pop(0)
         # Una excepción del guion se lanza; cualquier otra cosa es la respuesta.
         if isinstance(paso, Exception):
@@ -70,7 +71,7 @@ class _SdkFalso:
         return paso
 
 
-def _cliente(guion: dict[str, list]):
+def _cliente(guion: dict[str, list], **extra):
     """Cliente con rol «redactor» (qwen → respaldo, respaldo solo por falla) y todo inyectado."""
     reloj = _Reloj()
     sdk = _SdkFalso(guion)
@@ -85,6 +86,7 @@ def _cliente(guion: dict[str, list]):
         colchon_429_seg=0.5,
         reloj=reloj,
         dormir=reloj.dormir,
+        **extra,
     )
     return cliente, sdk, reloj
 
@@ -189,3 +191,22 @@ def test_el_bloqueo_con_pista_dura_la_pista_mas_el_colchon():
     cliente.limitador.bloquear(QWEN, cliente._bloqueo_429(_segundos_de_reintento(_error_429("try again in 19.8s."))))
 
     assert cliente.limitador.espera_necesaria(QWEN, 10) == pytest.approx(20.3, abs=0.01)
+
+
+def test_qwen_recibe_un_max_tokens_recortado_a_su_limite_de_salida():
+    """Pedir más salida que el límite por minuto de qwen hace que Groq lo rechace siempre: se recorta al tope."""
+    cliente, sdk, _ = _cliente({QWEN: [_respuesta()], RESPALDO: [_respuesta()]}, tope_salida_por_modelo={QWEN: 1000})
+    asyncio.run(cliente.completar("redactor", MENSAJES, json_mode=False, max_tokens=1200))
+    assert sdk.llamadas == [QWEN] and sdk.topes == [1000]
+
+
+def test_un_pedido_demasiado_grande_no_bloquea_a_qwen_para_los_slides_siguientes():
+    """«Request too large … exceed the enforced limit» es de ESTE pedido: el siguiente vuelve a qwen sin esperar
+    (antes quedaba bloqueado 20 s y los slides caían en gpt-oss, la ventana del revisor)."""
+    grande = _error_429("Request too large for model on output tokens per minute (OTPM): Limit 1000, Requested 1037. "
+                        "The request's expected output tokens exceed the enforced limit; reduce max_tokens")
+    cliente, sdk, reloj = _cliente({QWEN: [grande, _respuesta()], RESPALDO: [_respuesta()]})
+    _completar(cliente)
+    _completar(cliente)
+    assert sdk.llamadas == [QWEN, RESPALDO, QWEN]
+    assert reloj.dormidos == []

@@ -82,7 +82,7 @@ import re
 import time
 from collections import deque
 from contextvars import ContextVar
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -415,6 +415,7 @@ class ClienteGroq:
         bloqueo_429_max_seg: float | None = None,
         colchon_429_seg: float | None = None,
         max_tokens: int | None = None,
+        tope_salida_por_modelo: Mapping[str, int] | None = None,
         sdk: Any = None,
         reloj: Callable[[], float] = time.monotonic,
         dormir: Callable[[float], Awaitable[None]] = asyncio.sleep,
@@ -428,6 +429,10 @@ class ClienteGroq:
         # Con modelos de config se usan también las cadenas, reservas y extras de config; con modelos
         # inyectados (pruebas) todo eso arranca vacío y el comportamiento anterior no cambia.
         desde_config = modelos is None
+        # Tope de `max_tokens` por modelo (qwen: su límite de salida por minuto). Ver config.LLM_TOPE_SALIDA_POR_MODELO.
+        if tope_salida_por_modelo is None:
+            tope_salida_por_modelo = config.LLM_TOPE_SALIDA_POR_MODELO if desde_config else {}
+        self.tope_salida_por_modelo = dict(tope_salida_por_modelo)
 
         self.modelos = modelos or {
             "estratega": config.GROQ_MODELO_ESTRATEGA,
@@ -595,6 +600,11 @@ class ClienteGroq:
         al_fragmento: Callable[[str], None] | None = None,
     ) -> Any:
         """Una sola llamada al SDK, con los parámetros ya resueltos (en streaming si hay `al_fragmento`)."""
+        # Un `max_tokens` mayor que el límite de salida por minuto del modelo Groq lo rechaza SIEMPRE («Request too
+        # large»): se recorta al tope del modelo para que pueda responder en vez de perder la llamada.
+        tope = self.tope_salida_por_modelo.get(modelo)
+        if tope is not None:
+            max_tokens = min(max_tokens, tope)
         kwargs: dict[str, Any] = dict(
             model=modelo, messages=mensajes, temperature=temperatura, max_completion_tokens=max_tokens
         )
@@ -818,7 +828,10 @@ class ClienteGroq:
                 reintento = _segundos_de_reintento(e) if es_429 else None
                 # 429: el modelo se bloquea lo que Groq indica (o el valor fijo si no dice nada) para que
                 # ni esta ni otras llamadas lo usen mientras tanto.
-                if es_429:
+                # Excepción: «Request too large … exceed the enforced limit» no habla de la ventana sino del tamaño
+                # de ESTE pedido. Bloquear el modelo 20 s mandaba los slides siguientes a gpt-oss y dejaba al
+                # revisor sin cupo (43,8 s de espera en run_7dbe7125): solo se descarta para esta llamada.
+                if es_429 and "exceed the enforced limit" not in str(e).lower():
                     self.limitador.bloquear(modelo, self._bloqueo_429(reintento))
                     # «... on tokens per day (TPD)»: el cupo del día se acabó; el tablero lo muestra como señal de parar.
                     if "per day" in str(e).lower():

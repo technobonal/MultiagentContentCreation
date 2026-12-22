@@ -25,10 +25,19 @@ from app.agentes.ciclo_correccion import HallazgoAbierto, Revision
 from app.agentes.comun import AgenteError
 from app.agentes.estratega import Brief
 from app.agentes.cliente_llm import LLMError
-from app.agentes.redactor import PedidoLote, TextoSlide, redactar_lote, redactar_slide
+from app.agentes.red_seguridad import arreglar_slide
+from app.agentes.redactor import PedidoLote, TextoSlide, campos_del_redactor, redactar_lote, redactar_slide
 from app.agentes.revisor_fidelidad import aviso_idioma
 
 log = logging.getLogger(__name__)
+
+# Escalón 2 de la escalera: va primero entre las correcciones (parte variable del mensaje: no rompe el caché).
+CORRECCION_ESTRICTA = (
+    "[MODO ESTRICTO] La corrección anterior no alcanzó. Reescribí la frase marcada diciendo SOLO lo que dicen los "
+    "fragmentos, como traducción literal si la fuente está en otro idioma: sin cifras, promesas, adjetivos ni "
+    "beneficios que no estén escritos ahí. Si los fragmentos no respaldan esa idea, sacá la frase y usá otra que sí "
+    "esté en ellos."
+)
 
 # Límites de las correcciones que se le pasan al redactor (para no inflar el prompt).
 MAX_CORRECCIONES = 5
@@ -151,6 +160,17 @@ class CorrectorCarrusel:
         self._lote_max = max(1, lote_max)  # 1 = sin lote (una llamada por slide, como antes)
         # CR1: reescrituras ya hechas en lote, por (slide, correcciones); `corregir` las toma sin otra llamada.
         self._anticipados: dict[tuple[int, tuple[str, ...]], TextoSlide] = {}
+        # Escalera: último escalón usado por slide. Va por slide y no por hallazgo porque cada reescritura cambia la
+        # frase, y el revisor la marca como un hallazgo NUEVO (otra evidencia) con sus intentos en cero.
+        self._escalones: dict[int, int] = {}
+
+    def _escalon(self, slide: int, hallazgos: list[HallazgoAbierto]) -> int:
+        """Escalón que toca: uno más que el último usado en el slide o que los intentos de sus hallazgos."""
+        return 1 + max(self._escalones.get(slide, 0), *(h.intentos for h in hallazgos))
+
+    def reiniciar_escalera(self) -> None:
+        """Cada «Que lo corrija el agente» arranca la escalera desde el escalón que digan sus hallazgos."""
+        self._escalones.clear()
 
     async def anticipar(self, grupos: list[tuple[str | None, int | None, list[HallazgoAbierto]]], estado: EstadoCarrusel) -> None:
         """CR1: pide en lote las reescrituras del redactor de la ronda. Si el lote falla, no pasa nada: cada slide
@@ -159,7 +179,7 @@ class CorrectorCarrusel:
         pedidos = [
             PedidoLote(slide, self._correcciones(lista))
             for responsable, slide, lista in grupos
-            if responsable == "redactor" and slide is not None
+            if responsable == "redactor" and slide is not None and self._escalon(slide, lista) == 1  # el lote es escalón 1
         ]
         if self._lote_max < 2 or len(pedidos) < 2:
             return
@@ -195,8 +215,20 @@ class CorrectorCarrusel:
     async def _corregir_redactor(
         self, slide: int, hallazgos: list[HallazgoAbierto], estado: EstadoCarrusel
     ) -> EstadoCarrusel:
-        """Reescribe el slide con las correcciones del revisor; si el redactor falla, deja el estado igual."""
+        """Escalera de corrección (2026-12-22): el escalón sale de cuántas veces ya se intentó cada hallazgo.
+
+        1. Reescritura normal con las correcciones del revisor.
+        2. Reescritura estricta: decir solo lo que dicen los fragmentos (traducción literal) o quitar la frase.
+        3. Red de seguridad por código (`red_seguridad`): quita las frases marcadas. También entra si el redactor
+           falla en los escalones 1 o 2: un slide marcado nunca vuelve sin cambios a la persona.
+        """
+        escalon = self._escalon(slide, hallazgos)
+        self._escalones[slide] = escalon
+        if escalon >= 3:
+            return self._red_de_seguridad(slide, hallazgos, estado)
         correcciones = self._correcciones(hallazgos)
+        if escalon == 2:
+            correcciones = (CORRECCION_ESTRICTA, *correcciones)
         # CR1: si ya salió en el lote de esta ronda, no se gasta otra llamada.
         anticipado = self._anticipados.pop((slide, correcciones), None)
         if anticipado is not None:
@@ -206,8 +238,29 @@ class CorrectorCarrusel:
                 self.cliente, self.entrada, self.resolucion, self.fuente, estado.brief, slide,
                 correcciones=correcciones, lecciones=self._lecciones,
             )
-        except AgenteError as exc:  # salida inválida o truncada: el hallazgo persistirá y el ciclo decide
-            log.warning("El redactor no pudo reescribir el slide %s: %s", slide, exc)
-            return estado
+        except (AgenteError, LLMError) as exc:  # salida inválida, truncada o sin cupo: salta a la red
+            log.warning("El redactor no pudo reescribir el slide %s (%s): entra la red de seguridad", slide, exc)
+            return self._red_de_seguridad(slide, hallazgos, estado)
         # Estado nuevo con una copia del diccionario: el anterior no se toca.
         return replace(estado, textos={**estado.textos, slide: nuevo})
+
+    def _red_de_seguridad(self, slide: int, hallazgos: list[HallazgoAbierto], estado: EstadoCarrusel) -> EstadoCarrusel:
+        """Escalón 3: arregla el slide por código. Si no reconoce ninguna frase marcada, deja el estado igual."""
+        slides = (getattr(self.resolucion, "ficha", None) or {}).get("slides", ())
+        ficha = next((s for s in slides if s["numero"] == slide), None)
+        actual = estado.textos.get(slide)
+        if ficha is None or actual is None:
+            return estado
+        campos = campos_del_redactor(ficha)
+        obligatorios = {c["nombre"].strip("{}") for c in ficha["campos"] if c.get("obligatorio")}
+        indices = getattr(estado.brief, "fragmentos_por_slide", {}).get(slide, ())
+        fragmentos = [self.fuente.fragmentos[i] for i in indices]
+        arreglo = arreglar_slide(
+            actual, campos, obligatorios, [h.payload for h in hallazgos], fragmentos,
+            mismo_idioma=not _aviso_idioma(self.entrada, self.fuente),
+        )
+        if arreglo is None:
+            log.warning("Red de seguridad: el slide %s no tiene frases reconocibles para quitar", slide)
+            return estado
+        log.info("Red de seguridad: slide %s arreglado por código (%s)", slide, arreglo.acciones)
+        return replace(estado, textos={**estado.textos, slide: arreglo.texto})
