@@ -102,6 +102,8 @@ class Ejecucion:
         # SD3a: el registro pone acá cómo devolver el turno de generación (None = no tiene turno). Se llama al pedir
         # la aprobación (esperar a una persona no ocupa un turno) y al terminar; llamarlo de más no hace nada.
         self.liberar_turno: Callable[[], None] | None = None
+        # Retoques de diseño con el carrusel ya terminado (hoy, el efecto de las letras); van aparte de los eventos.
+        self.ajustes: dict = {}
 
     def soltar_turno(self) -> None:
         """Devuelve el turno de generación (si lo tenía) para que arranque el siguiente de la fila."""
@@ -119,7 +121,7 @@ class Ejecucion:
         run_json = persistencia.serializar(
             self.run_id, self.entrada, self.origen, self.estado.value, self.fallo, list(self.eventos),
             {r: m for r, (_d, m) in self._imagenes.items()},
-            asdict(self.resolucion) if is_dataclass(self.resolucion) else None, self.dueno,
+            asdict(self.resolucion) if is_dataclass(self.resolucion) else None, self.dueno, self.ajustes,
         )
         nuevas = {r: v for r, v in self._imagenes.items() if r not in self.imagenes_guardadas}
         return run_json, nuevas
@@ -349,8 +351,9 @@ class RegistroRuns:
         if ejecucion is None:
             ejecucion = _desde_guardado(datos, reanudar=self.al_reanudar is not None)
             self._runs[run_id] = ejecucion
+            # Uno terminado solo se vuelve a guardar si se retoca su diseño (ajustes); sus eventos no cambian.
+            ejecucion.al_cambiar = self._programar_guardado
             if ejecucion.reanudada:
-                ejecucion.al_cambiar = self._programar_guardado
                 ejecucion._esperando_decision = True  # ya, sin esperar a la tarea: una decisión puede llegar enseguida
                 self.lanzar(self.al_reanudar(ejecucion), ejecucion)
                 log.info("Run %s recuperado esperando la aprobación: se reanuda la espera", run_id)
@@ -491,6 +494,7 @@ def _desde_guardado(datos: dict, reanudar: bool = False) -> Ejecucion:
     ejecucion = Ejecucion(datos["run_id"], datos.get("entrada") or {}, resolucion, datos.get("origen", "real"))
     ejecucion.eventos = list(datos.get("eventos") or [])
     ejecucion.dueno = datos.get("dueno") or "local"  # SD1c: los de antes de las cuentas no lo guardaban
+    ejecucion.ajustes = dict(datos.get("ajustes") or {})
     ejecucion._imagenes = dict(datos.get("imagenes_datos") or {})
     ejecucion.imagenes_guardadas = set(ejecucion._imagenes)
     try:

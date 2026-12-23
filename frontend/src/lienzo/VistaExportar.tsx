@@ -7,6 +7,7 @@
  * en `data-export-error`): el backend espera esa marca. Sin animaciones (clase `modo-exportar`).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { conAjustes, pedirAjustes, type AjustesRun } from "./ajustesRun.ts";
 import { crearFuenteEnVivo, type FuenteEnVivo } from "../timeline/fuenteEnVivo.ts";
 import type { Estado } from "../timeline/types.ts";
 import { esperarFuentes, parsearPlantilla } from "./cargarPlantilla.ts";
@@ -45,9 +46,14 @@ export function VistaExportar({ runId }: { runId: string }) {
 
   const vivo = useEnVivo(fuente);
   const { estado } = useReproductor(fuente);
+  // Los retoques hechos con el carrusel ya aprobado (efecto de las letras): se descarga igual a como se ve.
+  const [ajustes, setAjustes] = useState<AjustesRun | null>(null);
+  useEffect(() => {
+    void pedirAjustes(runId).then(setAjustes);
+  }, [runId]);
   const { svg, error } = usePlantilla(
     estado.plantilla?.plantilla_id,
-    eleccionDelRun(estado.plantilla),
+    conAjustes(eleccionDelRun(estado.plantilla), ajustes),
   );
 
   // Se exporta solo un run terminado (todos sus eventos aplicados). Con `?revision=1` (F4 tanda 3) el crítico visual
@@ -59,7 +65,7 @@ export function VistaExportar({ runId }: { runId: string }) {
     else if (error) marcar("error", `No se pudo cargar la plantilla: ${error}`);
   }, [vivo.conexion, vivo.mensaje, error]);
 
-  if (!terminado || !svg) return <p>Preparando la exportación…</p>;
+  if (!terminado || !svg || ajustes === null) return <p>Preparando la exportación…</p>;
   return <Slides svg={svg} estado={estado} />;
 }
 

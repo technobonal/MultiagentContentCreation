@@ -26,6 +26,8 @@ import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { esPoster, idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
 import { Lienzo } from "./lienzo/Lienzo.tsx";
+import { conAjustes, useAjustesRun } from "./lienzo/ajustesRun.ts";
+import { CambiarLetras } from "./lienzo/CambiarLetras.tsx";
 import { KiraDice } from "./lienzo/KiraDice.tsx";
 import { MesaAgentes } from "./lienzo/MesaAgentes.tsx";
 import { AvisoEspera, useSilencioLargo } from "./lienzo/AvisoEspera.tsx";
@@ -119,9 +121,12 @@ function Pantalla({
   const silencioLargo = useSilencioLargo(vista.estado, runId !== undefined);
   const relevo = silencioLargo ? agenteEnSilencio(vista.estado) : null;
   // La plantilla la decide el run (evento plantilla_elegida); mientras no llega, la de por defecto.
+  // Con el carrusel aprobado, la persona puede cambiar el efecto de las letras (ajustes del run, aparte de los eventos).
+  const aprobado = vista.estado.final?.estado_final.startsWith("aprobada") ?? false;
+  const { ajustes, error: errorAjustes, cambiarEfecto } = useAjustesRun(runId, aprobado);
   const { svg, error: errorSvg } = usePlantilla(
     vista.estado.plantilla?.plantilla_id,
-    eleccionDelRun(vista.estado.plantilla),
+    conAjustes(eleccionDelRun(vista.estado.plantilla), ajustes),
   );
 
   // "auto" = idioma de la guía; si el usuario elige otro, manda su elección.
@@ -204,6 +209,14 @@ function Pantalla({
           !vista.estado.final && !poster && !reelSolo && <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
         )}
         {lateral}
+        {aprobado && ajustes && !poster && !reelSolo && vista.estado.plantilla && (
+          <CambiarLetras
+            plantillaId={vista.estado.plantilla.plantilla_id}
+            actual={ajustes.efecto ?? vista.estado.plantilla.efecto ?? "ninguno"}
+            error={errorAjustes}
+            onCambiar={(e) => void cambiarEfecto(e)}
+          />
+        )}
         {slideManual === null && vista.estado.final && !poster && !reelSolo && (
           <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
         )}

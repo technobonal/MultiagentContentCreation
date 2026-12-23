@@ -35,12 +35,15 @@ def clave_imagen(run_id: str, referencia: str) -> str:
 
 
 def serializar(run_id: str, entrada: dict, origen: str, estado: str, fallo: dict | None, eventos: list[dict],
-               imagenes: dict[str, str], resolucion: dict | None = None, dueno: str = "local") -> bytes:
+               imagenes: dict[str, str], resolucion: dict | None = None, dueno: str = "local",
+               ajustes: dict | None = None) -> bytes:
     """El run.json. Se arma en el hilo del servidor (copia fiel de ese momento); la escritura va en otro hilo.
-    `dueno` (SD1c): el id del usuario que lo creó; los guardados antes de las cuentas no lo tienen («local»)."""
+    `dueno` (SD1c): el id del usuario que lo creó; los guardados antes de las cuentas no lo tienen («local»).
+    `ajustes`: retoques de diseño hechos con el carrusel ya terminado (`runs/ajustes.py`), aparte de los eventos."""
     return json.dumps({
         "version": VERSION, "run_id": run_id, "entrada": entrada, "origen": origen, "estado": estado,
         "fallo": fallo, "eventos": eventos, "imagenes": imagenes, "resolucion": resolucion, "dueno": dueno,
+        "ajustes": ajustes or {},
     }, ensure_ascii=False).encode("utf-8")
 
 

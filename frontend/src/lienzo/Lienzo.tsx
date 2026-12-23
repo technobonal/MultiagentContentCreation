@@ -103,8 +103,9 @@ export function Lienzo({ vista, svg, idioma, runFallido = false, revisando = fal
   const imagenesPrevias = useRef<Map<string, string>>(new Map());
   const restaurarImagen = useRef<(() => void) | null>(null);
 
-  // Monta el SVG una vez por plantilla y espera las tipografías antes de medir.
-  useEffect(() => {
+  // Monta el SVG una vez por plantilla y espera las tipografías antes de medir. Es de layout y va ANTES del efecto
+  // que pinta: si el SVG cambia con el run ya terminado (otro efecto de letras), se monta el nuevo y recién ahí se pinta.
+  useLayoutEffect(() => {
     const cont = contenedor.current;
     if (!cont) return;
     let cancelado = false;
@@ -333,7 +334,8 @@ export function Lienzo({ vista, svg, idioma, runFallido = false, revisando = fal
     } else {
       claveResaltada.current = null;
     }
-  }, [vista.estado, vista.reproduciendo, vista.velocidad, montado, fuentesListas, idioma, revisando]);
+    // `svg`: al cambiar el diseño ya terminado (p. ej. el efecto de las letras) se remonta y hay que volver a pintar.
+  }, [vista.estado, vista.reproduciendo, vista.velocidad, montado, fuentesListas, idioma, revisando, svg]);
 
   // Al desmontar el componente se corta cualquier animación pendiente.
   useEffect(() => {

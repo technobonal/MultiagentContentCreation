@@ -28,6 +28,7 @@ from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
 from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
 from app.cuentas import carpeta_fuentes, puede_ver
+from app.runs.ajustes import AjusteInvalido, validar_ajustes
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.control_dibujo import ControlInvalido, es_repetido, validar_control
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
@@ -377,6 +378,34 @@ async def recibir_control_dibujo(run_id: str, request: Request, registro: Regist
     if not es_repetido(payload, ejecucion.eventos):
         await ejecucion.emitir(agente="sistema", tipo="control_dibujo", payload=payload)
     return informe(ejecucion.eventos)
+
+
+@router.get("/runs/{run_id}/ajustes")
+async def ajustes_de_run(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
+    """Retoques de diseño del carrusel ya terminado (hoy, `efecto`); {} si no tiene."""
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    return ejecucion.ajustes
+
+
+@router.put("/runs/{run_id}/ajustes")
+async def cambiar_ajustes(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
+    """Cambia el efecto de las letras de un carrusel aprobado, sin regenerarlo (`runs/ajustes.py`). Lo respetan el
+    lienzo y la descarga. 404 sin run; 409 si no terminó aprobado; 422 si el efecto no es de su diseño."""
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    try:
+        cuerpo = await request.json()
+    except ValueError:
+        return _rechazo(422, ["el cuerpo no es un JSON válido"])
+    try:
+        ejecucion.ajustes = {**ejecucion.ajustes, **validar_ajustes(cuerpo, ejecucion.eventos, cargar_fichas())}
+    except AjusteInvalido as exc:
+        return _rechazo(exc.codigo, exc.motivos)
+    ejecucion.avisar_cambio()
+    return ejecucion.ajustes
 
 
 @router.get("/runs/{run_id}/informe")
