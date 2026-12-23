@@ -25,6 +25,8 @@ import type { CuerpoDecision, CuerpoRechazo, Informe } from "./aprobacion.ts";
 import { InformeSemaforo } from "./InformeSemaforo.tsx";
 import { FormularioRechazo } from "./FormularioRechazo.tsx";
 import { BarraDecision } from "./BarraDecision.tsx";
+import { esMotivoDeDiseno } from "./ajustesRun.ts";
+import { POSES_KIRA } from "./mascota/poses.ts";
 import { NombrePieza, nombrePieza, piezaVisible, unidadDe } from "./fase.ts";
 
 export function PanelAprobacion({
@@ -183,6 +185,19 @@ export function PanelAprobacion({
           deshabilitado={enviando}
           alCambiar={setRechazo}
         />
+      )}
+      {/* Rechazar por el color o las letras tira un carrusel verificado: Kira avisa que se puede aprobar y retocar. */}
+      {rechazo !== null && piezaVisible(estado) === "carrusel" && esMotivoDeDiseno(rechazo.motivo) && (
+        <div className="aviso-kira" role="status">
+          <img src={POSES_KIRA.senala.href} alt="" className="aviso-kira-pose" />
+          <p>
+            <strong>Kira:</strong> ¿Era solo el color o las letras? Aprobalo y cambialos después en «Colores» y «Letras
+            del carrusel»: no se pierde nada de lo verificado.{" "}
+            <button type="button" className="boton boton--secundaria boton--chico" onClick={() => setRechazo(null)}>
+              Volver a aprobar
+            </button>
+          </p>
+        </div>
       )}
 
       {informe === undefined && <p className="panel-aprobacion-aviso">Cargando el informe de revisión…</p>}

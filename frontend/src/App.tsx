@@ -26,8 +26,8 @@ import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { esPoster, idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
 import { Lienzo } from "./lienzo/Lienzo.tsx";
-import { conAjustes, useAjustesRun } from "./lienzo/ajustesRun.ts";
-import { CambiarLetras } from "./lienzo/CambiarLetras.tsx";
+import { conAjustes, estadoConAjustes, useAjustesRun } from "./lienzo/ajustesRun.ts";
+import { RetocarDiseno } from "./lienzo/RetocarDiseno.tsx";
 import { KiraDice } from "./lienzo/KiraDice.tsx";
 import { MesaAgentes } from "./lienzo/MesaAgentes.tsx";
 import { AvisoEspera, useSilencioLargo } from "./lienzo/AvisoEspera.tsx";
@@ -123,7 +123,7 @@ function Pantalla({
   // La plantilla la decide el run (evento plantilla_elegida); mientras no llega, la de por defecto.
   // Con el carrusel aprobado, la persona puede cambiar el efecto de las letras (ajustes del run, aparte de los eventos).
   const aprobado = vista.estado.final?.estado_final.startsWith("aprobada") ?? false;
-  const { ajustes, error: errorAjustes, cambiarEfecto } = useAjustesRun(runId, aprobado);
+  const { ajustes, error: errorAjustes, cambiar } = useAjustesRun(runId, aprobado);
   const { svg, error: errorSvg } = usePlantilla(
     vista.estado.plantilla?.plantilla_id,
     conAjustes(eleccionDelRun(vista.estado.plantilla), ajustes),
@@ -141,9 +141,10 @@ function Pantalla({
   const slideManual = controlado ? (slideControlado ?? null) : slideLocal;
   const setManual = controlado ? onVerControlado : setLocal;
   // Estado que se muestra: el del reductor con el slide manual aplicado (misma referencia si no hay).
+  // Con otra paleta elegida después de aprobar, los fondos de los eventos se ven en la paleta nueva.
   const estadoVista = useMemo(
-    () => aplicarSlideManual(vista.estado, slideManual),
-    [vista.estado, slideManual],
+    () => aplicarSlideManual(estadoConAjustes(vista.estado, ajustes), slideManual),
+    [vista.estado, slideManual, ajustes],
   );
   // Vista para el lienzo: igual que la del reproductor pero con el estado que se muestra.
   const vistaLienzo = useMemo<VistaReproductor>(
@@ -210,11 +211,12 @@ function Pantalla({
         )}
         {lateral}
         {aprobado && ajustes && !poster && !reelSolo && vista.estado.plantilla && (
-          <CambiarLetras
+          <RetocarDiseno
             plantillaId={vista.estado.plantilla.plantilla_id}
-            actual={ajustes.efecto ?? vista.estado.plantilla.efecto ?? "ninguno"}
+            efecto={ajustes.efecto ?? vista.estado.plantilla.efecto ?? "ninguno"}
+            variante={ajustes.variante?.id ?? vista.estado.plantilla.variante?.id ?? null}
             error={errorAjustes}
-            onCambiar={(e) => void cambiarEfecto(e)}
+            onCambiar={(c) => void cambiar(c)}
           />
         )}
         {slideManual === null && vista.estado.final && !poster && !reelSolo && (

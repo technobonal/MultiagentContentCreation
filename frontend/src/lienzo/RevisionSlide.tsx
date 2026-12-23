@@ -59,13 +59,19 @@ export function RevisionSlide({
   // Antes de pedir la aprobación el semáforo está a medias: marcaría en rojo lo que aún no se revisó.
   const pedir = estado.revision !== null ? estado.runId : null;
 
+  // Otro run (o antes de pedir la aprobación): el informe anterior no vale.
   useEffect(() => {
     setInforme(null);
+  }, [pedir]);
+
+  // Cada evento nuevo vuelve a pedir el semáforo SIN borrar el que se ve: si no, la lista de problemas desaparecía y
+  // volvía con cada evento, y la tarjeta (y la de «Decidir» debajo) titilaba.
+  useEffect(() => {
     if (pedir === null) return;
     let cancelado = false;
     // En la grabación local no hay servidor: queda en null y se muestra solo lo del revisor.
     void pedirInforme(pedir).then((i) => {
-      if (!cancelado) setInforme(i);
+      if (!cancelado && i) setInforme(i);
     });
     return () => {
       cancelado = true;

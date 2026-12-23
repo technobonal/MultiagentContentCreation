@@ -7,7 +7,7 @@
  * en `data-export-error`): el backend espera esa marca. Sin animaciones (clase `modo-exportar`).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { conAjustes, pedirAjustes, type AjustesRun } from "./ajustesRun.ts";
+import { conAjustes, estadoConAjustes, pedirAjustes, type AjustesRun } from "./ajustesRun.ts";
 import { crearFuenteEnVivo, type FuenteEnVivo } from "../timeline/fuenteEnVivo.ts";
 import type { Estado } from "../timeline/types.ts";
 import { esperarFuentes, parsearPlantilla } from "./cargarPlantilla.ts";
@@ -65,8 +65,11 @@ export function VistaExportar({ runId }: { runId: string }) {
     else if (error) marcar("error", `No se pudo cargar la plantilla: ${error}`);
   }, [vivo.conexion, vivo.mensaje, error]);
 
+  // Memorizado: un objeto nuevo en cada render volvería a pintar y fotografiar los slides sin fin.
+  const estadoFinal = useMemo(() => estadoConAjustes(estado, ajustes), [estado, ajustes]);
+
   if (!terminado || !svg || ajustes === null) return <p>Preparando la exportación…</p>;
-  return <Slides svg={svg} estado={estado} />;
+  return <Slides svg={svg} estado={estadoFinal} />;
 }
 
 function Slides({ svg, estado }: { svg: string; estado: Estado }) {

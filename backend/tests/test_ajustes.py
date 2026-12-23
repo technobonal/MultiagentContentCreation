@@ -12,7 +12,8 @@ from tests.test_rutas import ajustes, cliente_http, registro  # noqa: F401
 from tests.test_rutas_aprobacion import hacer_entrada
 
 OSCURO = "ig_carrusel_pasos_oscuro_6slides"
-FICHAS = {OSCURO: {"efectos": [{"id": "neon"}, {"id": "aurora"}]}}
+FICHAS = {OSCURO: {"efectos": [{"id": "neon"}, {"id": "aurora"}],
+                   "variantes": [{"id": "medianoche", "reemplazos": {}}, {"id": "zafiro", "reemplazos": {"#111111": "#0000FF"}}]}}
 
 
 def _eventos(final: str | None = "aprobada") -> list[dict]:
@@ -27,6 +28,13 @@ def test_un_carrusel_aprobado_cambia_a_un_efecto_de_su_diseno_o_a_ninguno(efecto
     assert validar_ajustes({"efecto": efecto}, _eventos(), FICHAS) == {"efecto": efecto}
 
 
+def test_la_paleta_se_guarda_con_sus_reemplazos_y_puede_ir_junto_al_efecto():
+    assert validar_ajustes({"variante": "zafiro", "efecto": "neon"}, _eventos(), FICHAS) == {
+        "efecto": "neon", "variante": {"id": "zafiro", "reemplazos": {"#111111": "#0000FF"}},
+    }
+    assert validar_ajustes({"variante": "medianoche"}, _eventos(), FICHAS) == {"variante": {"id": "medianoche", "reemplazos": {}}}
+
+
 @pytest.mark.parametrize("final", [None, "rechazada", "requiere_humano"])
 def test_sin_terminar_aprobado_no_se_cambia(final):
     with pytest.raises(AjusteInvalido) as e:
@@ -34,7 +42,8 @@ def test_sin_terminar_aprobado_no_se_cambia(final):
     assert e.value.codigo == 409
 
 
-@pytest.mark.parametrize("cuerpo", [{"efecto": "galaxia"}, {"efecto": 3}, {"efecto": "neon", "otro": 1}, [], "neon"])
+@pytest.mark.parametrize("cuerpo", [{"efecto": "galaxia"}, {"efecto": 3}, {"efecto": "neon", "otro": 1}, {}, [], "neon",
+                                    {"variante": "atardecer"}, {"variante": None}])
 def test_un_efecto_ajeno_al_diseno_o_un_cuerpo_raro_se_rechaza(cuerpo):
     with pytest.raises(AjusteInvalido) as e:
         validar_ajustes(cuerpo, _eventos(), FICHAS)
