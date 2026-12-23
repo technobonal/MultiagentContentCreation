@@ -7,8 +7,14 @@ import { fileURLToPath } from "node:url";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const destino = join(raiz, "video", "public", "plantillas", "typography");
-for (const [carpeta, archivo] of [["inter", "Inter-Variable.ttf"], ["jetbrains-mono", "JetBrainsMono-Regular.ttf"], ["bebas-neue", "BebasNeue-Regular.ttf"], ["caveat-brush", "CaveatBrush-Regular.ttf"]]) {
+for (const [carpeta, archivo] of [["inter", "Inter-Variable.ttf"], ["jetbrains-mono", "JetBrainsMono-Regular.ttf"], ["bebas-neue", "BebasNeue-Regular.ttf"], ["caveat-brush", "CaveatBrush-Regular.ttf"], ["fredoka", "Fredoka-Variable.ttf"]]) {
   mkdirSync(join(destino, carpeta), { recursive: true });
   cpSync(join(raiz, "templates", "typography", carpeta, archivo), join(destino, carpeta, archivo));
 }
-console.log("Tipografías copiadas a video/public/plantillas/typography");
+// Poses de Kira para el video promocional (la fuente de verdad es frontend/src/lienzo/mascota).
+const mascota = join(raiz, "video", "public", "plantillas", "mascota");
+mkdirSync(mascota, { recursive: true });
+for (const pose of ["lupa", "piensa", "sorpresa", "duda", "lista", "senala", "sello"]) {
+  cpSync(join(raiz, "frontend", "src", "lienzo", "mascota", `kira_${pose}.webp`), join(mascota, `kira_${pose}.webp`));
+}
+console.log("Tipografías y poses de Kira copiadas a video/public/plantillas");
