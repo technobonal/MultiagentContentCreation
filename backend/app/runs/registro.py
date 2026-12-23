@@ -104,6 +104,9 @@ class Ejecucion:
         self.liberar_turno: Callable[[], None] | None = None
         # Retoques de diseño con el carrusel ya terminado (hoy, el efecto de las letras); van aparte de los eventos.
         self.ajustes: dict = {}
+        # El plan del estratega (ángulo, tono y fragmentos de cada slide): no viaja en los eventos y se guarda para
+        # poder re-verificar después de un reinicio (`orquestador_real.restaurar_reverificacion`).
+        self.material: dict | None = None
 
     def soltar_turno(self) -> None:
         """Devuelve el turno de generación (si lo tenía) para que arranque el siguiente de la fila."""
@@ -122,6 +125,7 @@ class Ejecucion:
             self.run_id, self.entrada, self.origen, self.estado.value, self.fallo, list(self.eventos),
             {r: m for r, (_d, m) in self._imagenes.items()},
             asdict(self.resolucion) if is_dataclass(self.resolucion) else None, self.dueno, self.ajustes,
+            self.material, self.rondas_reverif,
         )
         nuevas = {r: v for r, v in self._imagenes.items() if r not in self.imagenes_guardadas}
         return run_json, nuevas
@@ -495,6 +499,8 @@ def _desde_guardado(datos: dict, reanudar: bool = False) -> Ejecucion:
     ejecucion.eventos = list(datos.get("eventos") or [])
     ejecucion.dueno = datos.get("dueno") or "local"  # SD1c: los de antes de las cuentas no lo guardaban
     ejecucion.ajustes = dict(datos.get("ajustes") or {})
+    ejecucion.material = datos.get("material")
+    ejecucion.rondas_reverif = int(datos.get("rondas_reverif") or 0)  # el tope de re-verificaciones sigue valiendo
     ejecucion._imagenes = dict(datos.get("imagenes_datos") or {})
     ejecucion.imagenes_guardadas = set(ejecucion._imagenes)
     try:

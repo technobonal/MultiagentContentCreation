@@ -7,7 +7,7 @@
  * Arriba va el semáforo del servidor; en rojo (o si hay ediciones, que no se re-verifican) solo se puede aprobar
  * escribiendo una excepción, y el run queda marcado «sin visto bueno».
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
 import {
   camposEditables,
@@ -27,6 +27,9 @@ import { FormularioRechazo } from "./FormularioRechazo.tsx";
 import { BarraDecision } from "./BarraDecision.tsx";
 import { esMotivoDeDiseno } from "./ajustesRun.ts";
 import { POSES_KIRA } from "./mascota/poses.ts";
+
+const REINTENTOS_REANUDADA = 8;
+const ESPERA_REANUDADA_MS = 2500;
 import { NombrePieza, nombrePieza, piezaVisible, unidadDe } from "./fase.ts";
 
 export function PanelAprobacion({
@@ -82,6 +85,18 @@ export function PanelAprobacion({
       cancelado = true;
     };
   }, [esperando, runId, ultimoSeq]);
+
+  // Recién reanudado tras un reinicio, el servidor puede estar rearmando al revisor y al corrector: se vuelve a
+  // preguntar unas veces y, si lo logró, vuelven «Que lo corrija el agente», el asesor y el crítico visual.
+  const reintentosReanudada = useRef(0);
+  useEffect(() => {
+    if (!esperando || !informe?.reanudada || reintentosReanudada.current >= REINTENTOS_REANUDADA) return;
+    const id = window.setTimeout(() => {
+      reintentosReanudada.current += 1;
+      void pedirInforme(runId).then((i) => i && setInforme(i));
+    }, ESPERA_REANUDADA_MS);
+    return () => window.clearTimeout(id);
+  }, [esperando, informe, runId]);
 
   // Tras decidir, el panel se reemplaza por un aviso con lo que quedó editado a mano.
   if (estado.decision !== null || estado.final !== null) {

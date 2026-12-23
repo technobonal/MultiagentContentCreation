@@ -67,10 +67,11 @@ from app.agentes.revisor_codigo import con_ids as _con_ids
 from app.agentes.revisor_codigo import terminos_a_evitar
 from app.agentes.revisor_codigo import revisar_codigo as _revisar_codigo
 from app.agentes.revisor_fidelidad import revisar_fidelidad as _revisar_fidelidad
-from app.fuentes.cargador_fuente import FuenteCargada
+from app.fuentes.cargador_fuente import FuenteCargada, FuenteError, cargar_fuente
 from app.moldes import (
     disponibles, elegir as elegir_moldes, ficha_con_moldes, guia_estratega, motivo_no_sirve, payload_moldes)
 from app.runs.persistencia import OLVIDADOS
+from app.runs.reanudacion import brief_desde, huella_indexada, material_de, textos_del_redactor
 from app.runs.metricas import armar_metricas, guardar_metricas
 from app.runs.rechazos import armar_registro, guardar_rechazo
 from app.runs.semaforo import informe
@@ -617,6 +618,41 @@ async def _sin_correccion(responsable: str | None, slide: int | None, hallazgos:
     return estado
 
 
+def _reverificador(
+    ejecucion: Ejecucion, brief: Any, textos_vigentes: dict[int, TextoSlide], revisor: RevisorCarrusel,
+    corrector: CorrectorCarrusel, revisar: Callable[..., Any], corregir: Callable[..., Any], agentes: Agentes,
+) -> Callable[[Reverificacion], Any]:
+    """Cómo re-verificar un slide a pedido (A5), sin cerrar el run. `textos_vigentes` es la base y se actualiza con
+    cada pedido. Lo usan el cierre normal y el run reanudado después de un reinicio."""
+
+    async def reverificar(pedido: Reverificacion) -> None:
+        """Emite los eventos del revisor/corrector para el slide pedido."""
+        # Modo «edición»: se aplican los cambios de la persona y se emiten antes de revisar.
+        for ed in pedido.ediciones:
+            await ejecucion.emitir(
+                agente="humano", tipo="editada", slide=ed.slide,
+                payload={"campo": ed.campo, "texto_antes": ed.texto_antes, "texto_despues": ed.texto_despues},
+            )
+            actual = textos_vigentes[ed.slide]
+            textos_vigentes[ed.slide] = replace(actual, campos={**actual.campos, ed.campo: ed.texto_despues})
+        # «edición»: solo revisar (tope 1, sin corrección). «agente»: ciclo corregir→re-revisar con su tope.
+        corregir_aca, tope = (_sin_correccion, 1) if pedido.modo == "edicion" else (corregir, config.REVERIF_RONDAS_AGENTE)
+        corrector.reiniciar_escalera()
+        revisor.exigir_verificadas = pedido.modo == "agente"  # el agente arregla también las frases sin cita literal
+        try:
+            res = await agentes.ciclo(
+                EstadoCarrusel(dict(textos_vigentes), brief),
+                revisar=revisar, corregir=corregir_aca, emitir=ejecucion.emitir,
+                max_rondas=tope, abiertos_iniciales=reconstruir_abiertos(ejecucion.eventos),
+                alcance_inicial={pedido.slide},
+            )
+        finally:
+            revisor.exigir_verificadas = False
+        textos_vigentes.update(res.estado.textos)  # las correcciones del agente quedan para el próximo pedido
+
+    return reverificar
+
+
 @dataclass(frozen=True)
 class _Cierre:
     """Lo que `_correr` deja listo para `_finalizar`: el estado, el sello y cómo re-verificar un slide a pedido."""
@@ -659,6 +695,7 @@ async def _correr(
         brief = await agentes.generar_brief(
             cliente, entrada, resolucion, fuente, lecciones=lecciones["estratega"] + guia_estratega(moldes_posibles))
     await ejecucion.emitir(agente="estratega", tipo="brief_emitido", payload=brief.payload_evento(resolucion))
+    ejecucion.material = material_de(brief)  # para seguir re-verificando si el servidor se reinicia
     # Los mismos fragmentos que usará el revisor, por si la persona pide una segunda opinión al final.
     ejecucion.material_asesor = {
         n: tuple(fuente.fragmentos[i].texto for i in indices if 0 <= i < len(fuente.fragmentos))
@@ -772,30 +809,8 @@ async def _correr(
     # Textos vigentes tras el ciclo (con las correcciones ya hechas): la base de cualquier re-verificación.
     textos_vigentes = dict(resultado.estado.textos)
 
-    async def reverificar(pedido: Reverificacion) -> None:
-        """Vuelve a verificar un slide a pedido (A5), sin cerrar el run. Emite los eventos del revisor/corrector."""
-        # Modo «edición»: se aplican los cambios de la persona y se emiten antes de revisar.
-        for ed in pedido.ediciones:
-            await ejecucion.emitir(
-                agente="humano", tipo="editada", slide=ed.slide,
-                payload={"campo": ed.campo, "texto_antes": ed.texto_antes, "texto_despues": ed.texto_despues},
-            )
-            actual = textos_vigentes[ed.slide]
-            textos_vigentes[ed.slide] = replace(actual, campos={**actual.campos, ed.campo: ed.texto_despues})
-        # «edición»: solo revisar (tope 1, sin corrección). «agente»: ciclo corregir→re-revisar con su tope.
-        corregir, tope = (_sin_correccion, 1) if pedido.modo == "edicion" else (corregir_medido, config.REVERIF_RONDAS_AGENTE)
-        corrector.reiniciar_escalera()
-        revisor.exigir_verificadas = pedido.modo == "agente"  # el agente arregla también las frases sin cita literal
-        try:
-            res = await agentes.ciclo(
-                EstadoCarrusel(dict(textos_vigentes), brief),
-                revisar=revisar_medido, corregir=corregir, emitir=ejecucion.emitir,
-                max_rondas=tope, abiertos_iniciales=reconstruir_abiertos(ejecucion.eventos),
-                alcance_inicial={pedido.slide},
-            )
-        finally:
-            revisor.exigir_verificadas = False
-        textos_vigentes.update(res.estado.textos)  # las correcciones del agente quedan para el próximo pedido
+    reverificar = _reverificador(ejecucion, brief, textos_vigentes, revisor, corrector, revisar_medido, corregir_medido,
+                                 agentes)
 
     # Se pide la aprobación con el mismo estado y sello del cierre.
     if esperar_aprobacion:
@@ -912,14 +927,72 @@ async def _finalizar(
     await ejecucion.cerrar()
 
 
-async def reanudar_aprobacion(ejecucion: Ejecucion, timeout_seg: float | None = None) -> None:
+async def restaurar_reverificacion(
+    ejecucion: Ejecucion, cliente: ClienteLLM, kit: dict, agentes: Agentes | None = None,
+    cargar: Callable[[str, Any], FuenteCargada] | None = None,
+) -> Callable[[Reverificacion], Any] | None:
+    """Rearma el revisor y el corrector de un run reanudado (`runs/reanudacion.py`) para que la persona pueda seguir
+    re-verificando y consultando al asesor. None si falta algo: sin plan guardado, la fuente ya no está o cambió
+    (otra huella: las citas apuntarían a otro texto), o el run no es un carrusel (póster y Reel tienen otro flujo)."""
+    agentes = agentes or Agentes()
+    brief = brief_desde(ejecucion.material)
+    entrada, resolucion = ejecucion.entrada, ejecucion.resolucion
+    referencia = (entrada.get("fuente") or {}).get("referencia")
+    if brief is None or resolucion is None or not referencia:
+        return None
+    try:
+        fuente = await asyncio.to_thread(cargar or cargar_fuente, referencia, carpeta_fuentes_de(ejecucion.dueno))
+    except FuenteError as exc:
+        log.info("Run %s reanudado sin re-verificación: la fuente no se pudo cargar (%s)", ejecucion.run_id, exc.mensaje)
+        return None
+    if fuente.sha256 != huella_indexada(ejecucion.eventos):
+        log.warning("Run %s reanudado sin re-verificación: la fuente cambió desde que se escribió", ejecucion.run_id)
+        return None
+    lecciones = await asyncio.to_thread(bloques_por_agente, config.LECCIONES_ARCHIVO, config.LECCIONES_MAX_POR_AGENTE,
+                                        visible_para(ejecucion.dueno))
+    lecciones = {**lecciones, "redactor": bloque_evitar(terminos_a_evitar(kit)) + lecciones["redactor"]}
+    revisor = RevisorCarrusel(
+        cliente, resolucion, kit, entrada, fuente,
+        revisar_codigo=agentes.revisar_codigo, revisar_fidelidad=agentes.revisar_fidelidad, con_ids=agentes.con_ids,
+        lecciones=lecciones["revisor"],
+    )
+    corrector = CorrectorCarrusel(
+        cliente, entrada, resolucion, fuente, redactar=agentes.redactar, lecciones=lecciones["redactor"],
+        redactar_en_lote=agentes.redactar_lote, lote_max=config.CORRECCION_LOTE_MAX,
+    )
+    medidor = _Medidor(ejecucion.run_id, cliente)
+    ejecucion.material_asesor = {
+        n: tuple(fuente.fragmentos[i].texto for i in indices if 0 <= i < len(fuente.fragmentos))
+        for n, indices in brief.fragmentos_por_slide.items()
+    }
+    return _reverificador(
+        ejecucion, brief, textos_del_redactor(ejecucion.eventos), revisor, corrector,
+        _medir_llamable(medidor, "revisor", revisor),
+        _medir_llamable(medidor, "corrector", _crear_corrector(ejecucion, corrector, kit, agentes)), agentes,
+    )
+
+
+async def reanudar_aprobacion(
+    ejecucion: Ejecucion, timeout_seg: float | None = None, contexto: Any = None, agentes: Agentes | None = None,
+) -> None:
     """Retoma la espera de la decisión de un run recuperado después de un reinicio (registro.obtener_o_cargar).
 
-    El estado y el sello salen de su `aprobacion_solicitada`, igual que en el cierre normal. Sin re-verificación ni
-    asesor: su material (fuente, brief, agentes) no sobrevive al reinicio; las rutas responden 409 con el motivo.
+    El estado y el sello salen de su `aprobacion_solicitada`, igual que en el cierre normal. Con el contexto real
+    (`contexto`: cliente LLM y kit) se rearman el revisor y el corrector: la persona puede seguir re-verificando y
+    consultando al asesor como antes del reinicio. Si no se puede (ver `restaurar_reverificacion`), queda como antes:
+    solo aprobar, editar o rechazar, y las rutas responden 409 con el motivo.
     """
     pedido = next(e for e in reversed(ejecucion.eventos) if e["tipo"] == "aprobacion_solicitada")["payload"]
-    cierre = _Cierre(pedido["estado_revision"], pedido["sello"], None)
+    reverificar = None
+    if contexto is not None and not _es_otra_pieza(ejecucion):
+        try:
+            reverificar = await restaurar_reverificacion(ejecucion, contexto.cliente, contexto.kit_para_run(), agentes)
+        except Exception:  # rearmar es un extra: si falla, el run sigue esperando la decisión como antes
+            log.exception("No se pudo rearmar la re-verificación de %s", ejecucion.run_id)
+    if reverificar is not None:
+        ejecucion.reanudada = False  # vuelve a tener todo: re-verificar, asesor y crítico visual
+        log.info("Run %s reanudado con re-verificación", ejecucion.run_id)
+    cierre = _Cierre(pedido["estado_revision"], pedido["sello"], reverificar)
     espera = config.APROBACION_TIMEOUT_SEG if timeout_seg is None else timeout_seg
     if not ejecucion.esperando_decision:
         ejecucion.abrir_decision()
@@ -932,6 +1005,15 @@ async def reanudar_aprobacion(ejecucion: Ejecucion, timeout_seg: float | None = 
     except Exception as exc:
         log.exception("Fallo al reanudar %s", ejecucion.run_id)
         await ejecucion.fallar(f"Error inesperado al reanudar ({type(exc).__name__}); el detalle está en el registro.")
+
+
+def _es_otra_pieza(ejecucion: Ejecucion) -> bool:
+    """Póster o Reel solo: su re-verificación no es la del carrusel (no se rearma)."""
+    from app.runs.orquestador_poster import es_poster
+    from app.runs.orquestador_reel import es_reel_solo
+
+    ficha = getattr(ejecucion.resolucion, "ficha", None) or {}
+    return es_reel_solo(ejecucion.entrada) or es_poster(ficha)
 
 
 def _guardar_metricas(ejecucion: Ejecucion, estado_final: str, operativa: dict | None = None) -> None:

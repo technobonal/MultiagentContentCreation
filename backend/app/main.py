@@ -10,6 +10,7 @@ La decisión se toma UNA sola vez, al arrancar: app.state.contexto es None en re
 
 import asyncio
 import logging
+from functools import partial
 from pathlib import Path
 from contextlib import asynccontextmanager
 
@@ -56,6 +57,13 @@ async def ciclo_de_vida(app: FastAPI):
     if config.MODO_RUN == "real":
         contexto = construir_contexto()
     app.state.contexto = contexto  # None = modo relleno
+    if contexto is not None:
+        # Un run que esperaba la decisión y vuelve tras un reinicio rearma su revisor y su corrector con este contexto.
+        from app.runs.orquestador_real import reanudar_aprobacion
+
+        reg = app.dependency_overrides.get(obtener_registro_runs, obtener_registro_runs)()
+        if getattr(reg, "al_reanudar", None) is not None:
+            reg.al_reanudar = partial(reanudar_aprobacion, contexto=contexto)
 
     limpieza = asyncio.create_task(mantenimiento(ademas=(avisar_vencimientos,)))  # videos vencidos y copias temporales (solo con OCI)
     try:

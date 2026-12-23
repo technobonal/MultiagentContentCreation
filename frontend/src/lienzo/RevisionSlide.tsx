@@ -78,6 +78,17 @@ export function RevisionSlide({
     };
   }, [pedir, estado.ultimoSeq]);
 
+  // Recién reanudado tras un reinicio: el servidor puede estar rearmando al agente; se pregunta unas veces más.
+  const reintentosReanudada = useRef(0);
+  useEffect(() => {
+    if (pedir === null || !informe?.reanudada || reintentosReanudada.current >= 8) return;
+    const id = window.setTimeout(() => {
+      reintentosReanudada.current += 1;
+      void pedirInforme(pedir).then((i) => i && setInforme(i));
+    }, 2500);
+    return () => window.clearTimeout(id);
+  }, [pedir, informe]);
+
   // Resultado en verde: no queda nada que arreglar acá; se pliega para que «Decidir el carrusel» vuelva a la vista.
   useEffect(() => {
     if (!resultado?.verde) return;
