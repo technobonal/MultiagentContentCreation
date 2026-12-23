@@ -6,7 +6,8 @@
  * La etiqueta «texto de ejemplo» es obligatoria: vendemos fidelidad, la vista previa no puede parecer contenido.
  * En celular arranca plegada (el formulario ya es largo); en escritorio siempre se ve.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { vestirPeluche } from "../lienzo/peluche.ts";
 import { COMPOSICION_POR_DEFECTO } from "../lienzo/cargarPlantilla.ts";
 import { usePlantilla } from "../lienzo/usePlantilla.ts";
 import type { EfectoTexto, Molde, MoldeDeSlide } from "../timeline/types.ts";
@@ -59,6 +60,22 @@ export function VistaPrevia({ plantilla, variante, composicion, idioma, atribuci
     () => (svg && plantilla ? prepararPagina(svg, actual, idioma, { atribucion, licencia }, fotos, molde && actual === PAGINA_MOLDE ? molde : undefined) : null),
     [svg, plantilla, actual, idioma, atribucion, licencia, fotos, molde],
   );
+  // El Peluche se ve con sus hebras también acá (pedido de Frank): se dibujan cuando la letra redonda ya cargó.
+  const lamina = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const cont = lamina.current;
+    if (!cont || !html || !html.includes("efecto-peluche")) return;
+    let vigente = true;
+    const vestir = () => {
+      const slide = cont.querySelector("g.slide.activo");
+      if (vigente && slide) vestirPeluche(slide);
+    };
+    if ("fonts" in document) void document.fonts.load('700 100px "Fredoka"').then(vestir, vestir);
+    else vestir();
+    return () => {
+      vigente = false;
+    };
+  }, [html]);
   const proporcion = useMemo(() => {
     const vb = svg ? /viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(svg) : null;
     return vb ? `${vb[1]} / ${vb[2]}` : "4 / 5";
@@ -96,6 +113,7 @@ export function VistaPrevia({ plantilla, variante, composicion, idioma, atribuci
             <p className="vista-previa-aviso">Cargando…</p>
           ) : (
             <div
+              ref={lamina}
               className="plantilla-svg vista-previa-svg"
               role="img"
               aria-label={`Vista previa: ${rol}, página ${actual} de ${total}, con texto de ejemplo`}

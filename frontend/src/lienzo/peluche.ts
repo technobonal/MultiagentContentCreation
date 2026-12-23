@@ -9,10 +9,39 @@
  * Es sincrónico a propósito: la descarga fotografía cada slide apenas termina `pintarLienzo`.
  */
 
-/** Colores aprobados por Frank (variante «medio», 2026-12-22). */
-const COLOR: Rgb = [240, 70, 170];
-const OSCURO: Rgb = [90, 10, 70];
-const CLARO: Rgb = [255, 200, 240];
+/**
+ * Pelajes de la paleta aurora: cuerpo, raíz oscura y punta clara. El magenta es el aprobado por Frank (variante
+ * «medio», 2026-12-22). El pelaje se elige según el fondo del slide: magenta sobre fondo magenta se fundía.
+ */
+export interface Pelaje { color: Rgb; oscuro: Rgb; claro: Rgb }
+export const PELAJES: Record<"magenta" | "violeta" | "cian", Pelaje> = {
+  magenta: { color: [240, 70, 170], oscuro: [90, 10, 70], claro: [255, 200, 240] },
+  violeta: { color: [160, 90, 245], oscuro: [45, 15, 95], claro: [225, 205, 255] },
+  cian: { color: [50, 200, 235], oscuro: [10, 60, 95], claro: [210, 250, 255] },
+};
+
+/** «#rrggbb» o «rgb(r, g, b)» -> [r, g, b]; null si no es un color liso (un degradado, «none»). */
+export function leerColor(texto: string | null | undefined): Rgb | null {
+  const t = (texto ?? "").trim();
+  const hex = /^#?([0-9a-f]{6})$/i.exec(t);
+  if (hex) { const n = parseInt(hex[1]!, 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+))?/i.exec(t);
+  if (rgb && (rgb[4] === undefined || Number(rgb[4]) > 0.5)) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+  return null;
+}
+
+/** El pelaje que más se distingue de un color de fondo (sin color legible, el magenta). */
+export function pelajePara(fondo: string | null | undefined): keyof typeof PELAJES {
+  const f = leerColor(fondo);
+  if (!f) return "magenta";
+  // Distancia con pesos de la percepción (más sensible al verde): basta para separar tonos y claridad.
+  const dist = (c: Rgb) => Math.hypot((c[0] - f[0]) * 0.3, (c[1] - f[1]) * 0.59, (c[2] - f[2]) * 0.11);
+  let mejor: keyof typeof PELAJES = "magenta";
+  // El magenta (aprobado) gana salvo que se funda: otro lo reemplaza solo si se distingue claramente más.
+  if (dist(PELAJES.magenta.color) >= 70) return mejor;
+  for (const k of ["violeta", "cian"] as const) if (dist(PELAJES[k].color) > dist(PELAJES[mejor].color)) mejor = k;
+  return mejor;
+}
 /** Medidas del prototipo, en proporción a una letra de 300 px. */
 const LARGO_300 = 14;
 const GROSOR_300 = 1.2;
@@ -72,6 +101,39 @@ export function distancia(m: Uint8Array, W: number, H: number): Float32Array {
   return d;
 }
 
+/**
+ * Suaviza la distancia con un promedio por caja (horizontal y vertical, en dos pasadas cada uno). La distancia viene
+ * en escalones; en una cifra gigante cada escalón cambiaba de golpe la luz de las hebras y dibujaba anillos oscuros
+ * como curvas de nivel. Solo se suaviza dentro de la letra: afuera sigue en cero.
+ */
+export function suavizar(d: Float32Array, m: Uint8Array, W: number, H: number, radio: number): Float32Array {
+  if (radio < 1) return d;
+  let a: Float32Array = d, b: Float32Array = new Float32Array(W * H);
+  const n = 2 * radio + 1;
+  for (let pasada = 0; pasada < 2; pasada++) {
+    for (let y = 0; y < H; y++) {
+      let suma = 0;
+      for (let x = -radio; x <= radio; x++) suma += a[y * W + Math.min(W - 1, Math.max(0, x))]!;
+      for (let x = 0; x < W; x++) {
+        b[y * W + x] = suma / n;
+        suma += a[y * W + Math.min(W - 1, x + radio + 1)]! - a[y * W + Math.max(0, x - radio)]!;
+      }
+    }
+    [a, b] = [b, a];
+    for (let x = 0; x < W; x++) {
+      let suma = 0;
+      for (let y = -radio; y <= radio; y++) suma += a[Math.min(H - 1, Math.max(0, y)) * W + x]!;
+      for (let y = 0; y < H; y++) {
+        b[y * W + x] = suma / n;
+        suma += a[Math.min(H - 1, y + radio + 1) * W + x]! - a[Math.max(0, y - radio) * W + x]!;
+      }
+    }
+    [a, b] = [b, a];
+  }
+  for (let i = 0; i < W * H; i++) if (!m[i]) a[i] = 0;
+  return a;
+}
+
 const mezcla = (a: Rgb, b: Rgb, t: number): string =>
   `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`;
 
@@ -79,7 +141,9 @@ const mezcla = (a: Rgb, b: Rgb, t: number): string =>
  * Dibuja el peluche de unos renglones en un canvas nuevo. `fuente` es la letra CSS completa ya escalada
  * («700 186px "Fredoka"»), `tam` su tamaño en px del canvas y `espacio` el aire entre letras en px.
  */
-export function dibujarHebras(renglones: Renglon[], W: number, H: number, fuente: string, tam: number, espacio: number, semilla: number): HTMLCanvasElement | null {
+export function dibujarHebras(renglones: Renglon[], W: number, H: number, fuente: string, tam: number, espacio: number, semilla: number,
+  pelaje: Pelaje = PELAJES.magenta): HTMLCanvasElement | null {
+  const { color: COLOR, oscuro: OSCURO, claro: CLARO } = pelaje;
   const lienzo = document.createElement("canvas");
   lienzo.width = W;
   lienzo.height = H;
@@ -102,8 +166,10 @@ export function dibujarHebras(renglones: Renglon[], W: number, H: number, fuente
   if (area === 0) return null;
 
   // 2. Forma de almohadón y luz.
-  const d = distancia(m, W, H);
   const R = tam * 0.11;
+  const d = suavizar(distancia(m, W, H), m, W, H, Math.round(R / 8));
+  // La pendiente se mide con un paso proporcional a la letra: con ±1 px, en la cifra gigante, salía ruido.
+  const paso = Math.max(1, Math.round(R / 10));
   const alto = (i: number) => { const t = Math.min(d[i]! / R, 1); return Math.sqrt(1 - (1 - t) * (1 - t)); };
   const L = [-0.55, -0.65, 0.52];
   const ln = Math.hypot(L[0]!, L[1]!, L[2]!);
@@ -140,7 +206,8 @@ export function dibujarHebras(renglones: Renglon[], W: number, H: number, fuente
     if (!m[i]) continue;
     hechas++;
     const h = alto(i);
-    const hx = alto(i + 1) - alto(i - 1), hy = alto(i + W) - alto(i - W);
+    const ix = Math.min(paso, x | 0, W - 1 - (x | 0)), iy = Math.min(paso, y | 0, H - 1 - (y | 0));
+    const hx = ix ? (alto(i + ix) - alto(i - ix)) / (2 * ix) * 2 : 0, hy = iy ? (alto(i + iy * W) - alto(i - iy * W)) / (2 * iy) * 2 : 0;
     let nx = -hx * R * 0.5, ny = -hy * R * 0.5, nz = 1;
     const nn = Math.hypot(nx, ny, nz);
     nx /= nn; ny /= nn; nz /= nn;
@@ -205,7 +272,7 @@ function leerRenglones(div: HTMLElement, escalaPantalla: number): { texto: strin
 const cache = new Map<string, Lamina>();
 
 /** Calcula (o saca de la caché) la lámina de hebras de un div ya ajustado. */
-export function laminaDe(div: HTMLElement): Lamina | null {
+export function laminaDe(div: HTMLElement, pelaje: keyof typeof PELAJES = "magenta"): Lamina | null {
   const escalaPantalla = div.getBoundingClientRect().width / (div.offsetWidth || 1);
   if (!Number.isFinite(escalaPantalla) || escalaPantalla <= 0) return null;
   const estilo = getComputedStyle(div);
@@ -217,7 +284,7 @@ export function laminaDe(div: HTMLElement): Lamina | null {
   const textos = renglones.map((r) => (mayus ? r.texto.toLocaleUpperCase() : r.texto));
   // Siempre al doble: con hebras de menos de un píxel el pelo se ve granulado; al bajar de tamaño queda suave.
   const res = 2;
-  const clave = `${textos.join("\n")}|${tamCss}|${espacioCss}|${div.offsetWidth}|${res}`;
+  const clave = `${textos.join("\n")}|${tamCss}|${espacioCss}|${div.offsetWidth}|${res}|${pelaje}`;
   const guardada = cache.get(clave);
   if (guardada) return guardada;
 
@@ -236,7 +303,7 @@ export function laminaDe(div: HTMLElement): Lamina | null {
   const W = Math.ceil(ancho * f), H = Math.ceil(alto * f);
   const lienzo = dibujarHebras(
     renglones.map((r, i) => ({ texto: textos[i]!, x: (r.izq - x0) * f, base: (r.arriba - y0 + ascenso) * f })),
-    W, H, `${estilo.fontWeight} ${tamCss * f}px ${estilo.fontFamily}`, tamCss * f, espacioCss * f, semillaDe(textos.join(" ")),
+    W, H, `${estilo.fontWeight} ${tamCss * f}px ${estilo.fontFamily}`, tamCss * f, espacioCss * f, semillaDe(textos.join(" ")), PELAJES[pelaje],
   );
   if (!lienzo) return null;
   const lamina = { url: lienzo.toDataURL("image/png"), x: x0, y: y0, ancho, alto };
@@ -246,12 +313,30 @@ export function laminaDe(div: HTMLElement): Lamina | null {
 }
 
 /** Viste con hebras los títulos con Peluche de un slide ya pintado. Si algo falla, queda el filtro SVG. */
+/**
+ * El color que está justo detrás del título: la figura del SVG que queda debajo del centro de la caja (en Manga, la
+ * explosión cian detrás de la portada). Si no se puede leer, el `<rect id="fondo">` del slide.
+ */
+function colorDetras(div: HTMLElement): string | null {
+  const caja = div.closest("foreignObject");
+  const r = div.getBoundingClientRect();
+  if (caja && r.width > 0 && typeof document.elementsFromPoint === "function") {
+    for (const el of document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)) {
+      if (caja.contains(el) || !(el instanceof SVGGraphicsElement) || el instanceof SVGSVGElement || el instanceof SVGGElement) continue;
+      const fill = getComputedStyle(el).fill;
+      if (leerColor(fill)) return fill;
+    }
+  }
+  return div.closest("svg")?.querySelector("#fondo")?.getAttribute("fill") ?? null;
+}
+
 export function vestirPeluche(slide: ParentNode): void {
   for (const div of Array.from(slide.querySelectorAll<HTMLElement>(".efecto-peluche"))) {
     quitarPeluche(div);
+    const pelaje = pelajePara(colorDetras(div));
     let lamina: Lamina | null = null;
     try {
-      lamina = laminaDe(div);
+      lamina = laminaDe(div, pelaje);
     } catch {
       lamina = null;
     }

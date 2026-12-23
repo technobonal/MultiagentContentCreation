@@ -39,3 +39,40 @@ describe("peluche con hebras", () => {
     expect(div.textContent).toBe("NUEVO");
   });
 });
+
+describe("suavizar la distancia", () => {
+  it("quita los escalones adentro de la letra y deja cero afuera", async () => {
+    const { suavizar } = await import("./peluche.ts");
+    const W = 20, H = 5, m = new Uint8Array(W * H).fill(1), d = new Float32Array(W * H);
+    for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) d[y * W + x] = Math.floor(x / 5);
+    m[0] = 0;
+    const s = suavizar(d, m, W, H, 2);
+    expect(s[0]).toBe(0);
+    // En el escalón (de 0 a 1 entre x=4 y x=5) el valor queda intermedio.
+    expect(s[2 * W + 5]!).toBeGreaterThan(0.2);
+    expect(s[2 * W + 5]!).toBeLessThan(0.9);
+  });
+});
+
+describe("CSS del peluche con hebras", () => {
+  it("con hebras se apaga el filtro también en la cifra gigante (si no, filtraba la imagen de hebras)", async () => {
+    const { CSS_EFECTOS } = await import("./efectos.ts");
+    const quitar = CSS_EFECTOS.indexOf(".efecto.efecto-peluche.con-hebras {");
+    expect(quitar).toBeGreaterThan(-1);
+    // Más específica (4 clases) que «.plantilla-svg .numero.efecto-peluche» (3): gana aunque venga antes.
+    expect(CSS_EFECTOS.slice(quitar, CSS_EFECTOS.indexOf("}", quitar))).toContain("filter:none");
+  });
+});
+
+describe("pelaje según el fondo", () => {
+  it("magenta por defecto; sobre un fondo magenta cambia a otro que se distinga", async () => {
+    const { pelajePara } = await import("./peluche.ts");
+    expect(pelajePara("#0B1530")).toBe("magenta");
+    expect(pelajePara("url(#degradado)")).toBe("magenta");
+    expect(pelajePara(undefined)).toBe("magenta");
+    expect(pelajePara("#F04DD2")).not.toBe("magenta");
+    expect(pelajePara("rgb(240, 77, 210)")).not.toBe("magenta");
+    // Sobre cian (la explosión de Manga) no elige cian.
+    expect(pelajePara("rgb(34, 211, 238)")).not.toBe("cian");
+  });
+});

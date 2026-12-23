@@ -84,7 +84,7 @@ const LUZ_AURORA = `
 /* El pelo sobresale del borde: sin aire, cada letra invade a la vecina (pedido de Frank, 2026-12-22). */
 .plantilla-svg .impacto.efecto-peluche { letter-spacing:.12em; word-spacing:.2em; }
 /* Con las hebras dibujadas (peluche.ts) la letra queda debajo, transparente: se sigue pudiendo leer y copiar. */
-.plantilla-svg .efecto-peluche.con-hebras { -webkit-text-fill-color:transparent; -webkit-text-stroke-color:transparent; filter:none; }
+.plantilla-svg .efecto.efecto-peluche.con-hebras { -webkit-text-fill-color:transparent; -webkit-text-stroke-color:transparent; filter:none; }
 .plantilla-svg .numero.efecto-inflado { filter:url(#fx-inflado-g); }
 .plantilla-svg .numero.efecto-peluche { filter:url(#fx-peluche-g); }
 .plantilla-svg .numero.efecto-gelatina { filter:url(#fx-gelatina-g); }
