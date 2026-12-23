@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8">
+<style>@font-face{font-family:"Fredoka";src:url("../../templates/typography/fredoka/Fredoka-Variable.ttf");font-weight:300 700}
+body{margin:0;background:#1a0b33}canvas{display:block;background:linear-gradient(135deg,#2a0b5e,#170b2e 60%,#06263f)}</style>
+<body><script type="module">
+import { dibujarPeluche } from "./peluche-prototipo.js";
+await document.fonts.load('700 200px "Fredoka"');
+const V = { medio:{largo:14,densidad:.45,grosor:1.2} }; // la única aprobada (2026-12-22)
+window.tiempos = {};
+for (const [n, v] of Object.entries(V)) {
+  const c = document.createElement("canvas"); c.width = 1400; c.height = 420; c.id = n; document.body.append(c);
+  const t0 = performance.now();
+  const k = dibujarPeluche(c, "PLUSH", { fuente:'"Fredoka"', tam:300, color:[240,70,170], oscuro:[90,10,70], claro:[255,200,240], semilla:7, ...v });
+  window.tiempos[n] = [Math.round(performance.now() - t0), k];
+}
+window.listo = true;
+</script>
