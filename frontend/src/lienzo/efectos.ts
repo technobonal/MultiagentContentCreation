@@ -81,6 +81,10 @@ const LUZ_AURORA = `
 /* Letra gorda y redonda: el volumen necesita trazos anchos (con Bebas, angosta, el pelo y el brillo se comían la forma). */
 .plantilla-svg .impacto.efecto-inflado, .plantilla-svg .impacto.efecto-peluche, .plantilla-svg .impacto.efecto-gelatina {
   font-family:"Fredoka", "Bebas Neue", sans-serif; font-weight:700; }
+/* El pelo sobresale del borde: sin aire, cada letra invade a la vecina (pedido de Frank, 2026-12-22). */
+.plantilla-svg .impacto.efecto-peluche { letter-spacing:.12em; word-spacing:.2em; }
+/* Con las hebras dibujadas (peluche.ts) la letra queda debajo, transparente: se sigue pudiendo leer y copiar. */
+.plantilla-svg .efecto-peluche.con-hebras { -webkit-text-fill-color:transparent; -webkit-text-stroke-color:transparent; filter:none; }
 .plantilla-svg .numero.efecto-inflado { filter:url(#fx-inflado-g); }
 .plantilla-svg .numero.efecto-peluche { filter:url(#fx-peluche-g); }
 .plantilla-svg .numero.efecto-gelatina { filter:url(#fx-gelatina-g); }
@@ -299,6 +303,8 @@ export function trozoClave(texto: string): string {
 
 /** Escribe el texto en su div; con el marcador, envuelve el trozo clave. El texto que se lee es siempre el mismo. */
 export function ponerTexto(div: HTMLElement, texto: string): void {
+  // Reescribir el texto saca las hebras del Peluche (vuelve el filtro de respaldo hasta el próximo pintado).
+  div.classList.remove("con-hebras");
   div.textContent = texto;
   if (!div.classList.contains("efecto-marcador")) return;
   const clave = div.classList.contains("numero") ? texto : trozoClave(texto);

@@ -330,7 +330,9 @@ APROBACION_TIMEOUT_SEG = float(os.environ.get("APROBACION_TIMEOUT_SEG", "900"))
 
 # Re-verificación a pedido (A5): cuántas veces se puede volver a verificar un slide en un mismo run antes de que
 # solo queden aprobar-con-excepción o rechazar. En modo «agente» cada pedido corre un ciclo interno de este tope.
-REVERIF_MAX_RONDAS = int(os.environ.get("REVERIF_MAX_RONDAS", "3"))
+# 6, una por slide del carrusel (2026-12-22, pedido de Frank: con 4 slides en rojo y tope 3 el agente no llegaba al
+# cuarto).
+REVERIF_MAX_RONDAS = int(os.environ.get("REVERIF_MAX_RONDAS", "6"))
 # Rondas del ciclo interno de «Que lo corrija el agente» (2026-12-22, escalera de corrección): revisar + 3 escalones
 # (reescritura, reescritura estricta, red de seguridad por código) + la re-revisión final. Con 3 no llegaba a la red.
 # 6 = la red puede pasar tres veces: si el revisor marca la frase que puso, la quita y pone OTRA oración de la

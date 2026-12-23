@@ -11,6 +11,7 @@ import { ajustarTexto } from "./ajusteTexto.ts";
 import type { Medidor, ResultadoAjuste } from "./ajusteTexto.ts";
 import { textoCampoCalculado } from "./camposCalculados.ts";
 import { ponerTexto } from "./efectos.ts";
+import { vestirPeluche } from "./peluche.ts";
 import { crearMedidorDOM } from "./medidorDOM.ts";
 import { pintarReloj } from "./moldes.ts";
 import { pintarQr } from "./qr.ts";
@@ -23,6 +24,8 @@ export type FabricaMedidor = (div: HTMLElement) => Medidor;
 export interface OpcionesPintado {
   // Si es true, los campos sin texto dibujado muestran el borrador del redactor.
   readonly borradores?: boolean;
+  // false: no dibuja las hebras del Peluche (queda el filtro de respaldo).
+  readonly hebras?: boolean;
 }
 
 // Resultado por campo; `resultado` es null si no se ajustó (sin texto o slide inactivo).
@@ -394,6 +397,8 @@ export function pintarLienzo(
     }
     // Solo el slide activo tiene medidas; los demás se acomodan cuando se muestran.
     if (activo) acercarTextos(slide, resultados, numero);
+    // El Peluche con hebras se dibuja con el texto ya en su tamaño y lugar finales (docs/efectos-texto).
+    if (activo && opciones.hebras !== false) vestirPeluche(slide);
     pintarReloj(slide);
     mostrarAcompanantes(slide);
   }
