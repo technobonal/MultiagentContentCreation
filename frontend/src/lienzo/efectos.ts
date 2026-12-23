@@ -1,6 +1,7 @@
 /**
  * efectos.ts — Efectos de texto de las letras grandes (portada, títulos y dato gigante): marcador, bloque 3D, corte,
- * trama, neón, los materiales (holográfico, globo, aurora) y las texturas (purpurina, galaxia, lava, líquido). El
+ * trama, neón, los materiales (holográfico, globo, aurora), las texturas (purpurina, galaxia, lava, líquido) los
+ * de volumen 3D (inflado, peluche, gelatina) y eclipse. El
  * efecto elegido vale para TODOS los títulos del carrusel: un solo estilo de letra en toda la pieza.
  *
  * El SVG de la plantilla marca qué cajas los aceptan (`data-efecto-texto`), cómo cambia la caja cuando hay efecto
@@ -58,6 +59,36 @@ const TEXTURAS = `
     ${textura(300, `${RUIDO(0.018, 2, 4, "turbulence")}<feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.4 -.2'/><feComponentTransfer><feFuncA type='table' tableValues='0 .9 0 .9 0'/></feComponentTransfer>`)},
     linear-gradient(120deg,#FF7AD9 0%,#9D7CFF 25%,#4FE6FF 50%,#8BFFC9 70%,#FF9EE6 100%); ${MATERIAL} }
 .plantilla-svg .efecto-liquido::before { ${BORDE("#141033", ".11em", ".03em")} filter:drop-shadow(0 0 .12em rgb(79 230 255/.7)); }
+`;
+/**
+ * Volumen 3D (2026-12-22, pedido de Frank con ejemplos de Firefly: letras infladas, de peluche, de caramelo) y luz,
+ * solo con la paleta de la marca. El volumen no sale de degradados: son filtros SVG de luz (`FILTROS_3D`) que se
+ * agregan al SVG de la plantilla y la letra los usa con `filter:url(#…)`. El texto sigue siendo texto: el filtro solo
+ * lo ilumina. La letra se engorda con un trazo del mismo color para que el relieve tenga cuerpo.
+ * - Inflado: globo rosa magenta, sombreado suave y brillo especular ancho.
+ * - Peluche: magenta, borde en mechones y pelusa, pelo corto y denso con mucho volumen.
+ * - Gelatina: cian translúcido con un brillo chico y duro, como un caramelo de goma.
+ * - Eclipse: letra violeta profunda (nunca negro plano) con borde cian y una corona magenta y violeta detrás.
+ */
+const VOLUMEN = (relleno: string, grosor: string, filtro: string) =>
+  `text-shadow:none;letter-spacing:calc(${grosor} * .9);-webkit-text-fill-color:${relleno};-webkit-text-stroke:${grosor} ${relleno};filter:url(#fx-${filtro});`;
+const LUZ_AURORA = `
+.plantilla-svg .efecto-inflado { ${VOLUMEN("#FF5FC8", ".035em", "inflado")} }
+.plantilla-svg .efecto-peluche { ${VOLUMEN("#F062B8", ".025em", "peluche")} }
+.plantilla-svg .efecto-gelatina { ${VOLUMEN("rgb(79 230 255/.72)", ".035em", "gelatina")} }
+.plantilla-svg .efecto-inflado::before, .plantilla-svg .efecto-inflado::after, .plantilla-svg .efecto-peluche::before,
+.plantilla-svg .efecto-peluche::after, .plantilla-svg .efecto-gelatina::before, .plantilla-svg .efecto-gelatina::after { content:none; }
+/* Letra gorda y redonda: el volumen necesita trazos anchos (con Bebas, angosta, el pelo y el brillo se comían la forma). */
+.plantilla-svg .impacto.efecto-inflado, .plantilla-svg .impacto.efecto-peluche, .plantilla-svg .impacto.efecto-gelatina {
+  font-family:"Fredoka", "Bebas Neue", sans-serif; font-weight:700; }
+.plantilla-svg .numero.efecto-inflado { filter:url(#fx-inflado-g); }
+.plantilla-svg .numero.efecto-peluche { filter:url(#fx-peluche-g); }
+.plantilla-svg .numero.efecto-gelatina { filter:url(#fx-gelatina-g); }
+.plantilla-svg .efecto-eclipse { ${CUERPO("#7CF7FF", ".05em")} }
+.plantilla-svg .efecto-eclipse::after { background:linear-gradient(180deg,#3B1A7A 0%,#1A0B33 55%,#0F1E3D 100%) 0 0/100% 1lh; ${MATERIAL} }
+.plantilla-svg .efecto-eclipse::before { z-index:-1; -webkit-text-fill-color:#FF6BD5; -webkit-text-stroke:.1em #FF6BD5;
+  filter:blur(.02em) drop-shadow(0 0 .1em #FF2EA6) drop-shadow(0 0 .25em #A855F7) drop-shadow(0 0 .4em rgb(34 211 238/.6)); }
+.plantilla-svg .desde-abajo.efecto-eclipse::after { background-position:0 100%; }
 `;
 const MATERIALES = `
 .plantilla-svg .efecto-holografico { ${CUERPO("#E9DDFF", ".04em")} }
@@ -120,7 +151,52 @@ export const CSS_EFECTOS = toparHalos(`
 .plantilla-svg .desde-abajo { align-content:end; }
 ${MATERIALES}
 ${TEXTURAS}
+${LUZ_AURORA}
 `);
+
+const SOMBRA_3D = (k: number) => `<feDropShadow dx="0" dy="${6 * k}" stdDeviation="${7 * k}" flood-color="#2A0B5E" flood-opacity=".55"/>`;
+const RELIEVE = (k: number, id: string, blur: number, alto: number, exponente: number, especular: number, sombreado: number) =>
+  `<filter id="fx-${id}" x="-10%" y="-25%" width="120%" height="160%" color-interpolation-filters="sRGB">` +
+  `<feGaussianBlur in="SourceAlpha" stdDeviation="${blur * k}" result="b"/>` +
+  `<feDiffuseLighting in="b" surfaceScale="${alto * k}" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="235" elevation="50"/></feDiffuseLighting>` +
+  `<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="${sombreado}" k2="${1 - sombreado * 0.6}" result="c"/>` +
+  `<feSpecularLighting in="b" surfaceScale="${alto * k}" specularConstant="${especular}" specularExponent="${exponente}" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="42"/></feSpecularLighting>` +
+  `<feComposite in="s" in2="SourceAlpha" operator="in" result="si"/>` +
+  `<feComposite in="c" in2="SourceAlpha" operator="in" result="ci"/>` +
+  `<feComposite in="si" in2="ci" operator="arithmetic" k2="1" k3="1" result="v"/>` +
+  `${SOMBRA_3D(k)}<feBlend in="v" mode="normal"/></filter>`;
+/**
+ * Peluche (referencia de Frank: letras «plush» gordas, pelo corto, denso y suave). El borde se mueve dos veces: un
+ * ruido medio lo ondula en mechones y uno fino lo deshilacha en pelusa; un núcleo erosionado sostiene la lectura. La
+ * luz de volumen marca los huecos y la cima, y la luz sobre un ruido isótropo da la textura del pelo corto.
+ */
+const PELUCHE = (k: number, id: string) =>
+  `<filter id="fx-${id}" x="-20%" y="-35%" width="140%" height="180%" color-interpolation-filters="sRGB">` +
+  `<feTurbulence type="fractalNoise" baseFrequency="${(0.22 / k).toFixed(3)}" numOctaves="2" seed="3" result="m"/>` +
+  `<feDisplacementMap in="SourceGraphic" in2="m" scale="${12 * k}" xChannelSelector="R" yChannelSelector="G" result="mechones"/>` +
+  `<feTurbulence type="fractalNoise" baseFrequency="${(1.7 / k).toFixed(3)}" numOctaves="2" seed="8" result="f"/>` +
+  `<feDisplacementMap in="mechones" in2="f" scale="${7 * k}" xChannelSelector="R" yChannelSelector="G" result="pelusa0"/>` +
+  `<feGaussianBlur in="pelusa0" stdDeviation="${0.7 * k}" result="pelusa"/>` +
+  `<feMorphology in="SourceGraphic" operator="erode" radius="${2 * k}" result="nucleo"/>` +
+  `<feMerge result="p"><feMergeNode in="pelusa"/><feMergeNode in="nucleo"/></feMerge>` +
+  `<feGaussianBlur in="p" stdDeviation="${7 * k}" result="b"/>` +
+  `<feDiffuseLighting in="b" surfaceScale="${14 * k}" diffuseConstant="1.15" lighting-color="#fff" result="vol"><feDistantLight azimuth="235" elevation="38"/></feDiffuseLighting>` +
+  `<feTurbulence type="fractalNoise" baseFrequency="${(0.9 / k).toFixed(3)}" numOctaves="2" seed="5" result="pelo0"/>` +
+  `<feGaussianBlur in="pelo0" stdDeviation="${0.5 * k}" result="pelo"/>` +
+  `<feDiffuseLighting in="pelo" surfaceScale="${1.8 * k}" diffuseConstant="1.1" lighting-color="#fff" result="grano"><feDistantLight azimuth="235" elevation="50"/></feDiffuseLighting>` +
+  `<feComposite in="vol" in2="grano" operator="arithmetic" k1="1" result="luz"/>` +
+  `<feComposite in="p" in2="luz" operator="arithmetic" k1="1.2" result="pl"/>` +
+  `<feSpecularLighting in="b" surfaceScale="${14 * k}" specularConstant=".4" specularExponent="10" lighting-color="#FFC4EC" result="s"><feDistantLight azimuth="235" elevation="40"/></feSpecularLighting>` +
+  `<feComposite in="s" in2="p" operator="in" result="si"/>` +
+  `<feComposite in="pl" in2="p" operator="in" result="pi"/>` +
+  `<feComposite in="si" in2="pi" operator="arithmetic" k2="1" k3="1" result="v"/>` +
+  `${SOMBRA_3D(k)}<feBlend in="v" mode="normal"/></filter>`;
+/** Los filtros de los efectos con volumen, en px del título; los `-g` (x4) son para la cifra gigante. */
+export const FILTROS_3D = [1, 4].map((k) => {
+  const g = k === 1 ? "" : "-g";
+  return RELIEVE(k, `inflado${g}`, 6, 10, 16, .95, 1.05) + PELUCHE(k, `peluche${g}`) + RELIEVE(k, `gelatina${g}`, 4, 6, 60, 2.2, 0.25);
+}).join("");
+const CON_VOLUMEN = new Set<EfectoTexto>(["inflado", "peluche", "gelatina"]);
 
 /** «y:276;alto:336» -> { y: 276, alto: 336 }. */
 function leerCaja(texto: string | null): Record<string, number> {
@@ -198,6 +274,10 @@ export function aplicarEfecto(texto: string, efecto: EfectoTexto | undefined): s
   const estilo = doc.createElementNS("http://www.w3.org/2000/svg", "style");
   estilo.textContent = CSS_EFECTOS;
   doc.documentElement.append(estilo);
+  if (CON_VOLUMEN.has(efecto)) {
+    const defs = new DOMParser().parseFromString(`<defs xmlns="http://www.w3.org/2000/svg">${FILTROS_3D}</defs>`, "image/svg+xml").documentElement;
+    doc.documentElement.append(doc.importNode(defs, true));
+  }
   return new XMLSerializer().serializeToString(doc);
 }
 

@@ -757,10 +757,6 @@
       "nombre": "Holográfico"
     },
     {
-      "id": "globo",
-      "nombre": "Globo"
-    },
-    {
       "id": "aurora",
       "nombre": "Aurora"
     },
@@ -783,6 +779,22 @@
     {
       "id": "liquido",
       "nombre": "Líquido"
+    },
+    {
+      "id": "inflado",
+      "nombre": "Inflado"
+    },
+    {
+      "id": "peluche",
+      "nombre": "Peluche"
+    },
+    {
+      "id": "gelatina",
+      "nombre": "Gelatina"
+    },
+    {
+      "id": "eclipse",
+      "nombre": "Eclipse"
     }
   ],
   "recursos": {

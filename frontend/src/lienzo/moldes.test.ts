@@ -140,7 +140,7 @@ describe("efecto en todos los títulos", () => {
   });
 
   it("los materiales y las texturas marcan la letra y su CSS pone el material encima, en ::after", () => {
-    for (const material of ["holografico", "globo", "aurora", "purpurina", "galaxia", "lava", "liquido"] as const) {
+    for (const material of ["holografico", "globo", "aurora", "purpurina", "galaxia", "lava", "liquido", "eclipse"] as const) {
       const d = doc(aplicarEfecto(CARRUSEL, material));
       const titulo3 = d.querySelector('[id="slide-3"] [data-campo="{{titulo}}"]')!;
       expect(titulo3.querySelector("div")!.getAttribute("class")).toBe(`t impacto efecto efecto-${material}`);
@@ -149,6 +149,16 @@ describe("efecto en todos los títulos", () => {
       expect(css).toMatch(new RegExp(`\\.efecto-${material}::after \\{ background:[^}]*background-clip:text`));
       expect(css).not.toMatch(new RegExp(`\\.efecto-${material} \\{[^}]*background:`));
     }
+  });
+
+  it("los de volumen 3D usan su filtro de luz y lo agregan al SVG (con la variante grande para la cifra)", () => {
+    for (const efecto of ["inflado", "peluche", "gelatina"] as const) {
+      const d = doc(aplicarEfecto(CARRUSEL, efecto));
+      expect(d.getElementById(`fx-${efecto}`)?.tagName).toBe("filter");
+      expect(d.getElementById(`fx-${efecto}-g`)?.tagName).toBe("filter");
+      expect(d.querySelector("style")!.textContent).toContain(`filter:url(#fx-${efecto});`);
+    }
+    expect(doc(aplicarEfecto(CARRUSEL, "neon")).getElementById("fx-inflado")).toBeNull();
   });
 
   it("el neón es letra blanca con el resplandor detrás (sin capa de material)", () => {

@@ -36,7 +36,7 @@ def test_las_fichas_ofrecen_los_tres_moldes_y_los_doce_efectos(nombre):
     ficha = FICHAS[nombre]
     extra = {"carta": [3, 4]} if nombre == "oscuro" else {}  # la carta coleccionable, por ahora solo en Oscuro
     assert disponibles(ficha, None) == {"dato": [3, 4], "comparacion": [3, 4], "lista": [3, 4], **extra}
-    assert {e["id"] for e in ficha["efectos"]} == {"marcador", "bloque3d", "corte", "trama", "holografico", "globo", "aurora", "neon", "purpurina", "galaxia", "lava", "liquido"}
+    assert {e["id"] for e in ficha["efectos"]} == {"marcador", "bloque3d", "corte", "trama", "holografico", "aurora", "neon", "purpurina", "galaxia", "lava", "liquido", "inflado", "peluche", "gelatina", "eclipse"}
 
 
 def test_disponibles_respeta_lo_permitido_y_los_slides_con_foto():

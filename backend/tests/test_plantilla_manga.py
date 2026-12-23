@@ -48,7 +48,7 @@ def test_ofrece_los_tres_moldes_y_los_cuatro_efectos():
     assert disponibles(FICHA, None) == {"dato": [3, 4], "comparacion": [3, 4], "lista": [3, 4]}
     for molde in ("dato", "comparacion", "lista"):
         assert f'data-molde="{molde}"' in SVG
-    assert {e["id"] for e in FICHA["efectos"]} == {"marcador", "bloque3d", "corte", "trama", "holografico", "globo", "aurora", "neon", "purpurina", "galaxia", "lava", "liquido"}
+    assert {e["id"] for e in FICHA["efectos"]} == {"marcador", "bloque3d", "corte", "trama", "holografico", "aurora", "neon", "purpurina", "galaxia", "lava", "liquido", "inflado", "peluche", "gelatina", "eclipse"}
     assert 'data-efecto-texto="portada"' in grupo(1) and 'data-efecto-texto="numero"' in SVG
 
 

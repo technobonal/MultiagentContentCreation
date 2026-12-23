@@ -2326,6 +2326,34 @@
   background-image: repeating-radial-gradient(circle at 20% 80%, #ff7ad9 0 3px, #4fe6ff 3px 6px, #8bffc9 6px 9px);
 }
 
+/* Volumen 3D: un brillo arriba a la izquierda y la sombra abajo, como en el carrusel. */
+.muestra-efecto--inflado,
+.muestra-efecto--peluche,
+.muestra-efecto--gelatina {
+  -webkit-text-stroke: 1px currentColor;
+}
+
+.muestra-efecto--inflado {
+  color: #ff6bd5;
+  text-shadow: -1px -1px 0 #ffd1f3, 1px 2px 0 #b0287f, 0 3px 4px #2a0b5e;
+}
+
+.muestra-efecto--peluche {
+  color: #b57bff;
+  text-shadow: 0 0 1px #e9d5ff, 1px 1px 0 #7c3aed, -1px 0 1px #c4b5fd, 0 3px 4px #2a0b5e;
+}
+
+.muestra-efecto--gelatina {
+  color: rgb(79 230 255 / .86);
+  text-shadow: -1px -1px 0 #fff, 1px 2px 0 #0e7490, 0 3px 4px #2a0b5e;
+}
+
+.muestra-efecto--eclipse {
+  color: #1a0b33;
+  -webkit-text-stroke: 1px #7cf7ff;
+  text-shadow: 0 0 3px #ff2ea6, 0 0 7px #a855f7, 0 0 11px #22d3ee;
+}
+
 .muestra-efecto--neon {
   color: #fff;
   text-shadow: 0 0 2px #ff2ea6, 0 0 6px #ff2ea6, 0 0 10px #a855f7;

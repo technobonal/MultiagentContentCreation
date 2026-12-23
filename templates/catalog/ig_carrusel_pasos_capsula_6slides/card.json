@@ -128,13 +128,16 @@
     {"id": "corte", "nombre": "Corte"},
     {"id": "trama", "nombre": "Trama impresa"},
     {"id": "holografico", "nombre": "Holográfico"},
-    {"id": "globo", "nombre": "Globo"},
     {"id": "aurora", "nombre": "Aurora"},
     {"id": "neon", "nombre": "Neón"},
     {"id": "purpurina", "nombre": "Purpurina"},
     {"id": "galaxia", "nombre": "Galaxia"},
     {"id": "lava", "nombre": "Lava"},
-    {"id": "liquido", "nombre": "Líquido"}
+    {"id": "liquido", "nombre": "Líquido"},
+    {"id": "inflado", "nombre": "Inflado"},
+    {"id": "peluche", "nombre": "Peluche"},
+    {"id": "gelatina", "nombre": "Gelatina"},
+    {"id": "eclipse", "nombre": "Eclipse"}
   ],
   "recursos": {
     "fuentes_tipograficas": [

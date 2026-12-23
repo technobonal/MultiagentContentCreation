@@ -16,6 +16,14 @@
 
 /* Letras de impacto y a mano de las plantillas: la vista previa las usa sin volver a declararlas. */
 @font-face {
+  font-family: "Fredoka";
+  src: url("/plantillas/typography/fredoka/Fredoka-Variable.ttf") format("truetype");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Bebas Neue";
   src: url("/plantillas/typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype");
   font-weight: 400;

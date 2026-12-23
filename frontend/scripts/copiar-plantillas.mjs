@@ -38,6 +38,11 @@ const archivos = [
     "templates/typography/bebas-neue/BebasNeue-Regular.ttf",
     "typography/bebas-neue/BebasNeue-Regular.ttf",
   ],
+  // Letra gorda y redonda de los efectos con volumen (inflado, peluche, gelatina), OFL 1.1.
+  [
+    "templates/typography/fredoka/Fredoka-Variable.ttf",
+    "typography/fredoka/Fredoka-Variable.ttf",
+  ],
   // E9: letra de pincel del estilo «Garabato naif» del Reel (OFL 1.1).
   [
     "templates/typography/caveat-brush/CaveatBrush-Regular.ttf",

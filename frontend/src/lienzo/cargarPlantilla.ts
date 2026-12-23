@@ -146,6 +146,7 @@ export async function esperarFuentes(): Promise<void> {
     document.fonts.load('400 36px "Inter"'),
     document.fonts.load('400 24px "JetBrains Mono"'),
     document.fonts.load('400 124px "Bebas Neue"'),
+    document.fonts.load('700 124px "Fredoka"'),
     document.fonts.load('400 60px "Caveat Brush"'),
   ]);
 }

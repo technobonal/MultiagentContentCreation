@@ -46,9 +46,9 @@
       "enum": ["tutorial", "tips", "promocion", "marca", "noticia", "educativo", "infantil"]
     },
     "efecto_id": {
-      "$comment": "Efecto de texto de las letras grandes del carrusel: marcador a mano, bloque 3D, corte, trama impresa , neón, los materiales holográfico, globo y aurora, o las texturas purpurina, galaxia, lava y líquido.",
+      "$comment": "Efecto de texto de las letras grandes del carrusel: marcador a mano, bloque 3D, corte, trama impresa , neón, los materiales holográfico, globo y aurora, o las texturas purpurina, galaxia, lava y líquido, los de volumen 3D inflado, peluche y gelatina, y eclipse.",
       "type": "string",
-      "enum": ["marcador", "bloque3d", "corte", "trama", "holografico", "globo", "aurora", "neon", "purpurina", "galaxia", "lava", "liquido"]
+      "enum": ["marcador", "bloque3d", "corte", "trama", "holografico", "globo", "aurora", "neon", "purpurina", "galaxia", "lava", "liquido", "inflado", "peluche", "gelatina", "eclipse"]
     },
     "idioma": {
       "$comment": "Idioma de salida del pack. Nativo, no traducción.",
