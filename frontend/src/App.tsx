@@ -26,6 +26,7 @@ import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { esPoster, idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
 import { Lienzo } from "./lienzo/Lienzo.tsx";
+import { KiraDice } from "./lienzo/KiraDice.tsx";
 import { MesaAgentes } from "./lienzo/MesaAgentes.tsx";
 import { AvisoEspera, useSilencioLargo } from "./lienzo/AvisoEspera.tsx";
 import { AvisoFila } from "./lienzo/AvisoFila.tsx";
@@ -319,6 +320,7 @@ function Pantalla({
       </div>
 
       {equipo ?? <MesaAgentes estado={vista.estado} idioma={idioma} relevo={relevo} />}
+      <KiraDice estado={vista.estado} idioma={idioma} />
 
       </div>
     </div>

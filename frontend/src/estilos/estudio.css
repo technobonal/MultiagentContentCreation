@@ -896,3 +896,49 @@
   padding: var(--esp-2) var(--esp-3);
   font-size: var(--letra-chica);
 }
+
+/* Kira habla en la columna del equipo (docs/kira.md). Burbuja sin borde rígido, fundida con la paleta aurora. */
+.kira-dice {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--esp-2);
+  margin-top: var(--esp-3);
+}
+
+.kira-dice-pose {
+  width: 52px;
+  height: auto;
+  flex: none;
+}
+
+.kira-dice-burbuja {
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border-radius: 16px 16px 16px 4px;
+  background:
+    radial-gradient(120% 140% at 0% 100%, rgb(255 63 180 / 0.22), transparent 60%),
+    radial-gradient(120% 140% at 100% 0%, rgb(34 211 238 / 0.18), transparent 60%),
+    rgb(139 92 246 / 0.14);
+  color: var(--texto);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  animation: kira-entra 320ms ease-out;
+}
+
+.kira-dice-nombre {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ff8ad0;
+}
+
+@keyframes kira-entra {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kira-dice-burbuja { animation: none; }
+}
