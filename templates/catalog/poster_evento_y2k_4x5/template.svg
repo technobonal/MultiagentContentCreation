@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_evento_y2k_4x5 · v0.1.0 (P3, generado con _notas/slides_2026/poster_y2k_tpl.py)
+  Póster de evento «Cromo Y2K» 4:5 (1080 × 1350), del carrusel Y2K: índigo, cintas líquidas tornasol, burbujas,
+  destellos, piso en perspectiva y ventanas con borde tornasol (iridiscente, sin plateado).
+  Contrastes WCAG: blanco sobre #120A3A/#1E1458 más de 15:1; #0B0B10 sobre la pastilla tornasol más de 9:1.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de evento · Cromo Y2K (4:5)</title>
+  <style>
+  :root { --fondo:#120A3A; --texto:#FFFFFF; --acento:#7CF5FF; --texto-sobre-acento:#0B0B10; }
+  @font-face { font-family:"Inter"; src:url("../../typography/inter/Inter-Variable.ttf") format("truetype"); font-weight:100 900; font-style:normal; font-display:block; }
+  @font-face { font-family:"JetBrains Mono"; src:url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  @font-face { font-family:"Bebas Neue"; src:url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  .slide { display:none; }
+  .slide.activo { display:inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+
+  /* Título Y2K: grotesca pesada con un resplandor tornasol (sin plateado). */
+  .titulo { font-weight:800; letter-spacing:-.02em; overflow:clip; overflow-clip-margin:20px;
+       text-shadow:0 0 .18em rgb(183 156 255/.55), .04em .05em 0 #6D28D9; }
+  .grande { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; letter-spacing:.02em; }
+  .negra { font-weight:800; }
+  .fuerte { font-weight:700; }
+  .cuerpo { font-weight:400; }
+</style>
+  <defs>
+    <linearGradient id="tornasol" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7AD9"/><stop offset=".35" stop-color="#B79CFF"/><stop offset=".65" stop-color="#7CF5FF"/><stop offset="1" stop-color="#FFF27A"/></linearGradient>
+    <linearGradient id="tornasol-h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF7AD9"/><stop offset=".35" stop-color="#B79CFF"/><stop offset=".65" stop-color="#7CF5FF"/><stop offset="1" stop-color="#FFF27A"/></linearGradient>
+    <linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="burbuja" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset=".9" stop-color="#B79CFF" stop-opacity=".35"/><stop offset="1" stop-color="#7CF5FF" stop-opacity=".6"/></radialGradient>
+    <radialGradient id="resplandor" cx=".5" cy=".95" r=".7"><stop offset="0" stop-color="#6D28D9" stop-opacity=".55"/><stop offset="1" stop-color="#6D28D9" stop-opacity="0"/></radialGradient>
+    <linearGradient id="niebla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120A3A"/><stop offset="1" stop-color="#120A3A" stop-opacity="0"/></linearGradient>
+    <filter id="halo" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect id="fondo" width="1080" height="1350" fill="#120A3A"/><rect width="1080" height="1350" fill="url(#resplandor)"/>
+    <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
+    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity=".92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity=".92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
+    <circle cx="600" cy="110" r="44" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="585" cy="92" rx="12" ry="7" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 585 92)"/><circle cx="520" cy="60" r="18" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="514" cy="53" rx="5" ry="3" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 514 53)"/><circle cx="990" cy="700" r="30" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="980" cy="688" rx="8" ry="5" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 980 688)"/><path d="M470 148Q473.96 166.04 492 170Q473.96 173.96 470 192Q466.04 173.96 448 170Q466.04 166.04 470 148Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M470 148Q473.96 166.04 492 170Q473.96 173.96 470 192Q466.04 173.96 448 170Q466.04 166.04 470 148Z" fill="#FFFFFF"/><path d="M1036 618Q1039.96 636.04 1058 640Q1039.96 643.96 1036 662Q1032.04 643.96 1014 640Q1032.04 636.04 1036 618Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M1036 618Q1039.96 636.04 1058 640Q1039.96 643.96 1036 662Q1032.04 643.96 1014 640Q1032.04 636.04 1036 618Z" fill="#FFFFFF"/><path d="M90 682Q93.24 696.76 108 700Q93.24 703.24 90 718Q86.76 703.24 72 700Q86.76 696.76 90 682Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M90 682Q93.24 696.76 108 700Q93.24 703.24 90 718Q86.76 703.24 72 700Q86.76 696.76 90 682Z" fill="#FFFFFF"/>
+    <defs><clipPath id="recorte-foto-y2k"><circle cx="850" cy="220" r="160"/></clipPath></defs>
+    <g data-foto="imagen_poster"><circle cx="850" cy="220" r="160" fill="#1E1458"/><circle cx="850" cy="220" r="160" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="9"/><ellipse cx="794" cy="156" rx="45" ry="26" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 794 156)"/></g>
+    <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true">
+      <title>Foto del póster</title>
+      <g clip-path="url(#recorte-foto-y2k)"><image x="690" y="60" width="320" height="320" preserveAspectRatio="xMidYMid slice" href="{{imagen_poster}}"/></g>
+    </g>
+    <circle cx="850" cy="220" r="160" fill="none" stroke="url(#tornasol)" stroke-width="10"/><ellipse cx="794" cy="153" rx="35" ry="16" fill="#FFFFFF" fill-opacity=".7" transform="rotate(-30 794 153)"/>
+    <rect x="80" y="290" width="560" height="56" rx="28" fill="url(#tornasol-h)"/>
+    <foreignObject x="108" y="294" width="504" height="48" data-campo="{{tipo_evento}}" data-lineas-max="1" data-fuente-min="22" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="font-size:26px;line-height:48px;letter-spacing:.14em;text-transform:uppercase;color:#0B0B10;height:48px;">{{tipo_evento}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="380" width="920" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="60" data-efecto-texto="portada" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:100px;line-height:108px;height:330px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="80" y="736" width="920" height="110" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6"/>
+    <foreignObject x="112" y="751" width="856" height="80" data-campo="{{cuando}}" data-lineas-max="1" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="display:flex;align-items:center;font-size:46px;line-height:80px;color:#FFFFFF;height:80px;">{{cuando}}</div>
+    </foreignObject>
+    <rect x="80" y="872" width="700" height="180" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6"/>
+    <foreignObject x="114" y="890" width="632" height="52" data-campo="{{donde}}" data-lineas-max="1" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="font-size:32px;line-height:52px;color:#FFFFFF;height:52px;">{{donde}}</div>
+    </foreignObject>
+    <foreignObject x="114" y="946" width="632" height="84" data-campo="{{quien}}" data-lineas-max="2" data-fuente-min="22" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:28px;line-height:42px;color:#C9C2F0;height:84px;">{{quien}}</div>
+    </foreignObject>
+    <g id="qr" class="hueco-qr" data-campo="{{qr_enlace}}" data-opcional="true">
+      <title>Código QR del enlace</title>
+      <rect x="820" y="872" width="180" height="180" rx="24" fill="#FFFFFF" stroke="url(#tornasol)" stroke-width="8"/>
+      <rect x="834" y="886" width="152" height="152" fill="none" stroke="#111111" stroke-opacity=".25" stroke-width="3" stroke-dasharray="10 8"/>
+    </g>
+    <foreignObject x="80" y="1076" width="920" height="56" data-campo="{{cta}}" data-lineas-max="2" data-fuente-min="28" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="font-size:38px;line-height:56px;color:#7CF5FF;height:56px;">{{cta}}</div>
+    </foreignObject>
+    <rect x="60" y="1150" width="960" height="140" rx="30" fill="#1E1458" stroke="url(#tornasol)" stroke-width="6"/>
+    <foreignObject x="94" y="1164" width="892" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#FFFFFF;height:32px;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="94" y="1198" width="892" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#C9C2F0;height:32px;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="94" y="1232" width="892" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:20px;line-height:32px;color:#7CF5FF;height:32px;">{{sello_revision}}</div>
+    </foreignObject>
+  </g>
+</svg>

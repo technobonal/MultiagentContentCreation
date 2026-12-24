@@ -4,6 +4,8 @@ import asyncio
 import json
 from pathlib import Path
 
+import pytest
+
 from app.agentes.director_poster import ROLES_POSTER
 from app.fuentes.cargador_fuente import FuenteCargada, fragmentar
 from app.resolution import cargar_fichas, resolver
@@ -158,7 +160,7 @@ def test_los_posters_marcan_el_titulo_y_en_fondo_claro_no_ofrecen_neon_ni_galaxi
     """P1: los 18 pósters de siempre; P3 suma los del estilo del carrusel (Kira: cielo claro, sin neón ni galaxia)."""
     raiz = Path(__file__).resolve().parents[2] / "templates" / "catalog"
     posters = sorted(raiz.glob("poster_*"))
-    assert len(posters) == 21
+    assert len(posters) == 27
     for d in posters:
         svg = (d / "template.svg").read_text(encoding="utf-8")
         card = json.loads((d / "card.json").read_text(encoding="utf-8"))
@@ -168,17 +170,18 @@ def test_los_posters_marcan_el_titulo_y_en_fondo_claro_no_ofrecen_neon_ni_galaxi
         assert "peluche" in ids and (not {"neon", "galaxia"} & ids) == ("editorial" in d.name or "kira" in d.name), d.name
 
 
-def test_p3_los_posters_kira_tienen_los_campos_de_su_tipo_y_los_limites_iguales_en_ficha_y_svg():
+@pytest.mark.parametrize("estilo", ["kira", "manga", "y2k"])
+def test_p3_los_posters_con_diseno_de_carrusel_tienen_los_campos_de_su_tipo_y_los_limites_iguales_en_ficha_y_svg(estilo):
     """P3: misma ficha que el geométrico del tipo (el redactor y el revisor no cambian) y el SVG usa esos límites."""
     import re
     raiz = Path(__file__).resolve().parents[2] / "templates" / "catalog"
     for tipo in ("evento", "promo", "mensaje"):
-        kira = json.loads((raiz / f"poster_{tipo}_kira_4x5" / "card.json").read_text(encoding="utf-8"))
+        kira = json.loads((raiz / f"poster_{tipo}_{estilo}_4x5" / "card.json").read_text(encoding="utf-8"))
         geo = json.loads((raiz / f"poster_{tipo}_geometrico_4x5" / "card.json").read_text(encoding="utf-8"))
-        assert kira["tipo_mensaje"] == geo["tipo_mensaje"] and "kira" in kira["etiquetas"]
+        assert kira["tipo_mensaje"] == geo["tipo_mensaje"] and estilo in kira["etiquetas"]
         campos = kira["slides"][0]["campos"]
         assert [c["nombre"] for c in campos] == [c["nombre"] for c in geo["slides"][0]["campos"]]
-        svg = (raiz / f"poster_{tipo}_kira_4x5" / "template.svg").read_text(encoding="utf-8")
+        svg = (raiz / f"poster_{tipo}_{estilo}_4x5" / "template.svg").read_text(encoding="utf-8")
         for c in campos:
             if c["tipo"] != "texto":
                 continue

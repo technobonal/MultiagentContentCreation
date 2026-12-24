@@ -1,0 +1,179 @@
+{
+  "$comment": "P3 · Ficha del póster de mensaje central · Cromo Y2K (4:5). Mismos campos y límites que poster_mensaje_geometrico_4x5 (el redactor y el revisor no cambian); generada con _notas/slides_2026/poster_y2k_tpl.py.",
+  "id": "poster_mensaje_y2k_4x5",
+  "version": "0.1.0",
+  "plataforma": "multiplataforma",
+  "formato": "poster_4x5",
+  "idiomas": [
+    "es",
+    "pt-BR"
+  ],
+  "tipo_mensaje": "mensaje_central",
+  "descripcion": "Mensaje central Cromo Y2K: una idea fuerza con resplandor tornasol sobre el índigo, con burbujas",
+  "etiquetas": [
+    "poster",
+    "mensaje_central",
+    "y2k"
+  ],
+  "zona_segura": {
+    "margen_superior_px": 0,
+    "margen_inferior_px": 60
+  },
+  "slides": [
+    {
+      "numero": 1,
+      "fondo": "#120A3A",
+      "rol": "poster",
+      "campos": [
+        {
+          "nombre": "{{imagen_poster}}",
+          "tipo": "imagen",
+          "obligatorio": false,
+          "origen_valor": "usuario",
+          "texto_alternativo": "Foto del póster",
+          "hueco": {
+            "ancho": 320,
+            "alto": 320
+          }
+        },
+        {
+          "nombre": "{{titulo}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "llm",
+          "longitud_max": 70,
+          "lineas_max": 3,
+          "tamano_fuente_min": 60
+        },
+        {
+          "nombre": "{{bajada}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 120,
+          "lineas_max": 2,
+          "tamano_fuente_min": 24
+        },
+        {
+          "nombre": "{{cta}}",
+          "tipo": "texto",
+          "obligatorio": false,
+          "origen_valor": "llm",
+          "longitud_max": 50,
+          "lineas_max": 1,
+          "tamano_fuente_min": 28
+        },
+        {
+          "nombre": "{{fuente_atribucion}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 90,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        },
+        {
+          "nombre": "{{fuente_licencia}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "usuario",
+          "longitud_max": 80,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        },
+        {
+          "nombre": "{{sello_revision}}",
+          "tipo": "texto",
+          "obligatorio": true,
+          "origen_valor": "calculado",
+          "longitud_max": 60,
+          "lineas_max": 1,
+          "tamano_fuente_min": 20
+        }
+      ]
+    }
+  ],
+  "recursos": {
+    "fuentes_tipograficas": [
+      {
+        "familia": "Inter",
+        "licencia": "OFL-1.1"
+      },
+      {
+        "familia": "JetBrains Mono",
+        "licencia": "OFL-1.1"
+      },
+      {
+        "familia": "Bebas Neue",
+        "licencia": "OFL-1.1"
+      }
+    ]
+  },
+  "calidad": {
+    "autor": "Frank (technobonal)",
+    "fecha_revision": "2026-12-24",
+    "ejemplo_aprobado": "pendiente"
+  },
+  "efectos": [
+    {
+      "id": "marcador",
+      "nombre": "Marcador a mano"
+    },
+    {
+      "id": "bloque3d",
+      "nombre": "Bloque 3D"
+    },
+    {
+      "id": "corte",
+      "nombre": "Corte"
+    },
+    {
+      "id": "trama",
+      "nombre": "Trama impresa"
+    },
+    {
+      "id": "holografico",
+      "nombre": "Holográfico"
+    },
+    {
+      "id": "aurora",
+      "nombre": "Aurora"
+    },
+    {
+      "id": "neon",
+      "nombre": "Neón"
+    },
+    {
+      "id": "purpurina",
+      "nombre": "Purpurina"
+    },
+    {
+      "id": "galaxia",
+      "nombre": "Galaxia"
+    },
+    {
+      "id": "lava",
+      "nombre": "Lava"
+    },
+    {
+      "id": "liquido",
+      "nombre": "Líquido"
+    },
+    {
+      "id": "inflado",
+      "nombre": "Inflado"
+    },
+    {
+      "id": "peluche",
+      "nombre": "Peluche"
+    },
+    {
+      "id": "gelatina",
+      "nombre": "Gelatina"
+    },
+    {
+      "id": "eclipse",
+      "nombre": "Eclipse"
+    }
+  ]
+}

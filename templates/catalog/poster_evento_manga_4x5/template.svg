@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_evento_manga_4x5 · v0.1.0 (P3, generado con _notas/slides_2026/poster_manga_tpl.py)
+  Póster de evento «Manga» 4:5 (1080 × 1350), del carrusel Manga en la paleta aurora: campo violeta con líneas de
+  velocidad, explosión cian, título de cómic, cinta negra con sombra magenta, globo blanco sin borde y marco de viñeta.
+  Contrastes WCAG: blanco con contorno tinta; #0B0A1D sobre blanco y cian, más de 10:1; cian sobre tinta 11:1.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de evento · Manga (4:5)</title>
+  <style>
+  :root { --fondo:#8B5CF6; --texto:#FFFFFF; --acento:#22D3EE; --texto-sobre-acento:#0B0A1D; }
+  @font-face { font-family:"Inter"; src:url("../../typography/inter/Inter-Variable.ttf") format("truetype"); font-weight:100 900; font-style:normal; font-display:block; }
+  @font-face { font-family:"JetBrains Mono"; src:url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  @font-face { font-family:"Bebas Neue"; src:url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  .slide { display:none; }
+  .slide.activo { display:inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+
+  /* Letra de cómic: Bebas con contorno y sombra dura. Un efecto de texto quita la clase .titulo y pone el suyo. */
+  .titulo { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; letter-spacing:.03em; overflow:clip; overflow-clip-margin:20px;
+       -webkit-text-stroke:.1em #0B0A1D; paint-order:stroke fill; text-shadow:.07em .07em 0 #0B0A1D; }
+  .grande { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; -webkit-text-stroke:.08em #0B0A1D; paint-order:stroke fill; overflow:visible; }
+  .negra { font-weight:800; }
+  .fuerte { font-weight:700; }
+  .cuerpo { font-weight:600; }
+</style>
+  <defs>
+    <pattern id="trama-tinta" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="3.4" fill="#0B0A1D"/></pattern>
+    <radialGradient id="desvanece-abajo" cx="0%" cy="100%" r="100%"><stop offset=".2" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="pluma-caja" x="-15%" y="-40%" width="130%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+    <mask id="mascara-abajo"><rect width="1080" height="1350" fill="url(#desvanece-abajo)"/></mask>
+  </defs>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect id="fondo" width="1080" height="1350" fill="#8B5CF6"/>
+    <path d="M951 469L2240 450L2240 480ZM910 485L2239 523L2238 552ZM915 494L2237 566L2235 594ZM873 518L2224 705L2222 720ZM919 525L2225 693L2220 731ZM949 545L2216 756L2208 799ZM848 552L2187 893L2178 923ZM836 550L2185 900L2177 928ZM829 565L2159 990L2152 1009ZM913 617L2127 1080L2117 1105ZM869 617L2099 1148L2085 1178ZM837 621L2061 1229L2049 1253ZM885 673L2016 1314L1993 1352ZM818 643L1989 1359L1977 1378ZM869 683L1972 1387L1964 1399ZM821 672L1933 1445L1910 1477ZM770 663L1855 1547L1830 1577ZM814 698L1859 1542L1833 1574ZM759 688L1754 1660L1736 1678ZM771 709L1733 1681L1706 1707ZM826 772L1717 1697L1700 1713ZM746 727L1609 1792L1597 1801ZM787 779L1605 1795L1595 1803ZM747 756L1549 1838L1525 1856ZM714 733L1492 1878L1462 1898ZM713 775L1384 1946L1370 1953ZM739 836L1363 1958L1344 1968ZM706 841L1246 2017L1226 2026ZM702 838L1237 2020L1215 2030ZM683 864L1126 2066L1112 2071ZM668 841L1103 2074L1083 2081ZM626 767L1024 2100L1004 2106ZM623 789L984 2111L954 2119ZM604 819L860 2140L837 2144ZM584 836L756 2156L728 2160ZM566 787L689 2163L672 2165ZM553 800L624 2168L586 2169ZM556 883L625 2168L589 2169ZM539 876L557 2170L514 2170ZM518 782L436 2167L410 2165ZM515 798L431 2166L388 2163ZM477 864L281 2150L261 2147ZM478 785L222 2140L201 2136ZM461 788L137 2121L123 2118ZM438 830L96 2111L58 2100ZM444 780L56 2100L16 2087ZM426 805L4 2083L-16 2077ZM415 791L-69 2057L-85 2051ZM392 780L-183 2009L-198 2002ZM357 802L-263 1968L-302 1947ZM378 743L-313 1940L-340 1924ZM330 822L-325 1933L-336 1927ZM364 716L-429 1867L-465 1841ZM303 777L-488 1824L-510 1807ZM346 710L-512 1805L-547 1777ZM266 772L-588 1742L-614 1718ZM260 748L-654 1680L-679 1655ZM255 725L-720 1611L-736 1594ZM270 692L-760 1565L-786 1534ZM247 694L-798 1518L-823 1487ZM239 685L-836 1469L-850 1449ZM225 676L-878 1408L-886 1395ZM203 661L-929 1325L-949 1290ZM217 650L-935 1315L-953 1283ZM263 609L-971 1249L-989 1214ZM198 616L-1021 1144L-1026 1132ZM183 612L-1036 1107L-1043 1089ZM152 605L-1060 1044L-1071 1014ZM220 572L-1078 991L-1082 979ZM229 546L-1109 884L-1113 866ZM193 535L-1128 799L-1134 766ZM164 525L-1141 725L-1144 703ZM147 527L-1141 726L-1144 701ZM194 490L-1156 590L-1158 550ZM224 482L-1158 544L-1159 522ZM138 470L-1160 490L-1160 451ZM207 452L-1159 399L-1156 356ZM208 449L-1157 375L-1156 348ZM167 429L-1151 299L-1149 273ZM145 403L-1138 198L-1134 176ZM240 397L-1115 82L-1109 56ZM243 402L-1122 113L-1113 74ZM219 369L-1086 -27L-1077 -56ZM243 361L-1058 -111L-1053 -123ZM168 324L-1045 -146L-1040 -157ZM259 350L-1027 -189L-1020 -204ZM205 300L-983 -286L-971 -309ZM178 267L-951 -346L-933 -379ZM237 282L-909 -419L-899 -434ZM239 278L-897 -438L-891 -448ZM273 271L-828 -540L-817 -554ZM254 248L-813 -560L-791 -587ZM279 241L-751 -636L-727 -663ZM317 254L-693 -700L-664 -730ZM325 239L-630 -763L-604 -787ZM265 167L-613 -779L-589 -801ZM279 159L-565 -822L-542 -842ZM330 183L-481 -889L-446 -915ZM322 151L-425 -929L-410 -940ZM339 140L-357 -974L-329 -991ZM325 112L-353 -977L-317 -998ZM367 115L-217 -1052L-191 -1065ZM365 108L-219 -1051L-182 -1069ZM400 146L-140 -1088L-126 -1094ZM416 134L-65 -1119L-30 -1131ZM437 180L-49 -1125L-13 -1138ZM454 141L104 -1173L121 -1178ZM473 159L172 -1190L188 -1193ZM465 76L206 -1197L241 -1203ZM492 114L290 -1211L332 -1217ZM515 144L401 -1224L415 -1225ZM516 83L425 -1226L447 -1227ZM535 69L504 -1230L533 -1230ZM548 124L571 -1230L593 -1229ZM567 146L661 -1226L702 -1222ZM586 110L732 -1219L775 -1214ZM595 110L787 -1212L805 -1209ZM597 172L843 -1203L874 -1197ZM629 133L961 -1177L989 -1170ZM643 126L1012 -1163L1041 -1154ZM657 125L1077 -1143L1090 -1138ZM681 84L1104 -1134L1145 -1119ZM658 178L1164 -1111L1190 -1101ZM712 100L1240 -1079L1275 -1063ZM689 184L1316 -1043L1335 -1032ZM700 198L1382 -1007L1418 -985ZM718 200L1470 -953L1480 -946ZM729 189L1473 -951L1501 -932ZM727 219L1543 -903L1569 -883ZM774 195L1636 -830L1648 -820ZM779 196L1652 -816L1665 -804ZM784 219L1716 -757L1733 -741ZM777 248L1775 -698L1787 -685ZM817 235L1825 -643L1846 -618ZM861 227L1885 -570L1904 -545ZM858 231L1888 -566L1910 -537ZM826 290L1972 -446L1984 -427ZM904 262L2011 -382L2021 -365ZM832 318L2045 -321L2052 -307ZM821 335L2068 -274L2077 -256ZM904 317L2101 -202L2111 -179ZM892 321L2101 -203L2111 -180ZM897 334L2125 -144L2132 -127ZM843 387L2173 -2L2185 40ZM889 381L2182 30L2191 66ZM842 409L2205 126L2208 144ZM900 400L2208 141L2210 153ZM855 430L2225 243L2229 274ZM939 429L2230 287L2232 305ZM851 466L2239 428L2240 470Z" fill="#0B0A1D"/>
+    <rect x="26" y="900" width="500" height="424" fill="url(#trama-tinta)" mask="url(#mascara-abajo)"/>
+    <polygon points="540,70 592,173 677,94 673,240 797,164 759,286 886,270 797,376 934,401 831,470 934,539 808,568 886,670 757,652 797,776 683,718 677,846 589,746 540,870 487,769 403,846 402,709 283,776 333,644 194,670 261,571 146,539 254,470 146,401 282,376 194,270 320,285 283,164 392,213 403,94 488,177" fill="#22D3EE" stroke="#0B0A1D" stroke-width="12" stroke-linejoin="miter"/>
+    <defs><clipPath id="recorte-foto-manga"><rect x="690" y="70" width="320" height="220"/></clipPath></defs>
+    <g data-foto="imagen_poster" transform="rotate(4 850.0 180.0)"><rect x="704" y="84" width="320" height="220" fill="#0B0A1D"/><rect x="690" y="70" width="320" height="220" fill="#FF3FB4"/><rect x="690" y="70" width="320" height="220" fill="url(#trama-tinta)" opacity=".35"/></g>
+    <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true" transform="rotate(4 850.0 180.0)">
+      <title>Foto del póster</title>
+      <g clip-path="url(#recorte-foto-manga)"><image x="690" y="70" width="320" height="220" preserveAspectRatio="xMidYMid slice" href="{{imagen_poster}}"/></g>
+    </g>
+    <rect x="690" y="70" width="320" height="220" fill="none" stroke="#0B0A1D" stroke-width="10" transform="rotate(4 850.0 180.0)"/>
+    <rect x="84" y="88" width="560" height="60" fill="#FF3FB4"/><rect x="70" y="74" width="560" height="60" fill="#0B0A1D"/>
+    <foreignObject x="94" y="80" width="520" height="48" data-campo="{{tipo_evento}}" data-lineas-max="1" data-fuente-min="22" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="font-size:26px;line-height:48px;letter-spacing:.14em;text-transform:uppercase;color:#22D3EE;height:48px;">{{tipo_evento}}</div>
+    </foreignObject>
+    <foreignObject x="100" y="320" width="880" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="60" data-efecto-texto="portada" style="--ef-tinta:#FFFFFF;--ef-sombra:#0B0A1D;--ef-acento:#22D3EE;--ef-sobre:#0B0A1D;--ef-corte:#22D3EE">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:100px;line-height:104px;text-align:center;height:330px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="84" y="770" width="940" height="110" fill="#FF3FB4"/><rect x="70" y="756" width="940" height="110" fill="#0B0A1D"/>
+    <foreignObject x="100" y="771" width="880" height="80" data-campo="{{cuando}}" data-lineas-max="1" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="display:flex;align-items:center;font-size:46px;line-height:80px;color:#22D3EE;height:80px;">{{cuando}}</div>
+    </foreignObject>
+    <rect x="80" y="896" width="700" height="176" rx="34" fill="#FFFFFF" filter="url(#pluma-caja)"/><rect x="104" y="920" width="652" height="128" rx="18" fill="#FFFFFF"/>
+    <foreignObject x="116" y="912" width="630" height="52" data-campo="{{donde}}" data-lineas-max="1" data-fuente-min="24">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="font-size:32px;line-height:52px;color:#0B0A1D;height:52px;">{{donde}}</div>
+    </foreignObject>
+    <foreignObject x="116" y="968" width="630" height="84" data-campo="{{quien}}" data-lineas-max="2" data-fuente-min="22" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:28px;line-height:42px;color:#0B0A1D;height:84px;">{{quien}}</div>
+    </foreignObject>
+    <g id="qr" class="hueco-qr" data-campo="{{qr_enlace}}" data-opcional="true">
+      <title>Código QR del enlace</title>
+      <rect x="830" y="890" width="180" height="180" rx="0" fill="#FFFFFF" stroke="#0B0A1D" stroke-width="10"/>
+      <rect x="844" y="904" width="152" height="152" fill="none" stroke="#111111" stroke-opacity=".25" stroke-width="3" stroke-dasharray="10 8"/>
+    </g>
+    <foreignObject x="80" y="1084" width="920" height="56" data-campo="{{cta}}" data-lineas-max="2" data-fuente-min="28" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:46px;line-height:56px;color:#FFFFFF;letter-spacing:.03em;height:56px;">{{cta}}</div>
+    </foreignObject>
+    <rect x="60" y="1150" width="960" height="140" fill="#0B0A1D"/>
+    <foreignObject x="90" y="1164" width="900" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#FFFFFF;height:32px;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="90" y="1198" width="900" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#C4CBDA;height:32px;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="90" y="1232" width="900" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:20px;line-height:32px;color:#22D3EE;height:32px;">{{sello_revision}}</div>
+    </foreignObject>
+    <rect x="26" y="26" width="1028" height="1298" fill="none" stroke="#0B0A1D" stroke-width="12" pointer-events="none"/>
+  </g>
+</svg>
