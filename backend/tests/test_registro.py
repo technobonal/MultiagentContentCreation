@@ -531,3 +531,26 @@ def test_decision_registrada_antes_de_esperar_no_se_pierde():
         return await e.esperar_pedido(1)
 
     assert asyncio.run(escenario()) == ("decidir", "temprana")
+
+
+# ----------------------------- guardado durante la re-verificación (2026-12-24) -----------------------------
+
+def test_durante_la_reverificacion_el_run_se_guarda_a_medida_que_salen_eventos(contrato_ok):
+    """Antes se guardaba solo al final: un reinicio a mitad de camino perdía lo que ya habían hecho los agentes."""
+    async def escenario():
+        e = _ejecucion()
+        guardados, reloj = [], [100.0]
+        e.al_cambiar = lambda ej: guardados.append(len(ej.eventos))
+        e.reloj = lambda: reloj[0]
+        await e.emitir("revisor", "run_iniciada", {})  # fuera de la re-verificación: no guarda
+        e.reverificando = True
+        await e.emitir("revisor", "run_iniciada", {})  # primer evento: guarda
+        reloj[0] += 1
+        await e.emitir("revisor", "run_iniciada", {})  # dentro de los 3 s: espera
+        reloj[0] += 3
+        await e.emitir("revisor", "run_iniciada", {})  # pasaron 4 s: guarda con todo lo anterior
+        e.reverificando = False
+        await e.emitir("revisor", "run_iniciada", {})
+        return guardados
+
+    assert asyncio.run(escenario()) == [2, 4]

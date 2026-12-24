@@ -11,6 +11,7 @@ import asyncio
 import logging
 import re
 import secrets
+import time
 from collections import deque
 from collections.abc import Callable, Coroutine
 from dataclasses import asdict, is_dataclass
@@ -86,6 +87,9 @@ class Ejecucion:
         self._pedido_lista = asyncio.Event()
         self.reverificando = False  # True mientras el orquestador re-verifica un slide (el endpoint responde 409)
         self.rondas_reverif = 0  # cuántas re-verificaciones ya se corrieron (tope en config)
+        # Guardado durante la re-verificación (2026-12-24): reloj inyectable y cuándo se guardó por última vez.
+        self.reloj: Callable[[], float] = time.monotonic
+        self._guardado_reverif: float | None = None
         # Asesor: los fragmentos de la fuente de cada slide (los pone el orquestador) y si hay una consulta en curso.
         self.material_asesor: dict[int, tuple[str, ...]] = {}
         self.asesorando = False
@@ -113,6 +117,21 @@ class Ejecucion:
         liberar, self.liberar_turno = self.liberar_turno, None
         if liberar is not None:
             liberar()
+
+    def _guardar_si_reverifica(self) -> None:
+        """Durante una re-verificación, guarda el run con los eventos nuevos (como mucho cada REVERIF_GUARDADO_SEG).
+
+        Antes se guardaba solo al terminar: un reinicio a mitad de camino perdía todo lo que el revisor y el corrector
+        habían emitido. El cierre sigue guardando al final (`avisar_cambio` del orquestador), así nada queda afuera.
+        """
+        if not self.reverificando:
+            self._guardado_reverif = None
+            return
+        ahora = self.reloj()
+        if self._guardado_reverif is not None and ahora - self._guardado_reverif < config.REVERIF_GUARDADO_SEG:
+            return
+        self._guardado_reverif = ahora
+        self.avisar_cambio()
 
     def avisar_cambio(self) -> None:
         """Pide guardar el run en el almacén (si hay); un fallo al guardar nunca corta el run."""
@@ -233,6 +252,7 @@ class Ejecucion:
         async with self._cond:
             self.eventos.append(evento)
             self._cond.notify_all()  # avisa a los lectores que hay un evento nuevo
+        self._guardar_si_reverifica()
         if tipo == "aprobacion_solicitada":  # SD3a: ahora espera a una persona; el turno es para el siguiente
             self.soltar_turno()
         return evento

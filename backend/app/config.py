@@ -333,6 +333,9 @@ APROBACION_TIMEOUT_SEG = float(os.environ.get("APROBACION_TIMEOUT_SEG", "900"))
 # 6, una por slide del carrusel (2026-12-22, pedido de Frank: con 4 slides en rojo y tope 3 el agente no llegaba al
 # cuarto).
 REVERIF_MAX_RONDAS = int(os.environ.get("REVERIF_MAX_RONDAS", "6"))
+# Mientras se re-verifica, el run se guarda a medida que salen los eventos, como mucho una vez cada tantos segundos
+# (2026-12-24): un reinicio a mitad de camino ya no pierde lo que el revisor y el corrector ya hicieron.
+REVERIF_GUARDADO_SEG = float(os.environ.get("REVERIF_GUARDADO_SEG", "3"))
 # Rondas del ciclo interno de «Que lo corrija el agente» (2026-12-22, escalera de corrección): revisar + 3 escalones
 # (reescritura, reescritura estricta, red de seguridad por código) + la re-revisión final. Con 3 no llegaba a la red.
 # 6 = la red puede pasar tres veces: si el revisor marca la frase que puso, la quita y pone OTRA oración de la
