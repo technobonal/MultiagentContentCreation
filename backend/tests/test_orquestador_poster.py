@@ -132,3 +132,26 @@ def test_pf1_sin_foto_el_poster_usa_la_disposicion_sin_foto():
     assert _de(e, "colocar_imagen") == []
     [fondo] = _de(e, "colocar_fondo")
     assert fondo["payload"]["disposicion"]["id"] == "sin_foto"
+
+
+def test_el_titulo_del_poster_lleva_efecto_de_letra_como_la_portada_del_carrusel():
+    """P1 (2026-12-24): plantilla_elegida trae el efecto (en «Automático», el que toque según el run)."""
+    from app.resolution import cargar_fichas as fichas
+    e = _correr(_respuesta())
+    elegida = _de(e, "plantilla_elegida")[0]["payload"]
+    ficha = fichas()[elegida["plantilla_id"]]
+    assert elegida["efecto"] in {x["id"] for x in ficha["efectos"]}
+    assert "Efecto de texto" in elegida["motivo"]
+
+
+def test_los_18_posters_marcan_el_titulo_y_en_fondo_claro_no_ofrecen_neon_ni_galaxia():
+    raiz = Path(__file__).resolve().parents[2] / "templates" / "catalog"
+    posters = sorted(raiz.glob("poster_*"))
+    assert len(posters) == 18
+    for d in posters:
+        svg = (d / "template.svg").read_text(encoding="utf-8")
+        card = json.loads((d / "card.json").read_text(encoding="utf-8"))
+        assert svg.count('data-efecto-texto="portada"') == 1, d.name
+        assert all(f"--ef-{k}:#" in svg for k in ("tinta", "sombra", "acento", "sobre", "corte")), d.name
+        ids = {x["id"] for x in card["efectos"]}
+        assert "peluche" in ids and (not {"neon", "galaxia"} & ids) == ("editorial" in d.name), d.name

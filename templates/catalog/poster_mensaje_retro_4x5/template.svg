@@ -85,7 +85,7 @@
     <!-- Tipo de evento entre dos estrellas. -->
 
     <!-- Título gigante: hasta 3 líneas, centrado y apoyado sobre la cinta. -->
-    <foreignObject x="60" y="200" width="960" height="474" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="72">
+    <foreignObject x="60" y="200" width="960" height="474" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="72" data-efecto-texto="portada" data-efecto-caja="abajo:1" style="--ef-tinta:#F5E6C8;--ef-sombra:#1D4E5A;--ef-acento:#F2B33D;--ef-sobre:#1D2B33;--ef-corte:#F2B33D">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t display centro" style="font-size:168px;line-height:158px;height:474px;display:flex;flex-direction:column;justify-content:flex-end;">{{titulo}}</div>
     </foreignObject>
 

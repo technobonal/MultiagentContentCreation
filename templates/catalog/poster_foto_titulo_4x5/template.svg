@@ -83,7 +83,7 @@
       <rect x="0" y="500" width="1080" height="120" fill="url(#fundido-poster)"/>
     </g>
     <rect x="80" y="652" width="96" height="8" fill="#38BDF8"/>
-    <foreignObject x="80" y="680" width="920" height="222" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="52">
+    <foreignObject x="80" y="680" width="920" height="222" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="52" data-efecto-texto="portada" style="--ef-tinta:#F8FAFC;--ef-sombra:#0F172A;--ef-acento:#38BDF8;--ef-sobre:#0F172A;--ef-corte:#38BDF8">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:74px;height:222px;">{{titulo}}</div>
     </foreignObject>
     <foreignObject x="80" y="934" width="920" height="100" data-campo="{{bajada}}" data-lineas-max="2" data-fuente-min="30" data-opcional="true">

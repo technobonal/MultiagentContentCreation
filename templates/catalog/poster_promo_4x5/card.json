@@ -149,5 +149,67 @@
     "autor": "Frank (technobonal)",
     "fecha_revision": "2026-12-10",
     "ejemplo_aprobado": "pendiente"
-  }
+  },
+  "efectos": [
+    {
+      "id": "marcador",
+      "nombre": "Marcador a mano"
+    },
+    {
+      "id": "bloque3d",
+      "nombre": "Bloque 3D"
+    },
+    {
+      "id": "corte",
+      "nombre": "Corte"
+    },
+    {
+      "id": "trama",
+      "nombre": "Trama impresa"
+    },
+    {
+      "id": "holografico",
+      "nombre": "Holográfico"
+    },
+    {
+      "id": "aurora",
+      "nombre": "Aurora"
+    },
+    {
+      "id": "neon",
+      "nombre": "Neón"
+    },
+    {
+      "id": "purpurina",
+      "nombre": "Purpurina"
+    },
+    {
+      "id": "galaxia",
+      "nombre": "Galaxia"
+    },
+    {
+      "id": "lava",
+      "nombre": "Lava"
+    },
+    {
+      "id": "liquido",
+      "nombre": "Líquido"
+    },
+    {
+      "id": "inflado",
+      "nombre": "Inflado"
+    },
+    {
+      "id": "peluche",
+      "nombre": "Peluche"
+    },
+    {
+      "id": "gelatina",
+      "nombre": "Gelatina"
+    },
+    {
+      "id": "eclipse",
+      "nombre": "Eclipse"
+    }
+  ]
 }

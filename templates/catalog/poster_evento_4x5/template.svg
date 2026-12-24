@@ -80,7 +80,7 @@
     <foreignObject x="80" y="392" width="920" height="40" data-campo="{{tipo_evento}}" data-lineas-max="1" data-fuente-min="22" data-opcional="true">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cta" style="font-size:26px;line-height:40px;letter-spacing:.08em;text-transform:uppercase;height:40px;">{{tipo_evento}}</div>
     </foreignObject>
-    <foreignObject x="80" y="440" width="920" height="222" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="52">
+    <foreignObject x="80" y="440" width="920" height="222" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="52" data-efecto-texto="portada" style="--ef-tinta:#F8FAFC;--ef-sombra:#0F172A;--ef-acento:#38BDF8;--ef-sobre:#0F172A;--ef-corte:#38BDF8">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:74px;height:222px;">{{titulo}}</div>
     </foreignObject>
     <foreignObject x="80" y="702" width="920" height="52" data-campo="{{cuando}}" data-lineas-max="1" data-fuente-min="30" data-sigue="titulo" data-separacion="40">

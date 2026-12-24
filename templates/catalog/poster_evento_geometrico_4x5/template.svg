@@ -78,7 +78,7 @@
     </foreignObject>
 
     <!-- Título enorme a la izquierda. -->
-    <foreignObject x="80" y="440" width="860" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="60">
+    <foreignObject x="80" y="440" width="860" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="60" data-efecto-texto="portada" style="--ef-tinta:#F4F6FB;--ef-sombra:#0A0D18;--ef-acento:#8B5CF6;--ef-sobre:#FFFFFF;--ef-corte:#8B5CF6">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t negra aurora" style="font-size:100px;line-height:108px;height:330px;">{{titulo}}</div>
     </foreignObject>
 

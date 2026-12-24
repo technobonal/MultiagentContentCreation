@@ -103,7 +103,7 @@
 
     <!-- TÍTULO VERTICAL (se lee de abajo hacia arriba), pegado al borde izquierdo. -->
     <g transform="translate(70 1150) rotate(-90)">
-      <foreignObject x="0" y="0" width="1090" height="320" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="64">
+      <foreignObject x="0" y="0" width="1090" height="320" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="64" data-efecto-texto="portada" style="--ef-tinta:#FFFFFF;--ef-sombra:#0A0A0A;--ef-acento:#FF8A00;--ef-sobre:#0A0A0A;--ef-corte:#FF8A00">
         <div xmlns="http://www.w3.org/1999/xhtml" class="t display" style="font-size:168px;line-height:150px;height:320px;letter-spacing:.02em;">{{titulo}}</div>
       </foreignObject>
     </g>

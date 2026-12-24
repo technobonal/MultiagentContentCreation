@@ -23,9 +23,11 @@ from app.agentes.director_poster import CAMPOS_CRITICOS, Hallazgo, ResultadoPost
 from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.redactor import TextoSlide
 from app.agentes.verificar_hechos import HechoUbicado
+from app import config
 from app.fuentes.cargador_fuente import FuenteCargada
 from app.runs.registro import Ejecucion
 from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos
+from app.variantes import elegir_efecto
 from app.video.reel_auto import marca_reel
 
 SLIDE = 1  # el póster es una sola página
@@ -118,7 +120,12 @@ async def correr_poster(
     ficha_plantilla = resolucion.ficha
     await ejecucion.emitir(agente="sistema", tipo="run_iniciada", payload=payload_run_iniciada(ejecucion))
     await ejecucion.emitir(agente="sistema", tipo="fuente_indexada", payload=_payload_fuente_indexada(fuente))
-    await ejecucion.emitir(agente="director_arte", tipo="plantilla_elegida", payload=_payload_plantilla(resolucion))
+    # P1 (2026-12-24): el título del póster lleva efecto de letra como la portada del carrusel (el pedido o, en
+    # «Automático», el que toque según el run). Sin `efectos` en la ficha, nada cambia.
+    diseno = entrada.get("diseno") or {}
+    efecto = elegir_efecto(ficha_plantilla, ejecucion.run_id, diseno.get("efecto"), config.EFECTO_TEXTO)
+    await ejecucion.emitir(agente="director_arte", tipo="plantilla_elegida",
+                           payload=_payload_plantilla(resolucion, efecto=efecto))
 
     # PF1: la foto propia (si el diseño tiene hueco y la persona eligió una) se prepara ANTES de escribir, como en el
     # carrusel: si su forma cambia la disposición, el Director escribe con los límites de esa disposición.

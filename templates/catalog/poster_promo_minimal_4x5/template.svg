@@ -80,7 +80,7 @@
 
 
     <!-- Título apoyado sobre la línea dorada (lo de arriba queda vacío a propósito). -->
-    <foreignObject x="80" y="330" width="860" height="300" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="52">
+    <foreignObject x="80" y="330" width="860" height="300" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="52" data-efecto-texto="portada" data-efecto-caja="abajo:1" style="--ef-tinta:#F3F1EC;--ef-sombra:#0E0E10;--ef-acento:#C9A86A;--ef-sobre:#0E0E10;--ef-corte:#C9A86A">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:88px;line-height:100px;height:300px;display:flex;flex-direction:column;justify-content:flex-end;">{{titulo}}</div>
     </foreignObject>
     <rect x="80" y="672" width="120" height="3" fill="#C9A86A"/>

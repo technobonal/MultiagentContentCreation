@@ -86,7 +86,7 @@
     <rect x="520" y="618" width="480" height="1.5" fill="#1B2350"/>
 
     <!-- Título editorial. -->
-    <foreignObject x="80" y="640" width="900" height="216" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44">
+    <foreignObject x="80" y="640" width="900" height="216" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44" data-efecto-texto="portada" style="--ef-tinta:#1B2350;--ef-sombra:#1B2350;--ef-acento:#EF6F5E;--ef-sobre:#1B2350;--ef-corte:#EF6F5E">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="font-size:68px;line-height:72px;height:216px;">{{titulo}}</div>
     </foreignObject>
     <rect x="80" y="872" width="920" height="1.5" fill="#1B2350" fill-opacity=".35"/>
