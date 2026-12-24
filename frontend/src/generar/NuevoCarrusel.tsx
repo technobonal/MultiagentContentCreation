@@ -217,7 +217,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         {ENTREGAS.map(({ id, nombre, desc, icono }) => (
           <label key={id} className={entrega === id ? "pieza pieza-elegida" : "pieza"}>
             <input type="radio" name="entrega" checked={entrega === id} onChange={() => elegirEntrega(id)} />
-            <span className="pieza-icono" aria-hidden="true">{icono}</span>
+            <span className="pieza-icono" aria-hidden="true"><span className="pieza-simbolo">{icono}</span></span>
             <span className="pieza-nombre">{nombre}</span>
             <span className="pieza-desc">{desc}</span>
           </label>

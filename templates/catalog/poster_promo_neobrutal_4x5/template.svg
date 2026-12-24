@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_promo_neobrutal_4x5 · v0.1.0 (P3, generado con _notas/slides_2026/poster_neobrutal_tpl.py)
+  Póster de promoción «Neo-brutalista» 4:5 (1080 × 1350), del carrusel Neo-brutalista: lima con grilla de puntos,
+  bloques de color planos con sombra dura (sin borde), estrellas y flechas gruesas.
+  Contrastes WCAG: #0B0B10 sobre lima, magenta, cian, amarillo y naranja más de 7:1; blanco sobre negro 19:1.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de promoción · Neo-brutalista (4:5)</title>
+  <style>
+  :root { --fondo:#C6FF3D; --texto:#0B0B10; --acento:#FF5FB8; --texto-sobre-acento:#0B0B10; }
+  @font-face { font-family:"Inter"; src:url("../../typography/inter/Inter-Variable.ttf") format("truetype"); font-weight:100 900; font-style:normal; font-display:block; }
+  @font-face { font-family:"JetBrains Mono"; src:url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  @font-face { font-family:"Bebas Neue"; src:url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  .slide { display:none; }
+  .slide.activo { display:inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+
+  /* Grotesca pesada y apretada con sombra dura magenta. Un efecto de texto quita .titulo y pone el suyo. */
+  .titulo { font-weight:900; letter-spacing:-.035em; overflow:clip; overflow-clip-margin:20px; text-shadow:.05em .05em 0 #FF5FB8; }
+  .grande { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; letter-spacing:.02em; }
+  .negra { font-weight:800; }
+  .fuerte { font-weight:800; }
+  .cuerpo { font-weight:600; }
+</style>
+  <defs>
+    <pattern id="grilla-puntos" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="2.6" fill="#0B0B10" fill-opacity=".22"/></pattern>
+  </defs>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect id="fondo" width="1080" height="1350" fill="#C6FF3D"/><rect width="1080" height="1350" fill="url(#grilla-puntos)"/>
+    <defs><clipPath id="recorte-foto-neobrutal"><rect x="680" y="70" width="330" height="270"/></clipPath></defs>
+    <g data-foto="imagen_poster"><rect x="696" y="86" width="330" height="270" rx="0" fill="#0B0B10"/><rect x="680" y="70" width="330" height="270" rx="0" fill="#3DE0FF"/><polygon points="857,136 862,178 902,165 876,198 914,217 872,222 885,262 852,236 833,274 828,232 788,245 814,212 776,193 818,188 805,148 838,174" fill="#0B0B10" transform="translate(8 8)"/><polygon points="857,136 862,178 902,165 876,198 914,217 872,222 885,262 852,236 833,274 828,232 788,245 814,212 776,193 818,188 805,148 838,174" fill="#FFE14D"/></g>
+    <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true">
+      <title>Foto del póster</title>
+      <g clip-path="url(#recorte-foto-neobrutal)"><image x="680" y="70" width="330" height="270" preserveAspectRatio="xMidYMid slice" href="{{imagen_poster}}"/></g>
+    </g>
+    <polygon points="140,91 149,131 189,142 154,163 156,204 125,177 87,192 103,154 77,122 118,126" fill="#0B0B10" transform="translate(8 8)"/><polygon points="140,91 149,131 189,142 154,163 156,204 125,177 87,192 103,154 77,122 118,126" fill="#FF5FB8"/><g transform="rotate(0 230 150)" fill="none" stroke="#0B0B10" stroke-width="16" stroke-linecap="square"><path d="M230 150h320"/><path d="M500 104l50 46-50 46"/></g>
+    <rect x="86" y="256" width="600" height="120" rx="0" fill="#0B0B10"/><rect x="70" y="240" width="600" height="120" rx="0" fill="#FF5FB8"/>
+    <foreignObject x="106" y="260" width="528" height="80" data-campo="{{oferta}}" data-lineas-max="1" data-fuente-min="30" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="display:flex;align-items:center;font-size:70px;line-height:80px;color:#0B0B10;height:80px;">{{oferta}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="400" width="920" height="250" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="60" data-efecto-texto="portada" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FB8;--ef-sobre:#FFFFFF;--ef-corte:#FF5FB8">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:112px;line-height:120px;height:250px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="86" y="696" width="710" height="200" rx="0" fill="#0B0B10"/><rect x="70" y="680" width="710" height="200" rx="0" fill="#3DE0FF"/>
+    <foreignObject x="102" y="702" width="646" height="156" data-campo="{{bajada}}" data-lineas-max="2" data-fuente-min="22" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:32px;line-height:46px;color:#0B0B10;height:156px;">{{bajada}}</div>
+    </foreignObject>
+    <g id="qr" class="hueco-qr" data-campo="{{qr_enlace}}" data-opcional="true">
+      <title>Código QR del enlace</title>
+      <rect x="822" y="680" width="180" height="180" rx="0" fill="#FFFFFF" stroke="#0B0B10" stroke-width="6"/>
+      <rect x="836" y="694" width="152" height="152" fill="none" stroke="#111111" stroke-opacity=".25" stroke-width="3" stroke-dasharray="10 8"/>
+    </g>
+    <rect x="86" y="936" width="920" height="96" rx="0" fill="#0B0B10"/><rect x="70" y="920" width="920" height="96" rx="0" fill="#FF8A3D"/>
+    <foreignObject x="110" y="928" width="840" height="80" data-campo="{{cta}}" data-lineas-max="1" data-fuente-min="28" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="display:flex;align-items:center;justify-content:center;font-size:40px;line-height:80px;color:#0B0B10;height:80px;">{{cta}}</div>
+    </foreignObject>
+    <rect x="60" y="1150" width="960" height="140" fill="#0B0B10"/>
+    <foreignObject x="94" y="1164" width="892" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#FFFFFF;height:32px;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="94" y="1198" width="892" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#D9DCE3;height:32px;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="94" y="1232" width="892" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:20px;line-height:32px;color:#C6FF3D;height:32px;">{{sello_revision}}</div>
+    </foreignObject>
+  </g>
+</svg>

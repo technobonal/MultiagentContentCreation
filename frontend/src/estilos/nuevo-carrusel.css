@@ -1784,6 +1784,21 @@
   color: #fff;
 }
 
+/* Pedido de Frank: el cuadradito queda igual y los símbolos son de cromo espejo. La sombra fina los despega del
+   fondo. */
+.pieza-simbolo {
+  /* Espejo: destello diagonal + reflejo de horizonte (claro arriba, franja oscura marcada al medio, claro abajo). */
+  background:
+    linear-gradient(115deg, transparent 0 38%, rgb(255 255 255 / .9) 44%, transparent 50%),
+    linear-gradient(180deg, #FFFFFF 0%, #EEF1F5 28%, #C3CAD3 44%, #7D8794 50%, #6B7481 56%, #AAB3BE 72%, #E6EAEF 88%, #FFFFFF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-variant-emoji: text;
+  /* Filo de luz finito: las líneas delgadas (el rectángulo del póster) no se cortan en la franja del reflejo. */
+  filter: drop-shadow(0 0 .6px rgb(255 255 255 / .7)) drop-shadow(0 1px 1px rgb(0 0 0 / .6));
+}
+
 .pieza-nombre {
   grid-area: nombre;
   font-weight: 650;

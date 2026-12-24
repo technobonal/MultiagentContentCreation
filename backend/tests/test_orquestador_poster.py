@@ -157,20 +157,20 @@ def test_p2_el_efecto_pedido_en_el_formulario_manda_y_ninguno_lo_apaga():
 
 
 def test_los_posters_marcan_el_titulo_y_en_fondo_claro_no_ofrecen_neon_ni_galaxia():
-    """P1: los 18 pósters de siempre; P3 suma los del estilo del carrusel (Kira y Cápsula: fondo claro, sin neón ni galaxia)."""
+    """P1: los 18 pósters de siempre; P3 suma los del estilo del carrusel (Kira, Cápsula, Collage y Neo-brutalista: fondo claro, sin neón ni galaxia)."""
     raiz = Path(__file__).resolve().parents[2] / "templates" / "catalog"
     posters = sorted(raiz.glob("poster_*"))
-    assert len(posters) == 33
+    assert len(posters) == 39
     for d in posters:
         svg = (d / "template.svg").read_text(encoding="utf-8")
         card = json.loads((d / "card.json").read_text(encoding="utf-8"))
         assert svg.count('data-efecto-texto="portada"') == 1, d.name
         assert all(f"--ef-{k}:#" in svg for k in ("tinta", "sombra", "acento", "sobre", "corte")), d.name
         ids = {x["id"] for x in card["efectos"]}
-        assert "peluche" in ids and (not {"neon", "galaxia"} & ids) == any(e in d.name for e in ("editorial", "kira", "capsula")), d.name
+        assert "peluche" in ids and (not {"neon", "galaxia"} & ids) == any(e in d.name for e in ("editorial", "kira", "capsula", "collage", "neobrutal")), d.name
 
 
-@pytest.mark.parametrize("estilo", ["kira", "manga", "y2k", "bento", "capsula"])
+@pytest.mark.parametrize("estilo", ["kira", "manga", "y2k", "bento", "capsula", "collage", "neobrutal"])
 def test_p3_los_posters_con_diseno_de_carrusel_tienen_los_campos_de_su_tipo_y_los_limites_iguales_en_ficha_y_svg(estilo):
     """P3: misma ficha que el geométrico del tipo (el redactor y el revisor no cambian) y el SVG usa esos límites."""
     import re

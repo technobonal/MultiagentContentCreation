@@ -100,8 +100,8 @@ export const ENTREGAS: readonly { id: Entrega; nombre: string; desc: string; ico
   { id: "carrusel", nombre: "Carrusel", desc: "6 slides", icono: "▤" },
   { id: "reel", nombre: "Reel", desc: "Video 9:16", icono: "▶" },
   { id: "carrusel_reel", nombre: "Carrusel + Reel", desc: "6 slides y su video", icono: "▤▶" },
-  { id: "poster", nombre: "Póster", desc: "1 página", icono: "▯" },
-  { id: "poster_reel", nombre: "Póster + Reel", desc: "1 página y su video", icono: "▯▶" },
+  { id: "poster", nombre: "Póster", desc: "1 página", icono: "▮" },
+  { id: "poster_reel", nombre: "Póster + Reel", desc: "1 página y su video", icono: "▮▶" },
 ];
 
 export const VIDEO_POR_DEFECTO: PedidoVideo = { estilo: "tipografia_cinetica", pista: null };

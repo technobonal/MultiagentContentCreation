@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_promo_collage_4x5 · v0.1.0 (P3, generado con _notas/slides_2026/poster_collage_tpl.py)
+  Póster de promoción «Collage pop» 4:5 (1080 × 1350), del carrusel Collage: rosa chicle, trama de imprenta,
+  papeles de colores rasgados sin borde, cinta adhesiva, stickers y garabatos.
+  Contrastes WCAG: #0B0B10 sobre #FF5FA2 más de 7:1 y sobre amarillo, menta y lila más de 12:1; blanco y amarillo
+  sobre el papel negro más de 15:1.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de promoción · Collage pop (4:5)</title>
+  <style>
+  :root { --fondo:#FF5FA2; --texto:#0B0B10; --acento:#FFE14D; --texto-sobre-acento:#0B0B10; }
+  @font-face { font-family:"Inter"; src:url("../../typography/inter/Inter-Variable.ttf") format("truetype"); font-weight:100 900; font-style:normal; font-display:block; }
+  @font-face { font-family:"JetBrains Mono"; src:url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  @font-face { font-family:"Bebas Neue"; src:url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  .slide { display:none; }
+  .slide.activo { display:inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+
+  /* Título de afiche recortado: Bebas con borde blanco de papel. Un efecto de texto quita .titulo y pone el suyo. */
+  .titulo { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; letter-spacing:.01em; overflow:clip; overflow-clip-margin:20px;
+       -webkit-text-stroke:.09em #FFFFFF; paint-order:stroke fill; text-shadow:.06em .06em 0 #0B0B10; }
+  .grande { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; letter-spacing:.02em; }
+  .negra { font-weight:800; }
+  .fuerte { font-weight:700; }
+  .cuerpo { font-weight:600; }
+</style>
+  <defs>
+    <pattern id="trama-imprenta" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(20)"><circle cx="11" cy="11" r="4.2" fill="#0B0B10" fill-opacity=".2"/></pattern>
+    <pattern id="trama-papel" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r=".9" fill="#0B0B10" fill-opacity=".07"/></pattern>
+    <radialGradient id="desvanece-sup" cx="100%" cy="0%" r="90%"><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="desvanece-inf" cx="0%" cy="100%" r="90%"><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="mascara-sup"><rect width="1080" height="1350" fill="url(#desvanece-sup)"/></mask>
+    <mask id="mascara-inf"><rect width="1080" height="1350" fill="url(#desvanece-inf)"/></mask>
+  </defs>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect id="fondo" width="1080" height="1350" fill="#FF5FA2"/>
+    <rect width="1080" height="1350" fill="url(#trama-imprenta)" mask="url(#mascara-sup)"/>
+    <rect width="1080" height="1350" fill="url(#trama-imprenta)" mask="url(#mascara-inf)"/>
+    <defs><clipPath id="recorte-foto-collage"><rect x="690" y="80" width="320" height="260"/></clipPath></defs>
+    <g data-foto="imagen_poster"><polygon points="666,67 692,61 718,56 744,67 770,57 796,58 822,53 848,58 874,60 900,60 926,56 952,60 978,53 1004,57 1030,54 1033,86 1028,112 1027,138 1031,164 1030,190 1035,216 1034,242 1038,268 1036,294 1037,320 1039,346 1030,358 1004,358 978,367 952,355 926,363 900,362 874,354 848,365 822,365 796,362 770,363 744,364 718,355 692,360 666,360 671,346 670,320 671,294 667,268 671,242 669,216 669,190 662,164 659,138 661,112 664,86" fill="#C9A7FF" transform="rotate(3 850 210)"/><polygon points="858,151 871,188 909,200 877,223 878,263 846,240 808,253 820,215 796,184 836,184" fill="#FFE14D" stroke="#0B0B10" stroke-width="5" stroke-linejoin="round"/></g>
+    <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true" transform="rotate(-4 850.0 210.0)">
+      <title>Foto del póster</title>
+      <g clip-path="url(#recorte-foto-collage)"><image x="690" y="80" width="320" height="260" preserveAspectRatio="xMidYMid slice" href="{{imagen_poster}}"/></g>
+    </g>
+    <path d="M655 63L785 63L791 71L785 78L791 86L785 94L791 101L785 109L655 109L649 101L655 94L649 86L655 78L649 71L655 63Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(-38 720 86)"/><path d="M925 313L1055 313L1061 321L1055 328L1061 336L1055 344L1061 351L1055 359L925 359L919 351L925 344L919 336L925 328L919 321L925 313Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(-38 990 336)"/>
+    <polygon points="142,95 151,131 186,144 154,164 153,201 124,177 88,187 102,153 82,122 119,124" fill="#6FF2C2" stroke="#0B0B10" stroke-width="5" stroke-linejoin="round"/><path d="M230 150l30 26l30 -26l30 26l30 -26l30 26l30 -26l30 26l30 -26l30 26l30 -26l30 26" fill="none" stroke="#0B0B10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="rotate(0 230 150)"/>
+    <polygon points="70,234 96,245 122,241 148,242 174,242 200,243 226,240 252,233 278,244 304,243 330,240 356,240 382,242 408,234 434,243 460,237 486,234 512,237 538,243 564,236 590,243 616,247 642,240 668,238 670,266 673,292 674,318 672,344 668,362 642,354 616,355 590,357 564,363 538,357 512,361 486,353 460,354 434,357 408,362 382,363 356,362 330,357 304,360 278,360 252,360 226,355 200,366 174,356 148,367 122,366 96,353 70,359 74,344 77,318 69,292 67,266" fill="#FFE14D" transform="rotate(-2 370 300)"/><rect x="70" y="240" width="600" height="120" fill="url(#trama-papel)"/>
+    <foreignObject x="110" y="260" width="520" height="80" data-campo="{{oferta}}" data-lineas-max="1" data-fuente-min="30" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="display:flex;align-items:center;font-size:70px;line-height:80px;color:#0B0B10;height:80px;">{{oferta}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="400" width="920" height="250" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="60" data-efecto-texto="portada" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:124px;line-height:120px;height:250px;">{{titulo}}</div>
+    </foreignObject>
+    <polygon points="70,676 96,686 122,676 148,681 174,675 200,680 226,686 252,675 278,684 304,680 330,685 356,683 382,676 408,686 434,680 460,673 486,673 512,680 538,679 564,677 590,675 616,678 642,677 668,685 694,673 720,684 746,685 772,675 798,686 803,706 806,732 797,758 798,784 799,810 807,836 801,862 798,878 772,879 746,877 720,874 694,874 668,885 642,877 616,886 590,876 564,877 538,880 512,876 486,878 460,886 434,885 408,884 382,882 356,886 330,886 304,881 278,883 252,874 226,883 200,879 174,884 148,882 122,877 96,874 70,886 65,862 70,836 68,810 67,784 73,758 77,732 67,706" fill="#6FF2C2" transform="rotate(1 435 780)"/><rect x="70" y="680" width="730" height="200" fill="url(#trama-papel)"/>
+    <foreignObject x="104" y="702" width="662" height="156" data-campo="{{bajada}}" data-lineas-max="2" data-fuente-min="22" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:32px;line-height:46px;color:#0B0B10;height:156px;">{{bajada}}</div>
+    </foreignObject>
+    <g id="qr" class="hueco-qr" data-campo="{{qr_enlace}}" data-opcional="true">
+      <title>Código QR del enlace</title>
+      <rect x="830" y="690" width="180" height="180" rx="0" fill="#FFFFFF" stroke="#0B0B10" stroke-width="5"/>
+      <rect x="844" y="704" width="152" height="152" fill="none" stroke="#111111" stroke-opacity=".25" stroke-width="3" stroke-dasharray="10 8"/>
+    </g>
+    <polygon points="70,922 96,917 122,921 148,919 174,915 200,915 226,916 252,926 278,920 304,916 330,926 356,927 382,919 408,915 434,916 460,914 486,918 512,914 538,916 564,917 590,921 616,925 642,923 668,919 694,919 720,920 746,918 772,918 798,914 824,917 850,927 876,915 902,920 928,922 954,925 980,916 1006,917 1006,946 1009,972 1009,998 1006,1022 980,1021 954,1021 928,1009 902,1009 876,1019 850,1022 824,1016 798,1017 772,1009 746,1014 720,1022 694,1021 668,1021 642,1023 616,1012 590,1011 564,1011 538,1016 512,1019 486,1022 460,1019 434,1018 408,1020 382,1015 356,1017 330,1010 304,1020 278,1012 252,1022 226,1018 200,1013 174,1011 148,1013 122,1018 96,1019 70,1011 64,998 70,972 71,946" fill="#0B0B10" transform="rotate(-1 540 968)"/><rect x="70" y="920" width="940" height="96" fill="url(#trama-papel)"/>
+    <foreignObject x="110" y="928" width="860" height="80" data-campo="{{cta}}" data-lineas-max="1" data-fuente-min="28" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="display:flex;align-items:center;justify-content:center;font-size:40px;line-height:80px;color:#FFE14D;height:80px;">{{cta}}</div>
+    </foreignObject>
+    <path d="M120 1047L280 1047L286 1055L280 1062L286 1070L280 1078L286 1085L280 1093L120 1093L114 1085L120 1078L114 1070L120 1062L114 1055L120 1047Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(-8 200 1070)"/><polygon points="914,1042 917,1069 940,1081 916,1092 911,1118 893,1099 867,1102 880,1079 868,1055 894,1061" fill="#5CC8FF" stroke="#0B0B10" stroke-width="5" stroke-linejoin="round"/><path d="M560 1075l30 18l30 -18l30 18l30 -18l30 18l30 -18l30 18" fill="none" stroke="#0B0B10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="rotate(0 560 1075)"/>
+    <polygon points="60,1148 86,1146 112,1151 138,1143 164,1147 190,1149 216,1156 242,1152 268,1155 294,1150 320,1146 346,1146 372,1156 398,1153 424,1147 450,1143 476,1150 502,1152 528,1149 554,1147 580,1152 606,1156 632,1146 658,1143 684,1148 710,1149 736,1153 762,1146 788,1154 814,1153 840,1150 866,1146 892,1157 918,1147 944,1154 970,1146 996,1146 1024,1176 1017,1202 1026,1228 1020,1254 1016,1280 996,1286 970,1289 944,1292 918,1296 892,1285 866,1289 840,1286 814,1297 788,1285 762,1284 736,1284 710,1289 684,1296 658,1295 632,1293 606,1297 580,1296 554,1288 528,1286 502,1296 476,1293 450,1283 424,1292 398,1288 372,1288 346,1288 320,1285 294,1283 268,1287 242,1288 216,1296 190,1285 164,1296 138,1286 112,1288 86,1295 60,1295 59,1280 54,1254 60,1228 58,1202 66,1176" fill="#0B0B10" transform="rotate(-0.5 540 1220)"/><rect x="60" y="1150" width="960" height="140" fill="url(#trama-papel)"/>
+    <foreignObject x="94" y="1164" width="892" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#FFFFFF;height:32px;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="94" y="1198" width="892" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#E6E1F2;height:32px;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="94" y="1232" width="892" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:20px;line-height:32px;color:#FFE14D;height:32px;">{{sello_revision}}</div>
+    </foreignObject>
+  </g>
+</svg>
