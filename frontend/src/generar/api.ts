@@ -326,7 +326,10 @@ function entradaPoster(p: Pedido, poster: NonNullable<Pedido["poster"]>): Record
       licencia: p.licencia.trim(),
     },
     destino: { formato: poster.formato, objetivo: poster.objetivo },
-    diseno: { plantilla: { modo: "fijo", valor: poster.plantilla } },
+    diseno: {
+      plantilla: { modo: "fijo", valor: poster.plantilla },
+      ...(p.efecto && p.efecto !== "auto" ? { efecto: p.efecto } : {}),
+    },
   };
   const imagenes = imagenesDe(p.fotosPorSlide ?? {}, LICENCIA_FOTOS_PROPIAS).slice(0, MAX_FOTOS_PROPIAS);
   const recursos: Record<string, unknown> = {};

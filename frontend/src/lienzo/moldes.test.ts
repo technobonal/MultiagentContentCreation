@@ -89,6 +89,13 @@ describe("aplicarEfecto", () => {
     expect(d.querySelector("style")!.textContent).toContain(".plantilla-svg");
   });
 
+  it("el degradé recortado al texto de los pósters geométricos («aurora») se va con el efecto", () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject data-efecto-texto="portada">` +
+      `<div ${XHTML} class="t negra aurora">Hola</div></foreignObject></svg>`;
+    const div = doc(aplicarEfecto(svg, "peluche")).querySelector("div")!;
+    expect(div.getAttribute("class")).toBe("t negra impacto efecto efecto-peluche");
+  });
+
   it("sin efecto el SVG queda como la plantilla", () => {
     expect(aplicarEfecto(PORTADA, undefined)).toBe(PORTADA);
   });

@@ -192,6 +192,14 @@ describe("póster", () => {
     enlace: " https://ejemplo.org/inscripcion ",
   };
 
+  it("P2: el efecto elegido viaja en el diseño del póster; «Automático» no se manda", () => {
+    const e = armarEntrada({ ...POSTER, efecto: "peluche" });
+    expect(comprobarEntrada(e)).toEqual([]);
+    expect(e.diseno).toEqual({ plantilla: { modo: "fijo", valor: "poster_evento_4x5" }, efecto: "peluche" });
+    expect(armarEntrada({ ...POSTER, efecto: "ninguno" }).diseno).toMatchObject({ efecto: "ninguno" });
+    expect(armarEntrada({ ...POSTER, efecto: "auto" }).diseno).not.toHaveProperty("efecto");
+  });
+
   it("arma una entrada de póster que cumple el contrato", () => {
     const e = armarEntrada(POSTER);
     expect(comprobarEntrada(e)).toEqual([]);

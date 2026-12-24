@@ -19,7 +19,7 @@ import { HUECOS_POR_DEFECTO, HUECOS_REEL, depurar, tocarFoto, urlsPorHueco } fro
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import type { Molde } from "../timeline/types.ts";
-import { MOLDES, SlidesEspeciales, moldesFaltantes } from "./SlidesEspeciales.tsx";
+import { LetrasConEfecto, MOLDES, SlidesEspeciales, efectosDe, moldesFaltantes } from "./SlidesEspeciales.tsx";
 import { PUBLICACIONES, avisoDiseno, recomendada } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
@@ -499,8 +499,12 @@ function PasosPoster({
   fotos: (string | null)[];
 }) {
   const enlaceMal = !enlaceValido(pedido.enlace);
+  // Un diseño que no tiene el efecto elegido (los claros no llevan neón ni galaxia) vuelve a «Automático».
   const elegir = (p: Plantilla) =>
-    onCambiar({ poster: { plantilla: p.id, formato: p.formato ?? "poster_4x5", objetivo: p.tipo_mensaje ?? "" } });
+    onCambiar({
+      poster: { plantilla: p.id, formato: p.formato ?? "poster_4x5", objetivo: p.tipo_mensaje ?? "" },
+      ...(efectosDe(p).some((e) => e.id === (pedido.efecto ?? "auto")) ? {} : { efecto: "auto" as const }),
+    });
   // PO1-d2: una tarjeta por TIPO (objetivo); su muestra es el estilo elegido si es de ese tipo, o el primero.
   const tipos = [...new Set(posters.map((p) => p.tipo_mensaje ?? ""))];
   const muestraDe = (tipo: string) =>
@@ -513,7 +517,7 @@ function PasosPoster({
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Tipo de póster</legend>
           <VistaPrevia plantilla={elegido} variante="auto" composicion="auto" idioma={pedido.idioma}
-            atribucion={pedido.atribucion} licencia={pedido.licencia} fotos={fotos} />
+            atribucion={pedido.atribucion} licencia={pedido.licencia} efecto={pedido.efecto ?? "auto"} fotos={fotos} />
           <div className="plantillas">
             {tipos.map((tipo) => {
               const p = muestraDe(tipo);
@@ -548,6 +552,14 @@ function PasosPoster({
             </div>
           )}
           {elegido && estilos.length > 1 && <p className="paso-ayuda">{elegido.descripcion}</p>}
+          {elegido?.efectos?.length ? (
+            <LetrasConEfecto
+              efecto={pedido.efecto}
+              opciones={efectosDe(elegido)}
+              ayuda="El efecto va en el título del póster. Los textos chicos quedan normales para que se lean bien."
+              onCambiar={onCambiar}
+            />
+          ) : null}
         </div>
       </fieldset>
 

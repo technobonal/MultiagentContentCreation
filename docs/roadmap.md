@@ -71,7 +71,7 @@ Los pósters y el video entusiasman, pero no son lo que hoy frena la venta: lo q
 
 **Plan Póster y Reel con efectos (pedido de Frank, 2026-12-24):**
 - [x] P1 (2026-12-24): los 18 pósters marcan su título (`data-efecto-texto="portada"`) con los 5 colores de su propia paleta (`--ef-*`, la sombra es el fondo o, en los editoriales claros, la tinta) y declaran `efectos` en la ficha (15; en los 3 editoriales sin neón ni galaxia). Los títulos pegados abajo (Minimal y Retro) llevan `data-efecto-caja="abajo:1"`, si no las capas del efecto salían duplicadas arriba. `orquestador_poster` elige el efecto como el carrusel (el pedido o, en «Automático», según el run). Probado con capturas de los 6 diseños de evento (Peluche, Inflado, Holográfico, Aurora, Neón, Marcador): sin desbordes nuevos (Vanguardia ya tenía uno sin efecto).
-- [ ] P2: en el formulario del póster, «Letras con efecto» y el tipo de publicación, como en el carrusel.
+- [x] P2 (2026-12-24): el póster tiene la tarjeta «Letras con efecto» (`LetrasConEfecto`, la misma del carrusel, ahora un componente aparte) con solo los efectos del diseño (`efectosDe`), y la vista previa lo muestra. Al cambiar a un diseño sin ese efecto vuelve a «Automático». `diseno.efecto` viaja en la entrada del póster. El tipo de publicación del carrusel no se suma: en el póster ya lo cumple «Tipo de póster» (Evento, Promoción, Mensaje central).
 - [ ] P3: diseños del carrusel como pósters (primero Kira, Manga y Y2K).
 - [ ] R1: prototipo de efectos en el Reel (Peluche, Neón, Holográfico) en 1-2 estilos.
 - [ ] R2: los 10 estilos, la tarjeta en PasoVideo y `npm run qa`.

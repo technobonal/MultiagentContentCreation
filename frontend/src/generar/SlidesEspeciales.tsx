@@ -143,40 +143,12 @@ export function SlidesEspeciales({
         </div>
       </div>
     </details>
-    <details className="mas-opciones">
-      <summary>
-        <span className="mas-opciones-titulo">
-          Letras con efecto <span className="paso-opcional">(opcional)</span>
-        </span>
-        <span className="mas-opciones-resumen">{resumenEfecto(efecto)}</span>
-      </summary>
-      <div className="submenu-plantilla" role="group" aria-label="Letras con efecto">
-        <div className="submenu-fila">
-          <p className="submenu-ayuda">El mismo efecto en todos los títulos del carrusel y en la cifra gigante. Los textos chicos quedan normales para que se lean bien.</p>
-          <div className="segmentos">
-            {EFECTOS.map((e) => (
-              <label key={e.id} className={efecto === e.id ? "segmento segmento-activo" : "segmento"}>
-                <input
-                  type="radio"
-                  name="efecto"
-                  checked={efecto === e.id}
-                  onChange={() => {
-                    onCambiar({ efecto: e.id });
-                    onVer(null);
-                  }}
-                />
-                <span className="submenu-opcion">
-                  {e.id !== "auto" && e.id !== "ninguno" && (
-                    <span className={`muestra-efecto muestra-efecto--${e.id}`} data-texto="Aa" aria-hidden="true">Aa</span>
-                  )}
-                  {e.nombre}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-      </div>
-    </details>
+    <LetrasConEfecto
+      efecto={efecto}
+      ayuda="El mismo efecto en todos los títulos del carrusel y en la cifra gigante. Los textos chicos quedan normales para que se lean bien."
+      onCambiar={onCambiar}
+      onVer={() => onVer(null)}
+    />
     <details className="mas-opciones">
       <summary>
         <span className="mas-opciones-titulo">
@@ -207,5 +179,63 @@ export function SlidesEspeciales({
       </div>
     </details>
     </>
+  );
+}
+
+/** Los efectos que ofrece un diseño (más «Automático» y «Sin efecto»). Sin lista en la ficha: todos. */
+export function efectosDe(diseno: { efectos?: readonly { id: string }[] } | undefined): typeof EFECTOS {
+  const ids = diseno?.efectos?.map((e) => e.id);
+  return ids ? EFECTOS.filter((e) => e.id === "auto" || e.id === "ninguno" || ids.includes(e.id)) : EFECTOS;
+}
+
+/** Tarjeta plegable «Letras con efecto»: la usan el carrusel y el póster. */
+export function LetrasConEfecto({
+  efecto = "auto",
+  opciones = EFECTOS,
+  ayuda,
+  onCambiar,
+  onVer,
+}: {
+  efecto?: Pedido["efecto"];
+  opciones?: typeof EFECTOS;
+  ayuda: string;
+  onCambiar: (p: Partial<Pedido>) => void;
+  onVer?: () => void;
+}) {
+  return (
+    <details className="mas-opciones">
+      <summary>
+        <span className="mas-opciones-titulo">
+          Letras con efecto <span className="paso-opcional">(opcional)</span>
+        </span>
+        <span className="mas-opciones-resumen">{resumenEfecto(efecto)}</span>
+      </summary>
+      <div className="submenu-plantilla" role="group" aria-label="Letras con efecto">
+        <div className="submenu-fila">
+          <p className="submenu-ayuda">{ayuda}</p>
+          <div className="segmentos">
+            {opciones.map((e) => (
+              <label key={e.id} className={efecto === e.id ? "segmento segmento-activo" : "segmento"}>
+                <input
+                  type="radio"
+                  name="efecto"
+                  checked={efecto === e.id}
+                  onChange={() => {
+                    onCambiar({ efecto: e.id });
+                    onVer?.();
+                  }}
+                />
+                <span className="submenu-opcion">
+                  {e.id !== "auto" && e.id !== "ninguno" && (
+                    <span className={`muestra-efecto muestra-efecto--${e.id}`} data-texto="Aa" aria-hidden="true">Aa</span>
+                  )}
+                  {e.nombre}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
+    </details>
   );
 }

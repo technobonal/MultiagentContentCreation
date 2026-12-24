@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moldesFaltantes, resumenEfecto, resumenSlides } from "./SlidesEspeciales.tsx";
+import { EFECTOS, efectosDe, moldesFaltantes, resumenEfecto, resumenSlides } from "./SlidesEspeciales.tsx";
 
 describe("resúmenes de las tarjetas plegadas", () => {
   it("dicen lo elegido sin abrirlas", () => {
@@ -20,5 +20,13 @@ describe("slides extra que el diseño no tiene", () => {
     ]);
     expect(moldesFaltantes(["dato", "carta"], oscuro, [oscuro, manga])).toEqual([]);
     expect(moldesFaltantes(["carta"], undefined, [oscuro])).toEqual([]); // «Automática»: no hay vista previa
+  });
+});
+
+describe("efectosDe", () => {
+  it("ofrece solo los efectos del diseño, siempre con «Automático» y «Sin efecto»", () => {
+    const ids = efectosDe({ efectos: [{ id: "peluche" }, { id: "aurora" }] }).map((e) => e.id);
+    expect(ids).toEqual(["auto", "aurora", "peluche", "ninguno"]);
+    expect(efectosDe(undefined)).toBe(EFECTOS);
   });
 });

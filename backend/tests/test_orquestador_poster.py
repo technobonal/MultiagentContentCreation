@@ -17,8 +17,9 @@ ENTRADA = json.loads(
 ENTRADA.pop("$comment", None)
 
 
-def _correr(respuesta: str):
-    resolucion, motivos = resolver(ENTRADA, cargar_fichas())
+def _correr(respuesta: str, entrada: dict | None = None):
+    entrada = entrada or ENTRADA
+    resolucion, motivos = resolver(entrada, cargar_fichas())
     assert motivos == []
     fuente = FuenteCargada("guia.md", TEXTO, "a" * 64, len(TEXTO), fragmentar(TEXTO))
 
@@ -26,7 +27,7 @@ def _correr(respuesta: str):
         return None
 
     async def principal():
-        ejecucion = Ejecucion("run_poster1", ENTRADA, resolucion, "real")
+        ejecucion = Ejecucion("run_poster1", entrada, resolucion, "real")
         # Todo evento pasa por el validador del contrato al emitirse: si uno no cumpliera, el run quedaría FALLIDO.
         await ejecutar_run_real(ejecucion, fuente, ClienteFalso([respuesta]), {}, Agentes(dormir=dormir),
                                 esperar_aprobacion=False)
@@ -142,6 +143,15 @@ def test_el_titulo_del_poster_lleva_efecto_de_letra_como_la_portada_del_carrusel
     ficha = fichas()[elegida["plantilla_id"]]
     assert elegida["efecto"] in {x["id"] for x in ficha["efectos"]}
     assert "Efecto de texto" in elegida["motivo"]
+
+
+def test_p2_el_efecto_pedido_en_el_formulario_manda_y_ninguno_lo_apaga():
+    """P2: `diseno.efecto` del póster cumple el contrato y el orquestador lo respeta."""
+    def con(efecto):
+        entrada = {**ENTRADA, "diseno": {**ENTRADA["diseno"], "efecto": efecto}}
+        return _de(_correr(_respuesta(), entrada), "plantilla_elegida")[0]["payload"]
+    assert con("peluche")["efecto"] == "peluche"
+    assert "efecto" not in con("ninguno") or con("ninguno")["efecto"] is None
 
 
 def test_los_18_posters_marcan_el_titulo_y_en_fondo_claro_no_ofrecen_neon_ni_galaxia():

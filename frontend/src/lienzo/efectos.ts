@@ -270,7 +270,9 @@ export function aplicarEfecto(texto: string, efecto: EfectoTexto | undefined): s
     caja.setAttribute("data-efecto-activo", efecto);
     const numero = caja.getAttribute("data-efecto-texto") === "numero";
     // El título de la portada deja su letra de siempre (y el remate de color de la Geométrica) por la de impacto.
-    const clases = (div.getAttribute("class") ?? "").split(/\s+/).filter((k) => k !== "titulo");
+    // Tampoco conserva el degradé recortado al texto de los pósters geométricos («aurora»): con el efecto, la letra
+    // base queda transparente y ese degradé asomaba como un segundo título corrido.
+    const clases = (div.getAttribute("class") ?? "").split(/\s+/).filter((k) => k !== "titulo" && k !== "aurora");
     div.setAttribute("class", [...clases, "impacto", "efecto", `efecto-${efecto}`, ...(numero ? ["desde-abajo"] : [])].join(" "));
     if (!div.hasAttribute("data-texto")) div.setAttribute("data-texto", div.textContent ?? "");
   }
