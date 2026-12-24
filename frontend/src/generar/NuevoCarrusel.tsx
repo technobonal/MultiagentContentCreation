@@ -7,7 +7,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
+  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
   subirFuente, tieneSubmenu,
   nombreCorto,
   resumenPedido,
@@ -91,8 +91,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   const [catalogo, setCatalogo] = useState<Plantilla[]>([]); // carruseles y pósters
   const plantillas = useMemo(() => catalogo.filter(esCarrusel), [catalogo]);
   const posters = useMemo(
-    () => catalogo.filter(esPosterPlantilla).sort(
-      (a, b) => ORDEN_OBJETIVOS.indexOf(a.tipo_mensaje ?? "") - ORDEN_OBJETIVOS.indexOf(b.tipo_mensaje ?? "")),
+    // Solo los pósters con el mismo diseño que un carrusel (pedido de Frank, 2026-12-24), en el orden del carrusel.
+    () => catalogo.filter((p) => esPosterPlantilla(p) && disenoDeCarrusel(p) !== null).sort(
+      (a, b) => ORDEN_OBJETIVOS.indexOf(a.tipo_mensaje ?? "") - ORDEN_OBJETIVOS.indexOf(b.tipo_mensaje ?? "")
+        || ordenDiseno(a) - ordenDiseno(b)),
     [catalogo],
   );
   const [error, setError] = useState<string | null>(null);
@@ -191,6 +193,15 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       : campos);
   };
   const posterElegido = posters.find((p) => p.id === pedido.poster?.plantilla);
+  // Un pedido guardado con un póster de estilo propio (ya no se ofrece) pasa al Oscuro de su tipo.
+  useEffect(() => {
+    const actual = pedido.poster;
+    if (!actual || posters.length === 0 || posters.some((p) => p.id === actual.plantilla)) return;
+    const delTipo = posters.filter((p) => p.tipo_mensaje === actual.objetivo);
+    const otro = delTipo.find((p) => disenoDeCarrusel(p) === "oscuro") ?? delTipo[0] ?? posters[0];
+    if (!otro) return;
+    cambiar({ poster: { plantilla: otro.id, formato: otro.formato ?? "poster_4x5", objetivo: otro.tipo_mensaje ?? "" } });
+  }, [pedido.poster, posters]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const falta = faltantes(pedido);
   const listo = falta.length === 0 && ocupado === null;
@@ -537,18 +548,25 @@ function PasosPoster({
               );
             })}
           </div>
-          {/* Diseño: un desplegable con los estilos del tipo elegido; la vista previa de arriba muestra el elegido.
-              Los datos que se verifican son los mismos en todos los diseños. */}
-          {estilos.length > 0 && (
-            <div className="estilos-poster">
-              <label htmlFor="diseno-poster" className="estilos-poster-titulo">Diseño</label>
-              <select id="diseno-poster" className="campo-diseno" value={elegido?.id ?? ""}
-                disabled={estilos.length < 2}
-                onChange={(e) => { const p = estilos.find((x) => x.id === e.currentTarget.value); if (p) elegir(p); }}>
+          {/* Diseño: mosaico con los estilos del tipo elegido, como el del carrusel (pedido de Frank, 2026-12-24); la
+              vista previa de arriba muestra el elegido. Los datos que se verifican son los mismos en todos. */}
+          {estilos.length > 1 && (
+            <div className="estilos-poster" role="radiogroup" aria-labelledby="titulo-diseno-poster">
+              <span id="titulo-diseno-poster" className="estilos-poster-titulo">Diseño</span>
+              <div className="plantillas plantillas-mosaico">
                 {estilos.map((p) => (
-                  <option key={p.id} value={p.id}>{estiloPoster(p)}</option>
+                  <label key={p.id} className={elegido?.id === p.id ? "plantilla plantilla-elegida" : "plantilla"}
+                    title={descripcionCorta(p.descripcion)}>
+                    <input type="radio" name="diseno-poster" value={p.id} checked={elegido?.id === p.id}
+                      onChange={() => elegir(p)} />
+                    <span className="plantilla-muestra plantilla-muestra-poster" aria-hidden="true">
+                      <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
+                    </span>
+                    <span className="plantilla-nombre">{estiloPoster(p)}</span>
+                    <span className="solo-lector">: {descripcionCorta(p.descripcion)}</span>
+                  </label>
                 ))}
-              </select>
+              </div>
             </div>
           )}
           {elegido && estilos.length > 1 && <p className="paso-ayuda">{elegido.descripcion}</p>}

@@ -53,12 +53,30 @@ export const esPosterPlantilla = (p: Plantilla) => (p.formato ?? "").startsWith(
 
 /** PO1-d2 · Estilos de póster conocidos (la etiqueta de la ficha → el nombre que ve la persona). */
 const ESTILOS_POSTER: Record<string, string> = {
-  retro: "Retro", geometrico: "Geométrico", minimal: "Minimal", vanguardia: "Vanguardia", editorial: "Editorial", urbano: "Urbano", cine: "Cine",
+  retro: "Retro", geometrico: "Geométrico", kira: "Aventura Kira", minimal: "Minimal", vanguardia: "Vanguardia", editorial: "Editorial", urbano: "Urbano", cine: "Cine",
 };
 
-/** PO1-d2 · Nombre del estilo de un póster; sin etiqueta de estilo es el «Clásico». */
-export const estiloPoster = (p: Plantilla) =>
-  ESTILOS_POSTER[(p.etiquetas ?? []).find((e) => e in ESTILOS_POSTER) ?? ""] ?? "Clásico";
+/** Estilos propios del póster que no son un diseño del carrusel: no se ofrecen (pedido de Frank, 2026-12-24), pero
+ * siguen en el catálogo y el backend los acepta. */
+const POSTER_PROPIOS = ["retro", "minimal", "vanguardia", "editorial", "urbano", "cine"];
+const A_CARRUSEL: Record<string, string> = { geometrico: "geometrica" };
+
+/** El diseño del carrusel al que corresponde un póster («oscuro», «kira»…), o null si es un estilo propio. El
+ * póster sin etiqueta de estilo es el par de Oscuro. */
+export function disenoDeCarrusel(p: Plantilla): string | null {
+  const etiquetas = p.etiquetas ?? [];
+  if (etiquetas.some((e) => POSTER_PROPIOS.includes(e))) return null;
+  return etiquetas.map((e) => A_CARRUSEL[e] ?? e).find((e) => e in NOMBRES) ?? "oscuro";
+}
+
+/** El orden de los diseños del carrusel (el del mosaico de los dos). */
+export const ordenDiseno = (p: Plantilla) => Object.keys(NOMBRES).indexOf(disenoDeCarrusel(p) ?? "");
+
+/** PO1-d2 · Nombre del estilo de un póster: el del diseño del carrusel que le corresponde o, si es propio, el suyo. */
+export const estiloPoster = (p: Plantilla) => {
+  const clave = disenoDeCarrusel(p);
+  return clave ? NOMBRES[clave] : ESTILOS_POSTER[(p.etiquetas ?? []).find((e) => e in ESTILOS_POSTER) ?? ""] ?? "Clásico";
+};
 
 /** PO1-c3 · Qué se crea: un carrusel de 6 slides o un póster de una página. */
 export type Pieza = "carrusel" | "poster";

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ENTREGAS, LICENCIA_FOTOS_PROPIAS, armarEntrada, camposDeEntrega, entregaDe, rotuloGenerar, borrarFoto, esCarrusel, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
+import { ENTREGAS, LICENCIA_FOTOS_PROPIAS, armarEntrada, camposDeEntrega, entregaDe, rotuloGenerar, borrarFoto, disenoDeCarrusel, esCarrusel, estiloPoster, faltantes, iniciarRun, nombrePlantilla, pedirFuentes, rotuloSubmenu, subirFuente, tieneSubmenu } from "./api.ts";
 import type { Entrega, Pedido } from "./api.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -178,10 +178,16 @@ describe("esCarrusel", () => {
 // PO1-c3 · El póster sale del mismo formulario: plantilla fija de su objetivo, enlace opcional y sin fotos.
 describe("estilo del póster (PO1-d2)", () => {
   const base = { id: "x", descripcion: "", fondos: [], num_slides: 1, formato: "poster_4x5" };
-  it("sale de la etiqueta de estilo; sin ella es el Clásico", () => {
+  it("sale de la etiqueta de estilo; sin ella es el par de Oscuro", () => {
     expect(estiloPoster({ ...base, etiquetas: ["poster", "evento", "retro"] })).toBe("Retro");
-    expect(estiloPoster({ ...base, etiquetas: ["poster", "evento", "oscuro"] })).toBe("Clásico");
-    expect(estiloPoster(base)).toBe("Clásico");
+    expect(estiloPoster({ ...base, etiquetas: ["poster", "evento", "oscuro"] })).toBe("Oscuro");
+    expect(estiloPoster({ ...base, etiquetas: ["poster", "evento", "geometrico"] })).toBe("Geométrica");
+    expect(estiloPoster({ ...base, etiquetas: ["poster", "evento", "kira", "claro"] })).toBe("Aventura Kira");
+    // Los estilos propios del póster no son un diseño del carrusel: no se ofrecen (aunque Vanguardia sea oscura).
+    expect(disenoDeCarrusel({ ...base, etiquetas: ["poster", "vanguardia", "oscuro"] })).toBeNull();
+    expect(disenoDeCarrusel({ ...base, etiquetas: ["poster", "editorial", "collage"] })).toBeNull();
+    expect(disenoDeCarrusel({ ...base, etiquetas: ["poster", "foto", "oscuro"] })).toBe("oscuro");
+    expect(estiloPoster(base)).toBe("Oscuro");
   });
 });
 

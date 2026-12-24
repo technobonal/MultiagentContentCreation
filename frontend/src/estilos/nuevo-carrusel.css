@@ -1838,35 +1838,17 @@
   }
 }
 
-/* PO1-d2 · Diseño del póster: desplegable con los estilos del tipo elegido (la vista previa muestra el elegido). */
+/* Diseño del póster: mosaico con los estilos del tipo elegido, como el del carrusel (la vista previa muestra el
+   elegido). El título arriba y el mosaico debajo, a todo el ancho. */
 .estilos-poster {
-  display: flex;
-  align-items: center;
-  gap: var(--esp-3);
+  display: grid;
+  gap: var(--esp-2);
   margin-top: var(--esp-3);
 }
 
 .estilos-poster-titulo {
   font-weight: 600;
   white-space: nowrap;
-}
-
-.campo-diseno {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px; /* blanco táctil cómodo */
-  padding: var(--esp-2) var(--esp-3);
-  border: 1px solid var(--borde);
-  border-radius: 10px;
-  background: var(--bloque-fondo);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.campo-diseno:disabled {
-  cursor: default;
-  opacity: 0.7;
 }
 
 /* PO1-c5 · Cinco entregas en una fila: cada tarjeta apila ícono, nombre y detalle (centrados, blanco grande). */
