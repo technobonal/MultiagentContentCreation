@@ -597,6 +597,37 @@ async def _pedir_slide_seguro(pedir: Pedir, sistema: str, slide: int, campos: Ma
         return []
 
 
+def _pedido_de_cita(numeros: Sequence[int]) -> str:
+    """Final del mensaje para volver a pedir las citas que no eran literales (va en el usuario: no rompe el caché)."""
+    lista = ", ".join(str(n) for n in numeros)
+    return (f"\n\nCITAS A CORREGIR: la «cita» de las frases {lista} no se pudo usar (era larga, unía trozos con «...» "
+            f"o no era copia literal). Devuelve SOLO esas frases, cada una con UNA sola cita CONTINUA copiada letra por "
+            f"letra de un fragmento, de hasta {CITA_MAX_CHARS} caracteres: la oración que mejor respalda o contradice "
+            f"la idea principal de la frase. Si ninguna oración sirve sola, juzga de nuevo la frase.")
+
+
+async def _reintentar_citas(pedir: Pedir, sistema: str, slide: int, campos: Mapping[str, str],
+                            fragmentos: Sequence[Fragmento], frases: Sequence[Frase],
+                            juicios: dict[int, Afirmacion], todos: Sequence[Fragmento] = ()) -> dict[int, Afirmacion]:
+    """Una cita que no era literal deja la frase en «no_verificada» aunque esté bien: se pide UNA vez más, solo por
+    esas frases, una única cita continua. El juicio nuevo reemplaza al viejo solo si trae una cita que vale (o un
+    veredicto que no necesita cita para abrir hallazgo); si no, queda el de antes. Sin cambios de contrato."""
+    rechazadas = [n for n, a in sorted(juicios.items())
+                  if a.veredicto == "no_verificada" and a.motivo.startswith(MOTIVO_CITA_NO_LITERAL)]
+    if not rechazadas:
+        return juicios
+    usuario = _mensaje_usuario(slide, campos, [f.texto for f in fragmentos]) + _pedido_de_cita(rechazadas)
+    try:
+        crudas = _crudas_por_slide(await pedir(sistema, usuario), [slide]).get(slide) or []
+    except AgenteError as exc:
+        log.warning("Slide %d: no se pudo volver a pedir las citas (%s): %s", slide, exc.codigo, exc.mensaje)
+        return juicios
+    nuevas = _juzgadas(crudas, slide, [f for f in frases if f.numero in rechazadas], fragmentos, todos)
+    mejores = {n: a for n, a in nuevas.items() if a.veredicto != "no_verificada"}
+    log.info("Slide %d: %d de %d citas recuperadas al pedirlas de nuevo", slide, len(mejores), len(rechazadas))
+    return {**juicios, **mejores}
+
+
 async def _verificar_grupo(pedir: Pedir, sistema: str, grupo: Sequence[tuple[int, Mapping[str, str], list]],
                            primer_numero: int, todos: Sequence[Fragmento] = ()) -> list[tuple[list[Afirmacion], list[Frase]]]:
     """Verifica varios slides en UNA llamada; por slide, en el orden del grupo: (afirmaciones, frases sin juicio).
@@ -633,6 +664,7 @@ async def _verificar_grupo(pedir: Pedir, sistema: str, grupo: Sequence[tuple[int
             otra = _juzgadas(await _pedir_slide_seguro(pedir, sistema, slide, campos, fragmentos), slide, frases,
                              fragmentos, todos)
             juicios = {**otra, **juicios}
+        juicios = await _reintentar_citas(pedir, sistema, slide, campos, fragmentos, frases, juicios, todos)
         log.info("Revisor, slide %d: %d de %d frases con veredicto", slide, len(juicios), len(frases))
         if numero + len(juicios) - 1 > MAX_AFIRMACIONES_RUN:
             raise AgenteError("demasiadas_afirmaciones", f"No caben más de {MAX_AFIRMACIONES_RUN} afirmaciones.")

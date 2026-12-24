@@ -73,7 +73,8 @@ class PedirFalso:
 
     async def __call__(self, sistema, usuario):
         self.llamadas.append((sistema, usuario))
-        return self.respuestas.pop(0)
+        # La última respuesta se repite: el reintento de citas no literales pide una vez más con lo mismo.
+        return self.respuestas.pop(0) if len(self.respuestas) > 1 else self.respuestas[0]
 
 
 class ClienteFalso:
@@ -741,3 +742,40 @@ def test_codigo_igual_al_de_la_fuente_no_abre_hallazgo(slide_texto):
 def test_codigo_ya_marcado_por_el_modelo_no_se_duplica():
     previo = [rf.crear_hallazgo("fidelidad", "mayor", 1, "Dice E11 y la fuente no", "x", "y", "redactor")]
     assert hallazgos_por_cifras(1, {"cuerpo": "Acceso a E11."}, ["E611"], previo) == []
+
+
+# ---------------------------------------------------------------- reintento de citas no literales
+
+def test_cita_no_literal_se_pide_una_vez_mas_y_la_continua_la_verifica():
+    pedir = PedirFalso({"afirmaciones": [_a(cita="El Sprint dura ... como máximo y además ... otra cosa")]},
+                       {"afirmaciones": [_a(cita=CITA_P0)]})
+    (a,) = _revisar(pedir).afirmaciones
+    assert a.veredicto == "respaldada" and a.cita["fragmento"] == CITA_P0
+    assert len(pedir.llamadas) == 2 and "CITAS A CORREGIR" in pedir.llamadas[1][1]
+
+
+def test_el_reintento_es_uno_solo_y_si_tampoco_sirve_queda_no_verificada():
+    pedir = PedirFalso({"afirmaciones": [_a(cita="inventada")]}, {"afirmaciones": [_a(cita="otra inventada")]},
+                       {"afirmaciones": [_a(cita=CITA_P0)]})
+    (a,) = _revisar(pedir).afirmaciones
+    assert a.veredicto == "no_verificada" and len(pedir.llamadas) == 2
+
+
+def test_el_reintento_pide_solo_las_frases_rechazadas_y_no_toca_las_buenas():
+    pedir = PedirFalso({"afirmaciones": [_a(cita=CITA_P0), _a(2, cita="inventada")]},
+                       {"afirmaciones": [_a(1, veredicto="contradice", cita=CITA_P0), _a(2, cita=CITA_P0)]})
+    a1, a2 = _revisar(pedir, textos=[_texto(**DOS_FRASES)]).afirmaciones
+    assert a1.veredicto == "respaldada" and a2.veredicto == "respaldada"
+    assert "las frases 2 no se pudo usar" in pedir.llamadas[1][1]
+
+
+def test_cita_fuera_de_los_fragmentos_asignados_no_se_reintenta():
+    pedir = PedirFalso({"afirmaciones": [_a(cita=CITA_P1)]})
+    (a,) = _revisar(pedir).afirmaciones
+    assert a.veredicto == "no_verificada" and len(pedir.llamadas) == 1
+
+
+def test_sin_citas_rechazadas_no_hay_llamada_extra():
+    pedir = PedirFalso({"afirmaciones": [_a()]})
+    _revisar(pedir)
+    assert len(pedir.llamadas) == 1
