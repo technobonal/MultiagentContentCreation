@@ -69,11 +69,16 @@ def elegir_composicion(ficha: dict, run_id: str, forzada: str = "") -> Composici
 
 
 def elegir_variante(ficha: dict, run_id: str, forzada: str = "") -> Variante | None:
-    """None si la plantilla no declara variantes. `forzada` (para probar una) debe existir en la ficha."""
+    """None si la plantilla no declara variantes. `forzada` (la que pidió la persona) debe existir en la ficha.
+
+    Sin pedido («Automática»), la ORIGINAL del diseño: la primera de la lista, pensada para él (decisión de Frank,
+    2026-12-24; antes se sorteaba y salían colores fuera de la marca, como Atardecer u Oro noir). `run_id` queda en la
+    firma por compatibilidad: la composición y el efecto sí se siguen sorteando con él.
+    """
     disponibles = ficha.get("variantes") or []
     if not disponibles:
         return None
-    elegida = _elegir(disponibles, run_id, forzada, "variante")
+    elegida = _elegir(disponibles, run_id, forzada, "variante") if forzada else disponibles[0]
     return Variante(elegida["id"], elegida["nombre"], dict(elegida["reemplazos"]), bool(forzada))
 
 
@@ -112,7 +117,8 @@ def payload_con_variante(
     resultado = dict(payload)
     for etiqueta, elegida in (("Colores", variante), ("Composición", composicion), ("Efecto de texto", efecto)):
         if elegida is not None:
-            porque = "fijada para probarla" if elegida.forzada else "según el identificador del run"
+            porque = ("fijada para probarla" if elegida.forzada
+                      else "la original del diseño" if etiqueta == "Colores" else "según el identificador del run")
             resultado["motivo"] = f"{resultado['motivo']}. {etiqueta}: {elegida.nombre} ({porque})"
     if variante is not None:
         resultado["variante"] = {"id": variante.id, "reemplazos": variante.reemplazos}

@@ -142,7 +142,7 @@ export type PermisoFotos = "pendiente" | "si" | "no";
 export interface Pedido {
   fuente: string;
   plantilla: string; // "auto" o el id de una plantilla
-  variante: string; // "auto" (se sortea) o el id de una paleta de la plantilla
+  variante: string; // "auto" (la original del diseño) o el id de una paleta de la plantilla
   composicion: string; // "auto" (se sortea) o el id de una forma de la plantilla
   publicacion?: Publicacion; // qué tipo de publicación quiere hacer (decide qué diseños se recomiendan)
   moldes?: Molde[]; // slides especiales que el agente PUEDE usar; sin valor, todos
@@ -304,7 +304,7 @@ function armarEntradaPieza(p: Pedido): Record<string, unknown> {
   };
   if (p.plantilla !== "auto") {
     diseno.plantilla = { modo: "fijo", valor: p.plantilla };
-    // Paleta y forma solo tienen sentido con una plantilla fija; «auto» = se sortea en cada run.
+    // Paleta y forma solo tienen sentido con una plantilla fija; «auto»: paleta original del diseño y forma sorteada.
     if (p.variante && p.variante !== "auto") diseno.variante = p.variante;
     if (p.composicion && p.composicion !== "auto") diseno.composicion = p.composicion;
   }

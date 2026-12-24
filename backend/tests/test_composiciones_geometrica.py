@@ -80,11 +80,11 @@ def test_textos_y_fotos_no_cambian_entre_composiciones():
     assert sin_siluetas(svg_de("a")) == sin_siluetas(svg_de("b"))
 
 
-def test_la_composicion_no_va_atada_a_la_paleta():
+def test_en_automatico_la_paleta_es_la_original_y_la_composicion_se_sigue_sorteando():
     combinaciones = {
         (elegir_variante(FICHA, f"run_{i}").id, elegir_composicion(FICHA, f"run_{i}").id) for i in range(200)
     }
-    assert len(combinaciones) == len(FICHA["variantes"]) * len(IDS)
+    assert combinaciones == {(FICHA["variantes"][0]["id"], c) for c in IDS}
 
 
 def test_forzada_se_respeta_y_una_desconocida_falla_a_la_vista():

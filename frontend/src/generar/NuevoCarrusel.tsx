@@ -639,7 +639,7 @@ function PermisoDeFotos({
 
 /**
  * Submenú de la plantilla elegida: paleta de color y forma. Se abre debajo de las tarjetas al tocar una plantilla
- * que las tiene (hoy Geométrica y Cápsula). «Automático» = se sortea en cada run, como antes. Radios nativos:
+ * que las tiene (hoy Geométrica y Cápsula). «Automático»: la paleta es la original del diseño (2026-12-24); la forma se sortea en cada run. Radios nativos:
  * teclado y lector de pantalla gratis; cada color se ve como muestra, no solo como nombre.
  */
 /** El diseño elegido no le va al tipo de publicación: se avisa con una salida de un toque, nunca se bloquea. */
@@ -690,7 +690,7 @@ function SubmenuPlantilla({
             </span>
           </span>
           <div className="colores-puntos">
-            {[{ id: "auto", nombre: "Automático: el estratega elige", colores: [] as string[] }, ...variantes].map((v) => (
+            {[{ id: "auto", nombre: "Automático: la original del diseño", colores: [] as string[] }, ...variantes].map((v) => (
               <label key={v.id} className={variante === v.id ? "color-punto elegido" : "color-punto"} title={v.nombre}>
                 <input
                   type="radio"

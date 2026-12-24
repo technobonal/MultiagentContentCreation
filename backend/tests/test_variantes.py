@@ -34,9 +34,10 @@ def test_sin_variantes_no_se_elige_nada_ni_cambia_nada():
     assert payload_con_variante({"motivo": "x"}, None) == {"motivo": "x"}
 
 
-def test_el_mismo_run_da_la_misma_variante_y_entre_varios_runs_salen_todas():
-    assert elegir_variante(FICHA, "run_68b4a97e") == elegir_variante(FICHA, "run_68b4a97e")
-    assert {elegir_variante(FICHA, f"run_{i}").id for i in range(60)} == set(IDS)
+def test_en_automatico_siempre_sale_la_original_del_diseno():
+    """Decisión de Frank (2026-12-24): «Automática» = la primera paleta, la pensada para el diseño (antes se sorteaba)."""
+    assert {elegir_variante(FICHA, f"run_{i}").id for i in range(60)} == {IDS[0]}
+    assert not elegir_variante(FICHA, "run_1").forzada
 
 
 def test_forzada_se_respeta_y_una_desconocida_falla_a_la_vista():

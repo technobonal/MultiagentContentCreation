@@ -84,10 +84,9 @@ def test_cada_texto_se_lee_en_cada_paleta(slide, variante):
         assert razon_contraste(pintar(color), pintar(slide["fondo"])) >= 4.5, f"{campo} en {variante['id']}"
 
 
-def test_el_mismo_run_da_la_misma_paleta_y_entre_varios_salen_todas():
-    assert elegir_variante(FICHA, "run_geo_1") == elegir_variante(FICHA, "run_geo_1")
-    ids = {v["id"] for v in FICHA["variantes"]}
-    assert {elegir_variante(FICHA, f"run_{i}").id for i in range(60)} == ids
+def test_en_automatico_siempre_sale_la_paleta_original_y_las_demas_se_pueden_pedir():
+    assert {elegir_variante(FICHA, f"run_{i}").id for i in range(60)} == {FICHA["variantes"][0]["id"]}
+    assert all(elegir_variante(FICHA, "run_geo_1", v["id"]).id == v["id"] for v in FICHA["variantes"])
 
 
 def test_se_puede_pedir_en_modo_fijo_y_no_reemplaza_a_la_de_siempre_en_auto():
