@@ -24,9 +24,12 @@ const ROLES: Record<string, string> = {
 export const nombreRol = (rol: string) => ROLES[rol] ?? "Slide";
 
 /** Las páginas del SVG en orden (ignora el molde `slide-N`). */
+/** Sin comentarios: una plantilla puede citar «<g id="slide-1" …>» en su encabezado (el póster con foto lo hace). */
+const sinComentarios = (svg: string) => svg.replace(/<!--[\s\S]*?-->/g, "");
+
 export function paginasDe(svg: string): Pagina[] {
   const paginas: Pagina[] = [];
-  for (const m of svg.matchAll(/<g\b[^>]*\bid="slide-(\d+)"[^>]*>/g)) {
+  for (const m of sinComentarios(svg).matchAll(/<g\b[^>]*\bid="slide-(\d+)"[^>]*>/g)) {
     const rol = /\bdata-rol="([^"]*)"/.exec(m[0])?.[1] ?? "";
     paginas.push({ numero: Number(m[1]), rol });
   }
@@ -120,7 +123,7 @@ export function prepararPagina(
     fuente_licencia: credito.licencia?.trim() ?? "",
   };
   // Solo el texto visible (`>{{campo}}`): los atributos `data-campo="{{campo}}"` quedan intactos.
-  const conTexto = svg.replace(/>(\s*)\{\{([a-z_0-9]+)\}\}/g, (_, espacio: string, campo: string) =>
+  const conTexto = sinComentarios(svg).replace(/>(\s*)\{\{([a-z_0-9]+)\}\}/g, (_, espacio: string, campo: string) =>
     campo.startsWith("imagen_") ? `>${espacio}` : `>${espacio}${escapar(ejemplos[campo] ?? "")}`,
   )
     // Las capas de color de un título (remate, efectos) repiten el texto desde `data-texto`.

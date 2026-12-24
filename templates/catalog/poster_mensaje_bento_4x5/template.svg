@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  template.svg · poster_mensaje_bento_4x5 · v0.1.0 (P3, generado con _notas/slides_2026/poster_bento_tpl.py)
+  Póster de mensaje central «Bento aurora» 4:5 (1080 × 1350), del carrusel Bento: tinta, manchas aurora difusas y
+  tarjetas redondeadas sin borde en grilla bento.
+  Contrastes WCAG: blanco sobre #15152B más de 15:1; #0B0B10 sobre el degradado claro más de 10:1.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+  <title>Póster de mensaje central · Bento aurora (4:5)</title>
+  <style>
+  :root { --fondo:#0A0A16; --texto:#FFFFFF; --acento:#22D3EE; --texto-sobre-acento:#0B0B10; }
+  @font-face { font-family:"Inter"; src:url("../../typography/inter/Inter-Variable.ttf") format("truetype"); font-weight:100 900; font-style:normal; font-display:block; }
+  @font-face { font-family:"JetBrains Mono"; src:url("../../typography/jetbrains-mono/JetBrainsMono-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  @font-face { font-family:"Bebas Neue"; src:url("../../typography/bebas-neue/BebasNeue-Regular.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:block; }
+  .slide { display:none; }
+  .slide.activo { display:inline; }
+  .t { margin:0; padding:0; overflow:hidden; overflow-wrap:break-word; color:var(--texto);
+       font-family:"Inter", "Segoe UI", Arial, sans-serif; }
+  .mono { font-family:"JetBrains Mono", Consolas, monospace; }
+
+  .titulo { font-weight:800; letter-spacing:-.025em; overflow:clip; overflow-clip-margin:20px; }
+  .grande { font-family:"Bebas Neue", Impact, sans-serif; font-weight:400; letter-spacing:.02em; }
+  .negra { font-weight:800; }
+  .fuerte { font-weight:700; }
+  .cuerpo { font-weight:400; }
+</style>
+  <defs>
+    <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4FD8"/><stop offset=".5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+    <linearGradient id="aurora-clara" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF8AE6"/><stop offset=".5" stop-color="#B9A2FF"/><stop offset="1" stop-color="#7CEBFA"/></linearGradient>
+    <pattern id="grilla" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="3" fill="#FFFFFF" fill-opacity=".22"/></pattern>
+    <filter id="difuso" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="70"/></filter>
+  </defs>
+
+  <g id="slide-1" class="slide activo" data-rol="poster">
+    <rect id="fondo" width="1080" height="1350" fill="#0A0A16"/>
+    <circle cx="-40" cy="420" r="230" fill="#FF4FD8" fill-opacity="0.45" filter="url(#difuso)"/><circle cx="1120" cy="760" r="260" fill="#22D3EE" fill-opacity="0.35" filter="url(#difuso)"/><circle cx="560" cy="1400" r="300" fill="#8B5CF6" fill-opacity="0.5" filter="url(#difuso)"/>
+    <defs><clipPath id="recorte-foto-bento"><rect x="680" y="60" width="340" height="300" rx="36"/></clipPath></defs>
+    <g data-foto="imagen_poster"><rect x="680" y="60" width="340" height="300" rx="36" fill="#15152B"/><circle cx="850.0" cy="210.0" r="70" fill="none" stroke="url(#aurora)" stroke-width="14"/><circle cx="850.0" cy="210.0" r="32" fill="url(#aurora)"/></g>
+    <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true">
+      <title>Foto del póster</title>
+      <g clip-path="url(#recorte-foto-bento)"><image x="680" y="60" width="340" height="300" preserveAspectRatio="xMidYMid slice" href="{{imagen_poster}}"/></g>
+    </g>
+    <rect x="60" y="60" width="290" height="300" rx="36" fill="#15152B"/><circle cx="205.0" cy="210.0" r="87" fill="none" stroke="url(#aurora)" stroke-width="14"/><circle cx="205.0" cy="210.0" r="39" fill="url(#aurora)"/>
+    <rect x="370" y="60" width="290" height="300" rx="36" fill="#15152B"/>
+    <rect x="406" y="252" width="34" height="84" rx="8" fill="url(#aurora)"/><rect x="452" y="192" width="34" height="144" rx="8" fill="url(#aurora)"/><rect x="498" y="228" width="34" height="108" rx="8" fill="url(#aurora)"/><rect x="544" y="132" width="34" height="204" rx="8" fill="url(#aurora)"/><rect x="590" y="168" width="34" height="168" rx="8" fill="url(#aurora)"/>
+    <foreignObject x="80" y="400" width="920" height="390" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="60" data-efecto-texto="portada" style="--ef-tinta:#FFFFFF;--ef-sombra:#8B5CF6;--ef-acento:#FF4FD8;--ef-sobre:#0B0B10;--ef-corte:#22D3EE">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:112px;line-height:120px;height:390px;">{{titulo}}</div>
+    </foreignObject>
+    <rect x="60" y="820" width="960" height="190" rx="36" fill="#15152B"/>
+    <foreignObject x="100" y="842" width="880" height="146" data-campo="{{bajada}}" data-lineas-max="2" data-fuente-min="24" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:34px;line-height:48px;color:#FFFFFF;height:146px;">{{bajada}}</div>
+    </foreignObject>
+    <foreignObject x="80" y="1046" width="920" height="64" data-campo="{{cta}}" data-lineas-max="1" data-fuente-min="28" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t negra" style="font-size:40px;line-height:64px;color:#22D3EE;height:64px;">{{cta}}</div>
+    </foreignObject>
+    <rect x="60" y="1150" width="960" height="140" rx="36" fill="#15152B"/>
+    <foreignObject x="94" y="1164" width="892" height="32" data-campo="{{fuente_atribucion}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#FFFFFF;height:32px;">{{fuente_atribucion}}</div>
+    </foreignObject>
+    <foreignObject x="94" y="1198" width="892" height="32" data-campo="{{fuente_licencia}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:22px;line-height:32px;color:#C7C9E8;height:32px;">{{fuente_licencia}}</div>
+    </foreignObject>
+    <foreignObject x="94" y="1232" width="892" height="32" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="20">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:20px;line-height:32px;color:#22D3EE;height:32px;">{{sello_revision}}</div>
+    </foreignObject>
+  </g>
+</svg>

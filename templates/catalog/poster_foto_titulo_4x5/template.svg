@@ -60,6 +60,8 @@
       <stop offset=".6" stop-color="#000000" stop-opacity="0"/>
       <stop offset="1" stop-color="#000000" stop-opacity=".55"/>
     </radialGradient>
+    <filter id="luz-foto" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter>
+    <linearGradient id="aurora-foto" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D9D"/><stop offset=".5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
     <clipPath id="recorte-poster"><rect x="0" y="0" width="1080" height="620"/></clipPath>
     <linearGradient id="fundido-poster" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#0F172A" stop-opacity="0"/>
@@ -76,6 +78,8 @@
     <foreignObject x="-40" y="730" width="1160" height="230" data-eco="titulo" aria-hidden="true">
       <div xmlns="http://www.w3.org/1999/xhtml" style="margin:0;font-family:'Inter', 'Segoe UI', Arial, sans-serif;font-weight:800;font-size:230px;line-height:230px;height:230px;white-space:nowrap;overflow:hidden;text-align:center;text-transform:uppercase;letter-spacing:-.02em;color:transparent;-webkit-text-stroke:2px rgba(96,165,250,.22);">{{titulo}}</div>
     </foreignObject>
+    <!-- Sin foto, el hueco muestra luces aurora y anillos (data-foto: la foto, si llega, lo tapa). -->
+    <g data-foto="imagen_poster" clip-path="url(#recorte-poster)"><circle cx="250" cy="200" r="190" fill="#FF4D9D" fill-opacity=".45" filter="url(#luz-foto)"/><circle cx="560" cy="330" r="220" fill="#8B5CF6" fill-opacity=".55" filter="url(#luz-foto)"/><circle cx="860" cy="180" r="190" fill="#22D3EE" fill-opacity=".4" filter="url(#luz-foto)"/><circle cx="780" cy="300" r="170" fill="none" stroke="url(#aurora-foto)" stroke-width="3" stroke-opacity=".7"/><circle cx="780" cy="300" r="240" fill="none" stroke="url(#aurora-foto)" stroke-width="2" stroke-opacity=".35"/></g>
     <g id="imagen-poster" class="hueco-imagen" data-campo="{{imagen_poster}}" data-opcional="true">
       <title>Foto del póster</title>
       <rect x="0" y="0" width="1080" height="620" class="hueco-forma" fill="none" stroke="#F8FAFC" stroke-opacity=".4" stroke-width="4" stroke-dasharray="16 12"/>

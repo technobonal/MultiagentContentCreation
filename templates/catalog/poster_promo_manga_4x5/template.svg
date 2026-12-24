@@ -2,7 +2,7 @@
 <!--
   template.svg · poster_promo_manga_4x5 · v0.1.0 (P3, generado con _notas/slides_2026/poster_manga_tpl.py)
   Póster de promoción «Manga» 4:5 (1080 × 1350), del carrusel Manga en la paleta aurora: campo violeta con líneas de
-  velocidad, explosión cian, título de cómic, cinta negra con sombra magenta, globo blanco sin borde y marco de viñeta.
+  velocidad, explosión cian, título de cómic, cinta negra con sombra magenta, textos sin cajas y marco de viñeta.
   Contrastes WCAG: blanco con contorno tinta; #0B0A1D sobre blanco y cian, más de 10:1; cian sobre tinta 11:1.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
@@ -25,6 +25,8 @@
   .negra { font-weight:800; }
   .fuerte { font-weight:700; }
   .cuerpo { font-weight:600; }
+  /* Texto sobre el fondo (sin caja): sombra de tinta para leerse sobre las líneas de velocidad. */
+  .sobre { text-shadow:0 2px 0 #0B0A1D, 0 0 10px #0B0A1D, 0 0 18px rgb(11 10 29/.8); }
 </style>
   <defs>
     <pattern id="trama-tinta" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="3.4" fill="#0B0A1D"/></pattern>
@@ -52,9 +54,9 @@
     <foreignObject x="100" y="370" width="880" height="240" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="60" data-efecto-texto="portada" style="--ef-tinta:#FFFFFF;--ef-sombra:#0B0A1D;--ef-acento:#22D3EE;--ef-sobre:#0B0A1D;--ef-corte:#22D3EE">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:112px;line-height:116px;text-align:center;height:240px;">{{titulo}}</div>
     </foreignObject>
-    <rect x="80" y="770" width="700" height="196" rx="34" fill="#FFFFFF" filter="url(#pluma-caja)"/><rect x="104" y="794" width="652" height="148" rx="18" fill="#FFFFFF"/>
-    <foreignObject x="116" y="790" width="630" height="156" data-campo="{{bajada}}" data-lineas-max="2" data-fuente-min="22" data-opcional="true">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:32px;line-height:46px;color:#0B0A1D;height:156px;">{{bajada}}</div>
+    <rect x="80" y="790" width="12" height="156" fill="#22D3EE"/>
+    <foreignObject x="116" y="790" width="680" height="156" data-campo="{{bajada}}" data-lineas-max="2" data-fuente-min="22" data-opcional="true">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo sobre" style="display:flex;align-items:center;font-size:32px;line-height:46px;color:#FFFFFF;height:156px;">{{bajada}}</div>
     </foreignObject>
     <g id="qr" class="hueco-qr" data-campo="{{qr_enlace}}" data-opcional="true">
       <title>Código QR del enlace</title>

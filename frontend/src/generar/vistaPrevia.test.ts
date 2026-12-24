@@ -17,6 +17,12 @@ describe("vistaPrevia", () => {
     expect(nombreRol("raro")).toBe("Slide");
   });
 
+  it("no cuenta como página un <g id=\"slide-1\"> citado en un comentario (póster Oscuro de mensaje central)", () => {
+    const svg = '<svg><!-- Contrato: <g id="slide-1" class="slide" data-rol="poster"> --><g id="slide-1" class="slide activo" data-rol="poster"></g></svg>';
+    expect(paginasDe(svg)).toEqual([{ numero: 1, rol: "poster" }]);
+    expect(prepararPagina(svg, 1, "es")).toContain('<g id="slide-1" class="slide activo"');
+  });
+
   it("pone texto de ejemplo y deja los atributos data-campo intactos", () => {
     const html = prepararPagina(SVG, 1, "es");
     expect(html).toContain("<div>Tu título va acá</div>");
