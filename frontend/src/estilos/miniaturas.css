@@ -340,3 +340,15 @@
     transition: none;
   }
 }
+
+/* «Corregir todos los rojos» (2026-12-24): un pedido al agente con todos los slides en rojo, bajo el semáforo. */
+.boton-todos-rojos {
+  margin: 0 0 var(--esp-3);
+  min-height: 44px;
+}
+
+.panel-todos-rojos-estado {
+  margin: 0 0 var(--esp-3);
+  font-size: var(--letra-detalle);
+  color: var(--texto-tenue);
+}

@@ -90,3 +90,28 @@ describe("resultadoRevision y titularResultado", () => {
     expect(titularResultado(resultadoRevision({ slide: 1, modo: "edicion", antes }, estado(), informe("rojo")))).toMatch(/sigue en rojo/);
   });
 });
+
+describe("corregir todos los rojos", async () => {
+  const { cuerpoTodosLosRojos, resumenTodosLosRojos, slidesEnRojo } = await import("./reverificar.ts");
+  const fila = (slide: number, color: "verde" | "rojo") => ({ slide, color, motivos: [], avisos: [] });
+  const informe = (...colores: ("verde" | "rojo")[]): Informe => ({
+    visto_bueno: false, generales: [], slides: colores.map((c, i) => fila(i + 1, c)),
+  });
+
+  it("pide en un solo cuerpo todos los slides en rojo, en orden", () => {
+    const i = informe("rojo", "verde", "rojo", "rojo");
+    expect(slidesEnRojo(i)).toEqual([1, 3, 4]);
+    expect(cuerpoTodosLosRojos(i)).toEqual({ slides: [1, 3, 4], modo: "agente" });
+  });
+
+  it("con menos de dos rojos no se ofrece (ya está el botón de cada slide)", () => {
+    expect(cuerpoTodosLosRojos(informe("rojo", "verde"))).toBeNull();
+    expect(cuerpoTodosLosRojos(informe("verde", "verde"))).toBeNull();
+  });
+
+  it("el resumen cuenta cuántos de los pedidos quedaron en verde", () => {
+    expect(resumenTodosLosRojos([1, 3], informe("verde", "verde", "verde"))).toBe("Listo: 2 de 2 slides en verde.");
+    expect(resumenTodosLosRojos([1, 3], informe("verde", "verde", "rojo"))).toMatch(/^Listo: 1 de 2 slides en verde\. Lo que sigue/);
+    expect(resumenTodosLosRojos([1, 3], informe("rojo", "verde", "rojo"), "escenas")).toMatch(/^Siguen en rojo: 0 de 2 escenas/);
+  });
+});

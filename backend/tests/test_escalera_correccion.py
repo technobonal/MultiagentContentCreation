@@ -202,3 +202,44 @@ def test_la_correccion_dice_como_se_arreglo_en_el_texto_propuesto():
     asyncio.run(_emitir_textos_propuestos(ejecucion, corregido, causa=7))
     asyncio.run(_emitir_textos_propuestos(ejecucion, corregido))  # sin causa no es una corrección
     assert [e["payload"].get("arreglo") for e in ejecucion.eventos] == ["frase_fuente"] * 2 + [None] * 2
+
+
+# ---------------------------- memoria de frases rechazadas (2026-12-24) ----------------------------
+
+def test_la_segunda_ronda_le_recuerda_al_redactor_la_frase_ya_rechazada():
+    pedidos = []
+
+    async def redactar(*args, correcciones=(), **kw):
+        pedidos.append(correcciones)
+        return _texto()
+
+    corrector = _corrector(redactar)
+    asyncio.run(corrector("redactor", 1, [_hallazgo("Sin verificar («cuerpo»): Primera versión.")], _estado()))
+    asyncio.run(corrector("redactor", 1, [_hallazgo("Sin verificar («cuerpo»): Segunda versión.")], _estado()))
+    assert not any("ya se rechazaron" in c for c in pedidos[0])
+    assert "ya se rechazaron" in pedidos[1][-1] and "Primera versión." in pedidos[1][-1]
+    assert "Segunda versión." not in pedidos[1][-1]  # la de esta ronda ya va en la corrección normal
+
+
+def test_la_memoria_sobrevive_a_un_nuevo_pedido_de_la_persona_y_no_repite_frases():
+    pedidos = []
+
+    async def redactar(*args, correcciones=(), **kw):
+        pedidos.append(correcciones)
+        return _texto()
+
+    corrector = _corrector(redactar)
+    asyncio.run(corrector("redactor", 1, [_hallazgo("La misma frase.")], _estado()))
+    asyncio.run(corrector("redactor", 1, [_hallazgo("La misma frase.")], _estado()))
+    corrector.reiniciar_escalera()
+    asyncio.run(corrector("redactor", 1, [_hallazgo("Otra.")], _estado()))
+    assert pedidos[2][-1].count("La misma frase.") == 1
+
+
+def test_solo_recuerda_hallazgos_de_fidelidad_y_por_slide():
+    corrector = _corrector(None)
+    largo = replace(_hallazgo("«cuerpo» tiene 130 caracteres"), payload={**_hallazgo().payload, "dimension": "longitud",
+                                                                         "evidencia": "«cuerpo» tiene 130 caracteres"})
+    corrector._recordar_rechazadas(1, [largo, _hallazgo("Frase mala.")])
+    assert corrector._rechazadas == {1: ["Frase mala."]}
+    assert corrector._correcciones_slide(2, [_hallazgo()]) == corrector._correcciones([_hallazgo()])

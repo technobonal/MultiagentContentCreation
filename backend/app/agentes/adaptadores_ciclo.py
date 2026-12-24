@@ -48,6 +48,9 @@ CORRECCION_ESTRICTA = (
 
 # Límites de las correcciones que se le pasan al redactor (para no inflar el prompt).
 MAX_CORRECCIONES = 5
+# Memoria de frases rechazadas por slide (pendiente chico, 2026-12-24): cuántas se recuerdan y su largo en el aviso.
+RECHAZADAS_MAX = 4
+RECHAZADA_MAX_CHARS = 160
 CORRECCION_MAX_CHARS = 400
 EVIDENCIA_MAX_CHARS = 200
 
@@ -190,6 +193,8 @@ class CorrectorCarrusel:
         # Oraciones de la fuente que la red ya puso en cada slide (en su idioma original): si el revisor vuelve a
         # marcar el slide, la red pone OTRA (pedido de Frank: «que pueda colocar otra si esa no queda bien»).
         self._probadas: dict[int, set[str]] = {}
+        # Frases que el revisor ya marcó en cada slide, en rondas anteriores: el redactor no debe volver a ellas.
+        self._rechazadas: dict[int, list[str]] = {}
 
     def _escalon(self, slide: int, hallazgos: list[HallazgoAbierto]) -> int:
         """Escalón que toca: uno más que el último usado en el slide o que los intentos de sus hallazgos."""
@@ -204,7 +209,7 @@ class CorrectorCarrusel:
         se corrige después por el camino individual (`__call__`)."""
         self._anticipados.clear()
         pedidos = [
-            PedidoLote(slide, self._correcciones(lista))
+            PedidoLote(slide, self._correcciones_slide(slide, lista))
             for responsable, slide, lista in grupos
             if responsable == "redactor" and slide is not None and self._escalon(slide, lista) == 1  # el lote es escalón 1
         ]
@@ -224,6 +229,27 @@ class CorrectorCarrusel:
             for p in tanda:
                 if p.numero in hechos:
                     self._anticipados[(p.numero, p.correcciones)] = hechos[p.numero]
+
+    def _correcciones_slide(self, slide: int, hallazgos: list[HallazgoAbierto]) -> tuple[str, ...]:
+        """Correcciones del revisor más, si las hay, las frases ya rechazadas en rondas anteriores del slide."""
+        base = self._correcciones(hallazgos)
+        previas = self._rechazadas.get(slide)
+        if not previas:
+            return base
+        lista = "; ".join(f"«{t}»" for t in previas)
+        return (*base, f"Estas versiones ya se rechazaron en este slide: no las repitas ni las reformules con las mismas "
+                       f"ideas: {lista}.")
+
+    def _recordar_rechazadas(self, slide: int, hallazgos: list[HallazgoAbierto]) -> None:
+        """Guarda la frase marcada de cada hallazgo (su evidencia), sin repetir y solo las últimas."""
+        lista = self._rechazadas.setdefault(slide, [])
+        for h in hallazgos:
+            if h.payload.get("dimension") != "fidelidad":  # largo, contraste…: la evidencia no es una frase a evitar
+                continue
+            texto = str(h.payload.get("evidencia") or "").strip()[:RECHAZADA_MAX_CHARS]
+            if texto and texto not in lista:
+                lista.append(texto)
+        del lista[:-RECHAZADAS_MAX]
 
     @staticmethod
     def _correcciones(hallazgos: list[HallazgoAbierto]) -> tuple[str, ...]:
@@ -251,9 +277,10 @@ class CorrectorCarrusel:
         """
         escalon = self._escalon(slide, hallazgos)
         self._escalones[slide] = escalon
+        correcciones = self._correcciones_slide(slide, hallazgos)
+        self._recordar_rechazadas(slide, hallazgos)  # cuentan desde la próxima ronda (hoy ya van en las correcciones)
         if escalon >= 3:
             return await self._red_de_seguridad(slide, hallazgos, estado)
-        correcciones = self._correcciones(hallazgos)
         if escalon == 2:
             correcciones = (CORRECCION_ESTRICTA, *correcciones)
         # CR1: si ya salió en el lote de esta ronda, no se gasta otra llamada.

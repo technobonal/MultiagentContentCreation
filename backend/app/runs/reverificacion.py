@@ -27,6 +27,13 @@ class Reverificacion:
     slide: int
     modo: str
     ediciones: tuple[Edicion, ...] = ()
+    # «Corregir todos los rojos» (2026-12-24): en modo agente, varios slides en UNA ronda. Vacío = solo `slide`.
+    slides: tuple[int, ...] = ()
+
+    @property
+    def alcance(self) -> set[int]:
+        """Slides que entran en esta re-verificación."""
+        return set(self.slides) or {self.slide}
 
 
 def reconstruir_abiertos(eventos: Sequence[Mapping[str, Any]]) -> list[HallazgoAbierto]:
@@ -59,17 +66,32 @@ def validar_reverificacion(
     """Convierte el cuerpo del POST en una `Reverificacion` o lanza `DecisionInvalida` con todos los motivos.
 
     Cuerpo: {"slide": 2, "modo": "edicion", "ediciones": [{"slide": 2, "campo": "cuerpo", "texto": "..."}]}.
+    «Corregir todos los rojos»: {"slides": [2, 4], "modo": "agente"} (en lugar de «slide», solo en modo agente).
     En modo "agente" no se envían ediciones. En modo "edicion" todas las ediciones deben ser del mismo slide y
     tiene que haber al menos un cambio real.
     """
     if not isinstance(cuerpo, Mapping):
         raise DecisionInvalida(["El cuerpo debe ser un objeto JSON."])
-    motivos = [f"Clave desconocida: «{k}»." for k in sorted(set(cuerpo) - {"slide", "modo", "ediciones"})]
+    motivos = [f"Clave desconocida: «{k}»." for k in sorted(set(cuerpo) - {"slide", "slides", "modo", "ediciones"})]
 
-    slide = cuerpo.get("slide")
     numeros = [s["numero"] for s in ficha["slides"]]
-    if isinstance(slide, bool) or not isinstance(slide, int) or slide not in numeros:
-        motivos.append(f"«slide» debe ser uno de: {', '.join(map(str, numeros))}.")
+    lista_slides: tuple[int, ...] = ()
+    if "slides" in cuerpo:
+        crudos = cuerpo.get("slides")
+        if "slide" in cuerpo:
+            motivos.append("Enviá «slide» o «slides», no los dos.")
+        if cuerpo.get("modo") != "agente":
+            motivos.append("«slides» (varios a la vez) solo vale en modo «agente».")
+        if (not isinstance(crudos, list) or not crudos or len(set(map(repr, crudos))) != len(crudos)
+                or any(isinstance(n, bool) or not isinstance(n, int) or n not in numeros for n in crudos)):
+            motivos.append(f"«slides» debe ser una lista sin repetidos de: {', '.join(map(str, numeros))}.")
+        else:
+            lista_slides = tuple(sorted(crudos))
+        slide = lista_slides[0] if lista_slides else None
+    else:
+        slide = cuerpo.get("slide")
+        if isinstance(slide, bool) or not isinstance(slide, int) or slide not in numeros:
+            motivos.append(f"«slide» debe ser uno de: {', '.join(map(str, numeros))}.")
 
     modo = cuerpo.get("modo")
     if modo not in MODOS:
@@ -89,4 +111,4 @@ def validar_reverificacion(
 
     if motivos:
         raise DecisionInvalida(motivos)
-    return Reverificacion(slide, modo, ediciones)
+    return Reverificacion(slide, modo, ediciones, lista_slides)

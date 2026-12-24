@@ -253,7 +253,7 @@ async def reverificar_run(run_id: str, request: Request, registro: RegistroRuns 
     # Entre la comprobación y aquí no hay await: si una decisión final llegó primero, este pedido pierde.
     if not ejecucion.registrar_reverificacion(pedido):
         return _rechazo(409, ["El run ya no acepta re-verificaciones (se decidió o hay otra en curso)."])
-    return {"run_id": run_id, "slide": pedido.slide, "modo": pedido.modo}
+    return {"run_id": run_id, "slide": pedido.slide, "slides": sorted(pedido.alcance), "modo": pedido.modo}
 
 
 MOTIVO_REANUDADA = (

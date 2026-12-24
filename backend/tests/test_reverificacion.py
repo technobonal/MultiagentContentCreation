@@ -65,6 +65,27 @@ def test_pedidos_invalidos_se_rechazan(cuerpo, trozo):
     assert any(trozo in m for m in e.value.motivos)
 
 
+def test_corregir_todos_los_rojos_pide_varios_slides_en_una_ronda():
+    pedido = validar_reverificacion({"slides": [2, 1], "modo": "agente"}, EVENTOS, FICHA)
+    assert pedido.slides == (1, 2) and pedido.alcance == {1, 2} and pedido.slide == 1
+    assert validar_reverificacion({"slide": 2, "modo": "agente"}, EVENTOS, FICHA).alcance == {2}
+
+
+@pytest.mark.parametrize("cuerpo, trozo", [
+    ({"slides": [1], "modo": "edicion", "ediciones": []}, "solo vale en modo"),
+    ({"slides": [1], "slide": 1, "modo": "agente"}, "no los dos"),
+    ({"slides": [], "modo": "agente"}, "lista sin repetidos"),
+    ({"slides": [1, 1], "modo": "agente"}, "lista sin repetidos"),
+    ({"slides": [1, 9], "modo": "agente"}, "lista sin repetidos"),
+    ({"slides": [True], "modo": "agente"}, "lista sin repetidos"),
+    ({"slides": "1,2", "modo": "agente"}, "lista sin repetidos"),
+])
+def test_varios_slides_invalidos_se_rechazan(cuerpo, trozo):
+    with pytest.raises(DecisionInvalida) as e:
+        validar_reverificacion(cuerpo, EVENTOS, FICHA)
+    assert any(trozo in m for m in e.value.motivos)
+
+
 # ----------------------------- el canal de la Ejecucion -----------------------------
 
 def _ejecucion():

@@ -23,6 +23,7 @@ import {
 } from "./aprobacion.ts";
 import type { CuerpoDecision, CuerpoRechazo, Informe } from "./aprobacion.ts";
 import { InformeSemaforo } from "./InformeSemaforo.tsx";
+import { cuerpoTodosLosRojos, esTopeReverificacion, pedirReverificacion, resumenTodosLosRojos } from "./reverificar.ts";
 import { FormularioRechazo } from "./FormularioRechazo.tsx";
 import { BarraDecision } from "./BarraDecision.tsx";
 import { esMotivoDeDiseno } from "./ajustesRun.ts";
@@ -30,6 +31,7 @@ import { POSES_KIRA } from "./mascota/poses.ts";
 
 const REINTENTOS_REANUDADA = 8;
 const ESPERA_REANUDADA_MS = 2500;
+const SONDEO_ROJOS_MS = 1500;
 import { NombrePieza, nombrePieza, piezaVisible, unidadDe } from "./fase.ts";
 
 export function PanelAprobacion({
@@ -58,7 +60,33 @@ export function PanelAprobacion({
   const [consejo, setConsejo] = useState<null | "confirmando" | "consultando">(null);
   // Crítico visual (F4 tanda 3): true mientras mira los slides armados.
   const [mirando, setMirando] = useState(false);
+  const estadoRef = useRef(estado);
+  estadoRef.current = estado;
+  // «Corregir todos los rojos»: slides pedidos mientras el agente trabaja; al terminar, el resumen.
+  const [todos, setTodos] = useState<readonly number[] | null>(null);
+  const [resumenTodos, setResumenTodos] = useState<string | null>(null);
+  const [topeTodos, setTopeTodos] = useState(false);
   const esperando = esperaAprobacion(estado);
+
+  // Mientras el agente corrige todos los rojos se sondea el semáforo hasta que el servidor dice que terminó.
+  useEffect(() => {
+    if (todos === null) return;
+    let cancelado = false;
+    const id = window.setInterval(() => {
+      void pedirInforme(runId).then((i) => {
+        if (cancelado || i === null || i.reverificando) return;
+        cancelado = true;
+        window.clearInterval(id);
+        setInforme(i);
+        setResumenTodos(resumenTodosLosRojos(todos, i, unidadDe(estadoRef.current).varios));
+        setTodos(null);
+      });
+    }, SONDEO_ROJOS_MS);
+    return () => {
+      cancelado = true;
+      window.clearInterval(id);
+    };
+  }, [todos, runId]);
 
   useEffect(() => {
     if (!esperando) return;
@@ -155,6 +183,17 @@ export function PanelAprobacion({
     else setMotivos(r.motivos);
   }
 
+  async function corregirTodos(cuerpo: NonNullable<ReturnType<typeof cuerpoTodosLosRojos>>) {
+    setMotivos([]);
+    setResumenTodos(null);
+    const r = await pedirReverificacion(runId, cuerpo);
+    if (r.ok) setTodos("slides" in cuerpo ? cuerpo.slides : [cuerpo.slide]);
+    else {
+      setMotivos(r.motivos);
+      if (esTopeReverificacion(r.motivos)) setTopeTodos(true);
+    }
+  }
+
   async function revisarFotos() {
     setMirando(true);
     setMotivos([]);
@@ -231,6 +270,33 @@ export function PanelAprobacion({
         </p>
       )}
       {informe && <InformeSemaforo informe={informe} unidad={unidadDe(estado)} />}
+      {informe && !informe.reanudada && rechazo === null && (() => {
+        const cuerpo = cuerpoTodosLosRojos(informe);
+        const u = unidadDe(estado);
+        if (todos !== null) {
+          return (
+            <p className="panel-todos-rojos-estado" role="status" aria-live="polite">
+              El agente está corrigiendo {todos.length} {u.varios} en rojo…
+            </p>
+          );
+        }
+        return (
+          <>
+            {resumenTodos !== null && <p className="panel-todos-rojos-estado" role="status">{resumenTodos}</p>}
+            {cuerpo !== null && !topeTodos && "slides" in cuerpo && (
+              <button
+                type="button"
+                className="boton boton--principal boton-todos-rojos"
+                disabled={trabajando || informe.reverificando === true}
+                onClick={() => void corregirTodos(cuerpo)}
+                title={`El agente reescribe y vuelve a verificar ${u.los} en rojo de una vez (usa una sola re-verificación).`}
+              >
+                Corregir todos los rojos ({cuerpo.slides.length})
+              </button>
+            )}
+          </>
+        );
+      })()}
 
       {/* El resumen del asesor y su confirmación van en el cuerpo; el botón que lo pide vive en la barra de abajo. */}
       {rechazo === null && (asesor || revisionVisual || consejo === "confirmando") && (

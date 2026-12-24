@@ -10,7 +10,31 @@ import type { Borradores, Informe } from "./aprobacion.ts";
 /** Cuerpo del POST para re-verificar un slide. */
 export type CuerpoReverificar =
   | { readonly slide: number; readonly modo: "edicion"; readonly ediciones: readonly { slide: number; campo: string; texto: string }[] }
-  | { readonly slide: number; readonly modo: "agente" };
+  | { readonly slide: number; readonly modo: "agente" }
+  | { readonly slides: readonly number[]; readonly modo: "agente" };
+
+/** Slides en rojo del semáforo, en orden. */
+export function slidesEnRojo(informe: Informe): number[] {
+  return informe.slides.filter((s) => s.color === "rojo").map((s) => s.slide).sort((x, y) => x - y);
+}
+
+/**
+ * «Corregir todos los rojos»: un solo pedido al agente con todos los slides en rojo (gasta UNA re-verificación).
+ * Con menos de dos no hace falta: cada slide ya tiene su «Que lo corrija el agente».
+ */
+export function cuerpoTodosLosRojos(informe: Informe): CuerpoReverificar | null {
+  const rojos = slidesEnRojo(informe);
+  return rojos.length >= 2 ? { slides: rojos, modo: "agente" } : null;
+}
+
+/** Resumen de «corregir todos los rojos»: cuántos de los slides pedidos quedaron en verde (sin género gramatical). */
+export function resumenTodosLosRojos(pedidos: readonly number[], informe: Informe, varios = "slides"): string {
+  const rojos = new Set(slidesEnRojo(informe));
+  const verdes = pedidos.filter((s) => !rojos.has(s)).length;
+  const cuenta = `${verdes} de ${pedidos.length} ${varios} en verde`;
+  if (verdes === pedidos.length) return `Listo: ${cuenta}.`;
+  return `${verdes === 0 ? "Siguen en rojo" : "Listo"}: ${cuenta}. Lo que sigue en rojo, abrilo en su tarjeta para ver por qué.`;
+}
 
 /** Cuerpo de «edición»: solo los campos de ESE slide que la persona cambió (texto recortado). */
 export function cuerpoEdicion(estado: Estado, borradores: Borradores, slide: number): CuerpoReverificar {

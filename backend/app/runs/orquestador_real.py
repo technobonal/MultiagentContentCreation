@@ -644,7 +644,7 @@ def _reverificador(
                 EstadoCarrusel(dict(textos_vigentes), brief),
                 revisar=revisar, corregir=corregir_aca, emitir=ejecucion.emitir,
                 max_rondas=tope, abiertos_iniciales=reconstruir_abiertos(ejecucion.eventos),
-                alcance_inicial={pedido.slide},
+                alcance_inicial=pedido.alcance,
             )
         finally:
             revisor.exigir_verificadas = False

@@ -21,7 +21,7 @@ def test_edicion_valida_devuelve_202_y_registra_el_pedido(falsos, registro):
         return ej, await _post(ej.run_id, json=_EDICION)
 
     ej, r = correr(escenario())
-    assert r.status_code == 202 and r.json() == {"run_id": ej.run_id, "slide": 1, "modo": "edicion"}
+    assert r.status_code == 202 and r.json() == {"run_id": ej.run_id, "slide": 1, "slides": [1], "modo": "edicion"}
     assert ej._pedido is not None and ej._pedido[0] == "reverificar"
     assert ej.decision_recibida is False  # no es una decisión final: el run sigue esperando
 
