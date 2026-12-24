@@ -9,6 +9,7 @@ import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guio
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
 import { entradasDePalabras } from "../sonido/pulso";
+import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 
 const ROJO = "#C8102E";
 const CREMA = "#F6E7CF";
@@ -179,16 +180,27 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
       </div>
       <Etiqueta texto={guion.marca} color={CREMA} />
       <div style={{ position: "absolute", top: 1300, left: SEGURA.izq, right: SEGURA.der }}>
-        <TituloMascara
-          texto={escena.texto}
-          destacar={escena.destacar}
-          retraso={18}
-          color={CREMA}
-          colorDestacado={MARINO}
-          fondoDestacado={CREMA}
-          // Caja: desde top 1300; una frase larga puede bajar hasta 1700 antes que salirse (letra mínima 40).
-          tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1700 - 1300, max: 92, min: 40, relacion: 0.58 })}
-        />
+        {guion.efecto ? (
+          // R1: la frase entera con el efecto elegido (misma caja; Bebas angosta deja la letra más grande).
+          <TituloConEfecto
+            texto={escena.texto}
+            efecto={guion.efecto}
+            retraso={18}
+            fondo={ROJO}
+            tamano={tamanoConEfecto(escena.texto, guion.efecto, 1080 - SEGURA.izq - SEGURA.der, 1700 - 1300, 150, 40)}
+          />
+        ) : (
+          <TituloMascara
+            texto={escena.texto}
+            destacar={escena.destacar}
+            retraso={18}
+            color={CREMA}
+            colorDestacado={MARINO}
+            fondoDestacado={CREMA}
+            // Caja: desde top 1300; una frase larga puede bajar hasta 1700 antes que salirse (letra mínima 40).
+            tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 1700 - 1300, max: 92, min: 40, relacion: 0.58 })}
+          />
+        )}
       </div>
     </AbsoluteFill>
   );

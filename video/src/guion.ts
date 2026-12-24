@@ -26,11 +26,15 @@ export type EscenaDato = Ajuste & {
 export type EscenaCierre = Ajuste & { tipo: "cierre"; texto: string; segundos: number };
 export type Escena = EscenaPortada | EscenaFrase | EscenaDato | EscenaCierre;
 
+// R1: letras con efecto en la portada (las mismas del carrusel y el póster). Sin `efecto`, la letra de siempre.
+export type EfectoReel = "peluche" | "neon" | "holografico";
+
 // S3: pista de la biblioteca (video/public/sonido/musica.json). Sin `musica`, el video va callado como antes.
 export type Musica = { pista: string };
 
 export type Guion = {
   estilo: Estilo;
+  efecto?: EfectoReel;
   musica?: Musica;
   formato: "reel_9x16";
   marca: string;
