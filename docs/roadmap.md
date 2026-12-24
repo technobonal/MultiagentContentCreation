@@ -159,8 +159,9 @@ Sin estas tres no hay producto para más de una persona. En este orden:
   - [x] Emails en el idioma de la persona (2026-12-21): español o portugués, el que eligió en «Mi cuenta».
   - [x] Confirmar el email al registrarse (2026-12-21): código de 6 números (30 minutos, 5 intentos, hasta 5 por día) que se escribe en la misma pantalla (`cuenta/ConfirmarEmail.tsx`). Hasta confirmar, /api responde 403. Pide la sesión de la cuenta: nadie confirma por error la que otro abrió con su email. Google e invitados no lo necesitan; sin `SMTP_*` no se pide.
   - [x] «Usuarios» (2026-12-21, pedido de Frank): pantalla del administrador con el total, los nuevos, el crecimiento por semana y la lista con las piezas de cada uno (`GET /api/admin/usuarios`, `cuentas/estadisticas.py`). Solo lee lo que ya está en OCI.
-  - [ ] Antes de publicar: límite de registros por conexión (cada registro manda un email y Gmail tiene tope diario) y un correo de envío propio.
-  - [ ] Emails: `URL_PUBLICA` con el despliegue (hoy los enlaces abren `localhost:8000`).
+  - [x] Límite de registros (2026-12-24): en 24 h, como mucho `REGISTRO_MAX_POR_IP` (3) cuentas por conexión y `REGISTRO_MAX_DIA` (50) en total; responde 429 con el motivo y solo cuentan las cuentas creadas (`app/cuentas/limite_registro.py`, en memoria). Detrás de un proxy propio, `CONFIAR_PROXY=1` toma la dirección de X-Forwarded-For (sin proxy nunca, porque se puede inventar). Google no manda email y no entra en el tope.
+  - [ ] Antes de publicar: un correo de envío propio (hoy sale por Gmail).
+  - [ ] Emails: `URL_PUBLICA` con el despliegue (hoy los enlaces abren `localhost:8000`). Desde el 2026-12-24 el servidor avisa al arrancar si hay correo configurado y falta `URL_PUBLICA`; queda poner el valor al desplegar (SD3c).
   - [x] Copias viejas del disco borradas (2026-12-21, pedido de Frank): 334 archivos y los registros de métricas y rechazos, cada uno comparado con el de OCI antes de borrarlo. Los originales de `backend/fuentes/` quedan: su copia en OCI vence a los 20 días.
   - [ ] SD3c: worker en otro proceso (con el despliegue y SD2).
   - [x] SD3d (2026-12-14): si el run termina FALLIDO (error del sistema: Groq, tiempo máximo, evento inválido, apagado), el cupo se devuelve solo (`Ejecucion.al_fallar`, una sola vez). Rechazar o terminar bien sí cuenta.

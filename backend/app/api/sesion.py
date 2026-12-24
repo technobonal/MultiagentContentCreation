@@ -28,7 +28,7 @@ from app.cuentas import (
     CONFIRMAR_DURACION_SEG, DUENO_LOCAL, RECUPERAR_DURACION_SEG, CuentaError, Cuentas, Usuario, falta_confirmar,
 )
 from app import correo
-from app.cuentas import google
+from app.cuentas import google, limite_registro
 
 _log = logging.getLogger(__name__)
 router_sesion = APIRouter(prefix="/api/sesion")
@@ -123,12 +123,16 @@ async def registrarse(request: Request) -> JSONResponse:
         cuerpo = None
     if not isinstance(cuerpo, dict) or not all(isinstance(cuerpo.get(k), str) for k in ("email", "clave")):
         raise HTTPException(422, "Faltan el email o la contraseña.")
+    ip = limite_registro.ip_de(request)
+    if (motivo := limite_registro.LIMITE.motivo(ip)) is not None:
+        raise HTTPException(429, motivo)
     cuentas = obtener_cuentas()
     try:
         usuario = await asyncio.to_thread(cuentas.crear_usuario, cuerpo["email"], str(cuerpo.get("nombre") or ""),
                                           cuerpo["clave"], False, str(cuerpo.get("idioma") or ""))
     except CuentaError as exc:
         raise HTTPException(409 if "Ya existe" in str(exc) else 422, str(exc)) from exc
+    limite_registro.LIMITE.anotar(ip)  # solo cuentan las cuentas creadas: cada una manda un email
     token = await asyncio.to_thread(cuentas.abrir_sesion, usuario)
     respuesta = JSONResponse({"usuario": usuario.publico()}, status_code=201, background=_tarea_confirmacion(usuario))
     _poner_cookie(respuesta, request, config.SESION_COOKIE, token, DURACION_COOKIE)

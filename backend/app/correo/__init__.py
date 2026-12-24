@@ -24,6 +24,15 @@ def configurado() -> bool:
     return bool(config.SMTP_SERVIDOR and config.SMTP_USUARIO and config.SMTP_CLAVE and config.CORREO_REMITENTE)
 
 
+def aviso_sin_url_publica() -> str | None:
+    """Con el correo configurado pero sin `URL_PUBLICA`, los enlaces de los emails abrirían localhost: se avisa al
+    arrancar (en local no importa; en el despliegue sí). None si no hay nada que avisar."""
+    if configurado() and not config.URL_PUBLICA:
+        return ("El correo está configurado pero falta URL_PUBLICA: los enlaces de los emails (recuperar la contraseña) "
+                "abrirían http://localhost:8000. En el despliegue, poné la dirección pública en el .env.")
+    return None
+
+
 def base() -> str:
     """La dirección pública para los enlaces. Nunca la del pedido: quien pide podría falsear el `Host` y hacer que el
     enlace para cambiar la contraseña apunte a su propio sitio."""

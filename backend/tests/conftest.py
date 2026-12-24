@@ -23,6 +23,13 @@ def _sin_pausa_entre_fotos(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _sin_tope_de_registros(monkeypatch):
+    """El tope de registros vive en memoria: cada test arranca con uno vacío y sin límite (salvo el que lo prueba)."""
+    from app.cuentas import limite_registro
+    monkeypatch.setattr(limite_registro, "LIMITE", limite_registro.LimiteRegistros(0, 0))
+
+
+@pytest.fixture(autouse=True)
 def _sin_critico_visual(monkeypatch):
     """El crítico visual llama a Cloudflare: apagado salvo en los tests que lo prueban con un cliente falso."""
     monkeypatch.setattr(config, "CRITICO_VISUAL", False)

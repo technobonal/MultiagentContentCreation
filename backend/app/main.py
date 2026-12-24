@@ -65,6 +65,10 @@ async def ciclo_de_vida(app: FastAPI):
         if getattr(reg, "al_reanudar", None) is not None:
             reg.al_reanudar = partial(reanudar_aprobacion, contexto=contexto)
 
+    from app import correo
+
+    if (aviso := correo.aviso_sin_url_publica()) is not None:
+        logging.getLogger(__name__).warning(aviso)
     limpieza = asyncio.create_task(mantenimiento(ademas=(avisar_vencimientos,)))  # videos vencidos y copias temporales (solo con OCI)
     try:
         yield

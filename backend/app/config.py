@@ -494,6 +494,11 @@ ADMIN_EMAILS = {e.strip().casefold() for e in (os.environ.get("ADMIN_EMAILS") or
 # SD1d · Registro abierto: cualquiera crea su cuenta (email y contraseña, o entrando con Google). Apagado (0), solo
 # entran los invitados con `python -m app.cuentas.crear_usuario`. Antes de publicar: límite de runs por día.
 REGISTRO_ABIERTO = os.environ.get("REGISTRO_ABIERTO", "1").strip().lower() in ("1", "true", "si", "sí")
+# Tope de registros con email y contraseña en 24 h (cada uno manda un email; Gmail tiene tope diario). 0 = sin límite.
+REGISTRO_MAX_POR_IP = int(os.environ.get("REGISTRO_MAX_POR_IP", "3"))
+REGISTRO_MAX_DIA = int(os.environ.get("REGISTRO_MAX_DIA", "50"))
+# Detrás de un proxy propio (Nginx, Ingress), la dirección real viene en X-Forwarded-For. Sin proxy, dejarlo en 0.
+CONFIAR_PROXY = os.environ.get("CONFIAR_PROXY", "0").strip().lower() in ("1", "true", "si", "sí")
 # SD3b · Cupo de carruseles por usuario en las últimas 24 h (solo con CUENTAS=1; 0 = sin límite). Beta: 5 (Frank).
 CUPO_DIARIO = int(os.environ.get("CUPO_DIARIO", "5"))
 # Emails sin cupo (p. ej. el dueño que prueba), separados por comas.

@@ -188,3 +188,11 @@ def test_los_dos_idiomas_tienen_los_mismos_textos():
     assert set(vencimientos._TEXTOS) == set(_RECUPERACION) == set(IDIOMAS)
     assert vencimientos._TEXTOS["es"].keys() == vencimientos._TEXTOS["pt-BR"].keys()
     assert len(vencimientos._TEXTOS["pt-BR"]["meses"].split()) == 12
+
+
+def test_avisa_al_arrancar_si_hay_correo_pero_no_url_publica(monkeypatch):
+    from app import correo
+    monkeypatch.setattr(config, "URL_PUBLICA", "")
+    assert "URL_PUBLICA" in correo.aviso_sin_url_publica()
+    monkeypatch.setattr(config, "URL_PUBLICA", "https://fidalia.ejemplo")
+    assert correo.aviso_sin_url_publica() is None and correo.base() == "https://fidalia.ejemplo"
