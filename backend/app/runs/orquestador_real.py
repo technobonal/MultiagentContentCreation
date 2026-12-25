@@ -637,6 +637,7 @@ async def _sin_correccion(responsable: str | None, slide: int | None, hallazgos:
 def _reverificador(
     ejecucion: Ejecucion, brief: Any, textos_vigentes: dict[int, TextoSlide], revisor: RevisorCarrusel,
     corrector: CorrectorCarrusel, revisar: Callable[..., Any], corregir: Callable[..., Any], agentes: Agentes,
+    anticipar: Callable[..., Any],
 ) -> Callable[[Reverificacion], Any]:
     """Cómo re-verificar un slide a pedido (A5), sin cerrar el run. `textos_vigentes` es la base y se actualiza con
     cada pedido. Lo usan el cierre normal y el run reanudado después de un reinicio."""
@@ -661,6 +662,8 @@ def _reverificador(
                 revisar=revisar, corregir=corregir_aca, emitir=ejecucion.emitir,
                 max_rondas=tope, abiertos_iniciales=reconstruir_abiertos(ejecucion.eventos),
                 alcance_inicial=pedido.alcance,
+                # CR4-2: «Corregir todos los rojos» reescribe los slides en lote, como el ciclo del run.
+                anticipar=anticipar if pedido.modo == "agente" else None,
             )
         finally:
             revisor.exigir_verificadas = False
@@ -807,12 +810,13 @@ async def _correr(
     # Se cronometra cada pasada del revisor y del corrector dentro del ciclo (el ciclo solo ve llamables).
     revisar_medido = _medir_llamable(medidor, "revisor", revisor)
     corregir_medido = _medir_llamable(medidor, "corrector", _crear_corrector(ejecucion, corrector, kit, agentes))
+    anticipar_medido = _medir_llamable(medidor, "corrector_lote", corrector.anticipar)  # CR1
     resultado = await agentes.ciclo(
         EstadoCarrusel(textos, brief),
         revisar=revisar_medido,
         corregir=corregir_medido,
         emitir=ejecucion.emitir,
-        anticipar=_medir_llamable(medidor, "corrector_lote", corrector.anticipar),
+        anticipar=anticipar_medido,
     )
 
     # Sello: solo con las verificaciones vigentes (si un slide se re-revisó, cuentan las últimas).
@@ -826,7 +830,7 @@ async def _correr(
     textos_vigentes = dict(resultado.estado.textos)
 
     reverificar = _reverificador(ejecucion, brief, textos_vigentes, revisor, corrector, revisar_medido, corregir_medido,
-                                 agentes)
+                                 agentes, anticipar_medido)
 
     # Se pide la aprobación con el mismo estado y sello del cierre.
     if esperar_aprobacion:
@@ -986,6 +990,7 @@ async def restaurar_reverificacion(
         ejecucion, brief, textos_del_redactor(ejecucion.eventos), revisor, corrector,
         _medir_llamable(medidor, "revisor", revisor),
         _medir_llamable(medidor, "corrector", _crear_corrector(ejecucion, corrector, kit, agentes)), agentes,
+        _medir_llamable(medidor, "corrector_lote", corrector.anticipar),
     )
 
 

@@ -221,11 +221,11 @@ class CorrectorCarrusel:
         """CR1: pide en lote las reescrituras del redactor de la ronda. Si el lote falla, no pasa nada: cada slide
         se corrige después por el camino individual (`__call__`)."""
         self._anticipados.clear()
-        pedidos = [
-            PedidoLote(slide, self._correcciones_slide(slide, lista))
-            for responsable, slide, lista in grupos
-            if responsable == "redactor" and slide is not None and self._escalon(slide, lista) == 1  # el lote es escalón 1
-        ]
+        pedidos = []
+        for responsable, slide, lista in grupos:
+            if responsable != "redactor" or slide is None or (escalon := self._escalon(slide, lista)) >= 3:
+                continue  # desde el escalón 3 arregla el código: no hay nada que pedir
+            pedidos.append(PedidoLote(slide, self._pedido_escalon(escalon, slide, lista)))
         if self._lote_max < 2 or len(pedidos) < 2:
             return
         for i in range(0, len(pedidos), self._lote_max):
@@ -252,6 +252,11 @@ class CorrectorCarrusel:
         lista = "; ".join(f"«{t}»" for t in previas)
         return (*base, f"Estas versiones ya se rechazaron en este slide: no las repitas ni las reformules con las mismas "
                        f"ideas: {lista}.")
+
+    def _pedido_escalon(self, escalon: int, slide: int, hallazgos: list[HallazgoAbierto]) -> tuple[str, ...]:
+        """Correcciones que recibe el redactor en este escalón; igual en lote que de a uno (son la clave del lote)."""
+        correcciones = self._correcciones_slide(slide, hallazgos)
+        return (CORRECCION_ESTRICTA, *correcciones) if escalon == 2 else correcciones
 
     def _recordar_rechazadas(self, slide: int, hallazgos: list[HallazgoAbierto]) -> None:
         """Guarda la frase marcada de cada hallazgo (su evidencia), sin repetir y solo las últimas."""
@@ -290,12 +295,10 @@ class CorrectorCarrusel:
         """
         escalon = self._escalon(slide, hallazgos)
         self._escalones[slide] = escalon
-        correcciones = self._correcciones_slide(slide, hallazgos)
+        correcciones = self._pedido_escalon(escalon, slide, hallazgos)
         self._recordar_rechazadas(slide, hallazgos)  # cuentan desde la próxima ronda (hoy ya van en las correcciones)
         if escalon >= 3:
             return await self._red_de_seguridad(slide, hallazgos, estado)
-        if escalon == 2:
-            correcciones = (CORRECCION_ESTRICTA, *correcciones)
         # CR1: si ya salió en el lote de esta ronda, no se gasta otra llamada.
         anticipado = self._anticipados.pop((slide, correcciones), None)
         arreglo = "agente_estricto" if escalon == 2 else "agente"

@@ -336,11 +336,11 @@ REVERIF_MAX_RONDAS = int(os.environ.get("REVERIF_MAX_RONDAS", "6"))
 # Mientras se re-verifica, el run se guarda a medida que salen los eventos, como mucho una vez cada tantos segundos
 # (2026-12-24): un reinicio a mitad de camino ya no pierde lo que el revisor y el corrector ya hicieron.
 REVERIF_GUARDADO_SEG = float(os.environ.get("REVERIF_GUARDADO_SEG", "3"))
-# Rondas del ciclo interno de «Que lo corrija el agente» (2026-12-22, escalera de corrección): revisar + 3 escalones
-# (reescritura, reescritura estricta, red de seguridad por código) + la re-revisión final. Con 3 no llegaba a la red.
-# 6 = la red puede pasar tres veces: si el revisor marca la frase que puso, la quita y pone OTRA oración de la
-# fuente (nunca repite una ya probada). La red no usa LLM, salvo la traducción de una oración.
-REVERIF_RONDAS_AGENTE = int(os.environ.get("REVERIF_RONDAS_AGENTE", "6"))
+# Rondas (= revisiones) del ciclo interno de «Que lo corrija el agente». 4 = la revisión inicial más una por cada
+# escalón de la escalera (reescritura, reescritura estricta, red de seguridad por código). Con 3, un hallazgo nuevo no
+# llegaba a la red. Eran 6 hasta CR4-2 (2026-12-25), para que la red probara más veces; cada revisión gasta ~2.000
+# tokens. Un hallazgo que ya venía abierto entra en el escalón 2: la red puede pasar dos veces, con OTRA oración.
+REVERIF_RONDAS_AGENTE = int(os.environ.get("REVERIF_RONDAS_AGENTE", "4"))
 
 # OCR de PDF escaneados: ver PDF_OCR_MAX_PAGINAS arriba. Arranca encendido; PDF_OCR=0 vuelve a rechazarlos con `pdf_sin_texto`.
 PDF_OCR = _booleano(os.environ.get("PDF_OCR", ""), True)
