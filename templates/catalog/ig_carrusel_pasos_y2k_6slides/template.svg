@@ -52,12 +52,18 @@
     <rect width="1080" height="1350" fill="#120A3A"/>
     <rect width="1080" height="1350" fill="url(#resplandor)"/>
     <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
-    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
-    <path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
-    <circle cx="660" cy="120" r="64" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="4"/><ellipse cx="638" cy="94" rx="18" ry="10" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 638 94)"/>
-    <circle cx="560" cy="60" r="26" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="551" cy="50" rx="7" ry="4" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 551 50)"/>
-    <path d="M980 186Q986.12 213.88 1014 220Q986.12 226.12 980 254Q973.88 226.12 946 220Q973.88 213.88 980 186Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M980 186Q986.12 213.88 1014 220Q986.12 226.12 980 254Q973.88 226.12 946 220Q973.88 213.88 980 186Z" fill="#FFFFFF"/>
-    <path d="M440 130Q443.6 146.4 460 150Q443.6 153.6 440 170Q436.4 153.6 420 150Q436.4 146.4 440 130Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M440 130Q443.6 146.4 460 150Q443.6 153.6 440 170Q436.4 153.6 420 150Q436.4 146.4 440 130Z" fill="#FFFFFF"/>
+        <g data-adorno="titulo" data-x="1080" data-arriba="60" data-abajo="200">
+      <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
+      <path d="M1000 80Q1005.4 104.6 1030 110Q1005.4 115.4 1000 140Q994.6 115.4 970 110Q994.6 104.6 1000 80Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M1000 80Q1005.4 104.6 1030 110Q1005.4 115.4 1000 140Q994.6 115.4 970 110Q994.6 104.6 1000 80Z" fill="#FFFFFF"/>
+    </g>
+        <g data-adorno="titulo" data-x="0" data-arriba="60" data-abajo="200">
+      <path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
+    </g>
+        <g data-adorno="titulo" data-x="600" data-arriba="34" data-abajo="190">
+      <circle cx="660" cy="120" r="64" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="4"/><ellipse cx="638" cy="94" rx="18" ry="10" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 638 94)"/>
+      <circle cx="560" cy="60" r="26" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="551" cy="50" rx="7" ry="4" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 551 50)"/>
+      <path d="M440 130Q443.6 146.4 460 150Q443.6 153.6 440 170Q436.4 153.6 420 150Q436.4 146.4 440 130Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M440 130Q443.6 146.4 460 150Q443.6 153.6 440 170Q436.4 153.6 420 150Q436.4 146.4 440 130Z" fill="#FFFFFF"/>
+    </g>
     <foreignObject x="80" y="230" width="920" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" data-efecto-texto="portada" data-efecto-caja="y:230;alto:330;fuente:124;linea:110;min:76;abajo:1" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:108px;line-height:108px;height:330px;">{{titulo}}</div>
     </foreignObject>
@@ -85,10 +91,14 @@
     <rect width="1080" height="1350" fill="#120A3A"/>
     <rect width="1080" height="1350" fill="url(#resplandor)"/>
     <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
-    <path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
-    <circle cx="900" cy="100" r="58" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="880" cy="77" rx="16" ry="9" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 880 77)"/>
-    <circle cx="1000" cy="160" r="24" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="992" cy="150" rx="7" ry="4" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 992 150)"/>
-    <path d="M760 44Q764.68 65.32 786 70Q764.68 74.68 760 96Q755.32 74.68 734 70Q755.32 65.32 760 44Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M760 44Q764.68 65.32 786 70Q764.68 74.68 760 96Q755.32 74.68 734 70Q755.32 65.32 760 44Z" fill="#FFFFFF"/>
+        <g data-adorno="titulo" data-x="0" data-arriba="60" data-abajo="225">
+      <path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
+    </g>
+        <g data-adorno="titulo" data-x="1000" data-arriba="40" data-abajo="186">
+      <circle cx="900" cy="100" r="58" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="880" cy="77" rx="16" ry="9" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 880 77)"/>
+      <circle cx="1000" cy="160" r="24" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="992" cy="150" rx="7" ry="4" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 992 150)"/>
+      <path d="M760 44Q764.68 65.32 786 70Q764.68 74.68 760 96Q755.32 74.68 734 70Q755.32 65.32 760 44Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M760 44Q764.68 65.32 786 70Q764.68 74.68 760 96Q755.32 74.68 734 70Q755.32 65.32 760 44Z" fill="#FFFFFF"/>
+    </g>
     <foreignObject x="80" y="662" width="920" height="210" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:72px;height:210px;">{{titulo}}</div>
     </foreignObject>
@@ -116,11 +126,15 @@
     <rect width="1080" height="1350" fill="#120A3A"/>
     <rect width="1080" height="1350" fill="url(#resplandor)"/>
     <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
-    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
-    <circle cx="900" cy="230" r="40" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="886" cy="214" rx="11" ry="6" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 886 214)"/>
-    <path d="M780 94Q784.68 115.32 806 120Q784.68 124.68 780 146Q775.32 124.68 754 120Q775.32 115.32 780 94Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M780 94Q784.68 115.32 806 120Q784.68 124.68 780 146Q775.32 124.68 754 120Q775.32 115.32 780 94Z" fill="#FFFFFF"/>
-    <circle cx="190" cy="220" r="110" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="6"/>
-    <text x="190" y="272" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="150" fill="url(#tornasol)">01</text>
+        <g data-adorno="titulo" data-x="1080" data-arriba="60" data-abajo="272">
+      <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
+      <circle cx="900" cy="230" r="40" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="886" cy="214" rx="11" ry="6" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 886 214)"/>
+      <path d="M780 94Q784.68 115.32 806 120Q784.68 124.68 780 146Q775.32 124.68 754 120Q775.32 115.32 780 94Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M780 94Q784.68 115.32 806 120Q784.68 124.68 780 146Q775.32 124.68 754 120Q775.32 115.32 780 94Z" fill="#FFFFFF"/>
+    </g>
+    <g data-adorno="titulo" data-x="80" data-arriba="108" data-abajo="332">
+      <circle cx="190" cy="220" r="110" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="6"/>
+      <text x="190" y="272" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="150" fill="url(#tornasol)">01</text>
+    </g>
     <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:68px;height:124px;">{{titulo}}</div>
     </foreignObject>
@@ -148,11 +162,15 @@
     <rect width="1080" height="1350" fill="#120A3A"/>
     <rect width="1080" height="1350" fill="url(#resplandor)"/>
     <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
-    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
-    <circle cx="760" cy="200" r="52" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="742" cy="179" rx="15" ry="8" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 742 179)"/>
-    <path d="M960 220Q965.4 244.6 990 250Q965.4 255.4 960 280Q954.6 255.4 930 250Q954.6 244.6 960 220Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M960 220Q965.4 244.6 990 250Q965.4 255.4 960 280Q954.6 255.4 930 250Q954.6 244.6 960 220Z" fill="#FFFFFF"/>
-    <circle cx="190" cy="220" r="110" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="6"/>
-    <text x="190" y="272" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="150" fill="url(#tornasol)">02</text>
+        <g data-adorno="titulo" data-x="1080" data-arriba="60" data-abajo="282">
+      <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
+      <circle cx="760" cy="200" r="52" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="3"/><ellipse cx="742" cy="179" rx="15" ry="8" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 742 179)"/>
+      <path d="M960 220Q965.4 244.6 990 250Q965.4 255.4 960 280Q954.6 255.4 930 250Q954.6 244.6 960 220Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M960 220Q965.4 244.6 990 250Q965.4 255.4 960 280Q954.6 255.4 930 250Q954.6 244.6 960 220Z" fill="#FFFFFF"/>
+    </g>
+    <g data-adorno="titulo" data-x="80" data-arriba="108" data-abajo="332">
+      <circle cx="190" cy="220" r="110" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="6"/>
+      <text x="190" y="272" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="150" fill="url(#tornasol)">02</text>
+    </g>
     <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:68px;height:124px;">{{titulo}}</div>
     </foreignObject>
@@ -180,12 +198,18 @@
     <rect width="1080" height="1350" fill="#120A3A"/>
     <rect width="1080" height="1350" fill="url(#resplandor)"/>
     <g stroke="#7CF5FF" stroke-opacity=".38" stroke-width="2" fill="none"><path d="M540 1215L-1540 1350"/><path d="M540 1215L-1280 1350"/><path d="M540 1215L-1020 1350"/><path d="M540 1215L-760 1350"/><path d="M540 1215L-500 1350"/><path d="M540 1215L-240 1350"/><path d="M540 1215L20 1350"/><path d="M540 1215L280 1350"/><path d="M540 1215L540 1350"/><path d="M540 1215L800 1350"/><path d="M540 1215L1060 1350"/><path d="M540 1215L1320 1350"/><path d="M540 1215L1580 1350"/><path d="M540 1215L1840 1350"/><path d="M540 1215L2100 1350"/><path d="M540 1215L2360 1350"/><path d="M540 1215L2620 1350"/><path d="M0 1221H1080"/><path d="M0 1236H1080"/><path d="M0 1257H1080"/><path d="M0 1283H1080"/><path d="M0 1314H1080"/><path d="M0 1350H1080"/></g><rect y="1205" width="1080" height="60" fill="url(#niebla)"/>
-    <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
-    <path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
-    <circle cx="540" cy="200" r="80" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="4"/><ellipse cx="512" cy="168" rx="22" ry="13" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 512 168)"/>
-    <path d="M400 92Q405.04 114.96 428 120Q405.04 125.04 400 148Q394.96 125.04 372 120Q394.96 114.96 400 92Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M400 92Q405.04 114.96 428 120Q405.04 125.04 400 148Q394.96 125.04 372 120Q394.96 114.96 400 92Z" fill="#FFFFFF"/>
-    <path d="M690 278Q693.96 296.04 712 300Q693.96 303.96 690 322Q686.04 303.96 668 300Q686.04 296.04 690 278Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M690 278Q693.96 296.04 712 300Q693.96 303.96 690 322Q686.04 303.96 668 300Q686.04 296.04 690 278Z" fill="#FFFFFF"/>
-    <circle cx="320" cy="290" r="26" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="311" cy="280" rx="7" ry="4" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 311 280)"/>
+        <g data-adorno="titulo" data-x="1080" data-arriba="60" data-abajo="225">
+      <path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M700 -20C820 80 880 210 1100 180L1100 -20Z" fill="url(#brillo)" fill-opacity=".5"/>
+    </g>
+        <g data-adorno="titulo" data-x="0" data-arriba="60" data-abajo="225">
+      <path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#tornasol)" fill-opacity="0.92"/><path d="M-20 -20H430C340 50 250 80 140 170C70 220 20 230 -20 215Z" fill="url(#brillo)" fill-opacity=".5"/>
+    </g>
+        <g data-adorno="titulo" data-x="540" data-arriba="90" data-abajo="324">
+      <circle cx="540" cy="200" r="80" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="4"/><ellipse cx="512" cy="168" rx="22" ry="13" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 512 168)"/>
+      <path d="M400 92Q405.04 114.96 428 120Q405.04 125.04 400 148Q394.96 125.04 372 120Q394.96 114.96 400 92Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M400 92Q405.04 114.96 428 120Q405.04 125.04 400 148Q394.96 125.04 372 120Q394.96 114.96 400 92Z" fill="#FFFFFF"/>
+      <path d="M690 278Q693.96 296.04 712 300Q693.96 303.96 690 322Q686.04 303.96 668 300Q686.04 296.04 690 278Z" fill="#FFFFFF" filter="url(#halo)"/><path d="M690 278Q693.96 296.04 712 300Q693.96 303.96 690 322Q686.04 303.96 668 300Q686.04 296.04 690 278Z" fill="#FFFFFF"/>
+      <circle cx="320" cy="290" r="26" fill="url(#burbuja)" stroke="url(#tornasol)" stroke-width="2"/><ellipse cx="311" cy="280" rx="7" ry="4" fill="#FFFFFF" fill-opacity=".85" transform="rotate(-30 311 280)"/>
+    </g>
     <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#6D28D9;--ef-acento:#FF7AD9;--ef-sobre:#0B0B10;--ef-corte:#7CF5FF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:64px;line-height:68px;text-align:center;height:124px;">{{titulo}}</div>
     </foreignObject>

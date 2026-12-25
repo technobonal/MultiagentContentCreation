@@ -5,7 +5,7 @@ import { calcularSello } from "../timeline/reducer.ts";
 import type { Estado } from "../timeline/types.ts";
 import type { Informe } from "./aprobacion.ts";
 import { cajasDeLetras } from "./controlDibujo.ts";
-import { acomodarAdornos } from "./pintarLienzo.ts";
+import { acomodarAdornos, ajustarADisposicion } from "./pintarLienzo.ts";
 import { cuerpoTodosLosRojos, soloDibujo } from "./reverificar.ts";
 
 function slide(y: number): Element {
@@ -40,6 +40,17 @@ describe("figuras de arriba del título", () => {
     acomodarAdornos(s);
     expect(s.querySelector("[data-adorno]")?.hasAttribute("transform")).toBe(false);
   });
+});
+
+it("sin efecto, la letra se achica si las líneas del título no entran en la caja que deja la foto", () => {
+  const raiz = document.createElement("div");
+  raiz.innerHTML = `<svg><foreignObject y="230" height="330" data-lineas-max="3"><div style="line-height:108px"></div></foreignObject></svg>`;
+  const campo = raiz.querySelector<SVGElement>("foreignObject")!;
+  const caja = { y: 200, alto: 148, lineas_max: 2 };
+  expect(ajustarADisposicion(campo, caja, 330)).toEqual(caja); // la caja no crece: solo cambia la letra
+  expect(Number(campo.querySelector("div")!.dataset.factor)).toBeCloseTo(148 / 216);
+  ajustarADisposicion(campo, undefined, 330);
+  expect(campo.querySelector("div")!.dataset.factor).toBeUndefined();
 });
 
 it("mide las letras y no la lámina de hebras del Peluche", () => {

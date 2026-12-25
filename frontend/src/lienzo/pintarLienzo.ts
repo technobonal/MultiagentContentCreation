@@ -144,16 +144,20 @@ function techoSobre(y: number, elementos: Iterable<{ y: number; alto: number }>)
  * del subtítulo) y crece hacia arriba. Si aun así no le alcanza, la letra se achica en proporción (`data-factor`).
  * Nunca sube por encima de lo que la disposición puso arriba (2026-12-22, run_55b92078: crecía hasta su alto de
  * plantilla y quedaba debajo de la foto, con la mitad de las letras tapadas).
+ * Sin efecto la caja queda como la pide la disposición, pero la letra también se achica si sus líneas no entran de alto
+ * (2026-12-25: en los diseños de letra grande el gancho con foto perdía la segunda línea).
  */
-function conEfecto<T extends { y: number; alto: number; lineas_max?: number }>(
+export function ajustarADisposicion<T extends { y: number; alto: number; lineas_max?: number }>(
   campoEl: SVGElement, e: T | undefined, alto0: number, otros: Iterable<{ y: number; alto: number }> = [],
 ): T | undefined {
   const div = campoEl.querySelector<HTMLElement>("div");
-  if (!div || !campoEl.hasAttribute("data-efecto-activo")) return e;
+  if (!div) return e;
   delete div.dataset.factor;
   if (!e) return e;
   const abajo = e.y + e.alto;
-  const alto = Math.max(e.alto, Math.min(alto0, abajo - techoSobre(e.y, otros)));
+  const alto = campoEl.hasAttribute("data-efecto-activo")
+    ? Math.max(e.alto, Math.min(alto0, abajo - techoSobre(e.y, otros)))
+    : e.alto;
   const linea = parseFloat(div.dataset.baseLh ?? div.style.lineHeight);
   const lineas = e.lineas_max ?? original(campoEl, "data-lineas-max");
   if (linea * lineas > alto) div.dataset.factor = String(alto / (linea * lineas));
@@ -207,7 +211,7 @@ export function aplicarDisposicion(raiz: ParentNode, slide: ParentNode, numero: 
     if (!principal?.hasAttribute("y")) continue;
     const y0 = original(principal, "y");
     const h0 = original(principal, "height");
-    const e = conEfecto(campoEl, destino.get(nombre), h0, [...destino.values()].filter((o) => o.campo !== nombre));
+    const e = ajustarADisposicion(campoEl, destino.get(nombre), h0, [...destino.values()].filter((o) => o.campo !== nombre));
     const y = e?.y ?? y0;
     const alto = e?.alto ?? h0;
     desplazamiento.set(nombre, { dy: y - y0, dh: alto - h0 });

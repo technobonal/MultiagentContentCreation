@@ -86,15 +86,23 @@ def test_se_puede_pedir_en_modo_fijo_y_no_reemplaza_a_la_de_siempre_en_auto(pid)
     assert auto.plantilla_id != pid and errores == [] and fija.plantilla_id == pid
 
 
-def test_la_neobrutalista_no_tiene_cajas_blancas_y_sus_figuras_esquivan_el_titulo():
+DISENOS_SIN_BLANCO = ["neobrutal", "collage", "kira", "manga"]
+
+
+def _svg(diseno: str) -> str:
+    return (CATALOGO / f"ig_carrusel_pasos_{diseno}_6slides" / "template.svg").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("diseno", DISENOS_SIN_BLANCO)
+def test_ninguna_caja_de_texto_es_blanca(diseno):
+    """Pedido de Frank (2026-12-25). Blanco solo: el hueco punteado de una foto que falta y el progreso translúcido."""
+    rects = re.findall(r'<rect[^>]*fill="(?:#FFFFFF|#FFF8EC)"[^>]*>', _svg(diseno))
+    assert [r for r in rects if "stroke-dasharray" not in r and 'height="12"' not in r] == []
+    assert not re.search(r'<g fill="(?:#FFFFFF|#FFF8EC)"', _svg(diseno))  # casillas de la lista
+
+
+@pytest.mark.parametrize("diseno", ["neobrutal", "collage", "kira", "y2k"])
+def test_las_figuras_de_arriba_esquivan_el_titulo(diseno):
     """run_2f3d7730: con foto el título sube y caía sobre el «02»; `data-adorno` deja que el lienzo mueva las figuras."""
-    import re
-
-    from pathlib import Path
-
-    svg = (Path(__file__).resolve().parents[2] / "templates/catalog/ig_carrusel_pasos_neobrutal_6slides/template.svg").read_text(encoding="utf-8")
-    blancas = [r for r in re.findall(r"<rect[^>]*fill=\"#FFFFFF\"[^>]*>", svg) if "stroke-dasharray" not in r]
-    assert blancas == []  # el único blanco es el hueco punteado de una foto que falta
     for n in (1, 2, 3, 4, 5):
-        slide = svg.split(f'id="slide-{n}"')[1].split('id="slide-')[0]
-        assert 'data-adorno="titulo"' in slide, n
+        assert 'data-adorno="titulo"' in grupo(_svg(diseno), n), n

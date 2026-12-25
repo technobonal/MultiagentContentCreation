@@ -96,10 +96,10 @@
     <foreignObject x="80" y="662" width="920" height="210" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" style="--ef-tinta:#FFFFFF;--ef-sombra:#8B5CF6;--ef-acento:#22D3EE;--ef-sobre:#0B0A1D;--ef-corte:#22D3EE">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:76px;line-height:70px;color:#22D3EE;height:210px;">{{titulo}}</div>
     </foreignObject>
-    <rect x="80" y="884" width="920" height="256" rx="34" fill="#FFFFFF" filter="url(#pluma-caja)" data-ancla="{{cuerpo}}"/>
-    <rect x="104" y="908" width="872" height="208" rx="18" fill="#FFFFFF" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="884" width="920" height="256" rx="34" fill="#0B0A1D" fill-opacity=".72" filter="url(#pluma-caja)" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="902" width="10" height="220" rx="5" fill="#22D3EE" data-ancla="{{cuerpo}}"/>
     <foreignObject x="130" y="912" width="820" height="200" data-campo="{{cuerpo}}" data-lineas-max="4" data-fuente-min="32">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#0B0A1D;justify-content:center;text-align:center;height:200px;">{{cuerpo}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#FFFFFF;height:200px;">{{cuerpo}}</div>
     </foreignObject>
     <g id="imagen-producto" class="hueco-imagen" data-campo="{{imagen_producto}}" data-opcional="true">
       <title>Foto del producto</title>
@@ -128,10 +128,10 @@
     <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#8B5CF6;--ef-acento:#22D3EE;--ef-sobre:#0B0A1D;--ef-corte:#22D3EE">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:66px;line-height:62px;height:124px;">{{titulo}}</div>
     </foreignObject>
-    <rect x="80" y="504" width="920" height="360" rx="34" fill="#FFFFFF" filter="url(#pluma-caja)" data-ancla="{{cuerpo}}"/>
-    <rect x="104" y="528" width="872" height="312" rx="18" fill="#FFFFFF" data-ancla="{{cuerpo}}"/>
-    <foreignObject x="112" y="528" width="856" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#0B0A1D;height:312px;">{{cuerpo}}</div>
+    <rect x="80" y="504" width="920" height="360" rx="34" fill="#0B0A1D" fill-opacity=".72" filter="url(#pluma-caja)" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="522" width="10" height="324" rx="5" fill="#22D3EE" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="120" y="528" width="848" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#FFFFFF;height:312px;">{{cuerpo}}</div>
     </foreignObject>
     <g id="imagen-apoyo-3" class="hueco-imagen" data-campo="{{imagen_apoyo_3}}" data-opcional="true">
       <title>Foto de apoyo</title>
@@ -160,10 +160,10 @@
     <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#8B5CF6;--ef-acento:#22D3EE;--ef-sobre:#0B0A1D;--ef-corte:#22D3EE">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:66px;line-height:62px;height:124px;">{{titulo}}</div>
     </foreignObject>
-    <rect x="80" y="504" width="920" height="360" rx="34" fill="#FFFFFF" filter="url(#pluma-caja)" data-ancla="{{cuerpo}}"/>
-    <rect x="104" y="528" width="872" height="312" rx="18" fill="#FFFFFF" data-ancla="{{cuerpo}}"/>
-    <foreignObject x="112" y="528" width="856" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#0B0A1D;height:312px;">{{cuerpo}}</div>
+    <rect x="80" y="504" width="920" height="360" rx="34" fill="#0B0A1D" fill-opacity=".72" filter="url(#pluma-caja)" data-ancla="{{cuerpo}}"/>
+    <rect x="80" y="522" width="10" height="324" rx="5" fill="#22D3EE" data-ancla="{{cuerpo}}"/>
+    <foreignObject x="120" y="528" width="848" height="312" data-campo="{{cuerpo}}" data-lineas-max="6" data-fuente-min="30">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:36px;line-height:52px;color:#FFFFFF;height:312px;">{{cuerpo}}</div>
     </foreignObject>
     <g id="imagen-apoyo-4" class="hueco-imagen" data-campo="{{imagen_apoyo_4}}" data-opcional="true">
       <title>Foto de apoyo</title>
@@ -189,8 +189,7 @@
     <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#FFFFFF;--ef-sombra:#8B5CF6;--ef-acento:#22D3EE;--ef-sobre:#0B0A1D;--ef-corte:#22D3EE">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:66px;line-height:62px;text-align:center;height:124px;">{{titulo}}</div>
     </foreignObject>
-    <rect x="80" y="532" width="920" height="258" rx="34" fill="#FFFFFF" filter="url(#pluma-caja)" data-ancla="{{cta}}"/>
-    <rect x="104" y="556" width="872" height="210" rx="18" fill="#FFFFFF" data-ancla="{{cta}}"/>
+    <rect x="80" y="532" width="920" height="258" rx="129" fill="#FF3FB4" data-ancla="{{cta}}"/>
     <foreignObject x="128" y="580" width="824" height="162" data-campo="{{cta}}" data-lineas-max="3" data-fuente-min="36">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t sobre-acento" style="display:flex;align-items:center;justify-content:center;text-align:center;font-size:42px;line-height:54px;height:162px;">{{cta}}</div>
     </foreignObject>
@@ -217,14 +216,14 @@
     <rect width="1080" height="1350" fill="url(#trama-gris)"/>
     <polygon points="152,64 168,90 195,76 194,108 226,107 212,134 238,150 209,165 226,193 194,192 195,224 168,211 152,236 137,207 109,224 111,191 78,193 95,165 66,150 98,135 78,107 108,106 109,76 136,90" fill="#22D3EE" stroke="#0B0A1D" stroke-width="8" stroke-linejoin="miter"/>
     <text x="152" y="182" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="90" fill="#0B0A1D">✓</text>
-    <rect x="80" y="391" width="920" height="306" rx="34" fill="#FFFFFF" filter="url(#pluma-caja)"/>
-    <rect x="104" y="415" width="872" height="258" rx="18" fill="#FFFFFF"/>
+    <rect x="80" y="391" width="920" height="306" rx="34" fill="#0B0A1D" fill-opacity=".72" filter="url(#pluma-caja)" data-ancla="{{fuente_atribucion}}"/>
+    <rect x="80" y="409" width="10" height="270" rx="5" fill="#22D3EE" data-ancla="{{fuente_atribucion}}"/>
     <foreignObject x="112" y="415" width="856" height="120" data-campo="{{fuente_atribucion}}" data-lineas-max="3" data-fuente-min="24">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:30px;line-height:40px;color:#0B0A1D;height:120px;">{{fuente_atribucion}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:30px;line-height:40px;color:#FFFFFF;height:120px;">{{fuente_atribucion}}</div>
     </foreignObject>
-    <rect x="112" y="563" width="856" height="3" fill="#0B0A1D" fill-opacity=".25"/>
+    <rect x="112" y="563" width="856" height="3" fill="#22D3EE" fill-opacity=".45"/>
     <foreignObject x="112" y="593" width="856" height="80" data-campo="{{fuente_licencia}}" data-lineas-max="2" data-fuente-min="24">
-      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:28px;line-height:40px;color:#0B0A1D;font-weight:400;height:80px;">{{fuente_licencia}}</div>
+      <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:28px;line-height:40px;color:#FFFFFF;font-weight:400;height:80px;">{{fuente_licencia}}</div>
     </foreignObject>
     <foreignObject x="80" y="745" width="920" height="40" data-campo="{{sello_revision}}" data-lineas-max="1" data-fuente-min="24">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t mono" style="font-size:24px;line-height:40px;color:#22D3EE;height:40px;">{{sello_revision}}</div>
@@ -258,8 +257,7 @@
     <foreignObject x="96" y="842" width="860" height="144" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="44">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="display:flex;align-items:center;font-size:76px;line-height:72px;color:#FFFFFF;height:144px;">{{titulo}}</div>
     </foreignObject>
-    <rect x="66" y="1012" width="920" height="142" rx="34" fill="#FFFFFF" filter="url(#pluma-caja)"/>
-    <rect x="90" y="1036" width="872" height="94" rx="18" fill="#FFFFFF"/>
+    <rect x="66" y="1012" width="920" height="142" rx="0" fill="#FF3FB4"/>
     <foreignObject x="96" y="1014" width="860" height="132" data-campo="{{cuerpo}}" data-lineas-max="3" data-fuente-min="28">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="display:flex;align-items:center;font-size:34px;line-height:44px;color:#0B0A1D;height:132px;">{{cuerpo}}</div>
     </foreignObject>
@@ -271,8 +269,7 @@
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:80px;line-height:72px;height:144px;">{{titulo}}</div>
     </foreignObject>
     <g transform="rotate(-2 300 720)">
-    <rect x="50" y="320" width="510" height="800" rx="34" fill="#22D3EE" filter="url(#pluma-caja)"/>
-    <rect x="74" y="344" width="462" height="752" rx="18" fill="#22D3EE"/>
+    <rect x="50" y="320" width="510" height="800" rx="28" fill="#22D3EE"/>
     <foreignObject x="92" y="366" width="420" height="126" data-campo="{{lado_a}}" data-lineas-max="1" data-fuente-min="56">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;color:#0B0A1D;height:126px;">{{lado_a}}</div>
     </foreignObject>
@@ -282,12 +279,11 @@
     </foreignObject>
     </g>
     <g transform="rotate(2.5 780 760)">
-    <rect x="536" y="376" width="500" height="780" rx="34" fill="#FFFFFF" filter="url(#pluma-caja)"/>
-    <rect x="560" y="400" width="452" height="732" rx="18" fill="#FFFFFF"/>
+    <rect x="536" y="376" width="500" height="780" rx="28" fill="#FF3FB4"/>
     <foreignObject x="580" y="422" width="410" height="126" data-campo="{{lado_b}}" data-lineas-max="1" data-fuente-min="56">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t grande" style="font-size:140px;line-height:126px;color:#0B0A1D;height:126px;">{{lado_b}}</div>
     </foreignObject>
-      <rect x="580" y="568" width="96" height="10" fill="#8B5CF6"/>
+      <rect x="580" y="568" width="96" height="10" fill="#0B0A1D"/>
     <foreignObject x="580" y="608" width="410" height="500" data-campo="{{texto_b}}" data-lineas-max="10" data-fuente-min="30">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t cuerpo" style="font-size:37px;line-height:50px;color:#0B0A1D;height:500px;">{{texto_b}}</div>
     </foreignObject>
@@ -301,8 +297,8 @@
     <foreignObject x="80" y="110" width="920" height="156" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="46" style="--ef-tinta:#FFFFFF;--ef-sombra:#8B5CF6;--ef-acento:#22D3EE;--ef-sobre:#0B0A1D;--ef-corte:#22D3EE">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:84px;line-height:78px;height:156px;">{{titulo}}</div>
     </foreignObject>
-    <g fill="#FFFFFF" filter="url(#pluma-caja)"><rect x="80" y="440" width="112" height="112" rx="26"/><rect x="80" y="622" width="112" height="112" rx="26"/><rect x="80" y="802" width="112" height="112" rx="26"/><rect x="80" y="984" width="112" height="112" rx="26"/></g>
-    <g fill="none" stroke="#8B5CF6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M100 494l36 42 88-120"/><path d="M100 676l36 40 90-122"/><path d="M100 856l38 42 86-120"/></g>
+    <g fill="#22D3EE"><rect x="80" y="440" width="112" height="112" rx="26"/><rect x="80" y="622" width="112" height="112" rx="26"/><rect x="80" y="802" width="112" height="112" rx="26"/><rect x="80" y="984" width="112" height="112" rx="26"/></g>
+    <g fill="none" stroke="#0B0A1D" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M100 494l36 42 88-120"/><path d="M100 676l36 40 90-122"/><path d="M100 856l38 42 86-120"/></g>
     <foreignObject x="240" y="438" width="760" height="112" data-campo="{{punto_1}}" data-lineas-max="2" data-fuente-min="32">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t fuerte" style="display:flex;align-items:center;font-size:44px;line-height:56px;height:112px;">{{punto_1}}</div>
     </foreignObject>
