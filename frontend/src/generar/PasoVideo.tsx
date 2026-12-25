@@ -19,34 +19,50 @@ import type { EstiloVideo, PedidoVideo } from "./api.ts";
 import { GaleriaEstilos } from "./GaleriaEstilos.tsx";
 import { EFECTOS, LetrasConEfecto } from "./SlidesEspeciales.tsx";
 
-/** R2 · Dónde va el efecto, como las casillas de Slides especiales. */
-const LUGARES: readonly { id: LugarEfecto; nombre: string; icono: string }[] = [
-  { id: "titulo", nombre: "Título", icono: "T" },
-  { id: "cifra", nombre: "Cifra gigante", icono: "15" },
-  { id: "cierre", nombre: "Palabras gigantes", icono: "Aa" },
+/** R2 · Las partes del Reel que pueden llevar el efecto, como mini pantallas con su texto de muestra. */
+const LUGARES: readonly { id: LugarEfecto; nombre: string; desc: string; muestra: string }[] = [
+  { id: "titulo", nombre: "Portada", desc: "y frases", muestra: "Aa" },
+  { id: "cifra", nombre: "Cifra gigante", desc: "el número", muestra: "15" },
+  { id: "cierre", nombre: "Cierre", desc: "marca final", muestra: "Fidalia" },
 ];
 const TODOS = LUGARES.map((l) => l.id);
 
-/** Casillas de dónde va el efecto: libres, sin condiciones (pedido de Frank). Ninguna tildada = sin efecto. */
-function LugaresEfecto({ elegidos, onCambiar }: { elegidos: readonly LugarEfecto[]; onCambiar: (l: LugarEfecto[]) => void }) {
+/**
+ * Design thinking (pedido de Frank: «que al usuario le resulte fácil»): en vez de casillas abstractas, tres mini
+ * pantallas del Reel que MUESTRAN la letra elegida en cada parte. Se toca la pantalla para prenderla o apagarla
+ * (✓ / +); la apagada queda con letra normal. Libres: ninguna prendida = sin efecto (lo acomoda `conLugares`).
+ */
+function LugaresEfecto({ elegidos, efecto, onCambiar }: {
+  elegidos: readonly LugarEfecto[]; efecto: string | undefined; onCambiar: (l: LugarEfecto[]) => void;
+}) {
   return (
     <div className="submenu-fila">
-      <p className="submenu-ayuda">Dónde va el efecto:</p>
-      <div className="segmentos" role="group" aria-label="Dónde va el efecto">
+      <p className="submenu-ayuda">
+        <strong>¿En qué partes del Reel?</strong> Tocá una pantalla para ponerle o sacarle el efecto.
+      </p>
+      <div className="lugares-reel" role="group" aria-label="En qué partes del Reel va el efecto">
         {LUGARES.map((l) => {
           const activo = elegidos.includes(l.id);
+          const conMuestra = activo && efecto !== undefined;
           return (
-            <label key={l.id} className={activo ? "segmento segmento-activo" : "segmento"}>
+            <label key={l.id} className={activo ? "lugar-reel lugar-reel--activo" : "lugar-reel"}>
               <input
                 type="checkbox"
+                className="solo-lector"
                 checked={activo}
                 onChange={() => onCambiar(TODOS.filter((id) => (id === l.id ? !activo : elegidos.includes(id))))}
               />
-              <span className="submenu-opcion">
-                <span className="casilla" aria-hidden="true">{activo ? "✓" : ""}</span>
-                <span className="molde-icono" aria-hidden="true">{l.icono}</span>
-                {l.nombre}
+              <span className="lugar-reel-pantalla" aria-hidden="true">
+                <span
+                  className={conMuestra ? `muestra-efecto muestra-efecto--${efecto} lugar-reel-texto` : "muestra-efecto lugar-reel-texto"}
+                  data-texto={l.muestra}
+                >
+                  {l.muestra}
+                </span>
+                <span className="lugar-reel-marca">{activo ? "✓" : "+"}</span>
               </span>
+              <span className="lugar-reel-nombre">{l.nombre}</span>
+              <span className="lugar-reel-desc">{l.desc}</span>
             </label>
           );
         })}
@@ -136,6 +152,8 @@ export function PasoVideo({ numero, video, principal, onCambiar, columna = false
           >
             <LugaresEfecto
               elegidos={(video.efecto ?? (principal ? "ninguno" : "auto")) === "ninguno" ? [] : (video.efectoEn ?? TODOS)}
+              // «Como la pieza» todavía no se sabe cuál es: la muestra va con Peluche, el favorito de la casa.
+              efecto={video.efecto && video.efecto !== "ninguno" ? video.efecto : principal ? undefined : "peluche"}
               onCambiar={(lugares) => onCambiar(conLugares(video, lugares, principal))}
             />
           </LetrasConEfecto>

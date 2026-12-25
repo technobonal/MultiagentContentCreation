@@ -2355,3 +2355,70 @@
   color: #fff;
   text-shadow: 0 0 2px #ff2ea6, 0 0 6px #ff2ea6, 0 0 10px #a855f7;
 }
+
+/* R2 · Partes del Reel con efecto: tres mini pantallas 9:16 que se prenden o apagan con un toque. Sin bordes ni
+   halo (cajas fundidas con el fondo): la prendida se tiñe de violeta y lleva el ✓ con el degradé de la marca. */
+.lugares-reel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 360px;
+}
+
+.lugar-reel {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 6px 10px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.04);
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.lugar-reel:hover { background: rgb(139 92 246 / 0.14); }
+.lugar-reel:active { transform: scale(0.97); }
+.lugar-reel:has(input:focus-visible) { outline: 2px solid #22d3ee; outline-offset: 2px; }
+.lugar-reel--activo { background: rgb(139 92 246 / 0.28); }
+
+.lugar-reel-pantalla {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  aspect-ratio: 9 / 16;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 30% 20%, rgb(255 77 157 / 0.35), transparent 60%),
+    radial-gradient(circle at 70% 90%, rgb(34 211 238 / 0.3), transparent 60%), #0a0d18;
+  overflow: hidden;
+}
+
+.lugar-reel-texto { font-size: 24px; }
+.lugar-reel:not(.lugar-reel--activo) .lugar-reel-texto { opacity: 0.45; }
+.lugar-reel-pantalla .muestra-efecto[data-texto="Fidalia"] { font-size: 15px; }
+
+.lugar-reel-marca {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+  color: #fff;
+  background: rgb(255 255 255 / 0.18);
+}
+
+.lugar-reel--activo .lugar-reel-marca { background: var(--acento-grad); }
+.lugar-reel-nombre { font-weight: 600; font-size: 13px; color: var(--texto); }
+.lugar-reel-desc { font-size: 11px; color: var(--texto-tenue); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lugar-reel { transition: none; }
+  .lugar-reel:active { transform: none; }
+}
