@@ -220,8 +220,17 @@ describe("póster", () => {
     expect(armarEntrada({ ...POSTER, enlace: "", fotosPorSlide: {} }).recursos).toBeUndefined();
   });
 
-  it("no pide decidir las fotos del PDF, pero sí un enlace https y el tipo de póster", () => {
-    expect(faltantes({ ...POSTER, fuente: "guia.pdf" })).toEqual([]);
+  it("con un PDF usa su foto solo con permiso; un diseño sin lugar para foto no pregunta", () => {
+    const pdf: Pedido = { ...POSTER, fuente: "guia.pdf", fotos: "pendiente" };
+    expect(faltantes(pdf).join()).toMatch(/de dónde salen las fotos/);
+    expect(faltantes(pdf, false)).toEqual([]);
+    const licencia = (p: Pedido) => (armarEntrada(p).fuente as Record<string, unknown>).licencia_fotos;
+    expect(licencia({ ...pdf, fotos: "si", licenciaFotos: "Con permiso" })).toBe("Con permiso");
+    expect(comprobarEntrada(armarEntrada({ ...pdf, fotos: "si", licenciaFotos: "Con permiso" }))).toEqual([]);
+    expect(licencia({ ...pdf, fotos: "no" })).toBeUndefined();
+  });
+
+  it("pide un enlace https y el tipo de póster", () => {
     expect(faltantes({ ...POSTER, enlace: "http://ejemplo.org" }).join()).toMatch(/https/);
     expect(faltantes({ ...POSTER, poster: undefined }).join()).toMatch(/tipo de póster/);
     expect(faltantes({ ...POSTER, atribucion: "" }).join()).toMatch(/pie del póster/);
@@ -282,7 +291,7 @@ describe("Reel solo (c5-8e)", () => {
   } as unknown as Parameters<typeof faltantesReel>[0];
 
   it("RV3f: usa las fotos del PDF solo con el permiso de la persona", () => {
-    expect(faltantesReel({ ...reel, fotos: "pendiente" })).toEqual([expect.stringContaining("fotos del PDF")]);
+    expect(faltantesReel({ ...reel, fotos: "pendiente" })).toEqual([expect.stringContaining("de dónde salen las fotos")]);
     const con = armarEntradaReel({ ...reel, fotos: "si", licenciaFotos: "Fotos con permiso" });
     expect((con.fuente as Record<string, unknown>).licencia_fotos).toBe("Fotos con permiso");
     expect(con.diseno).toBeUndefined();
@@ -307,7 +316,7 @@ describe("Reel solo (c5-8e)", () => {
   it("con Carrusel + Reel todo sigue como antes", () => {
     const combo = { ...reel, reelPrincipal: false, fotos: "pendiente" } as typeof reel;
     expect(esReelSolo(combo)).toBe(false);
-    expect(faltantesReel(combo).some((f) => f.includes("fotos del PDF"))).toBe(true);
+    expect(faltantesReel(combo).some((f) => f.includes("de dónde salen las fotos"))).toBe(true);
   });
 });
 

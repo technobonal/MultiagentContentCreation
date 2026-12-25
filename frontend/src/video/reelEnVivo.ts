@@ -109,10 +109,22 @@ const LARGO_CITA = 70;
 export const tituloDelSello = (estado: Estado): string =>
   estado.run?.idioma_salida.startsWith("pt") ? "Verificado na fonte" : "Verificado en la fuente";
 
+const plano = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * ¿La afirmación verificada es de esta escena? Con «Reel» solo, slide = escena. RV3i: en el Reel de un póster o un
+ * carrusel no coinciden (el póster entero es el slide 1), así que decide el texto; sin parecido, no hay sello.
+ */
+function esDeLaEscena(estado: Estado, afirmacion: { slide: number | null; afirmacion: string }, n: number, escena: string | undefined): boolean {
+  if (escena === undefined || estado.run?.reel === "principal") return afirmacion.slide === n;
+  const [a, e] = [plano(afirmacion.afirmacion), plano(escena)];
+  return a !== "" && e !== "" && (` ${a} `.includes(` ${e} `) || ` ${e} `.includes(` ${a} `));
+}
+
 /** La cita (recortada y en el idioma de salida si hay traducción) que respalda la escena `n`, o null si la escena no tiene una verificación respaldada. */
-export function citaDeEscena(estado: Estado, n: number): string | null {
+export function citaDeEscena(estado: Estado, n: number, escena?: string): string | null {
   for (const { actual } of Object.values(estado.ledger)) {
-    if (actual.slide !== n || actual.veredicto !== "respaldada" || !actual.cita) continue;
+    if (!esDeLaEscena(estado, actual, n, escena) || actual.veredicto !== "respaldada" || !actual.cita) continue;
     const cita = (actual.cita_traducida ?? actual.cita.fragmento).replace(/\s+/g, " ").trim();
     return cita.length > LARGO_CITA ? `${cita.slice(0, LARGO_CITA - 1).trimEnd()}…` : cita;
   }
@@ -120,8 +132,8 @@ export function citaDeEscena(estado: Estado, n: number): string | null {
 }
 
 /** Números de escena (desde 1) que ya pasaron por la mesa y tienen su sello. */
-export function escenasVerificadas(estado: Estado, mostradas: number): ReadonlySet<number> {
+export function escenasVerificadas(estado: Estado, mostradas: number, reel?: Guion): ReadonlySet<number> {
   const n = new Set<number>();
-  for (let i = 1; i <= mostradas; i++) if (citaDeEscena(estado, i)) n.add(i);
+  for (let i = 1; i <= mostradas; i++) if (citaDeEscena(estado, i, reel?.escenas[i - 1]?.texto)) n.add(i);
   return n;
 }

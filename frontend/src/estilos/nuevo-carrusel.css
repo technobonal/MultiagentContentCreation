@@ -966,69 +966,51 @@
   }
 }
 
-/* ---------- Permiso de fotos del PDF ----------
-   Pendiente: la tarjeta titila con el halo aurora (pide una decisión). Decidido: una línea tranquila. */
-.permiso-fotos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--esp-3) var(--esp-4);
-  padding: var(--esp-4);
-  border-radius: 12px;
+/* ---------- ¿De dónde salen las fotos? ----------
+   Tres tarjetas de la misma familia que «qué entregar». Sin decidir, un resplandor aurora suave pide la elección. */
+.origen-fotos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-3);
+}
+
+.origen-fotos .pieza {
+  min-height: 44px;
+}
+
+.origen-fotos[data-pendiente] .pieza:not(.origen-apagado) {
+  animation: origen-pide 1.8s ease-in-out infinite;
+}
+
+.origen-fotos .origen-apagado {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@keyframes origen-pide {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(139 92 246 / 0);
+  }
+  50% {
+    box-shadow: 0 0 16px 2px rgb(139 92 246 / 0.4);
+  }
+}
+
+.origen-permiso {
+  display: grid;
+  gap: var(--esp-3);
+  color: var(--texto-tenue);
   font-size: var(--letra-base);
 }
 
-.permiso-pendiente {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(var(--superficie), var(--superficie)) padding-box,
-    var(--acento-grad) border-box;
-  animation: permiso-titila 1.6s ease-in-out infinite;
-}
-
-.permiso-pendiente p {
+.origen-permiso p {
   margin: 0;
-  flex: 1 1 220px;
-  line-height: 1.4;
-}
-
-@keyframes permiso-titila {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgb(240 80 154 / 0);
-  }
-  50% {
-    box-shadow:
-      0 0 18px 3px rgb(240 80 154 / 0.45),
-      0 0 30px 6px rgb(139 92 246 / 0.25);
-  }
-}
-
-.permiso-botones {
-  display: flex;
-  gap: var(--esp-2);
-}
-
-.permiso-botones .boton {
-  min-height: 44px; /* tocable con el dedo: es la pregunta que frena el run */
-}
-
-/* Principal con el gradiente aurora: es la única pregunta de la pantalla. */
-.boton--principal.permiso-si {
-  border-color: transparent;
-  background: linear-gradient(90deg, #ff4d9d, #8b5cf6);
-  color: #fff;
-}
-
-.permiso-decidido {
-  border: 1px solid var(--bloque-borde);
-  background: var(--bloque-fondo);
-  color: var(--texto-tenue);
+  line-height: 1.45;
 }
 
 .permiso-licencia {
   display: flex;
-  flex: 1 1 220px;
   flex-direction: column;
   gap: var(--esp-2);
 }
@@ -1037,15 +1019,28 @@
   min-height: 44px;
 }
 
-.permiso-cambiar {
-  margin-left: auto;
+/* Con lugar, ícono arriba y texto centrado (como las tarjetas de entrega); en el celular, una fila por opción. */
+@media (min-width: 521px) {
+  .origen-fotos .pieza {
+    grid-template-columns: 1fr;
+    grid-template-areas: "icono" "nombre" "desc";
+    align-content: start;
+    justify-items: center;
+    gap: var(--esp-1);
+    text-align: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .origen-fotos {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Sin animación, el pedido sigue a la vista: borde aurora fijo y un resplandor quieto. */
-  .permiso-pendiente {
+  .origen-fotos[data-pendiente] .pieza:not(.origen-apagado) {
     animation: none;
-    box-shadow: 0 0 18px 3px rgb(240 80 154 / 0.35);
+    box-shadow: 0 0 14px 2px rgb(139 92 246 / 0.35);
   }
 }
 
@@ -1346,7 +1341,7 @@
   }
 }
 
-/* ── SD1f-6 · «De esta fuente»: crédito y permiso de fotos del PDF en UNA tarjeta (separados por una línea) ── */
+/* ── SD1f-6 · «De esta fuente»: el crédito de la fuente ── */
 .paso-cuerpo > p.paso-titulo {
   margin: 0;
 }
@@ -1371,8 +1366,7 @@
 
 /* Adentro de la tarjeta, sus partes ya no son tarjetas: sin borde ni fondo propios. */
 .de-esta-fuente > .credito-resumen,
-.de-esta-fuente > .credito-abierto,
-.de-esta-fuente > .permiso-decidido {
+.de-esta-fuente > .credito-abierto {
   border: 0;
   border-radius: 0;
   background: none;
@@ -1380,15 +1374,6 @@
 
 .de-esta-fuente > .credito-abierto {
   padding: var(--esp-3) var(--esp-4);
-}
-
-.de-esta-fuente > .permiso-fotos {
-  margin: 0 var(--esp-2) var(--esp-2);
-}
-
-.de-esta-fuente > * + .permiso-decidido {
-  margin: 0;
-  border-top: 1px solid var(--bloque-borde);
 }
 
 /* Lo que ya no hace falta repetir: el rótulo «Crédito» vive en el título de la tarjeta. */

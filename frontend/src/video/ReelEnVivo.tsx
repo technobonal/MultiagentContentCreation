@@ -9,9 +9,11 @@
  * Se carga aparte (Remotion pesa): solo lo baja quien pidió un Reel.
  * RV1: la mesa va a su propio ritmo (una escena por paso) aunque el equipo termine en 2 s, y «Saltar» lleva directo
  * al estreno.
+ * RV3i: también arma el Reel pedido después desde un póster o un carrusel (`guion`, con su música); `estrenado` lo
+ * muestra directo, sin repetir la construcción, al volver de otra pestaña.
  */
 import { Player } from "@remotion/player";
-import { ALTO, ANCHO, duracionTotal, FPS } from "@video/guion";
+import { ALTO, ANCHO, duracionTotal, FPS, type Guion } from "@video/guion";
 import { Video } from "@video/Video";
 import { useEffect, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
@@ -21,14 +23,22 @@ import {
 } from "./reelEnVivo.ts";
 import { problemasDe } from "./useEstudioVideo.ts";
 
-export default function ReelEnVivo({ estado, onEstreno }: { estado: Estado; onEstreno?: (estrenado: boolean) => void }) {
-  const reel = reelArmandose(estado);
+interface Props {
+  estado: Estado;
+  onEstreno?: (estrenado: boolean) => void;
+  guion?: Guion;
+  estrenado?: boolean;
+}
+
+export default function ReelEnVivo({ estado, onEstreno, guion, estrenado = false }: Props) {
+  const reel = guion ?? reelArmandose(estado);
+  const cita = (n: number) => citaDeEscena(estado, n, reel.escenas[n - 1]?.texto);
   const total = reel.escenas.length;
   const completo = reelParaAprobar(estado) && total > 0 && problemasDe(reel).length === 0;
   // RV1: cuántas escenas ya pasaron por la mesa (la última, `total + 1`, es el estreno).
-  const [mostradas, setMostradas] = useState(0);
+  const [mostradas, setMostradas] = useState(estrenado ? pasosDelReel(total) : 0);
   const espera = esperaHastaElPaso(
-    mostradas, total, completo, pasoDeEscena(reel, mostradas, citaDeEscena(estado, mostradas) !== null),
+    mostradas, total, completo, pasoDeEscena(reel, mostradas, cita(mostradas) !== null),
   );
   useEffect(() => {
     if (espera === null) return;
@@ -38,7 +48,9 @@ export default function ReelEnVivo({ estado, onEstreno }: { estado: Estado; onEs
   const estreno = completo && mostradas >= pasosDelReel(total);
   const enMesa = reelHasta(reel, mostradas);
   // La aprobación espera al estreno (pedido de Frank, run_f9008d9c: salía antes de terminar el Reel).
-  useEffect(() => onEstreno?.(estreno), [estreno, onEstreno]);
+  useEffect(() => {
+    onEstreno?.(estreno);
+  }, [estreno, onEstreno]);
   return (
     <div className="escenario-video reel-en-vivo">
       {estreno ? (
@@ -59,7 +71,7 @@ export default function ReelEnVivo({ estado, onEstreno }: { estado: Estado; onEs
             />
           </div>
           {/* Completo: sin el hueco que espera otra escena, y las escenas se iluminan una tras otra. */}
-          <TiraArmado armando={reel} cerrando verificadas={escenasVerificadas(estado, total)} />
+          <TiraArmado armando={reel} cerrando verificadas={escenasVerificadas(estado, total, reel)} />
         </>
       ) : (
         <>
@@ -67,10 +79,10 @@ export default function ReelEnVivo({ estado, onEstreno }: { estado: Estado; onEs
             armando={enMesa}
             accion={accionDelPaso(mostradas, total, completo) ?? accionReel(estado)}
             cerrando={false}
-            sello={citaDeEscena(estado, enMesa.escenas.length)}
+            sello={cita(enMesa.escenas.length)}
             tituloSello={tituloDelSello(estado)}
           />
-          <TiraArmado armando={enMesa} cerrando={false} verificadas={escenasVerificadas(estado, enMesa.escenas.length)} />
+          <TiraArmado armando={enMesa} cerrando={false} verificadas={escenasVerificadas(estado, enMesa.escenas.length, reel)} />
           {completo && (
             <button type="button" className="boton boton--secundaria boton--chico reel-saltar" onClick={() => setMostradas(pasosDelReel(total))}>
               Saltar al Reel ⏭

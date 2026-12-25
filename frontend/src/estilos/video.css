@@ -908,3 +908,28 @@
 @media (prefers-reduced-motion: reduce) {
   .sello-escena { animation: none; }
 }
+
+/* RV3i · Reel pedido después, desde un póster o un carrusel: elegir, verlo armarse y descargarlo. */
+.reel-a-pedido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-4);
+  min-width: 0;
+}
+.reel-a-pedido > .boton-play {
+  position: sticky; /* con los diez estilos a la vista, el botón no se pierde abajo */
+  bottom: var(--esp-3);
+  z-index: 2;
+}
+.reel-a-pedido > .boton-play:disabled {
+  opacity: 1; /* tapa las tarjetas que pasan por debajo */
+  background: #1b2340;
+  filter: none;
+}
+.reel-a-pedido > .escenario-video {
+  justify-self: center;
+}
+.paso.paso-video.paso-video--suelto {
+  grid-area: auto; /* en el formulario ocupa un área con nombre; acá no hay grilla de pasos */
+  grid-template-columns: minmax(0, 1fr);
+}

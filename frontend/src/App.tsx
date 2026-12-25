@@ -51,6 +51,9 @@ import { EscenarioReel } from "./video/EscenarioReel.tsx";
 import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
 import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
 import { useEstudioVideo } from "./video/useEstudioVideo.ts";
+import { ReelAPedido } from "./video/ReelAPedido.tsx";
+import { conPedido, type EtapaReel } from "./video/reelAPedido.ts";
+import type { PedidoVideo } from "./generar/api.ts";
 import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 // Las velocidades salen del reproductor (única fuente de verdad); no hay lista local.
@@ -431,7 +434,10 @@ function PantallaServidor({
   // Pedido de Frank (2026-12-15): con «Póster» o «Carrusel» solo no aparece la pestaña del Reel (la persona decidió en
   // el formulario). Queda «＋ Hacer un Reel con este…» en la descarga: al tocarlo aparecen las pestañas y se abre el Reel.
   const pidioReel = estado.run?.reel !== undefined;
-  const [reelAPedido, setReelAPedido] = useState(false);
+  // RV3i: al tocarlo, primero se elige (estilo, música, letras) y después el Reel se arma a la vista. null = no se pidió.
+  const [etapaReel, setEtapaReel] = useState<EtapaReel | null>(null);
+  const [pedidoReel, setPedidoReel] = useState<PedidoVideo | null>(null);
+  const reelAPedido = etapaReel !== null;
   const conPestanas = conVideo && !reelSolo && (pidioReel || reelAPedido);
   const pieza: Pieza = conVideo ? (piezaElegida ?? (reelSolo ? "video" : "carrusel")) : "carrusel";
   // «Editarlo con el Director»: el escenario pasa al estudio y el equipo muestra al Director (si no, su consigna
@@ -442,7 +448,15 @@ function PantallaServidor({
   useEffect(() => setReelEstrenado(false), [runId]);
   const aprobacionEnEspera = reelSolo && !conVideo && estado.revision !== null && !reelEstrenado;
   const verReel = pieza === "video" && reelSolo && !editarReel;
-  const video = useEstudioVideo(estado, runId);
+  const estadoVideo = useMemo(() => conPedido(estado, pedidoReel), [estado, pedidoReel]);
+  const video = useEstudioVideo(estadoVideo, runId);
+  const armarReel = (pedido: PedidoVideo) => {
+    setPedidoReel(pedido);
+    video.elegirEstilo(pedido.estilo);
+    video.elegirMusica(pedido.pista ?? undefined);
+    video.volverAlAutomatico(); // un guion anterior del Director no reemplaza lo que se acaba de elegir
+    setEtapaReel("armar");
+  };
   // Un evento que no cumple los contratos de ESTA pestaña puede ser solo una pestaña vieja: se pregunta la versión y,
   // si es eso, se recarga sola (el cartel lo avisa) en vez de mostrar el error. Si no, el error queda a la vista.
   const [pestanaVieja, setPestanaVieja] = useState(false);
@@ -513,11 +527,13 @@ function PantallaServidor({
               </Suspense>
             }
           />
+        ) : etapaReel !== null ? (
+          <ReelAPedido estado={estadoVideo} video={video} poster={esPoster(estado)} pedido={pedidoReel} etapa={etapaReel} irA={setEtapaReel} onArmar={armarReel} />
         ) : (
           <EscenarioVideo video={video} />
         )
       }
-      equipo={pieza === "video" && !verReel ? <EquipoVideo video={video} /> : undefined}
+      equipo={pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estudio") ? <EquipoVideo video={video} /> : undefined}
       lateral={
         <>
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
@@ -527,7 +543,7 @@ function PantallaServidor({
             alHacerReel={
               conVideo && !reelSolo && !pidioReel && !reelAPedido
                 ? () => {
-                    setReelAPedido(true);
+                    setEtapaReel("elegir");
                     setPieza("video");
                   }
                 : undefined

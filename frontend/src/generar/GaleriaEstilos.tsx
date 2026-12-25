@@ -17,6 +17,8 @@ interface Props {
   catalogo?: readonly FichaEstilo[];
   /** R3: con un tipo de publicación, los estilos que le van se marcan ★ y van primero. */
   publicacion?: Publicacion | undefined;
+  /** RV3i: todas las tarjetas a la vista (hay lugar y es la decisión principal), sin «Más estilos». */
+  todos?: boolean;
 }
 
 function Tarjeta({ ficha, elegida, nombre, ideal, onElegir }: {
@@ -33,21 +35,22 @@ function Tarjeta({ ficha, elegida, nombre, ideal, onElegir }: {
   );
 }
 
-export function GaleriaEstilos({ elegido, onElegir, catalogo: todos = CATALOGO_ESTILOS, publicacion }: Props) {
-  const catalogo = ordenarPorPublicacion(todos, publicacion);
+export function GaleriaEstilos({ elegido, onElegir, catalogo: completo = CATALOGO_ESTILOS, publicacion, todos = false }: Props) {
+  const catalogo = ordenarPorPublicacion(completo, publicacion);
   const dialogo = useRef<HTMLDialogElement>(null);
   const [tono, setTono] = useState<Tono | null>(null);
   const tonos = tonosDisponibles(catalogo);
+  const conGaleria = !todos && hayMasEstilos(catalogo);
   const cerrar = () => dialogo.current?.close();
 
   return (
     <>
       <div className="estilos-reel" role="radiogroup" aria-label="Estilo del video">
-        {estilosDestacados(catalogo, elegido).map((f) => (
+        {(todos ? catalogo : estilosDestacados(catalogo, elegido)).map((f) => (
           <Tarjeta key={f.id} ficha={f} elegida={f.id === elegido} ideal={recomendada(f, publicacion)} nombre="estilo-reel" onElegir={() => onElegir(f.id)} />
         ))}
       </div>
-      {hayMasEstilos(catalogo) && (
+      {conGaleria && (
         <button
           type="button"
           className="mas-estilos"
@@ -58,7 +61,7 @@ export function GaleriaEstilos({ elegido, onElegir, catalogo: todos = CATALOGO_E
         </button>
       )}
 
-      {hayMasEstilos(catalogo) && (
+      {conGaleria && (
         <dialog
           ref={dialogo}
           className="galeria-estilos"
@@ -68,7 +71,7 @@ export function GaleriaEstilos({ elegido, onElegir, catalogo: todos = CATALOGO_E
         >
           <div className="galeria-estilos-hoja">
             <header className="galeria-estilos-cabecera">
-              <h2 id="galeria-estilos-titulo">Elegí un estilo</h2>
+              <h2 id="galeria-estilos-titulo">Elige un estilo</h2>
               <button type="button" className="boton-icono" aria-label="Cerrar" onClick={cerrar}>✕</button>
             </header>
             <div className="galeria-estilos-tonos" role="group" aria-label="Filtrar por tono">

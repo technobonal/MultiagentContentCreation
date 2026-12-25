@@ -160,6 +160,9 @@ export type Idioma = "es" | "pt-BR";
 /** Permiso para usar las fotos de un PDF: se pregunta por fuente (cada una tiene sus derechos). */
 export type PermisoFotos = "pendiente" | "si" | "no";
 
+/** De dónde salen las fotos: del PDF (con permiso), las de la persona o ninguna. */
+export type OrigenFotos = "pdf" | "mias" | "ninguna";
+
 export interface Pedido {
   fuente: string;
   plantilla: string; // "auto" o el id de una plantilla
@@ -174,6 +177,7 @@ export interface Pedido {
   licencia: string;
   fotos: PermisoFotos;
   licenciaFotos: string; // con qué licencia se usan las fotos (va en cada foto y en el slide de fuentes)
+  origenFotos?: OrigenFotos; // lo último que eligió; con un PDF sin decidir no cuenta (ver `origenDeFotos`)
   fotosPorSlide?: FotosPorSlide; // SD1f-6: {slide: archivo} de tus fotos; los huecos sin foto tuya los llena el PDF
   // PO1-c3 · Póster: su plantilla (cada una es de un objetivo), su formato y el enlace que se vuelve QR.
   pieza?: Pieza;
@@ -205,6 +209,25 @@ export const MAX_FOTOS_PROPIAS = 5;
 export const LICENCIA_FOTOS_PROPIAS = "Fotos propias";
 
 export const esPdf = (nombre: string) => nombre.toLowerCase().endsWith(".pdf");
+
+/** Qué tarjeta de fotos está elegida. null = hay un PDF nuevo y falta decidir. */
+export function origenDeFotos(p: Pedido): OrigenFotos | null {
+  const elegido = p.origenFotos === "pdf" ? undefined : p.origenFotos;
+  if (!esPdf(p.fuente)) return elegido ?? "mias";
+  if (p.fotos === "si") return "pdf";
+  if (p.fotos === "pendiente") return null;
+  return elegido ?? (Object.keys(p.fotosPorSlide ?? {}).length > 0 ? "mias" : "ninguna");
+}
+
+/** Lo que cambia en el pedido al tocar una tarjeta (las fotos ya cargadas no se borran). */
+export const elegirOrigen = (p: Pedido, origen: OrigenFotos): Partial<Pedido> => ({
+  origenFotos: origen,
+  ...(esPdf(p.fuente) ? { fotos: origen === "pdf" ? "si" : "no" } : {}),
+});
+
+/** Las fotos propias que valen para lo elegido: con «Sin fotos» quedan guardadas, pero no se usan. */
+export const fotosVigentes = (p: Pedido, porSlide: FotosPorSlide): FotosPorSlide =>
+  origenDeFotos(p) === "ninguna" ? {} : porSlide;
 
 export type Respuesta<T> = { ok: true; datos: T } | { ok: false; error: string };
 
@@ -289,7 +312,8 @@ export function armarEntrada(p: Pedido): Record<string, unknown> {
   return entrada;
 }
 
-function armarEntradaPieza(p: Pedido): Record<string, unknown> {
+function armarEntradaPieza(pedido: Pedido): Record<string, unknown> {
+  const p = { ...pedido, fotosPorSlide: fotosVigentes(pedido, pedido.fotosPorSlide ?? {}) };
   if (p.pieza === "poster" && p.poster) return entradaPoster(p, p.poster);
   const entrada: Record<string, unknown> = {
     fuente: {
@@ -305,10 +329,7 @@ function armarEntradaPieza(p: Pedido): Record<string, unknown> {
       ...(p.publicacion ? { publicacion: p.publicacion } : {}), // R3: en el Reel orienta al Director
     },
   };
-  // Solo un PDF trae fotos, y solo con el permiso explícito de la persona (el póster no las usa).
-  if (esPdf(p.fuente) && p.fotos === "si" && p.pieza !== "poster") {
-    (entrada.fuente as Record<string, unknown>).licencia_fotos = p.licenciaFotos.trim();
-  }
+  permisoDelPdf(p, entrada);
   // c5-8e: el Reel solo no usa plantilla (lo que quedó guardado del carrusel no viaja). RV3f: sí las fotos del PDF.
   // c5-8f: sí lleva las fotos propias que la persona eligió para la portada y las escenas 2 y 3.
   if (esReelSolo(p)) {
@@ -339,6 +360,11 @@ function armarEntradaPieza(p: Pedido): Record<string, unknown> {
  * PO1-c3 · Entrada del póster: su plantilla fija (la del objetivo elegido) y, si hay, el enlace del QR.
  * PF1: y la foto propia del hueco del diseño, si eligió una (la tira ya filtró los huecos de esta plantilla).
  */
+/** Solo un PDF trae fotos, y solo con el permiso explícito de la persona. */
+function permisoDelPdf(p: Pedido, entrada: Record<string, unknown>): void {
+  if (esPdf(p.fuente) && p.fotos === "si") (entrada.fuente as Record<string, unknown>).licencia_fotos = p.licenciaFotos.trim();
+}
+
 function entradaPoster(p: Pedido, poster: NonNullable<Pedido["poster"]>): Record<string, unknown> {
   const entrada: Record<string, unknown> = {
     fuente: {
@@ -354,6 +380,7 @@ function entradaPoster(p: Pedido, poster: NonNullable<Pedido["poster"]>): Record
       ...(p.efecto && p.efecto !== "auto" ? { efecto: p.efecto } : {}),
     },
   };
+  permisoDelPdf(p, entrada);
   const imagenes = imagenesDe(p.fotosPorSlide ?? {}, LICENCIA_FOTOS_PROPIAS).slice(0, MAX_FOTOS_PROPIAS);
   const recursos: Record<string, unknown> = {};
   if (p.enlace?.trim()) recursos.enlace = p.enlace.trim();
@@ -373,20 +400,20 @@ export function dondeVaElCredito(p: Pedido): string {
   return esReelSolo(p) ? "el pie del Reel" : p.pieza === "poster" ? "el pie del póster" : "el último slide";
 }
 
-export function faltantes(p: Pedido): string[] {
+/** `conFotos`: el diseño elegido tiene lugar para fotos (un póster podría no tenerlo: ahí no hay nada que decidir). */
+export function faltantes(p: Pedido, conFotos = true): string[] {
   const f: string[] = [];
   if (!p.fuente) f.push("Elegí o subí una fuente.");
   if (p.atribucion.trim().length < 2) f.push(`Escribí quién es el autor de la fuente (va en ${dondeVaElCredito(p)}).`);
   if (p.licencia.trim().length < 2) f.push("Escribí la licencia de la fuente.");
   if (p.pieza === "poster") {
-    // El póster no usa fotos del PDF: no hace falta decidir su permiso.
     if (!p.poster) f.push("Elegí el tipo de póster.");
     if (!enlaceValido(p.enlace)) f.push("El enlace tiene que empezar con https:// (o dejalo vacío).");
-    return f;
   }
-  if (esPdf(p.fuente) && p.fotos === "pendiente") f.push("Decidí si se pueden usar las fotos del PDF (botón 📷).");
+  if (!conFotos) return f;
+  if (esPdf(p.fuente) && p.fotos === "pendiente") f.push("Elige de dónde salen las fotos: del PDF, tuyas o sin fotos.");
   if (esPdf(p.fuente) && p.fotos === "si" && p.licenciaFotos.trim().length < 2)
-    f.push("Escribí la licencia de las fotos (por ejemplo «Fotos propias del autor»).");
+    f.push("Escribe la licencia de las fotos (por ejemplo «Fotos propias del autor»).");
   return f;
 }
 

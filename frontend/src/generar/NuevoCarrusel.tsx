@@ -7,7 +7,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
+  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, elegirOrigen, origenDeFotos, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
   subirFuente, tieneSubmenu,
   nombreCorto,
   resumenPedido,
@@ -15,6 +15,7 @@ import {
 import type { Entrega, Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
 import { PasoVideo } from "./PasoVideo.tsx";
 import { FotosDelCarrusel } from "./FotosDelCarrusel.tsx";
+import { OrigenFotos } from "./OrigenFotos.tsx";
 import { HUECOS_POR_DEFECTO, HUECOS_REEL, depurar, tocarFoto, urlsPorHueco } from "./tiraFotos.ts";
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
@@ -148,7 +149,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     : esReelSolo(pedido) ? HUECOS_REEL // c5-8f: portada y escenas 2 y 3
     : plantilla?.huecos?.length ? plantilla.huecos : HUECOS_POR_DEFECTO;
   const porSlide = useMemo(() => depurar(pedido.fotosPorSlide ?? {}, huecos), [pedido.fotosPorSlide, huecos]);
-  const urlsFotos = useMemo(() => urlsPorHueco(porSlide, huecos), [porSlide, huecos]);
+  const origen = origenDeFotos(pedido);
+  const urlsFotos = useMemo(
+    () => urlsPorHueco(origen === "ninguna" ? {} : porSlide, huecos), [porSlide, huecos, origen],
+  );
 
   // Sube una fuente desde la zona de archivos y la deja elegida; devuelve el error (o null) para mostrarlo ahí.
   async function subir(f: File): Promise<string | null> {
@@ -203,7 +207,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     cambiar({ poster: { plantilla: otro.id, formato: otro.formato ?? "poster_4x5", objetivo: otro.tipo_mensaje ?? "" } });
   }, [pedido.poster, posters]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const falta = faltantes(pedido);
+  const falta = faltantes(pedido, huecos.length > 0);
   const listo = falta.length === 0 && ocupado === null;
 
   return (
@@ -240,25 +244,14 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             onFotoSubida={(foto) => {
               // Soltada en la zona de Fuente: queda en tus fotos y entra sola al primer hueco libre de la tira.
               setFotos((actuales) => [foto, ...actuales]);
-              setPedido((p) => ({ ...p, fotosPorSlide: tocarFoto(depurar(p.fotosPorSlide ?? {}, huecos), foto.nombre, huecos, null) }));
+              // Con «Sin fotos» elegido, soltar una foto es cambiar de idea: pasa a «Mis fotos».
+              setPedido((p) => ({ ...p, ...(origenDeFotos(p) === "ninguna" ? elegirOrigen(p, "mias") : {}), fotosPorSlide: tocarFoto(depurar(p.fotosPorSlide ?? {}, huecos), foto.nombre, huecos, null) }));
             }}
           />
-          {/* Lo que es DE la fuente, junto: su crédito y el permiso de sus fotos (antes, dos tarjetas sueltas). */}
+          {/* El permiso de sus fotos vive en el paso «Fotos» (OrigenFotos), con la otra mitad de la decisión. */}
           <div className="de-esta-fuente">
             <p className="de-esta-fuente-titulo">De esta fuente</p>
             <Credito donde={dondeVaElCredito(pedido)} atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
-            {esPdf(pedido.fuente) && !esPoster && (
-              <PermisoDeFotos
-                permiso={pedido.fotos}
-                donde={reelSolo ? "el Reel" : "el carrusel"}
-                licencia={pedido.licenciaFotos}
-                onDecidir={(permiso) => {
-                  recordarPermiso(pedido.fuente, permiso);
-                  cambiar({ fotos: permiso });
-                }}
-                onLicencia={(licenciaFotos) => cambiar({ licenciaFotos })}
-              />
-            )}
           </div>
         </div>
       </div>
@@ -332,27 +325,35 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         <div className="paso-cuerpo">
           <p id="titulo-fotos" className="paso-titulo">
             {reelSolo ? (
-              <>
-                Fotos del Reel <span className="paso-opcional">(opcional)</span>
-              </>
+              "Fotos del Reel"
             ) : esPoster ? (
-              <>
-                Foto del póster <span className="paso-opcional">(opcional)</span>
-              </>
+              "Foto del póster"
             ) : (
               "Fotos del carrusel"
             )}
           </p>
-          <FotosDelCarrusel
-            huecos={huecos}
-            porSlide={porSlide}
-            onPorSlide={(fotosPorSlide) => cambiar({ fotosPorSlide })}
-            fotos={fotos}
-            setFotos={setFotos}
-            delPdf={!esPoster && esPdf(pedido.fuente) && pedido.fotos === "si"}
-            poster={esPoster}
-            ocupado={ocupado === "iniciando"}
-          />
+          <OrigenFotos
+            fuente={pedido.fuente}
+            origen={origen}
+            singular={esPoster}
+            licencia={pedido.licenciaFotos}
+            onElegir={(o) => {
+              if (esPdf(pedido.fuente)) recordarPermiso(pedido.fuente, o === "pdf" ? "si" : "no");
+              cambiar(elegirOrigen(pedido, o));
+            }}
+            onLicencia={(licenciaFotos) => cambiar({ licenciaFotos })}
+          >
+            <FotosDelCarrusel
+              huecos={huecos}
+              porSlide={porSlide}
+              onPorSlide={(fotosPorSlide) => cambiar({ fotosPorSlide })}
+              fotos={fotos}
+              setFotos={setFotos}
+              delPdf={origen === "pdf"}
+              poster={esPoster}
+              ocupado={ocupado === "iniciando"}
+            />
+          </OrigenFotos>
         </div>
       </div>
       )}
@@ -612,62 +613,6 @@ function PasosPoster({
         </div>
       </div>
     </>
-  );
-}
-
-/**
- * Permiso para usar las fotos del PDF. Mientras no se decide, la tarjeta TITILA (aurora) y el ▶ explica que falta
- * decidir: nadie publica fotos ajenas sin querer. Decidido, queda una línea tranquila con «Cambiar».
- */
-function PermisoDeFotos({
-  permiso,
-  donde,
-  licencia,
-  onDecidir,
-  onLicencia,
-}: {
-  permiso: PermisoFotos;
-  donde: string;
-  licencia: string;
-  onDecidir: (p: PermisoFotos) => void;
-  onLicencia: (texto: string) => void;
-}) {
-  if (permiso === "pendiente") {
-    return (
-      <div className="permiso-fotos permiso-pendiente" role="group" aria-labelledby="permiso-fotos-texto">
-        <p id="permiso-fotos-texto">
-          <span aria-hidden="true">📷</span> <strong>Este PDF puede traer fotos.</strong> ¿Tenés permiso para usarlas
-          en {donde}?
-        </p>
-        <div className="permiso-botones">
-          <button type="button" className="boton boton--principal permiso-si" onClick={() => onDecidir("si")}>
-            Sí, usar las fotos
-          </button>
-          <button type="button" className="boton boton--secundaria" onClick={() => onDecidir("no")}>
-            No, solo texto
-          </button>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="permiso-fotos permiso-decidido">
-      {permiso === "si" ? (
-        <label className="permiso-licencia">
-          <span>
-            <span aria-hidden="true">📷</span> Fotos del PDF · licencia
-          </span>
-          <input value={licencia} onChange={(e) => onLicencia(e.currentTarget.value)} />
-        </label>
-      ) : (
-        <span>
-          <span aria-hidden="true">📷</span> Sin fotos del PDF
-        </span>
-      )}
-      <button type="button" className="boton boton--sutil boton--chico permiso-cambiar" onClick={() => onDecidir("pendiente")}>
-        Cambiar
-      </button>
-    </div>
   );
 }
 

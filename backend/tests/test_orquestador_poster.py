@@ -19,7 +19,7 @@ ENTRADA = json.loads(
 ENTRADA.pop("$comment", None)
 
 
-def _correr(respuesta: str, entrada: dict | None = None):
+def _correr(respuesta: str, entrada: dict | None = None, **agentes):
     entrada = entrada or ENTRADA
     resolucion, motivos = resolver(entrada, cargar_fichas())
     assert motivos == []
@@ -31,7 +31,7 @@ def _correr(respuesta: str, entrada: dict | None = None):
     async def principal():
         ejecucion = Ejecucion("run_poster1", entrada, resolucion, "real")
         # Todo evento pasa por el validador del contrato al emitirse: si uno no cumpliera, el run quedaría FALLIDO.
-        await ejecutar_run_real(ejecucion, fuente, ClienteFalso([respuesta]), {}, Agentes(dormir=dormir),
+        await ejecutar_run_real(ejecucion, fuente, ClienteFalso([respuesta]), {}, Agentes(dormir=dormir, **agentes),
                                 esperar_aprobacion=False)
         return ejecucion
 
@@ -128,6 +128,29 @@ def test_pf1_la_foto_propia_se_coloca_en_el_hueco_del_poster(monkeypatch):
     tipos = [x["tipo"] for x in e.eventos]
     assert tipos.index("colocar_imagen") < tipos.index("verificacion_fidelidad")
     assert e.eventos[-1]["payload"]["estado_final"] == "aprobada"
+
+
+@pytest.mark.parametrize("licencia", ["Fotos con permiso", None])
+def test_el_poster_usa_la_foto_del_pdf_solo_con_permiso(monkeypatch, licencia):
+    import io
+
+    from PIL import Image
+
+    from app import config
+    from app.agentes.foto_de_fuente import FotoPreparada
+
+    monkeypatch.setattr(config, "FOTOS_LICENCIA", "")
+    salida = io.BytesIO()
+    Image.new("RGB", (1080, 360), "teal").save(salida, "JPEG")
+
+    async def preparar(fuente, huecos, **kw):
+        return {h.campo: FotoPreparada(salida.getvalue(), "image/jpeg", 2, "Imagen de la página 2 de la fuente") for h in huecos}
+
+    entrada = json.loads(json.dumps(ENTRADA))
+    if licencia:
+        entrada["fuente"]["licencia_fotos"] = licencia
+    e = _correr(_respuesta(), entrada, preparar_fotos=preparar)
+    assert e.fallo is None and [x["payload"]["licencia"] for x in _de(e, "colocar_imagen")] == ([licencia] if licencia else [])
 
 
 def test_pf1_sin_foto_el_poster_usa_la_disposicion_sin_foto():

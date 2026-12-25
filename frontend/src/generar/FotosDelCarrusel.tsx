@@ -107,7 +107,7 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
       }
     } catch (exc) {
       // Pase lo que pase, la tira no queda trabada en «Subiendo…»: se avisa y se puede volver a intentar.
-      problemas.push(`No se pudo subir la foto (${exc instanceof Error ? exc.message : "error inesperado"}). Probá de nuevo.`);
+      problemas.push(`No se pudo subir la foto (${exc instanceof Error ? exc.message : "error inesperado"}). Inténtalo de nuevo.`);
     } finally {
       setSubiendo(null);
     }
@@ -122,7 +122,7 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
     e.stopPropagation();
     setSobre(null);
     if (ocupado || subiendo) {
-      setAviso("Esperá a que termine la subida en curso y volvé a soltarla.");
+      setAviso("Espera a que termine la subida en curso y vuelve a soltarla.");
       return;
     }
     const archivos = Array.from(e.dataTransfer.files);
@@ -169,9 +169,9 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
     ? `Subiendo ${subiendo}…`
     : huecoCursor
       ? porSlide[huecoCursor.slide]
-        ? `Tocá la nueva foto para ${rotuloDe(huecoCursor)}.`
-        : `Tocá una foto para ${rotuloDe(huecoCursor)}.`
-      : "Están todos los slides con foto. Tocá un slide para cambiar la suya.";
+        ? `Toca la nueva foto para ${rotuloDe(huecoCursor)}.`
+        : `Toca una foto para ${rotuloDe(huecoCursor)}.`
+      : "Todos tienen foto. Toca uno para cambiarla.";
 
   return (
     <div
@@ -211,7 +211,7 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
                   sobre === h.slide ? "tira-sobre" : "",
                 ].join(" ")}
                 aria-current={esCursor ? "step" : undefined}
-                aria-label={`${rotulo}: ${nombre ?? vacio}.${esCursor ? " Elegido: tocá una foto de abajo." : " Tocá para elegirlo."}`}
+                aria-label={`${rotulo}: ${nombre ?? vacio}.${esCursor ? " Elegido: toca una foto de abajo." : " Toca para elegirlo."}`}
                 disabled={ocupado}
                 draggable={Boolean(nombre)}
                 onDragStart={(e) => e.dataTransfer.setData(ARRASTRE_SLIDE, String(h.slide))}
@@ -302,7 +302,7 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
                   title={`${f.nombre} · ${medidaFoto(f.ancho, f.alto)}`}
                   aria-label={
                     enCursor
-                      ? `${f.nombre}, la de este slide: tocá para quitarla`
+                      ? `${f.nombre}, la de este slide: toca para quitarla`
                       : en !== null
                         ? `${f.nombre}, ahora en el slide ${en}: moverla al elegido`
                         : `Poner ${f.nombre} en el slide elegido`
@@ -331,7 +331,7 @@ export function FotosDelCarrusel({ huecos, porSlide, onPorSlide, fotos, setFotos
           })}
         </ul>
         {fotos.length === 0 && !subiendo && (
-          <p className="biblioteca-vacia">{poster ? "Todavía no subiste fotos: tocá «Subir» o arrastrá una sobre el hueco." : "Todavía no subiste fotos: tocá «Subir» o arrastralas sobre un slide."}</p>
+          <p className="biblioteca-vacia">{poster ? "Todavía no subiste fotos: toca «Subir» o arrastra una sobre el hueco." : "Todavía no subiste fotos: toca «Subir» o arrástralas sobre un slide."}</p>
         )}
       </div>
 

@@ -35,7 +35,7 @@ export interface EstudioVideo {
   /** S4: la pista que suena (null = «Sin música»), la sugerida del estilo y cómo cambiarla. */
   readonly pista: Pista | null;
   readonly sugerida: string;
-  readonly elegirMusica: (id: string | null) => void;
+  readonly elegirMusica: (id: EleccionMusica) => void; // undefined = la sugerida del estilo
   /** VL2a: mientras el Director trabaja, las escenas que ya llegaron (con las fotos que él eligió, F2); si no, null. */
   readonly armando: Guion | null;
 }

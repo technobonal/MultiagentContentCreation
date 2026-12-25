@@ -113,6 +113,7 @@ async def correr_poster(
     """Del inicio a `aprobacion_solicitada` (incluida). Devuelve el `_Cierre` que termina `_finalizar`."""
     from app.runs.orquestador_real import (  # import diferido: orquestador_real despacha hacia este módulo
         _Cierre, _colocar_fotos, _emitir_arte, _fotos_propias, _payload_fuente_indexada, _payload_plantilla,
+        _preparar_fotos,
         disposiciones_sin_foto, ficha_con_disposiciones,
     )
 
@@ -130,7 +131,9 @@ async def correr_poster(
     # PF1: la foto propia (si el diseño tiene hueco y la persona eligió una) se prepara ANTES de escribir, como en el
     # carrusel: si su forma cambia la disposición, el Director escribe con los límites de esa disposición.
     with medidor.etapa("fotos"):
-        fotos = await asyncio.to_thread(_fotos_propias, ejecucion)
+        propias = await asyncio.to_thread(_fotos_propias, ejecucion)
+        # RV3g: con el permiso de la persona, el PDF llena el hueco que no tiene foto propia (como en el carrusel).
+        fotos = {**await _preparar_fotos(ejecucion, fuente, agentes, ocupados=frozenset(propias)), **propias}
     if any(getattr(f, "disposicion", "base") != "base" for f in fotos.values()):
         resolucion = replace(resolucion, ficha=ficha_con_disposiciones(ficha_plantilla, huecos_de_ficha(ficha_plantilla), fotos))
         ejecucion.resolucion = resolucion  # revisor, semáforo y reverificación miden contra el mismo espacio

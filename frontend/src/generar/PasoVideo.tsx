@@ -20,6 +20,9 @@ import { GaleriaEstilos } from "./GaleriaEstilos.tsx";
 import type { Publicacion } from "./publicacion.ts";
 import { EFECTOS, LetrasConEfecto } from "./SlidesEspeciales.tsx";
 
+/** El pedido mientras se elige: el estilo puede faltar (RV3i: el Reel a pedido no trae ninguno marcado). */
+export type BorradorVideo<E extends EstiloVideo | null = EstiloVideo | null> = Omit<PedidoVideo, "estilo"> & { estilo: E };
+
 /** R2 · Las partes del Reel que pueden llevar el efecto, como mini pantallas con su texto de muestra. */
 const LUGARES: readonly { id: LugarEfecto; nombre: string; desc: string; muestra: string }[] = [
   { id: "titulo", nombre: "Portada", desc: "y frases", muestra: "Aa" },
@@ -39,7 +42,7 @@ function LugaresEfecto({ elegidos, efecto, onCambiar }: {
   return (
     <div className="submenu-fila">
       <p className="submenu-ayuda">
-        <strong>¿En qué partes del Reel?</strong> Tocá una pantalla para ponerle o sacarle el efecto.
+        <strong>¿En qué partes del Reel?</strong> Toca una pantalla para ponerle o quitarle el efecto.
       </p>
       <div className="lugares-reel" role="group" aria-label="En qué partes del Reel va el efecto">
         {LUGARES.map((l) => {
@@ -74,7 +77,7 @@ function LugaresEfecto({ elegidos, efecto, onCambiar }: {
 
 /** Lugares y letra se acomodan entre sí: ninguna casilla = «Sin efecto»; tildar una sin efecto elige uno (Peluche en
  * el Reel solo; con pieza, el de la pieza); elegir un efecto sin casillas las tilda todas. Las tres = sin valor. */
-export function conLugares(video: PedidoVideo, lugares: LugarEfecto[], principal: boolean): PedidoVideo {
+export function conLugares<E extends EstiloVideo | null>(video: BorradorVideo<E>, lugares: LugarEfecto[], principal: boolean): BorradorVideo<E> {
   if (lugares.length === 0) return { ...video, efecto: "ninguno", efectoEn: undefined };
   const sinEfecto = (video.efecto ?? (principal ? "ninguno" : "auto")) === "ninguno";
   const efecto = sinEfecto ? (principal ? "peluche" : undefined) : video.efecto;
@@ -90,33 +93,39 @@ const efectosReel = (principal: boolean) =>
 // El selector de música (con su reproductor de muestras) se carga recién cuando la persona quiere elegir.
 const SelectorMusica = lazy(() => import("../video/SelectorMusica.tsx"));
 
-interface Props {
-  numero: number;
-  video: PedidoVideo;
+interface Props<E extends EstiloVideo | null> {
+  numero?: number; // sin número, es una decisión suelta (el Reel a pedido)
+  titulo?: string;
+  ayuda?: string;
+  todos?: boolean; // todos los estilos a la vista, sin «Más estilos»
+  video: BorradorVideo<E>;
   principal: boolean; // «Reel» solo: el MP4 es la entrega principal
-  onCambiar: (video: PedidoVideo) => void;
+  onCambiar: (video: BorradorVideo<E | EstiloVideo>) => void;
   publicacion?: Publicacion | undefined; // R3: recomienda los estilos que le van
   /** c5-8e: en la columna derecha (Reel solo), con la vista previa arriba (`children`). */
   columna?: boolean;
   children?: ReactNode;
 }
 
-export function PasoVideo({ numero, video, principal, onCambiar, publicacion, columna = false, children }: Props) {
+export function PasoVideo<E extends EstiloVideo | null>({
+  numero, titulo, ayuda, todos = false, video, principal, onCambiar, publicacion, columna = false, children,
+}: Props<E>) {
   const elijoYo = video.pista !== null;
   return (
-    <fieldset className={columna ? "paso paso-video paso-video--columna" : "paso paso-video"}>
-      <span className="paso-numero" aria-hidden="true">{numero}</span>
+    <fieldset className={columna ? "paso paso-video paso-video--columna" : numero === undefined ? "paso paso-video paso-video--suelto" : "paso paso-video"}>
+      {numero !== undefined && <span className="paso-numero" aria-hidden="true">{numero}</span>}
       <div className="paso-cuerpo">
-        <legend className="paso-titulo">{principal ? "Estilo y música" : "Video para Reels"}</legend>
+        <legend className="paso-titulo">{titulo ?? (principal ? "Estilo y música" : "Video para Reels")}</legend>
         <p className="paso-ayuda">
-          {principal
-            ? "El Director del Reel lo escribe desde tu fuente en segundos, con cada dato verificado. Lo mirás, lo aprobás y se descarga."
-            : "Cuando apruebes la pieza, el Director arma el Reel solo, con sus textos ya verificados."}
+          {ayuda ?? (principal
+            ? "El Director del Reel lo escribe desde tu fuente en segundos, con cada dato verificado. Lo miras, lo apruebas y se descarga."
+            : "Cuando apruebes la pieza, el Director arma el Reel solo, con sus textos ya verificados.")}
         </p>
         {children}
 
-        <GaleriaEstilos elegido={video.estilo} publicacion={publicacion} onElegir={(id) => onCambiar({ ...video, estilo: id as EstiloVideo })} />
+        <GaleriaEstilos elegido={video.estilo ?? ""} todos={todos} publicacion={publicacion} onElegir={(id) => onCambiar({ ...video, estilo: id as EstiloVideo })} />
 
+        {numero === undefined && <p className="paso-titulo">Música</p>}
         <div className="segmentos musica-reel" role="radiogroup" aria-label="Música del video">
           <label className={!elijoYo ? "segmento segmento-activo" : "segmento"}>
             <input type="radio" name="musica-reel" checked={!elijoYo} onChange={() => onCambiar({ ...video, pista: null })} />
@@ -144,7 +153,7 @@ export function PasoVideo({ numero, video, principal, onCambiar, publicacion, co
           </Suspense>
         )}
 
-        {ESTILOS_CON_EFECTO.includes(video.estilo) && (
+        {(video.estilo === null || ESTILOS_CON_EFECTO.includes(video.estilo)) && (
           <LetrasConEfecto
             nombre="efecto-reel"
             efecto={video.efecto ?? (principal ? "ninguno" : "auto")}
