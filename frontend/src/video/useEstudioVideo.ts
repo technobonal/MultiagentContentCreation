@@ -45,8 +45,19 @@ export function problemasDe(guion: Guion): string[] {
   return forma.ok ? reglasGuion(guion) : forma.errores.map((e) => `${e.ruta}: ${e.mensaje}`);
 }
 
+/**
+ * Estilo con el que abre el estudio: el que la persona pidió en el formulario (`reel_estilo`) y, si no pidió ninguno,
+ * el primero del catálogo (2026-12-25, pedido de Frank: elegía Shōnen y el Director abría en Tipografía cinética).
+ */
+export function estiloInicial(estado: Estado): Estilo {
+  return estado.run?.reel_estilo ?? CATALOGO_ESTILOS[0]!.id;
+}
+
 export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVideo {
-  const [estilo, elegirEstilo] = useState<Estilo>(CATALOGO_ESTILOS[0]!.id);
+  // Lo que la persona toca en la tira manda; mientras no toque nada, va el estilo pedido (llega con el run).
+  const [elegido, elegirEstilo] = useState<Estilo | null>(null);
+  useEffect(() => elegirEstilo(null), [runId]);
+  const estilo = elegido ?? estiloInicial(estado);
   const [director, despachar] = useReducer(reducirDirector, DIRECTOR_INICIAL);
   const automaticos = useMemo(
     () => Object.fromEntries(CATALOGO_ESTILOS.map((f) => [f.id, guionDesdeEstado(estado, f.id)])),
