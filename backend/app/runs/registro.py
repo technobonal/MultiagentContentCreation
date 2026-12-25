@@ -32,7 +32,7 @@ log = logging.getLogger(__name__)
 REFERENCIA_IMAGEN = re.compile(r"[a-z0-9_-]{1,40}")
 MIME_IMAGEN = ("image/jpeg", "image/png")
 IMAGEN_MAX_BYTES = 2 * 1024 * 1024
-IMAGENES_MAX_POR_RUN = 8
+IMAGENES_MAX_POR_RUN = 14  # las de la pieza (hasta 8) y las del Reel pedido después (hasta 6, RV3k)
 
 
 class EstadoRun(str, Enum):
@@ -160,6 +160,12 @@ class Ejecucion:
         if referencia not in self._imagenes and len(self._imagenes) >= IMAGENES_MAX_POR_RUN:
             raise ValueError(f"Un run guarda como mucho {IMAGENES_MAX_POR_RUN} imágenes.")
         self._imagenes[referencia] = (datos, mime)
+
+    def quitar_imagenes(self, prefijo: str, salvo: set[str]) -> None:
+        """Saca las imágenes cuya referencia empieza con `prefijo`, menos las de `salvo` (RV3k: las del Reel anterior)."""
+        for referencia in [r for r in self._imagenes if r.startswith(prefijo) and r not in salvo]:
+            del self._imagenes[referencia]
+            self.imagenes_guardadas.discard(referencia)
 
     def obtener_imagen(self, referencia: str) -> tuple[bytes, str] | None:
         """(bytes, MIME) de la imagen guardada, o None si no existe."""

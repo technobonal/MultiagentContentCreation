@@ -179,6 +179,9 @@ export interface Pedido {
   licenciaFotos: string; // con qué licencia se usan las fotos (va en cada foto y en el slide de fuentes)
   origenFotos?: OrigenFotos; // lo último que eligió; con un PDF sin decidir no cuenta (ver `origenDeFotos`)
   fotosPorSlide?: FotosPorSlide; // SD1f-6: {slide: archivo} de tus fotos; los huecos sin foto tuya los llena el PDF
+  // Con «Del PDF», las tuyas que reemplazan alguna. Aparte de `fotosPorSlide` y atadas a su fuente: una foto recordada
+  // de otro trabajo no le gana al PDF (run_b88556dc).
+  fotosSobrePdf?: { fuente: string; porSlide: FotosPorSlide };
   // PO1-c3 · Póster: su plantilla (cada una es de un objetivo), su formato y el enlace que se vuelve QR.
   pieza?: Pieza;
   poster?: { plantilla: string; formato: string; objetivo: string };
@@ -225,9 +228,18 @@ export const elegirOrigen = (p: Pedido, origen: OrigenFotos): Partial<Pedido> =>
   ...(esPdf(p.fuente) ? { fotos: origen === "pdf" ? "si" : "no" } : {}),
 });
 
-/** Las fotos propias que valen para lo elegido: con «Sin fotos» quedan guardadas, pero no se usan. */
-export const fotosVigentes = (p: Pedido, porSlide: FotosPorSlide): FotosPorSlide =>
-  origenDeFotos(p) === "ninguna" ? {} : porSlide;
+/** Las fotos propias que valen para lo elegido: con «Sin fotos», ninguna; con «Del PDF», solo las que se pusieron ahí
+ * (en el póster, que lleva una sola, manda el PDF). Las de «Mis fotos» quedan guardadas para cuando se vuelva. */
+export function fotosVigentes(p: Pedido): FotosPorSlide {
+  const origen = origenDeFotos(p);
+  if (origen === "ninguna") return {};
+  if (origen !== "pdf") return p.fotosPorSlide ?? {};
+  return p.pieza !== "poster" && p.fotosSobrePdf?.fuente === p.fuente ? p.fotosSobrePdf.porSlide : {};
+}
+
+/** Guarda la tira en el lugar de lo elegido (ver `fotosVigentes`). */
+export const conFotosVigentes = (p: Pedido, porSlide: FotosPorSlide): Partial<Pedido> =>
+  origenDeFotos(p) === "pdf" ? { fotosSobrePdf: { fuente: p.fuente, porSlide } } : { fotosPorSlide: porSlide };
 
 export type Respuesta<T> = { ok: true; datos: T } | { ok: false; error: string };
 
@@ -245,7 +257,7 @@ async function motivo(r: Response): Promise<string> {
   return `El servidor respondió ${r.status}.`;
 }
 
-async function pedir<T>(url: string, init: RequestInit | undefined, llamar: Llamar): Promise<Respuesta<T>> {
+export async function pedir<T>(url: string, init: RequestInit | undefined, llamar: Llamar): Promise<Respuesta<T>> {
   let r: Response;
   try {
     r = await llamar(url, init);
@@ -313,7 +325,7 @@ export function armarEntrada(p: Pedido): Record<string, unknown> {
 }
 
 function armarEntradaPieza(pedido: Pedido): Record<string, unknown> {
-  const p = { ...pedido, fotosPorSlide: fotosVigentes(pedido, pedido.fotosPorSlide ?? {}) };
+  const p = { ...pedido, fotosPorSlide: fotosVigentes(pedido) };
   if (p.pieza === "poster" && p.poster) return entradaPoster(p, p.poster);
   const entrada: Record<string, unknown> = {
     fuente: {

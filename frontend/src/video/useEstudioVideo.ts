@@ -10,7 +10,7 @@ import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { Estado } from "../timeline/types.ts";
 import { validarGuion } from "../lib/validar.ts";
 import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
-import { sinImagenes } from "./reelAPedido.ts";
+import { conFotos, type FotosReel } from "./reelAPedido.ts";
 import { reglasGuion } from "./reglasGuion.ts";
 import { useDescargaMp4, type EstadoRender } from "./mp4.ts";
 import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector, type EstadoDirector } from "./director.ts";
@@ -54,8 +54,8 @@ export function estiloInicial(estado: Estado): Estilo {
   return estado.run?.reel_estilo ?? CATALOGO_ESTILOS[0]!.id;
 }
 
-/** `sinFotos` (RV3j): la persona pidió el Reel sin las fotos; vale también para el guion del Director. */
-export function useEstudioVideo(estado: Estado, runId: string | null, sinFotos = false): EstudioVideo {
+/** `fotos` (RV3k): las elegidas para el Reel a pedido ({} = ninguna); valen también para el guion del Director. */
+export function useEstudioVideo(estado: Estado, runId: string | null, fotos?: FotosReel): EstudioVideo {
   // Lo que la persona toca en la tira manda; mientras no toque nada, va el estilo pedido (llega con el run).
   const [elegido, elegirEstilo] = useState<Estilo | null>(null);
   useEffect(() => elegirEstilo(null), [runId]);
@@ -66,16 +66,16 @@ export function useEstudioVideo(estado: Estado, runId: string | null, sinFotos =
       Object.fromEntries(
         CATALOGO_ESTILOS.map((f) => {
           const g = guionDesdeEstado(estado, f.id);
-          return [f.id, g && sinFotos ? sinImagenes(g) : g];
+          return [f.id, g && conFotos(g, fotos)];
         }),
       ),
-    [estado, sinFotos],
+    [estado, fotos],
   );
   // F2: el Director elige las fotos (el backend ya pone la ruta real del run): se respeta su elección tal cual.
   const delDirector = useMemo(() => {
     const g = director.guion?.estilo === estilo ? director.guion : null;
-    return g && sinFotos ? sinImagenes(g) : g;
-  }, [director.guion, estilo, sinFotos]);
+    return g && conFotos(g, fotos);
+  }, [director.guion, estilo, fotos]);
   // S4: la música va encima del guion (automático o del Director) y viaja igual al reproductor y al MP4.
   const [eleccionMusica, elegirMusica] = useState<EleccionMusica>(undefined);
   // DM1: cuando llega el guion del Director con su música, esa pasa a ser la elegida (la persona puede cambiarla).
@@ -92,9 +92,9 @@ export function useEstudioVideo(estado: Estado, runId: string | null, sinFotos =
   const armando = useMemo(
     () =>
       director.fase === "trabajando" && molde
-        ? { ...conLetra(conMusica(molde, null), estado), estilo, escenas: sinFotos ? sinImagenes({ ...molde, escenas: [...director.escenas] }).escenas : [...director.escenas] }
+        ? { ...conLetra(conMusica(molde, null), estado), estilo, escenas: conFotos({ ...molde, escenas: [...director.escenas] }, fotos).escenas }
         : null,
-    [director.fase, director.escenas, molde, estilo, estado, sinFotos],
+    [director.fase, director.escenas, molde, estilo, estado, fotos],
   );
   const problemas = useMemo(() => (guion ? problemasDe(guion) : []), [guion]);
   const { estado: mp4, descargar: descargarMp4 } = useDescargaMp4(runId, problemas.length ? null : guion);

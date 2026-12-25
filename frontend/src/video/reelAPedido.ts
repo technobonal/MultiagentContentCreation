@@ -4,13 +4,27 @@
  * La persona elige estilo, música y letras (nada viene decidido) y su elección se guarda sobre el estado del run,
  * como si la hubiera pedido en el formulario: el estudio, la mesa y el MP4 la leen del mismo lugar de siempre.
  */
-import type { Estilo, Guion } from "@video/guion";
-import type { PedidoVideo } from "../generar/api.ts";
+import type { Estilo, Guion, Imagen } from "@video/guion";
+import { pedir, type PedidoVideo, type Respuesta } from "../generar/api.ts";
+import type { FotosPorSlide, HuecoImagen } from "../generar/tiraFotos.ts";
 import type { Estado } from "../timeline/types.ts";
-import { fotoDeSlide } from "./guionDesdeEstado.ts";
+import { fotoDeSlide, guionDesdeEstado } from "./guionDesdeEstado.ts";
 
-/** Lo que se elige acá: lo del formulario y, además, si el Reel lleva las fotos de la pieza (sin valor, sí). */
-export type PedidoReel = PedidoVideo & { sinFotos?: boolean };
+/** De dónde salen las fotos del Reel: las de la pieza (lo normal), del PDF de la fuente, tuyas o ninguna. */
+export type OrigenReel = "pieza" | "pdf" | "mias" | "ninguna";
+/** {escena (desde 1): foto} ya recortada por el servidor. */
+export type FotosReel = Readonly<Record<number, Imagen>>;
+
+/** Lo que se elige sobre las fotos (se recuerda al volver con «Elegir otro estilo»). */
+export interface EleccionFotos {
+  origen: OrigenReel;
+  porSlide: FotosPorSlide; // {escena: archivo} de «Mis fotos»
+  sobrePdf: FotosPorSlide; // con «Del PDF», las tuyas que reemplazan alguna (aparte: las de «Mis fotos» no le ganan)
+  licencia: string; // la de las fotos del PDF
+}
+
+/** Lo que se elige acá: lo del formulario y, además, las fotos. `fotos` ausente = las de la pieza; {} = ninguna. */
+export type PedidoReel = PedidoVideo & { eleccion?: EleccionFotos; fotos?: FotosReel };
 
 /** Elegir → armar a la vista → estrenado; «estudio» es editarlo con el Director. */
 export type EtapaReel = "elegir" | "armar" | "estrenado" | "estudio";
@@ -61,13 +75,57 @@ export function fotosDeLaPieza(estado: Estado): { ref: string; src: string }[] {
   return fotos.filter((f, i) => fotos.findIndex((o) => o.ref === f.ref) === i);
 }
 
-export function sinImagenes(guion: Guion): Guion {
+/** El guion con las fotos elegidas en su escena (sin `fotos`, queda como está: con las de la pieza). El cierre nunca lleva. */
+export function conFotos(guion: Guion, fotos: FotosReel | undefined): Guion {
+  if (!fotos) return guion;
   return {
     ...guion,
-    escenas: guion.escenas.map((e) => {
-      if (!("imagen" in e)) return e;
+    escenas: guion.escenas.map((e, i) => {
+      if (e.tipo === "cierre") return e;
       const { imagen: _, ...resto } = e;
-      return resto as typeof e;
+      const foto = fotos[i + 1];
+      return foto ? { ...resto, imagen: foto } : resto;
     }),
   };
+}
+
+/** Los lugares de foto del Reel de esta pieza: una por escena, menos el cierre. */
+export function huecosDelReel(estado: Estado): HuecoImagen[] {
+  const escenas = guionDesdeEstado(estado, "tipografia_cinetica")?.escenas.length ?? 0;
+  return Array.from({ length: Math.max(0, escenas - 1) }, (_, i) => ({ slide: i + 1, rol: "escena" }));
+}
+
+export const tiraDe = (e: EleccionFotos): FotosPorSlide => (e.origen === "pdf" ? e.sobrePdf : e.porSlide);
+
+/** Lo que falta decidir sobre las fotos (null = nada). */
+export function faltaDeFotos(e: EleccionFotos): string | null {
+  if (e.origen === "mias" && Object.keys(e.porSlide).length === 0) return "Elige al menos una foto";
+  if (e.origen === "pdf" && e.licencia.trim().length < 2) return "Escribe la licencia de las fotos";
+  return null;
+}
+
+export const mismaEleccion = (a: EleccionFotos | undefined, b: EleccionFotos): boolean =>
+  a !== undefined && a.origen === b.origen && (a.origen !== "pdf" || a.licencia === b.licencia) &&
+  JSON.stringify(tiraDe(a)) === JSON.stringify(tiraDe(b));
+
+export interface OpcionesFotos {
+  pdf: boolean; // la fuente es un PDF y sigue guardado
+  licencia: string;
+}
+const ruta = (runId: string) => `/api/runs/${encodeURIComponent(runId)}/video/fotos`;
+
+export const pedirOpcionesFotos = (runId: string, llamar: typeof fetch = fetch) => pedir<OpcionesFotos>(ruta(runId), undefined, llamar);
+
+/** El servidor recorta las fotos elegidas a cada escena y las deja listas para el Reel y su MP4. */
+export async function prepararFotos(runId: string, e: EleccionFotos, escenas: number, llamar: typeof fetch = fetch): Promise<Respuesta<FotosReel>> {
+  const cuerpo = {
+    origen: e.origen,
+    escenas,
+    propias: Object.entries(tiraDe(e)).map(([n, archivo]) => ({ escena: Number(n), archivo })),
+    ...(e.origen === "pdf" ? { licencia: e.licencia.trim() } : {}),
+  };
+  const r = await pedir<{ fotos: FotosReel }>(
+    ruta(runId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }, llamar,
+  );
+  return r.ok ? { ok: true, datos: r.datos.fotos } : r;
 }

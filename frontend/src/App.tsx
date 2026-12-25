@@ -449,7 +449,7 @@ function PantallaServidor({
   const aprobacionEnEspera = reelSolo && !conVideo && estado.revision !== null && !reelEstrenado;
   const verReel = pieza === "video" && reelSolo && !editarReel;
   const estadoVideo = useMemo(() => conPedido(estado, pedidoReel), [estado, pedidoReel]);
-  const video = useEstudioVideo(estadoVideo, runId, pedidoReel?.sinFotos);
+  const video = useEstudioVideo(estadoVideo, runId, pedidoReel?.fotos);
   const armarReel = (pedido: PedidoReel) => {
     setPedidoReel(pedido);
     video.elegirEstilo(pedido.estilo);
@@ -528,7 +528,7 @@ function PantallaServidor({
             }
           />
         ) : etapaReel !== null ? (
-          <ReelAPedido estado={estadoVideo} video={video} poster={esPoster(estado)} pedido={pedidoReel} etapa={etapaReel} irA={setEtapaReel} onArmar={armarReel} />
+          <ReelAPedido runId={runId} estado={estadoVideo} video={video} poster={esPoster(estado)} pedido={pedidoReel} etapa={etapaReel} irA={setEtapaReel} onArmar={armarReel} />
         ) : (
           <EscenarioVideo video={video} />
         )

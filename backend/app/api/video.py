@@ -12,6 +12,7 @@ Los rechazos previos (sin run, modo relleno, run no exportable, ya hay uno en cu
 
 import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator
 from functools import partial
 
@@ -26,6 +27,8 @@ from app.api.rutas import _del_usuario, _mios, _rechazo, obtener_contexto
 from app.render.exportar import es_poster, motivo_no_exportable
 from app.moldes import unir_textos
 from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
+from app.cuentas import carpeta_fuentes_de
+from app.runs.fotos_reel_pedido import pdf_del_run, preparar, validar_pedido
 from app.runs.contexto_real import ContextoReal
 from app.runs.metricas import leer_metricas
 from app.runs.mis_carruseles import listar as listar_carruseles
@@ -35,6 +38,8 @@ from app.video.archivo import buscar_mp4, por_vencer, publicar_mp4, vence, ya_re
 from app.video.render import (
     HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
 )
+
+log = logging.getLogger(__name__)
 
 router_video = APIRouter(prefix="/api")
 
@@ -130,6 +135,53 @@ async def _flujo(run_id, contexto, textos, idioma, atribucion, estilo, fotos=(),
         if not tarea.done():  # la persona cerró la conexión: no se sigue gastando cupo
             tarea.cancel()
         _en_curso.discard(run_id)
+
+
+# ---------------------------------------------------------------- RV3k · fotos del Reel pedido después
+
+_preparando_fotos: set[str] = set()
+
+
+@router_video.get("/runs/{run_id}/video/fotos")
+async def opciones_de_fotos(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
+    """Qué fotos se pueden usar en el Reel de esta pieza: si su fuente es un PDF que sigue guardado, y con qué licencia."""
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    carpeta = await asyncio.to_thread(carpeta_fuentes_de, ejecucion.dueno)
+    fuente = (ejecucion.entrada or {}).get("fuente", {})
+    return {"pdf": pdf_del_run(ejecucion, carpeta) is not None, "licencia": fuente.get("licencia_fotos") or ""}
+
+
+@router_video.post("/runs/{run_id}/video/fotos")
+async def preparar_fotos_del_reel(
+    run_id: str,
+    request: Request,
+    cuerpo: dict = Body(default_factory=dict),
+    registro: RegistroRuns = Depends(obtener_registro_runs),
+):
+    """Recorta las fotos elegidas (del PDF o propias) para las escenas del Reel: `{"fotos": {"1": {src, alt}, …}}`."""
+    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
+    if ejecucion is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    if motivo := motivo_no_exportable(ejecucion.eventos):
+        return _rechazo(409, [motivo])
+    if run_id in _preparando_fotos:
+        return _rechazo(409, ["Ya se están preparando las fotos de este Reel."])
+    _preparando_fotos.add(run_id)  # sin await desde la comprobación: dos pedidos a la vez no pasan los dos
+    try:
+        carpeta = await asyncio.to_thread(carpeta_fuentes_de, ejecucion.dueno)
+        if motivos := validar_pedido(cuerpo, ejecucion, carpeta):
+            return _rechazo(422, motivos)
+        fotos = await preparar(ejecucion, cuerpo, carpeta)
+    except (OSError, ValueError) as exc:  # una foto dañada o un PDF que no se puede abrir
+        log.warning("Run %s: no se pudieron preparar las fotos del Reel (%s): %s", run_id, type(exc).__name__, exc)
+        return _rechazo(422, ["No se pudieron preparar las fotos. Prueba con otras."])
+    finally:
+        _preparando_fotos.discard(run_id)
+    if not fotos:
+        return _rechazo(422, ["No encontramos fotos que sirvan en el PDF. Usa las tuyas o elige «Sin fotos»."])
+    return {"fotos": fotos}
 
 
 # ---------------------------------------------------------------- RM1-e · descargar el MP4

@@ -16,7 +16,7 @@ interface Props {
   singular?: boolean; // el póster lleva una sola foto
   onElegir: (o: Origen) => void;
   onLicencia: (texto: string) => void;
-  /** La tira y la biblioteca: se muestran con «Del PDF» (para cambiar alguna) y con «Mis fotos». */
+  /** La tira y la biblioteca: se muestran con «Del PDF» (para cambiar alguna; no en el póster, que lleva una sola) y con «Mis fotos». */
   children: ReactNode;
 }
 
@@ -53,14 +53,14 @@ export function OrigenFotos({ fuente, origen, licencia, singular = false, onEleg
       </div>
       {origen === "pdf" && (
         <div className="origen-permiso">
-          <p>Al elegir esta opción confirmas que tienes permiso para usar las fotos del PDF. {singular ? "Si prefieres una tuya, elígela abajo." : "Si prefieres una tuya en algún lugar, tócalo y elige la foto."}</p>
+          <p>Al elegir esta opción confirmas que tienes permiso para usar las fotos del PDF. {singular ? "Si prefieres una tuya, elige «Mi foto»." : "Si prefieres una tuya en algún lugar, tócalo y elige la foto."}</p>
           <label className="permiso-licencia">
             <span>Licencia de las fotos</span>
             <input value={licencia} onChange={(e) => onLicencia(e.currentTarget.value)} />
           </label>
         </div>
       )}
-      {(origen === "pdf" || origen === "mias") && children}
+      {((origen === "pdf" && !singular) || origen === "mias") && children}
     </>
   );
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import { crearEstadoInicial } from "../timeline/reducer.ts";
 import type { Estado } from "../timeline/types.ts";
-import { conPedido, estilosQueCombinan, fotosDeLaPieza, sinImagenes } from "./reelAPedido.ts";
+import { conPedido, conFotos, estilosQueCombinan, faltaDeFotos, fotosDeLaPieza, huecosDelReel, prepararFotos } from "./reelAPedido.ts";
 import { ElegirReel } from "./ReelAPedido.tsx";
 import { citaDeEscena } from "./reelEnVivo.ts";
 import { estiloInicial } from "./useEstudioVideo.ts";
@@ -31,7 +31,7 @@ describe("conPedido (RV3i)", () => {
 
 describe("ElegirReel (RV3i)", () => {
   it("muestra todos los estilos, sin ninguno elegido, y no deja armar todavía", () => {
-    const html = renderToStaticMarkup(<ElegirReel estado={poster()} poster inicial={null} onArmar={() => undefined} />);
+    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} poster inicial={null} onArmar={() => undefined} />);
     for (const f of CATALOGO_ESTILOS) expect(html).toContain(`estilo-reel-muestra--${f.id}`);
     expect(html).not.toContain("estilo-reel-elegido");
     expect(html).toMatch(/boton-play" disabled=""/);
@@ -39,7 +39,7 @@ describe("ElegirReel (RV3i)", () => {
   });
 
   it("al volver, recuerda lo elegido", () => {
-    const html = renderToStaticMarkup(<ElegirReel estado={poster()} poster inicial={{ estilo: "zine", pista: null }} onArmar={() => undefined} />);
+    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} poster inicial={{ estilo: "zine", pista: null }} onArmar={() => undefined} />);
     expect(html).toContain("estilo-reel-elegido");
     expect(html).toContain("Armar mi Reel");
   });
@@ -72,7 +72,7 @@ describe("el Reel arranca como la pieza (RV3j)", () => {
   const conFoto = poster({ runId: "run_1", lienzo: { fondos: {}, textos: {}, imagenes }, plantilla: { plantilla_id: "poster_evento_collage_4x5", efecto: "neon" } });
 
   it("marca lo que combina, la letra y la foto del póster", () => {
-    const html = renderToStaticMarkup(<ElegirReel estado={conFoto} poster inicial={null} onArmar={() => undefined} />);
+    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={conFoto} poster inicial={null} onArmar={() => undefined} />);
     expect(html).toContain("Combina con tu póster");
     expect(html).toContain("Como el póster (Neón)");
     expect(html).toContain("/api/runs/run_1/imagenes/foto-1");
@@ -81,12 +81,52 @@ describe("el Reel arranca como la pieza (RV3j)", () => {
 
   it("sin foto en la pieza, la tarjeta queda apagada y dice por qué", () => {
     expect(fotosDeLaPieza(poster())).toEqual([]);
-    const html = renderToStaticMarkup(<ElegirReel estado={poster()} poster inicial={null} onArmar={() => undefined} />);
+    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} poster inicial={null} onArmar={() => undefined} />);
     expect(html).toContain("Tu póster no tiene fotos");
   });
 
   it("«Sin fotos» saca las imágenes del guion y deja el resto", () => {
     const escena = { tipo: "frase", texto: "Hola", segundos: 2 };
-    expect(sinImagenes({ escenas: [{ ...escena, imagen: { src: "x", alt: "y" } }] } as never).escenas).toEqual([escena]);
+    const guion = { escenas: [{ ...escena, imagen: { src: "x", alt: "y" } }] } as never;
+    expect(conFotos(guion, {}).escenas).toEqual([escena]);
+    expect(conFotos(guion, undefined)).toBe(guion); // las de la pieza: no se toca
+  });
+});
+
+describe("fotos del PDF o propias (RV3k)", () => {
+  const foto = { src: "/api/runs/run_1/imagenes/reel-1", alt: "Sala" };
+
+  it("cada foto va en su escena y el cierre nunca lleva", () => {
+    const guion = { escenas: [{ tipo: "portada" }, { tipo: "frase" }, { tipo: "cierre" }] } as never;
+    expect(conFotos(guion, { 2: foto, 3: foto }).escenas).toEqual([{ tipo: "portada" }, { tipo: "frase", imagen: foto }, { tipo: "cierre" }]);
+  });
+
+  it("hay un lugar por escena, menos el cierre", () => {
+    const textos = { 1: { titulo: "Noche de jazz", cuando: "Sábado 20 h", donde: "Sala Roja" } };
+    const e = poster({ lienzo: { fondos: {}, textos, imagenes: {} } });
+    expect(huecosDelReel(e).map((h) => h.slide)).toEqual([1, 2, 3]);
+  });
+
+  it("dice qué falta antes de armar", () => {
+    const e = { origen: "mias" as const, porSlide: {}, sobrePdf: {}, licencia: "" };
+    expect(faltaDeFotos(e)).toBe("Elige al menos una foto");
+    expect(faltaDeFotos({ ...e, porSlide: { 1: "sala.jpg" } })).toBeNull();
+    expect(faltaDeFotos({ ...e, origen: "pdf" })).toBe("Escribe la licencia de las fotos");
+    expect(faltaDeFotos({ ...e, origen: "ninguna" })).toBeNull();
+  });
+
+  it("pide al servidor las fotos por escena y muestra su motivo si no puede", async () => {
+    let enviado: unknown;
+    const llamar = (async (_url: string, init: RequestInit) => {
+      enviado = JSON.parse(String(init.body));
+      return new Response(JSON.stringify({ fotos: { 2: foto } }));
+    }) as typeof fetch;
+    const eleccion = { origen: "mias" as const, porSlide: { 2: "sala.jpg" }, sobrePdf: {}, licencia: "" };
+    expect(await prepararFotos("run_1", eleccion, 4, llamar)).toEqual({ ok: true, datos: { 2: foto } });
+    expect(enviado).toEqual({ origen: "mias", escenas: 4, propias: [{ escena: 2, archivo: "sala.jpg" }] });
+    await prepararFotos("run_1", { ...eleccion, origen: "pdf", licencia: "Cedidas" }, 4, llamar);
+    expect(enviado).toEqual({ origen: "pdf", escenas: 4, propias: [], licencia: "Cedidas" }); // las de «Mis fotos» no le ganan al PDF
+    const rechaza = (async () => new Response(JSON.stringify({ motivos: ["No hay fotos"] }), { status: 422 })) as typeof fetch;
+    expect(await prepararFotos("run_1", eleccion, 4, rechaza)).toEqual({ ok: false, error: "No hay fotos" });
   });
 });

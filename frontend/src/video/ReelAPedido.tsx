@@ -5,20 +5,26 @@
  * Tres momentos, uno por pantalla: elegir (el mismo paso del formulario, sin nada marcado), verlo armarse escena por
  * escena y, al estrenarse, descargarlo, cambiar el estilo o editarlo con el Director.
  */
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import type { EstiloVideo } from "../generar/api.ts";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { pedirFotos, type EstiloVideo, type Foto } from "../generar/api.ts";
+import { FotosDelCarrusel } from "../generar/FotosDelCarrusel.tsx";
+import type { HuecoImagen } from "../generar/tiraFotos.ts";
 import { PasoVideo, type BorradorVideo } from "../generar/PasoVideo.tsx";
 import type { Estado } from "../timeline/types.ts";
 import { AvisosReel } from "./AvisosReel.tsx";
 import { enCurso, textoBoton } from "./mp4.ts";
 import { EscenarioVideo } from "./PanelVideo.tsx";
-import { estilosQueCombinan, fotosDeLaPieza, type EtapaReel, type PedidoReel } from "./reelAPedido.ts";
+import {
+  estilosQueCombinan, faltaDeFotos, fotosDeLaPieza, huecosDelReel, mismaEleccion, pedirOpcionesFotos, prepararFotos, tiraDe,
+  type EleccionFotos, type EtapaReel, type OpcionesFotos, type OrigenReel, type PedidoReel,
+} from "./reelAPedido.ts";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
 import { textoVence } from "./vencimiento.ts";
 
 const ReelEnVivo = lazy(() => import("./ReelEnVivo.tsx"));
 
 interface Props {
+  runId: string;
   estado: Estado; // con el pedido ya puesto (`conPedido`)
   video: EstudioVideo;
   poster: boolean;
@@ -28,7 +34,7 @@ interface Props {
   onArmar: (pedido: PedidoReel) => void;
 }
 
-export function ReelAPedido({ estado, video, poster, pedido, etapa, irA, onArmar }: Props) {
+export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, onArmar }: Props) {
   const alEstrenar = useCallback((estrenado: boolean) => {
     if (estrenado) irA("estrenado");
   }, [irA]);
@@ -37,7 +43,7 @@ export function ReelAPedido({ estado, video, poster, pedido, etapa, irA, onArmar
   useEffect(() => {
     if (conArriba) document.querySelector(".reel-a-pedido")?.scrollIntoView({ block: "start" });
   }, [conArriba, etapa]);
-  if (etapa === "elegir") return <ElegirReel estado={estado} poster={poster} inicial={pedido} onArmar={onArmar} />;
+  if (etapa === "elegir") return <ElegirReel runId={runId} estado={estado} poster={poster} inicial={pedido} onArmar={onArmar} />;
 
   const trabajando = video.director.fase === "trabajando";
   if (etapa === "estudio") {
@@ -96,15 +102,45 @@ export function ReelAPedido({ estado, video, poster, pedido, etapa, irA, onArmar
   );
 }
 
-type Borrador = BorradorVideo & { sinFotos?: boolean };
-const SIN_ELEGIR: Borrador = { estilo: null, pista: null };
+type Borrador = BorradorVideo & { eleccion: EleccionFotos };
 const conEstilo = (b: Borrador): b is Borrador & { estilo: EstiloVideo } => b.estilo !== null;
 
-export function ElegirReel({ estado, poster, inicial, onArmar }: {
-  estado: Estado; poster: boolean; inicial: PedidoReel | null; onArmar: (pedido: PedidoReel) => void;
+export function ElegirReel({ runId, estado, poster, inicial, onArmar }: {
+  runId: string; estado: Estado; poster: boolean; inicial: PedidoReel | null; onArmar: (pedido: PedidoReel) => void;
 }) {
-  const [borrador, setBorrador] = useState<Borrador>(inicial ?? SIN_ELEGIR);
   const nombre = poster ? "póster" : "carrusel";
+  const deLaPieza = useMemo(() => fotosDeLaPieza(estado), [estado]);
+  const huecos = useMemo(() => huecosDelReel(estado), [estado]);
+  const [borrador, setBorrador] = useState<Borrador>(() => ({
+    estilo: null,
+    pista: null,
+    ...inicial,
+    eleccion: inicial?.eleccion ?? { origen: deLaPieza.length > 0 ? "pieza" : "ninguna", porSlide: {}, sobrePdf: {}, licencia: "" },
+  }));
+  const [preparando, setPreparando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { eleccion } = borrador;
+  const cambiarFotos = useCallback((e: Partial<EleccionFotos>) => {
+    setError(null);
+    setBorrador((b) => ({ ...b, eleccion: { ...b.eleccion, ...e } }));
+  }, []);
+
+  async function armar() {
+    if (!conEstilo(borrador) || preparando) return;
+    const { fotos: _anteriores, ...pedido } = borrador as PedidoReel;
+    if (eleccion.origen === "pieza") return onArmar(pedido);
+    if (eleccion.origen === "ninguna") return onArmar({ ...pedido, fotos: {} });
+    // Solo cambió el estilo, la letra o la música: las fotos ya están listas (las de un PDF grande tardan).
+    if (inicial?.fotos && mismaEleccion(inicial.eleccion, eleccion)) return onArmar({ ...pedido, fotos: inicial.fotos });
+    setError(null);
+    setPreparando(true);
+    const r = await prepararFotos(runId, eleccion, huecos.length);
+    setPreparando(false);
+    if (r.ok) onArmar({ ...pedido, fotos: r.datos });
+    else setError(r.error);
+  }
+
+  const falta = conEstilo(borrador) ? faltaDeFotos(eleccion) : "Elige un estilo para empezar";
   return (
     <section className="reel-a-pedido" aria-label="Elegir cómo será tu Reel">
       <PasoVideo<EstiloVideo | null>
@@ -119,48 +155,91 @@ export function ElegirReel({ estado, poster, inicial, onArmar }: {
           efecto: estado.plantilla?.efecto,
           combinan: estilosQueCombinan(estado.plantilla?.plantilla_id),
           fotos: (
-            <FotosDeLaPieza
-              nombre={nombre}
-              fotos={fotosDeLaPieza(estado)}
-              sinFotos={borrador.sinFotos ?? false}
-              onElegir={(sinFotos) => setBorrador((b) => ({ ...b, sinFotos }))}
-            />
+            <FotosDelReel runId={runId} nombre={nombre} deLaPieza={deLaPieza} huecos={huecos} eleccion={eleccion} onCambiar={cambiarFotos} ocupado={preparando} />
           ),
         }}
       />
-      <button type="button" className="boton-play" disabled={!conEstilo(borrador)} onClick={() => conEstilo(borrador) && onArmar(borrador)}>
-        <span aria-hidden="true">▶</span> {conEstilo(borrador) ? "Armar mi Reel" : "Elige un estilo para empezar"}
+      {preparando && eleccion.origen === "pdf" && (
+        <p role="status" className="panel-video-ayuda">Buscamos las mejores fotos de tu PDF. Si tiene muchas páginas, puede tardar más de un minuto.</p>
+      )}
+      {error && <p role="alert" className="panel-aprobacion-errores">{error}</p>}
+      <button type="button" className="boton-play" disabled={falta !== null || preparando} aria-busy={preparando} onClick={() => void armar()}>
+        <span aria-hidden="true">▶</span> {preparando ? "Preparando tus fotos…" : (falta ?? "Armar mi Reel")}
       </button>
     </section>
   );
 }
 
-/** RV3j · Las mismas tarjetas del formulario; la primera muestra la foto de verdad. */
-function FotosDeLaPieza({ nombre, fotos, sinFotos, onElegir }: {
-  nombre: "póster" | "carrusel"; fotos: readonly { ref: string; src: string }[]; sinFotos: boolean; onElegir: (sinFotos: boolean) => void;
+/** RV3k · Las tarjetas del formulario más la de la pieza, que muestra su foto de verdad. Con «Del PDF» y «Mis fotos»
+ * aparece la misma tira de siempre: se toca una escena y después la foto. Cambiar de tarjeta no borra lo elegido. */
+function FotosDelReel({ runId, nombre, deLaPieza, huecos, eleccion, onCambiar, ocupado }: {
+  runId: string; nombre: "póster" | "carrusel"; deLaPieza: readonly { ref: string; src: string }[]; huecos: HuecoImagen[];
+  eleccion: EleccionFotos; onCambiar: (e: Partial<EleccionFotos>) => void; ocupado: boolean;
 }) {
-  const hay = fotos.length > 0;
-  const elegidaSin = sinFotos || !hay;
-  const tarjeta = (activa: boolean, apagada = false) => ["pieza", activa ? "pieza-elegida" : "", apagada ? "origen-apagado" : ""].join(" ");
+  const { origen, licencia } = eleccion;
+  const [opciones, setOpciones] = useState<OpcionesFotos | null>(null);
+  const [biblioteca, setBiblioteca] = useState<Foto[]>([]);
+  const licenciaVacia = useRef(licencia === "");
+  useEffect(() => {
+    let vigente = true;
+    void pedirOpcionesFotos(runId).then((r) => {
+      if (!vigente || !r.ok) return;
+      setOpciones(r.datos);
+      if (licenciaVacia.current && r.datos.licencia) onCambiar({ licencia: r.datos.licencia });
+    });
+    void pedirFotos().then((r) => vigente && r.ok && setBiblioteca(r.datos));
+    return () => {
+      vigente = false;
+    };
+  }, [runId, onCambiar]);
+
+  const n = deLaPieza.length;
+  const hayPdf = opciones?.pdf === true;
+  const tarjetas: { id: OrigenReel; icono: ReactNode; titulo: string; desc: string; apagada?: boolean }[] = [
+    {
+      id: "pieza",
+      icono: n > 0 ? <img className="foto-de-la-pieza" src={deLaPieza[0]!.src} alt="" /> : <span className="pieza-simbolo">🖼</span>,
+      titulo: n > 1 ? `Las del ${nombre}` : `La del ${nombre}`,
+      desc: n === 0 ? `Tu ${nombre} no tiene fotos` : n > 1 ? `${n} fotos` : "La misma foto",
+      apagada: n === 0,
+    },
+    { id: "pdf", icono: <span className="pieza-simbolo">📄</span>, titulo: "Del PDF", desc: opciones && !hayPdf ? "No hay un PDF guardado" : "Las elegimos por ti", apagada: !hayPdf },
+    { id: "mias", icono: <span className="pieza-simbolo">📷</span>, titulo: "Mis fotos", desc: "Tú las subes y las ubicas" },
+    { id: "ninguna", icono: <span className="pieza-simbolo">Aa</span>, titulo: "Sin fotos", desc: "Solo texto y diseño" },
+  ];
   return (
     <>
       <p className="paso-titulo">Fotos</p>
-      <div className="origen-fotos origen-fotos--dos" role="radiogroup" aria-label="Fotos del Reel">
-        <label className={tarjeta(!elegidaSin, !hay)}>
-          <input type="radio" name="fotos-reel" checked={!elegidaSin} disabled={!hay} onChange={() => onElegir(false)} />
-          <span className="pieza-icono" aria-hidden="true">
-            {hay ? <img className="foto-de-la-pieza" src={fotos[0]!.src} alt="" /> : <span className="pieza-simbolo">🖼</span>}
-          </span>
-          <span className="pieza-nombre">{fotos.length > 1 ? `Las del ${nombre}` : `La del ${nombre}`}</span>
-          <span className="pieza-desc">{!hay ? `Tu ${nombre} no tiene fotos` : fotos.length > 1 ? `${fotos.length} fotos` : "La misma foto, en movimiento"}</span>
-        </label>
-        <label className={tarjeta(elegidaSin)}>
-          <input type="radio" name="fotos-reel" checked={elegidaSin} onChange={() => onElegir(true)} />
-          <span className="pieza-icono" aria-hidden="true"><span className="pieza-simbolo">Aa</span></span>
-          <span className="pieza-nombre">Sin fotos</span>
-          <span className="pieza-desc">Solo texto y diseño</span>
-        </label>
+      <div className="origen-fotos origen-fotos--reel" role="radiogroup" aria-label="Fotos del Reel">
+        {tarjetas.map(({ id, icono, titulo, desc, apagada = false }) => (
+          <label key={id} className={["pieza", origen === id ? "pieza-elegida" : "", apagada ? "origen-apagado" : ""].join(" ")}>
+            <input type="radio" name="fotos-reel" checked={origen === id} disabled={apagada || ocupado} onChange={() => onCambiar({ origen: id })} />
+            <span className="pieza-icono" aria-hidden="true">{icono}</span>
+            <span className="pieza-nombre">{titulo}</span>
+            <span className="pieza-desc">{desc}</span>
+          </label>
+        ))}
       </div>
+      {origen === "pdf" && (
+        <div className="origen-permiso">
+          <p>Al elegir esta opción confirmas que tienes permiso para usar las fotos del PDF. Si prefieres una tuya en alguna escena, tócala y elige la foto.</p>
+          <label className="permiso-licencia">
+            <span>Licencia de las fotos</span>
+            <input value={licencia} disabled={ocupado} onChange={(e) => onCambiar({ licencia: e.currentTarget.value })} />
+          </label>
+        </div>
+      )}
+      {(origen === "pdf" || origen === "mias") && (
+        <FotosDelCarrusel
+          huecos={huecos}
+          porSlide={tiraDe(eleccion)}
+          onPorSlide={(tira) => onCambiar(origen === "pdf" ? { sobrePdf: tira } : { porSlide: tira })}
+          fotos={biblioteca}
+          setFotos={setBiblioteca}
+          delPdf={origen === "pdf"}
+          ocupado={ocupado}
+        />
+      )}
     </>
   );
 }

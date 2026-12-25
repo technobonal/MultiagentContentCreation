@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { armarEntrada, elegirOrigen, faltantes, fotosVigentes, origenDeFotos } from "./api.ts";
+import { armarEntrada, conFotosVigentes, elegirOrigen, faltantes, fotosVigentes, origenDeFotos } from "./api.ts";
 import type { Pedido } from "./api.ts";
 import { OrigenFotos } from "./OrigenFotos.tsx";
 
@@ -33,13 +33,25 @@ describe("de dónde salen las fotos", () => {
     const mias = { ...con, ...elegirOrigen(con, "mias") };
     const ninguna = { ...con, ...elegirOrigen(con, "ninguna") };
     expect(licenciaFotos(pdf)).toBe("Con permiso");
-    expect(armarEntrada(pdf).recursos).toBeDefined(); // la tuya manda en su lugar
+    expect(armarEntrada(pdf).recursos).toBeUndefined(); // manda el PDF: la tuya era de antes
     expect(licenciaFotos(mias)).toBeUndefined();
     expect(armarEntrada(mias).recursos).toBeDefined();
     expect(licenciaFotos(ninguna)).toBeUndefined();
     expect(armarEntrada(ninguna).recursos).toBeUndefined();
     expect(ninguna.fotosPorSlide).toEqual({ 1: "mia.jpg" });
-    expect(fotosVigentes(ninguna, { 1: "mia.jpg" })).toEqual({});
+    expect(fotosVigentes(ninguna)).toEqual({});
+  });
+
+  it("con «Del PDF», una foto recordada de otro trabajo no le gana (run_b88556dc); la que pones ahí, sí", () => {
+    const con: Pedido = { ...PDF, fotos: "si", fotosPorSlide: { 1: "vieja.jpg" } };
+    expect(fotosVigentes(con)).toEqual({});
+    const cambiada = { ...con, ...conFotosVigentes(con, { 2: "nueva.jpg" }) };
+    expect(fotosVigentes(cambiada)).toEqual({ 2: "nueva.jpg" });
+    expect(cambiada.fotosPorSlide).toEqual({ 1: "vieja.jpg" }); // sigue ahí si vuelve a «Mis fotos»
+    expect(fotosVigentes({ ...cambiada, fuente: "otro.pdf" })).toEqual({}); // otra fuente, otra decisión
+    const poster: Pedido = { ...cambiada, pieza: "poster", poster: { plantilla: "poster_mensaje_bento_4x5", formato: "poster_4x5", objetivo: "mensaje_central" } };
+    expect(armarEntrada(poster).recursos).toBeUndefined();
+    expect(licenciaFotos(poster)).toBe("Con permiso");
   });
 
   it("un permiso negado antes de este cambio sigue valiendo", () => {

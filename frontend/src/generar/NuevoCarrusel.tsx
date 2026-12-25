@@ -7,7 +7,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, elegirOrigen, origenDeFotos, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
+  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, elegirOrigen, conFotosVigentes, fotosVigentes, origenDeFotos, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
   subirFuente, tieneSubmenu,
   nombreCorto,
   resumenPedido,
@@ -76,7 +76,7 @@ function recordarPermiso(nombre: string, permiso: PermisoFotos) {
 function leerGuardado(): Pedido {
   try {
     const crudo = localStorage.getItem(GUARDADO);
-    return crudo ? { ...INICIAL, ...(JSON.parse(crudo) as Partial<Pedido>) } : INICIAL;
+    return crudo ? { ...INICIAL, ...(JSON.parse(crudo) as Partial<Pedido>), fotosSobrePdf: undefined } : INICIAL;
   } catch {
     return INICIAL;
   }
@@ -148,10 +148,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     ? (posters.find((p) => p.id === pedido.poster?.plantilla)?.huecos ?? [])
     : esReelSolo(pedido) ? HUECOS_REEL // c5-8f: portada y escenas 2 y 3
     : plantilla?.huecos?.length ? plantilla.huecos : HUECOS_POR_DEFECTO;
-  const porSlide = useMemo(() => depurar(pedido.fotosPorSlide ?? {}, huecos), [pedido.fotosPorSlide, huecos]);
+  const porSlide = useMemo(() => depurar(fotosVigentes(pedido), huecos), [pedido, huecos]);
   const origen = origenDeFotos(pedido);
   const urlsFotos = useMemo(
-    () => urlsPorHueco(origen === "ninguna" ? {} : porSlide, huecos), [porSlide, huecos, origen],
+    () => urlsPorHueco(porSlide, huecos), [porSlide, huecos],
   );
 
   // Sube una fuente desde la zona de archivos y la deja elegida; devuelve el error (o null) para mostrarlo ahí.
@@ -173,7 +173,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       localStorage.setItem(GUARDADO, JSON.stringify(pedido));
       return setOcupado(null);
     }
-    const r = await iniciarRun({ ...pedido, fotosPorSlide: porSlide }); // solo los huecos de esta plantilla
+    const r = await iniciarRun({ ...pedido, ...conFotosVigentes(pedido, porSlide) }); // solo los huecos de esta plantilla
     setOcupado(null);
     if (!r.ok) return setError(r.error);
     localStorage.setItem(GUARDADO, JSON.stringify(pedido));
@@ -245,7 +245,12 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
               // Soltada en la zona de Fuente: queda en tus fotos y entra sola al primer hueco libre de la tira.
               setFotos((actuales) => [foto, ...actuales]);
               // Con «Sin fotos» elegido, soltar una foto es cambiar de idea: pasa a «Mis fotos».
-              setPedido((p) => ({ ...p, ...(origenDeFotos(p) === "ninguna" ? elegirOrigen(p, "mias") : {}), fotosPorSlide: tocarFoto(depurar(p.fotosPorSlide ?? {}, huecos), foto.nombre, huecos, null) }));
+              setPedido((p) => {
+                // Subir una foto es querer usarla: sale de «Sin fotos» y, en el póster (una sola), también del PDF.
+                const o = origenDeFotos(p);
+                const q = o === "ninguna" || (o === "pdf" && p.pieza === "poster") ? { ...p, ...elegirOrigen(p, "mias") } : p;
+                return { ...q, ...conFotosVigentes(q, tocarFoto(depurar(fotosVigentes(q), huecos), foto.nombre, huecos, null)) };
+              });
             }}
           />
           {/* El permiso de sus fotos vive en el paso «Fotos» (OrigenFotos), con la otra mitad de la decisión. */}
@@ -346,7 +351,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             <FotosDelCarrusel
               huecos={huecos}
               porSlide={porSlide}
-              onPorSlide={(fotosPorSlide) => cambiar({ fotosPorSlide })}
+              onPorSlide={(tira) => cambiar(conFotosVigentes(pedido, tira))}
               fotos={fotos}
               setFotos={setFotos}
               delPdf={origen === "pdf"}
