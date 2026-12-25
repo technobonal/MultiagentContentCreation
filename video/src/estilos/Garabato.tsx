@@ -108,14 +108,15 @@ const Garabato: React.FC<Doodle & { desde: number; semilla: string; dura?: numbe
   );
 };
 
+// Los de abajo van desde y=1535: el texto llega hasta y=1540 en las escenas con foto.
 const DOODLES: Doodle[] = [
   { forma: "estrella", x: 150, y: 250, escala: 1.9, giro: -12, color: BLANCO },
   { forma: "espiral", x: 940, y: 290, escala: 1.6, giro: 0, color: TINTA },
   { forma: "rulo", x: 540, y: 190, escala: 2, giro: 3, color: ROSA },
-  { forma: "corazon", x: 960, y: 1180, escala: 1.4, giro: 14, color: ROSA },
-  { forma: "sol", x: 150, y: 1500, escala: 2.1, giro: 0, color: AMARILLO },
-  { forma: "rulo", x: 540, y: 1620, escala: 3.4, giro: -4, color: CELESTE },
-  { forma: "estrella", x: 930, y: 1590, escala: 1.3, giro: 20, color: TINTA },
+  { forma: "corazon", x: 770, y: 1740, escala: 1.4, giro: 14, color: ROSA },
+  { forma: "sol", x: 150, y: 1650, escala: 2.1, giro: 0, color: AMARILLO },
+  { forma: "rulo", x: 500, y: 1660, escala: 3.4, giro: -4, color: CELESTE },
+  { forma: "estrella", x: 930, y: 1620, escala: 1.3, giro: 20, color: TINTA },
 ];
 
 /** Hoja de cuaderno: cuadrícula sobre mandarina, espiral arriba y garabatos en los bordes. */
@@ -238,9 +239,9 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
           <Escritura texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={2} semilla="portada" abreYa />
         )}
       </Centro>
-      <Garabato forma="flecha" x={escena.imagen ? 940 : 930} y={escena.imagen ? 880 : 1330} escala={2} giro={-130} color={BLANCO} grosor={9} desde={golpe - 6} semilla="portada-flecha" />
-      {/* La letra con efecto es más ancha: la estrella sube para no pisarla. */}
-      <Garabato forma="estrella" x={escena.imagen ? 130 : efecto ? 740 : 960} y={escena.imagen ? 880 : efecto ? 330 : 760} escala={1.6} giro={8} color={AMARILLO} grosor={9} desde={golpe} semilla="portada-estrella" dura={8} />
+      <Garabato forma="flecha" x={escena.imagen ? 940 : 930} y={escena.imagen ? 880 : 1420} escala={2} giro={-130} color={BLANCO} grosor={9} desde={golpe - 6} semilla="portada-flecha" />
+      {/* Arriba del texto, entre el rulo y la espiral: a un costado pisaba el titular ancho. */}
+      <Garabato forma="estrella" x={escena.imagen ? 130 : 740} y={escena.imagen ? 880 : 320} escala={1.6} giro={8} color={AMARILLO} grosor={9} desde={golpe} semilla="portada-estrella" dura={8} />
     </AbsoluteFill>
   );
 };
@@ -355,7 +356,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
         )}
         <Escritura texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} tamano={tamano} retraso={10} semilla="cierre" />
       </Centro>
-      <Garabato forma="estrella" x={940} y={760} escala={1.2} giro={-10} color={AMARILLO} grosor={9} desde={14} semilla="cierre-e1" dura={8} />
+      <Garabato forma="estrella" x={740} y={320} escala={1.2} giro={-10} color={AMARILLO} grosor={9} desde={14} semilla="cierre-e1" dura={8} />
       <Garabato forma="corazon" x={150} y={1150} escala={1.1} giro={-12} color={ROSA} grosor={9} desde={20} semilla="cierre-e2" dura={10} />
       {/* Etiqueta pegada: la atribución se lee sobre la cuadrícula. */}
       <div style={{ position: "absolute", top: 1320, left: SEGURA.izq, right: SEGURA.der, padding: "16px 24px", background: BLANCO, transform: "rotate(-1.5deg)", boxShadow: `8px 8px 0 ${TINTA}`, fontFamily: MONO, color: TINTA, opacity: pie }}>
