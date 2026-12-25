@@ -437,6 +437,10 @@ function PantallaServidor({
   // «Editarlo con el Director»: el escenario pasa al estudio y el equipo muestra al Director (si no, su consigna
   // «Tocá "Que el Director lo arme"» confundía: el Reel ya se hizo solo).
   const [editarReel, setEditarReel] = useState(false);
+  // RV1: con «Reel» solo, la aprobación aparece recién cuando el Reel terminó de armarse y se estrenó.
+  const [reelEstrenado, setReelEstrenado] = useState(false);
+  useEffect(() => setReelEstrenado(false), [runId]);
+  const aprobacionEnEspera = reelSolo && !conVideo && estado.revision !== null && !reelEstrenado;
   const verReel = pieza === "video" && reelSolo && !editarReel;
   const video = useEstudioVideo(estado, runId);
   // Un evento que no cumple los contratos de ESTA pestaña puede ser solo una pestaña vieja: se pregunta la versión y,
@@ -495,7 +499,7 @@ function PantallaServidor({
         reelSolo && !conVideo ? (
           // c5-6a: mientras se escribe y hasta aprobarlo, el Reel armándose en vivo (no el carrusel por dentro).
           <Suspense fallback={<p className="panel-video-ayuda">Preparando tu Reel…</p>}>
-            <ReelEnVivo estado={estado} />
+            <ReelEnVivo estado={estado} onEstreno={setReelEstrenado} />
           </Suspense>
         ) : pieza !== "video" ? undefined : reelSolo ? (
           <EscenarioReel runId={runId} estudio={<EscenarioVideo video={video} />} editar={editarReel} setEditar={setEditarReel} />
@@ -519,7 +523,13 @@ function PantallaServidor({
                 : undefined
             }
           />
-          <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
+          {aprobacionEnEspera ? (
+            <p className="panel-video-ayuda aprobacion-en-espera" role="status">
+              Mirá cómo se arma tu Reel: la aprobación aparece cuando se estrena.
+            </p>
+          ) : (
+            <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
+          )}
           {/* Control del slide terminado: mide el dibujo real de cada slide y avisa al semáforo. */}
           <ControlDibujo estado={estado} runId={runId} />
           {/* M4: el respaldo de lo publicado; su botón va arriba a la derecha, en la barra del run. */}

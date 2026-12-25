@@ -414,6 +414,9 @@
   padding: 0;
   list-style: none;
   overflow-x: auto;
+  /* Centrada bajo la mesa y el reproductor (pedido de Frank: las miniaturas quedaban corridas a la izquierda). */
+  justify-self: center;
+  max-width: 100%;
 }
 .escena-armada,
 .escena-hueco {

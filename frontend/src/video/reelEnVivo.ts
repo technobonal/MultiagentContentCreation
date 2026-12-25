@@ -61,3 +61,32 @@ export function accionReel(estado: Estado): AccionEnMesa | null {
       return { herramienta: "guion", gesto: "escribir", texto: "Trabajando en tu Reel…" };
   }
 }
+
+// RV1 (2026-12-25, pedido de Frank): el servidor escribe y verifica las escenas en ~2 s (run_07b9ac4b: 1,8 s) y el Reel
+// aparecía ya listo. La pantalla cuenta la construcción a ritmo humano: una escena por paso y, al final, el estreno.
+export const PASO_ESCENA_MS = 2600;
+export const PRIMER_PASO_MS = 900;
+
+/** Pasos de la función: uno por escena y uno más para el estreno (el Reel entero en el reproductor). */
+export const pasosDelReel = (total: number): number => total + 1;
+
+/** Cuánto esperar antes del paso siguiente (null = ya no hay que avanzar: falta material o llegó el estreno). */
+export function esperaHastaElPaso(mostradas: number, total: number, completo: boolean): number | null {
+  if (mostradas >= pasosDelReel(total)) return null;
+  if (mostradas >= total && !completo) return null; // el equipo sigue: la mesa espera la escena que falta
+  return mostradas === 0 ? PRIMER_PASO_MS : PASO_ESCENA_MS;
+}
+
+/** El Reel con solo las escenas que ya pasaron por la mesa. */
+export function reelHasta(reel: Guion, mostradas: number): Guion {
+  return { ...reel, escenas: reel.escenas.slice(0, Math.min(mostradas, reel.escenas.length)) };
+}
+
+/** Qué dice el globo mientras la mesa va más atrás que el equipo (null = lo que hace el equipo de verdad). */
+export function accionDelPaso(mostradas: number, total: number, completo: boolean): AccionEnMesa | null {
+  if (!completo || total === 0) return null;
+  if (mostradas < total) {
+    return { herramienta: "motion", gesto: "pintar", texto: `Armando la escena ${mostradas + 1} de ${total}…` };
+  }
+  return { herramienta: "plataforma", gesto: "revisar", texto: "Cada dato, verificado contra la fuente. ¡Ya se estrena!" };
+}

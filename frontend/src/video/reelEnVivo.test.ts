@@ -4,7 +4,9 @@ import { crearEstadoInicial } from "../timeline/reducer.ts";
 import type { Estado, PayloadRunIniciada } from "../timeline/types.ts";
 import { conLetra } from "./guionDesdeEstado.ts";
 import type { Guion } from "@video/guion";
-import { accionReel, estiloDelReel, reelArmandose, reelParaAprobar } from "./reelEnVivo.ts";
+import {
+  accionDelPaso, accionReel, esperaHastaElPaso, estiloDelReel, PASO_ESCENA_MS, PRIMER_PASO_MS, reelArmandose, reelHasta, reelParaAprobar,
+} from "./reelEnVivo.ts";
 
 const RUN = {
   entrada_ref: "run_1", plataforma: "instagram", idioma_salida: "es", num_slides: 6, verificacion: "verificada",
@@ -76,5 +78,31 @@ describe("conLetra: la letra del Reel, la misma regla que el backend", () => {
   it("la pedida manda, con sus lugares, y «ninguno» la apaga", () => {
     expect(conLetra(guion, estado(plantilla, { reel_efecto: "peluche", reel_efecto_en: ["cifra"] }))).toMatchObject({ efecto: "peluche", efecto_en: ["cifra"] });
     expect(conLetra(guion, estado(plantilla, { reel_efecto: "ninguno" }))).not.toHaveProperty("efecto");
+  });
+});
+
+describe("RV1 · la construcción a ritmo humano", () => {
+  it("avanza una escena por paso aunque el equipo ya haya terminado, y después el estreno", () => {
+    expect(esperaHastaElPaso(0, 5, true)).toBe(PRIMER_PASO_MS);
+    expect(esperaHastaElPaso(3, 5, true)).toBe(PASO_ESCENA_MS);
+    expect(esperaHastaElPaso(5, 5, true)).toBe(PASO_ESCENA_MS); // paso del estreno
+    expect(esperaHastaElPaso(6, 5, true)).toBeNull();
+  });
+
+  it("si la mesa alcanzó al equipo, espera la escena que falta", () => {
+    expect(esperaHastaElPaso(2, 2, false)).toBeNull();
+    expect(esperaHastaElPaso(1, 2, false)).toBe(PASO_ESCENA_MS);
+  });
+
+  it("la mesa muestra solo las escenas que ya pasaron", () => {
+    const reel = { estilo: "shonen", escenas: [1, 2, 3] } as unknown as Guion;
+    expect(reelHasta(reel, 2).escenas).toEqual([1, 2]);
+    expect(reelHasta(reel, 9).escenas).toEqual([1, 2, 3]);
+  });
+
+  it("el globo cuenta la escena que se arma y el cierre verificado", () => {
+    expect(accionDelPaso(1, 5, true)?.texto).toBe("Armando la escena 2 de 5…");
+    expect(accionDelPaso(5, 5, true)?.texto).toMatch(/verificado/);
+    expect(accionDelPaso(1, 5, false)).toBeNull(); // el equipo sigue trabajando: el globo dice lo real
   });
 });

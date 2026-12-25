@@ -25,3 +25,7 @@
 @import "./estilos/mi-cuenta.css";
 @import "./estilos/almacenamiento.css";
 @import "./estilos/tactil.css";
+
+/* RV1 · «Saltar al Reel» bajo la mesa: visible y fácil de tocar, sin tapar la construcción. */
+.reel-saltar { justify-self: center; margin-top: 12px; min-height: 44px; padding-inline: 24px; }
+.aprobacion-en-espera { padding: 12px 14px; border-radius: 12px; background: rgb(139 92 246 / 0.12); }
