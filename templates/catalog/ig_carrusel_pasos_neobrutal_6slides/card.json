@@ -1,7 +1,7 @@
 {
   "$comment": "Ficha de la plantilla neo-brutalista (6 slides). Cajas y disposiciones de foto iguales a Oscuro; el sexto slide es siempre el de fuentes y su sello de revisión lo calcula código.",
   "id": "ig_carrusel_pasos_neobrutal_6slides",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "plataforma": "instagram",
   "formato": "carrusel_1080x1350",
   "idiomas": [
@@ -806,7 +806,7 @@
   },
   "calidad": {
     "autor": "Frank (technobonal)",
-    "fecha_revision": "2026-12-22",
+    "fecha_revision": "2026-12-25",
     "ejemplo_aprobado": "pendiente"
   }
 }

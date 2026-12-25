@@ -109,6 +109,21 @@ export function aSlide(r: Pick<DOMRect, "left" | "top" | "right" | "bottom">, in
   return { x, y, ancho: Math.max(...xs) - x, alto: Math.max(...ys) - y };
 }
 
+/**
+ * Las cajas de las LETRAS de un campo. Solo nodos de texto: la lámina de hebras del Peluche es una imagen con margen
+ * transparente que mide más que las letras, y ponía en rojo un número que entraba bien (2026-12-25, run_2f3d7730).
+ */
+export function cajasDeLetras(div: HTMLElement): DOMRect[] {
+  const cajas: DOMRect[] = [];
+  const nodos = document.createTreeWalker(div, NodeFilter.SHOW_TEXT);
+  while (nodos.nextNode()) {
+    const rango = document.createRange();
+    rango.selectNodeContents(nodos.currentNode);
+    cajas.push(...Array.from(rango.getClientRects()));
+  }
+  return cajas;
+}
+
 /** Mide un slide ya pintado (`g.slide#slide-N` dentro de un SVG con layout). `desbordes` = campos que no entraron. */
 export function medirSlideDOM(slide: SVGGElement, numero: number, desbordes: ReadonlySet<string> = new Set()): MedidaSlide | null {
   const inv = slide.getScreenCTM()?.inverse();
@@ -121,9 +136,7 @@ export function medirSlideDOM(slide: SVGGElement, numero: number, desbordes: Rea
     const div = campoEl.querySelector<HTMLElement>("div");
     if (div) {
       if (!div.textContent?.trim()) continue;
-      const rango = document.createRange();
-      rango.selectNodeContents(div);
-      const tinta = Array.from(rango.getClientRects()).map((r) => aSlide(r, inv));
+      const tinta = cajasDeLetras(div).map((r) => aSlide(r, inv));
       const lineaPx = Number.parseFloat(getComputedStyle(div).lineHeight) || 0;
       textos.push({ campo, caja: aSlide(campoEl.getBoundingClientRect(), inv), tinta, lineaPx, desborda: desbordes.has(campo) });
     } else {

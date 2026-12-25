@@ -10,6 +10,7 @@ import type { Borradores, Informe } from "./aprobacion.ts";
 import {
   cambiosDelSlide, cuerpoEdicion, esTopeReverificacion, pedirReverificacion, resultadoRevision, textosDelSlide,
   titularResultado,
+  soloDibujo,
 } from "./reverificar.ts";
 import type { Pendiente, ResultadoRevision } from "./reverificar.ts";
 
@@ -131,6 +132,7 @@ export function RevisionSlide({
   );
 
   // Re-verificación (A5): solo con servidor y mientras el run espera la decisión.
+  const dibujo = soloDibujo(informe, slide);
   const puedeReverificar = runId !== undefined && esperaAprobacion(estado) && !informe?.reanudada;
   const campos = camposEditables(estado).filter((c) => c.slide === slide);
   const cambios = cambiosDelSlide(estado, borradores, slide);
@@ -333,7 +335,7 @@ export function RevisionSlide({
             ) : (
               <div className="revision-reverificar-botones">
                 {/* Sin cambios el botón primario no hace nada: se dice por qué en vez de dejarlo "muerto". */}
-                {cambios === 0 && !ocupado && (
+                {cambios === 0 && !ocupado && !dibujo && (
                   <p id={`ayuda-verificar-${slide}`} className="revision-ayuda">
                     Editá un texto arriba para verificarlo, o pedile al agente que lo corrija.
                   </p>
@@ -343,27 +345,36 @@ export function RevisionSlide({
                   // Con un cambio escrito, verificarlo es LA acción del slide: pasa a relleno violeta.
                   className={`boton ${cambios > 0 ? "boton--principal" : "boton--secundaria"}`}
                   aria-busy={pendiente?.modo === "edicion"}
-                  aria-describedby={cambios === 0 && !ocupado ? `ayuda-verificar-${slide}` : undefined}
+                  aria-describedby={cambios === 0 && !ocupado && !dibujo ? `ayuda-verificar-${slide}` : undefined}
                   disabled={ocupado || cambios === 0}
                   onClick={() => void reverificar(cuerpoEdicion(estado, borradores, slide))}
                 >
                   {pendiente?.modo === "edicion" ? "Verificando…" : "✎ Verificar mi cambio"}
                 </button>
-                <button
-                  type="button"
-                  className="boton boton--secundaria"
-                  aria-busy={pendiente?.modo === "agente"}
-                  aria-describedby={`ayuda-agente-${slide}`}
-                  disabled={ocupado}
-                  onClick={() => void reverificar({ slide, modo: "agente" })}
-                >
-                  {pendiente?.modo === "agente" ? "El agente está trabajando…" : "✨ Que lo corrija el agente"}
-                </button>
-                {/* Qué pasa al tocarlo, antes de tocarlo. */}
-                <p id={`ayuda-agente-${slide}`} className="revision-ayuda">
-                  Con el agente, el redactor reescribe este slide y el revisor lo vuelve a verificar. El carrusel no se
-                  cierra: después decidís en la barra de abajo.
-                </p>
+                {dibujo ? (
+                  <p className="revision-ayuda">
+                    El texto está verificado: lo que falla es cómo quedó dibujado, y eso el agente no lo cambia. Acortá el
+                    texto de ese campo y tocá «Verificar mi cambio».
+                  </p>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="boton boton--secundaria"
+                      aria-busy={pendiente?.modo === "agente"}
+                      aria-describedby={`ayuda-agente-${slide}`}
+                      disabled={ocupado}
+                      onClick={() => void reverificar({ slide, modo: "agente" })}
+                    >
+                      {pendiente?.modo === "agente" ? "El agente está trabajando…" : "✨ Que lo corrija el agente"}
+                    </button>
+                    {/* Qué pasa al tocarlo, antes de tocarlo. */}
+                    <p id={`ayuda-agente-${slide}`} className="revision-ayuda">
+                      Con el agente, el redactor reescribe este slide y el revisor lo vuelve a verificar. El carrusel no se
+                      cierra: después decidís en la barra de abajo.
+                    </p>
+                  </>
+                )}
               </div>
             )}
           </div>

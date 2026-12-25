@@ -18,12 +18,24 @@ export function slidesEnRojo(informe: Informe): number[] {
   return informe.slides.filter((s) => s.color === "rojo").map((s) => s.slide).sort((x, y) => x - y);
 }
 
+/** Comienzo de los motivos del control del dibujo (los escribe `semaforo.py`). */
+const PREFIJO_DIBUJO = "Dibujo (";
+
 /**
- * «Corregir todos los rojos»: un solo pedido al agente con todos los slides en rojo (gasta UNA re-verificación).
+ * ¿El slide está en rojo SOLO por cómo quedó dibujado (texto cortado, fuera del borde, sobre la foto)? El agente corrige
+ * lo que dice el texto, no el dibujo: pedírselo gastaba una re-verificación sin cambiar nada (run_2f3d7730).
+ */
+export function soloDibujo(informe: Informe | null, slide: number): boolean {
+  const fila = informe?.slides.find((s) => s.slide === slide);
+  return fila?.color === "rojo" && fila.motivos.length > 0 && fila.motivos.every((m) => m.startsWith(PREFIJO_DIBUJO));
+}
+
+/**
+ * «Corregir todos los rojos»: un solo pedido al agente con los slides en rojo que puede corregir (gasta UNA re-verificación).
  * Con menos de dos no hace falta: cada slide ya tiene su «Que lo corrija el agente».
  */
 export function cuerpoTodosLosRojos(informe: Informe): CuerpoReverificar | null {
-  const rojos = slidesEnRojo(informe);
+  const rojos = slidesEnRojo(informe).filter((n) => !soloDibujo(informe, n));
   return rojos.length >= 2 ? { slides: rojos, modo: "agente" } : null;
 }
 

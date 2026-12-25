@@ -160,6 +160,31 @@ function conEfecto<T extends { y: number; alto: number; lineas_max?: number }>(
   return { ...e, y: abajo - alto, alto };
 }
 
+// Aire entre una figura y el título (el Peluche sobresale unos px de su caja), y hasta dónde puede subir la figura.
+const AIRE_ADORNO = 30;
+const TOPE_ADORNO = 40;
+
+/**
+ * Las figuras de arriba del título (`data-adorno="titulo"`: la placa del número, la flecha, las estrellas) no pueden
+ * tocar las letras (2026-12-25, run_2f3d7730: con foto el título sube a y=200 y caía encima del «02»). Si no entran
+ * enteras arriba del título, suben hasta el tope y se achican desde `data-x`. Con el título en su lugar, no cambian.
+ */
+export function acomodarAdornos(slide: ParentNode): void {
+  for (const adorno of Array.from(slide.querySelectorAll<SVGElement>("[data-adorno]"))) {
+    const guia = slide.querySelector<SVGElement>(`foreignObject[data-campo="{{${adorno.getAttribute("data-adorno")}}}"]`);
+    const [arriba, abajo, x] = ["data-arriba", "data-abajo", "data-x"].map((a) => numeroDeAtributo(adorno, a)) as [number, number, number];
+    const limite = guia ? numeroDeAtributo(guia, "y") - AIRE_ADORNO : Number.NaN;
+    if (![arriba, abajo, x, limite].every(Number.isFinite) || abajo <= limite) {
+      adorno.removeAttribute("transform");
+      continue;
+    }
+    const alto = abajo - arriba;
+    const escala = Math.max(0, Math.min(1, (limite - TOPE_ADORNO) / alto));
+    const y = limite - alto * escala;
+    adorno.setAttribute("transform", `translate(${(x * (1 - escala)).toFixed(1)} ${(y - arriba * escala).toFixed(1)}) scale(${escala.toFixed(3)})`);
+  }
+}
+
 /**
  * F3 · Aplica la disposición del slide (la que eligió el backend según la foto) o vuelve a la base de la plantilla.
  * Mueve los textos (y su alto y su tope de líneas), el hueco de la foto con su recorte, y las formas ancladas a un
@@ -198,6 +223,8 @@ export function aplicarDisposicion(raiz: ParentNode, slide: ParentNode, numero: 
       if (recorte) moverA(recorte, y, alto);
     }
   }
+
+  acomodarAdornos(slide);
 
   for (const ancla of Array.from(slide.querySelectorAll<SVGElement>("[data-ancla]"))) {
     const d = desplazamiento.get(nombreDeCampo(ancla.getAttribute("data-ancla") ?? ""));

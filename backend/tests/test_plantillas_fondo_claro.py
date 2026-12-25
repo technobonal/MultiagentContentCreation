@@ -84,3 +84,17 @@ def test_se_puede_pedir_en_modo_fijo_y_no_reemplaza_a_la_de_siempre_en_auto(pid)
     auto, _ = resolver(entrada, cargar_fichas())
     fija, errores = resolver(entrada | {"diseno": {"plantilla": {"modo": "fijo", "valor": pid}}}, cargar_fichas())
     assert auto.plantilla_id != pid and errores == [] and fija.plantilla_id == pid
+
+
+def test_la_neobrutalista_no_tiene_cajas_blancas_y_sus_figuras_esquivan_el_titulo():
+    """run_2f3d7730: con foto el título sube y caía sobre el «02»; `data-adorno` deja que el lienzo mueva las figuras."""
+    import re
+
+    from pathlib import Path
+
+    svg = (Path(__file__).resolve().parents[2] / "templates/catalog/ig_carrusel_pasos_neobrutal_6slides/template.svg").read_text(encoding="utf-8")
+    blancas = [r for r in re.findall(r"<rect[^>]*fill=\"#FFFFFF\"[^>]*>", svg) if "stroke-dasharray" not in r]
+    assert blancas == []  # el único blanco es el hueco punteado de una foto que falta
+    for n in (1, 2, 3, 4, 5):
+        slide = svg.split(f'id="slide-{n}"')[1].split('id="slide-')[0]
+        assert 'data-adorno="titulo"' in slide, n

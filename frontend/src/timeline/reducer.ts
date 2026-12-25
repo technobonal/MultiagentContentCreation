@@ -49,18 +49,35 @@ export function crearEstadoInicial(): Estado {
   };
 }
 
+/**
+ * El último veredicto de cada afirmación. En un run real, cada re-revisión numera de nuevo desde a1 (el a1 del slide 1
+ * puede volver como a1 del slide 3): si un mismo id aparece en dos slides, el id no alcanza y vale la ÚLTIMA pasada de
+ * cada slide (sus eventos salen seguidos), una vez por frase. Si no, run_2f3d7730 publicaba «8 de 9» siendo 9 de 9.
+ */
+function afirmacionesVigentes(ledger: Estado["ledger"]): RegistroLedger["actual"][] {
+  const registros = Object.values(ledger);
+  if (!registros.some((r) => new Set(r.historial.map((h) => h.slide)).size > 1)) return registros.map((r) => r.actual);
+  const porSlide = new Map<number | null, RegistroLedger["actual"][]>();
+  for (const h of registros.flatMap((r) => r.historial).sort((a, b) => a.seq - b.seq)) {
+    const pasada = porSlide.get(h.slide) ?? [];
+    const seguida = pasada.length > 0 && pasada[pasada.length - 1]!.seq === h.seq - 1;
+    porSlide.set(h.slide, seguida ? [...pasada, h] : [h]);
+  }
+  return [...porSlide.values()].flatMap((pasada) => [...new Map(pasada.map((h) => [h.afirmacion, h])).values()]);
+}
+
 // Calcula el sello desde el ledger: cuenta afirmaciones factuales distintas.
 // Supuesto: `no_verificada` cuenta en el total pero no como respaldada;
 // `opinion_cta` queda fuera.
 export function calcularSello(ledger: Estado["ledger"]): Sello {
   let respaldadas = 0;
   let totales = 0;
-  for (const registro of Object.values(ledger)) {
+  for (const afirmacion of afirmacionesVigentes(ledger)) {
     // Las opiniones/CTA no son verificables: no entran al sello.
-    if (registro.actual.clasificacion !== "factual") continue;
+    if (afirmacion.clasificacion !== "factual") continue;
     totales += 1;
     // Solo el último veredicto "respaldada" suma.
-    if (registro.actual.veredicto === "respaldada") respaldadas += 1;
+    if (afirmacion.veredicto === "respaldada") respaldadas += 1;
   }
   return { afirmaciones_respaldadas: respaldadas, afirmaciones_totales: totales };
 }
