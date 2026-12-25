@@ -15,6 +15,7 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { ESTILOS_CON_EFECTO, type LugarEfecto } from "@video/guion";
 import { PISTAS, pistaPorId } from "@video/sonido/biblioteca";
+import type { EfectoTexto } from "../timeline/types.ts";
 import type { EstiloVideo, PedidoVideo } from "./api.ts";
 import { GaleriaEstilos } from "./GaleriaEstilos.tsx";
 import type { Publicacion } from "./publicacion.ts";
@@ -90,6 +91,12 @@ const efectosReel = (principal: boolean) =>
     ? EFECTOS.filter((e) => e.id !== "auto")
     : EFECTOS.map((e) => (e.id === "auto" ? { ...e, nombre: "Como la pieza" } : e));
 
+/** «Como el póster (Neón)»: dice qué letra es, sin tener que ir a mirar la pieza. */
+const efectosDeLaPieza = ({ nombre, efecto }: PiezaDelReel) => {
+  const letra = EFECTOS.find((e) => e.id === efecto)?.nombre ?? "sin efecto";
+  return EFECTOS.map((e) => (e.id === "auto" ? { ...e, nombre: `Como el ${nombre} (${letra})` } : e));
+};
+
 // El selector de música (con su reproductor de muestras) se carga recién cuando la persona quiere elegir.
 const SelectorMusica = lazy(() => import("../video/SelectorMusica.tsx"));
 
@@ -105,12 +112,76 @@ interface Props<E extends EstiloVideo | null> {
   /** c5-8e: en la columna derecha (Reel solo), con la vista previa arriba (`children`). */
   columna?: boolean;
   children?: ReactNode;
+  /** RV3j: la pieza ya hecha de la que sale el Reel: su letra, los estilos que combinan y la elección de fotos. */
+  pieza?: PiezaDelReel;
+}
+
+export interface PiezaDelReel {
+  nombre: "póster" | "carrusel";
+  efecto: EfectoTexto | undefined;
+  combinan: readonly string[];
+  fotos: ReactNode;
 }
 
 export function PasoVideo<E extends EstiloVideo | null>({
-  numero, titulo, ayuda, todos = false, video, principal, onCambiar, publicacion, columna = false, children,
+  numero, titulo, ayuda, todos = false, video, principal, onCambiar, publicacion, columna = false, children, pieza,
 }: Props<E>) {
   const elijoYo = video.pista !== null;
+  // Sin letra que repetir (Reel solo, o una pieza sin efecto): los lugares arrancan apagados.
+  const sinLetraPropia = principal || (pieza !== undefined && !pieza.efecto);
+  const opciones = pieza ? efectosDeLaPieza(pieza) : efectosReel(principal);
+  const musica = (
+    <>
+      {numero === undefined && <p className="paso-titulo">Música</p>}
+      <div className="segmentos musica-reel" role="radiogroup" aria-label="Música del video">
+        <label className={!elijoYo ? "segmento segmento-activo" : "segmento"}>
+          <input type="radio" name="musica-reel" checked={!elijoYo} onChange={() => onCambiar({ ...video, pista: null })} />
+          La elige el Director <span className="paso-opcional">(recomendado)</span>
+        </label>
+        <label className={elijoYo ? "segmento segmento-activo" : "segmento"}>
+          <input
+            type="radio"
+            name="musica-reel"
+            checked={elijoYo}
+            onChange={() => onCambiar({ ...video, pista: video.pista ?? PISTAS[0]?.id ?? null })}
+          />
+          La elijo yo
+        </label>
+      </div>
+      {elijoYo && (
+        <Suspense fallback={<p className="paso-ayuda">Cargando la música…</p>}>
+          <SelectorMusica
+            pista={pistaPorId(video.pista ?? undefined) ?? null}
+            sugerida=""
+            // «Sin música» en el selector vuelve a «La elige el Director»: el contrato no pide un Reel mudo.
+            elegir={(id) => onCambiar({ ...video, pista: id })}
+            alEscuchar={() => undefined}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+  const letras = (
+    <>
+      {(video.estilo === null || ESTILOS_CON_EFECTO.includes(video.estilo)) && (
+        <LetrasConEfecto
+          nombre="efecto-reel"
+          efecto={video.efecto ?? (principal ? "ninguno" : "auto")}
+          opciones={opciones}
+          abierta={pieza !== undefined}
+          ayuda="El efecto va en el título grande del Reel. Los textos chicos quedan normales para que se lean bien."
+          onCambiar={({ efecto }) => onCambiar({ ...video, efecto: efecto === "auto" ? undefined : efecto, ...(efecto === "ninguno" ? { efectoEn: undefined } : {}) })}
+        >
+          <LugaresEfecto
+            elegidos={(video.efecto ?? (sinLetraPropia ? "ninguno" : "auto")) === "ninguno" ? [] : (video.efectoEn ?? TODOS)}
+            // «Como la pieza» todavía no se sabe cuál es: la muestra va con Peluche, el favorito de la casa.
+            efecto={video.efecto && video.efecto !== "ninguno" ? video.efecto : sinLetraPropia ? undefined : (pieza?.efecto ?? "peluche")}
+            onCambiar={(lugares) => onCambiar(conLugares(video, lugares, sinLetraPropia))}
+          />
+        </LetrasConEfecto>
+      )}
+    </>
+  );
   return (
     <fieldset className={columna ? "paso paso-video paso-video--columna" : numero === undefined ? "paso paso-video paso-video--suelto" : "paso paso-video"}>
       {numero !== undefined && <span className="paso-numero" aria-hidden="true">{numero}</span>}
@@ -123,52 +194,11 @@ export function PasoVideo<E extends EstiloVideo | null>({
         </p>
         {children}
 
-        <GaleriaEstilos elegido={video.estilo ?? ""} todos={todos} publicacion={publicacion} onElegir={(id) => onCambiar({ ...video, estilo: id as EstiloVideo })} />
+        <GaleriaEstilos elegido={video.estilo ?? ""} todos={todos} publicacion={publicacion} combinan={pieza?.combinan} textoIdeal={pieza && `Combina con tu ${pieza.nombre}`} onElegir={(id) => onCambiar({ ...video, estilo: id as EstiloVideo })} />
 
-        {numero === undefined && <p className="paso-titulo">Música</p>}
-        <div className="segmentos musica-reel" role="radiogroup" aria-label="Música del video">
-          <label className={!elijoYo ? "segmento segmento-activo" : "segmento"}>
-            <input type="radio" name="musica-reel" checked={!elijoYo} onChange={() => onCambiar({ ...video, pista: null })} />
-            La elige el Director <span className="paso-opcional">(recomendado)</span>
-          </label>
-          <label className={elijoYo ? "segmento segmento-activo" : "segmento"}>
-            <input
-              type="radio"
-              name="musica-reel"
-              checked={elijoYo}
-              onChange={() => onCambiar({ ...video, pista: video.pista ?? PISTAS[0]?.id ?? null })}
-            />
-            La elijo yo
-          </label>
-        </div>
-        {elijoYo && (
-          <Suspense fallback={<p className="paso-ayuda">Cargando la música…</p>}>
-            <SelectorMusica
-              pista={pistaPorId(video.pista ?? undefined) ?? null}
-              sugerida=""
-              // «Sin música» en el selector vuelve a «La elige el Director»: el contrato no pide un Reel mudo.
-              elegir={(id) => onCambiar({ ...video, pista: id })}
-              alEscuchar={() => undefined}
-            />
-          </Suspense>
-        )}
-
-        {(video.estilo === null || ESTILOS_CON_EFECTO.includes(video.estilo)) && (
-          <LetrasConEfecto
-            nombre="efecto-reel"
-            efecto={video.efecto ?? (principal ? "ninguno" : "auto")}
-            opciones={efectosReel(principal)}
-            ayuda="El efecto va en el título grande del Reel. Los textos chicos quedan normales para que se lean bien."
-            onCambiar={({ efecto }) => onCambiar({ ...video, efecto: efecto === "auto" ? undefined : efecto, ...(efecto === "ninguno" ? { efectoEn: undefined } : {}) })}
-          >
-            <LugaresEfecto
-              elegidos={(video.efecto ?? (principal ? "ninguno" : "auto")) === "ninguno" ? [] : (video.efectoEn ?? TODOS)}
-              // «Como la pieza» todavía no se sabe cuál es: la muestra va con Peluche, el favorito de la casa.
-              efecto={video.efecto && video.efecto !== "ninguno" ? video.efecto : principal ? undefined : "peluche"}
-              onCambiar={(lugares) => onCambiar(conLugares(video, lugares, principal))}
-            />
-          </LetrasConEfecto>
-        )}
+        {pieza?.fotos}
+        {pieza ? letras : musica}
+        {pieza ? musica : letras}
       </div>
     </fieldset>
   );

@@ -6,13 +6,13 @@
  * escena y, al estrenarse, descargarlo, cambiar el estilo o editarlo con el Director.
  */
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import type { EstiloVideo, PedidoVideo } from "../generar/api.ts";
+import type { EstiloVideo } from "../generar/api.ts";
 import { PasoVideo, type BorradorVideo } from "../generar/PasoVideo.tsx";
 import type { Estado } from "../timeline/types.ts";
 import { AvisosReel } from "./AvisosReel.tsx";
 import { enCurso, textoBoton } from "./mp4.ts";
 import { EscenarioVideo } from "./PanelVideo.tsx";
-import type { EtapaReel } from "./reelAPedido.ts";
+import { estilosQueCombinan, fotosDeLaPieza, type EtapaReel, type PedidoReel } from "./reelAPedido.ts";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
 import { textoVence } from "./vencimiento.ts";
 
@@ -22,10 +22,10 @@ interface Props {
   estado: Estado; // con el pedido ya puesto (`conPedido`)
   video: EstudioVideo;
   poster: boolean;
-  pedido: PedidoVideo | null;
+  pedido: PedidoReel | null;
   etapa: EtapaReel;
   irA: (etapa: EtapaReel) => void;
-  onArmar: (pedido: PedidoVideo) => void;
+  onArmar: (pedido: PedidoReel) => void;
 }
 
 export function ReelAPedido({ estado, video, poster, pedido, etapa, irA, onArmar }: Props) {
@@ -37,7 +37,7 @@ export function ReelAPedido({ estado, video, poster, pedido, etapa, irA, onArmar
   useEffect(() => {
     if (conArriba) document.querySelector(".reel-a-pedido")?.scrollIntoView({ block: "start" });
   }, [conArriba, etapa]);
-  if (etapa === "elegir") return <ElegirReel poster={poster} inicial={pedido} onArmar={onArmar} />;
+  if (etapa === "elegir") return <ElegirReel estado={estado} poster={poster} inicial={pedido} onArmar={onArmar} />;
 
   const trabajando = video.director.fase === "trabajando";
   if (etapa === "estudio") {
@@ -96,26 +96,71 @@ export function ReelAPedido({ estado, video, poster, pedido, etapa, irA, onArmar
   );
 }
 
-const SIN_ELEGIR: BorradorVideo = { estilo: null, pista: null };
-const conEstilo = (b: BorradorVideo): b is BorradorVideo<EstiloVideo> => b.estilo !== null;
+type Borrador = BorradorVideo & { sinFotos?: boolean };
+const SIN_ELEGIR: Borrador = { estilo: null, pista: null };
+const conEstilo = (b: Borrador): b is Borrador & { estilo: EstiloVideo } => b.estilo !== null;
 
-export function ElegirReel({ poster, inicial, onArmar }: {
-  poster: boolean; inicial: PedidoVideo | null; onArmar: (pedido: PedidoVideo) => void;
+export function ElegirReel({ estado, poster, inicial, onArmar }: {
+  estado: Estado; poster: boolean; inicial: PedidoReel | null; onArmar: (pedido: PedidoReel) => void;
 }) {
-  const [borrador, setBorrador] = useState<BorradorVideo>(inicial ?? SIN_ELEGIR);
+  const [borrador, setBorrador] = useState<Borrador>(inicial ?? SIN_ELEGIR);
+  const nombre = poster ? "póster" : "carrusel";
   return (
     <section className="reel-a-pedido" aria-label="Elegir cómo será tu Reel">
       <PasoVideo<EstiloVideo | null>
         titulo="¿Cómo quieres tu Reel?"
-        ayuda={`Toca un estilo. Tu Reel se arma con los textos ya verificados de ${poster ? "este póster" : "este carrusel"}.`}
+        ayuda={`Toca un estilo y listo: lo demás ya viene como tu ${nombre}, y lo puedes cambiar. Los textos son los ya verificados.`}
         video={borrador}
         principal={false}
         todos
-        onCambiar={setBorrador}
+        onCambiar={(v) => setBorrador((b) => ({ ...b, ...v }))}
+        pieza={{
+          nombre,
+          efecto: estado.plantilla?.efecto,
+          combinan: estilosQueCombinan(estado.plantilla?.plantilla_id),
+          fotos: (
+            <FotosDeLaPieza
+              nombre={nombre}
+              fotos={fotosDeLaPieza(estado)}
+              sinFotos={borrador.sinFotos ?? false}
+              onElegir={(sinFotos) => setBorrador((b) => ({ ...b, sinFotos }))}
+            />
+          ),
+        }}
       />
       <button type="button" className="boton-play" disabled={!conEstilo(borrador)} onClick={() => conEstilo(borrador) && onArmar(borrador)}>
         <span aria-hidden="true">▶</span> {conEstilo(borrador) ? "Armar mi Reel" : "Elige un estilo para empezar"}
       </button>
     </section>
+  );
+}
+
+/** RV3j · Las mismas tarjetas del formulario; la primera muestra la foto de verdad. */
+function FotosDeLaPieza({ nombre, fotos, sinFotos, onElegir }: {
+  nombre: "póster" | "carrusel"; fotos: readonly { ref: string; src: string }[]; sinFotos: boolean; onElegir: (sinFotos: boolean) => void;
+}) {
+  const hay = fotos.length > 0;
+  const elegidaSin = sinFotos || !hay;
+  const tarjeta = (activa: boolean, apagada = false) => ["pieza", activa ? "pieza-elegida" : "", apagada ? "origen-apagado" : ""].join(" ");
+  return (
+    <>
+      <p className="paso-titulo">Fotos</p>
+      <div className="origen-fotos origen-fotos--dos" role="radiogroup" aria-label="Fotos del Reel">
+        <label className={tarjeta(!elegidaSin, !hay)}>
+          <input type="radio" name="fotos-reel" checked={!elegidaSin} disabled={!hay} onChange={() => onElegir(false)} />
+          <span className="pieza-icono" aria-hidden="true">
+            {hay ? <img className="foto-de-la-pieza" src={fotos[0]!.src} alt="" /> : <span className="pieza-simbolo">🖼</span>}
+          </span>
+          <span className="pieza-nombre">{fotos.length > 1 ? `Las del ${nombre}` : `La del ${nombre}`}</span>
+          <span className="pieza-desc">{!hay ? `Tu ${nombre} no tiene fotos` : fotos.length > 1 ? `${fotos.length} fotos` : "La misma foto, en movimiento"}</span>
+        </label>
+        <label className={tarjeta(elegidaSin)}>
+          <input type="radio" name="fotos-reel" checked={elegidaSin} onChange={() => onElegir(true)} />
+          <span className="pieza-icono" aria-hidden="true"><span className="pieza-simbolo">Aa</span></span>
+          <span className="pieza-nombre">Sin fotos</span>
+          <span className="pieza-desc">Solo texto y diseño</span>
+        </label>
+      </div>
+    </>
   );
 }

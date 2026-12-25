@@ -52,8 +52,8 @@ import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
 import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
 import { useEstudioVideo } from "./video/useEstudioVideo.ts";
 import { ReelAPedido } from "./video/ReelAPedido.tsx";
-import { conPedido, type EtapaReel } from "./video/reelAPedido.ts";
-import type { PedidoVideo } from "./generar/api.ts";
+import { conPedido, type EtapaReel, type PedidoReel } from "./video/reelAPedido.ts";
+
 import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 // Las velocidades salen del reproductor (única fuente de verdad); no hay lista local.
@@ -436,7 +436,7 @@ function PantallaServidor({
   const pidioReel = estado.run?.reel !== undefined;
   // RV3i: al tocarlo, primero se elige (estilo, música, letras) y después el Reel se arma a la vista. null = no se pidió.
   const [etapaReel, setEtapaReel] = useState<EtapaReel | null>(null);
-  const [pedidoReel, setPedidoReel] = useState<PedidoVideo | null>(null);
+  const [pedidoReel, setPedidoReel] = useState<PedidoReel | null>(null);
   const reelAPedido = etapaReel !== null;
   const conPestanas = conVideo && !reelSolo && (pidioReel || reelAPedido);
   const pieza: Pieza = conVideo ? (piezaElegida ?? (reelSolo ? "video" : "carrusel")) : "carrusel";
@@ -449,8 +449,8 @@ function PantallaServidor({
   const aprobacionEnEspera = reelSolo && !conVideo && estado.revision !== null && !reelEstrenado;
   const verReel = pieza === "video" && reelSolo && !editarReel;
   const estadoVideo = useMemo(() => conPedido(estado, pedidoReel), [estado, pedidoReel]);
-  const video = useEstudioVideo(estadoVideo, runId);
-  const armarReel = (pedido: PedidoVideo) => {
+  const video = useEstudioVideo(estadoVideo, runId, pedidoReel?.sinFotos);
+  const armarReel = (pedido: PedidoReel) => {
     setPedidoReel(pedido);
     video.elegirEstilo(pedido.estilo);
     video.elegirMusica(pedido.pista ?? undefined);

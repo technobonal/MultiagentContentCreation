@@ -933,3 +933,21 @@
   grid-area: auto; /* en el formulario ocupa un área con nombre; acá no hay grilla de pasos */
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* RV3j · Fotos y letras del Reel a pedido. */
+.origen-fotos.origen-fotos--dos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.foto-de-la-pieza {
+  width: 44px;
+  height: 55px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.letras-abiertas > .paso-titulo {
+  margin: 0 0 var(--esp-2);
+}
+.origen-fotos--dos .pieza-icono:has(.foto-de-la-pieza) {
+  width: auto;
+  height: auto; /* la foto es más alta que un ícono: sin esto pisaba el nombre */
+}
