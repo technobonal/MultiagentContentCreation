@@ -18,7 +18,7 @@ import { Video } from "@video/Video";
 import { Avatar } from "../lienzo/avatares.tsx";
 import { GESTO, NOMBRE_ROL, type AccionEnMesa } from "./director.ts";
 import { LaserDirector } from "./LaserDirector.tsx";
-import { FOTO_DESDE_MS, FOTO_DURA_MS, FOTO_FIN_MS, rolDePalabra } from "./laser.ts";
+import { FOTO_DESDE_MS, FOTO_DURA_MS, FOTO_FIN_MS, finDeEscritura, rolDePalabra } from "./laser.ts";
 import { pistaPorId } from "@video/sonido/biblioteca";
 import { nombreAnimo, segundosPorGolpe } from "./musica.ts";
 
@@ -37,6 +37,7 @@ export function MesaArmado({
   cerrando,
   musica = null,
   sello = null,
+  tituloSello = "Verificado en la fuente",
 }: {
   armando: Guion;
   accion: AccionEnMesa | null;
@@ -45,6 +46,8 @@ export function MesaArmado({
   musica?: string | null;
   /** RV2: el pedacito de la cita que respalda la escena que está en la mesa (null = sin sello). */
   sello?: string | null;
+  /** El título del sello en el idioma del Reel. */
+  tituloSello?: string;
 }) {
   const { escenas } = armando;
   const n = escenas.length;
@@ -100,8 +103,9 @@ export function MesaArmado({
         <div className="mesa-vacia" aria-hidden="true" />
       )}
       {sello && ultima && (
-        <p key={`sello-${clave}`} className="sello-escena">
-          <span className="sello-escena-marca">✓ Verificado en la fuente</span>
+        // Primero se escribe y después se sella: antes, el Director y su globo tapaban la cita mientras escribían.
+        <p key={`sello-${clave}`} className="sello-escena" style={{ animationDelay: `${finDeEscritura(hayFoto)}ms` }}>
+          <span className="sello-escena-marca">✓ {tituloSello}</span>
           <q>{sello}</q>
         </p>
       )}
@@ -120,6 +124,7 @@ export function MesaArmado({
           ref={piloto}
           className={n > 0 && musica ? "director-en-mesa volando" : "director-en-mesa"}
           data-lado={lado}
+          data-escribe={rol ? "" : undefined}
           aria-hidden="true"
         >
           <span ref={mano} className="director-en-mesa-avatar avatar-cuerpo avatar-activo" data-accion={rol ? GESTO[rol] : accion.gesto}>

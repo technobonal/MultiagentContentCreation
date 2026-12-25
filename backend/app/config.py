@@ -97,7 +97,7 @@ FOTO_MAX_PIXELES = int(os.environ.get("FOTO_MAX_PIXELES", str(50_000_000)))
 PDF_MAX_PAGINAS = int(os.environ.get("PDF_MAX_PAGINAS", "40"))
 PDF_MIN_CARACTERES_POR_PAGINA = int(os.environ.get("PDF_MIN_CARACTERES_POR_PAGINA", "80"))
 
-# OCR de PDF escaneados (rapidocr, local, sin red). Solo se usa cuando el PDF no trae capa de texto; con PDF_OCR=0 un
+# OCR de PDF escaneados (rapidocr, local; el modelo se descarga la primera vez). Solo se usa cuando el PDF no trae capa de texto; con PDF_OCR=0 un
 # PDF escaneado se rechaza como antes (`pdf_sin_texto`). Tarda unos 3 s por página, por eso el tope de páginas.
 PDF_OCR_MAX_PAGINAS = int(os.environ.get("PDF_OCR_MAX_PAGINAS", "20"))
 PDF_OCR_LADO_MAX_PX = int(os.environ.get("PDF_OCR_LADO_MAX_PX", "2000"))  # lado mayor de la imagen que se lee

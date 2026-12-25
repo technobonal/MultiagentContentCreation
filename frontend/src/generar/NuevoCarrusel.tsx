@@ -247,9 +247,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           <div className="de-esta-fuente">
             <p className="de-esta-fuente-titulo">De esta fuente</p>
             <Credito donde={dondeVaElCredito(pedido)} atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
-            {esPdf(pedido.fuente) && !esPoster && !reelSolo && (
+            {esPdf(pedido.fuente) && !esPoster && (
               <PermisoDeFotos
                 permiso={pedido.fotos}
+                donde={reelSolo ? "el Reel" : "el carrusel"}
                 licencia={pedido.licenciaFotos}
                 onDecidir={(permiso) => {
                   recordarPermiso(pedido.fuente, permiso);
@@ -348,7 +349,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             onPorSlide={(fotosPorSlide) => cambiar({ fotosPorSlide })}
             fotos={fotos}
             setFotos={setFotos}
-            delPdf={!esPoster && !reelSolo && esPdf(pedido.fuente) && pedido.fotos === "si"}
+            delPdf={!esPoster && esPdf(pedido.fuente) && pedido.fotos === "si"}
             poster={esPoster}
             ocupado={ocupado === "iniciando"}
           />
@@ -620,11 +621,13 @@ function PasosPoster({
  */
 function PermisoDeFotos({
   permiso,
+  donde,
   licencia,
   onDecidir,
   onLicencia,
 }: {
   permiso: PermisoFotos;
+  donde: string;
   licencia: string;
   onDecidir: (p: PermisoFotos) => void;
   onLicencia: (texto: string) => void;
@@ -634,7 +637,7 @@ function PermisoDeFotos({
       <div className="permiso-fotos permiso-pendiente" role="group" aria-labelledby="permiso-fotos-texto">
         <p id="permiso-fotos-texto">
           <span aria-hidden="true">📷</span> <strong>Este PDF puede traer fotos.</strong> ¿Tenés permiso para usarlas
-          en el carrusel?
+          en {donde}?
         </p>
         <div className="permiso-botones">
           <button type="button" className="boton boton--principal permiso-si" onClick={() => onDecidir("si")}>

@@ -16,7 +16,7 @@ modelo que el Director creativo del póster (`director_poster.py`).
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import logging
@@ -31,7 +31,7 @@ from app.video.guion import pistas_de_la_biblioteca, validar_guion
 
 log = logging.getLogger(__name__)
 
-MAX_TOKENS_REEL = 900
+MAX_TOKENS_REEL = 1100  # incluye las citas traducidas
 MARCA = "Fidalia"
 TIPOS_MEDIO = ("dato", "frase")
 # Palabras como máximo por tipo de escena: el Reel se lee de un vistazo (lo mismo que dice el prompt).
@@ -49,6 +49,7 @@ class ResultadoReel:
     roles: tuple[tuple[str, str], ...]
     modelo: str
     fallback: bool
+    traducciones: dict[int, str] = field(default_factory=dict)  # escena → su cita en el idioma de salida, para mostrar
 
 
 def segundos_para_leer(texto: str, base: float = 1.0, minimo: float = 1.5) -> float:
@@ -176,6 +177,16 @@ def revisar(dato: dict, fuente: FuenteCargada) -> tuple[dict[int, HechoUbicado],
     return citas, hallazgos
 
 
+def traducciones_de(dato: dict, citas: dict[int, HechoUbicado]) -> dict[int, str]:
+    """Las citas en el idioma de salida (solo para mostrar). Una traducción que cambia las cifras se descarta."""
+    salida: dict[int, str] = {}
+    for i, cita in citas.items():
+        texto = " ".join(_texto(dato["escenas"][i - 1], "cita_traducida").split())
+        if texto and texto.lower() != " ".join(cita.texto.split()).lower() and _cifras(texto) == _cifras(cita.texto):
+            salida[i] = texto
+    return salida
+
+
 async def dirigir_reel(
     cliente: ClienteLLM,
     fuente: FuenteCargada,
@@ -232,4 +243,5 @@ async def dirigir_reel(
             log.info("La corrección del Director del Reel no sirvió: %s", exc)
     guion = armar_guion(dato, estilo=estilo, atribucion=atribucion, pista=pista)
     roles = tuple(roles_en(json.dumps({"roles": dato.get("roles")}, ensure_ascii=False), ROLES))
-    return ResultadoReel(guion, citas, tuple(hallazgos), roles, resp.modelo, resp.fallback)
+    return ResultadoReel(guion, citas, tuple(hallazgos), roles, resp.modelo, resp.fallback,
+                          traducciones_de(dato, citas))

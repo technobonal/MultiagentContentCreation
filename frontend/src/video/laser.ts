@@ -136,6 +136,10 @@ export function avanceSintetico(i: number, n: number, ms: number, hayFoto = fals
   return Math.min(1, Math.max(0, (ms - desde - i * paso) / paso));
 }
 
+/** Ms desde que entra la escena hasta que el láser terminó de escribirla: recién ahí aparece el sello. */
+export const finDeEscritura = (hayFoto: boolean): number =>
+  hayFoto ? FOTO_FIN_MS + SINTETICO_CON_FOTO_MS : SINTETICO_DESDE_MS + SINTETICO_TOTAL_MS;
+
 /** Avance con el que se escribe una palabra: nunca antes que el láser ni antes de que el video la haga entrar. */
 export const avanceEscrito = (real: number | null, estimado: number): number =>
   real === null ? estimado : Math.min(real, estimado);

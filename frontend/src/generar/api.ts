@@ -305,17 +305,17 @@ function armarEntradaPieza(p: Pedido): Record<string, unknown> {
       ...(p.publicacion ? { publicacion: p.publicacion } : {}), // R3: en el Reel orienta al Director
     },
   };
-  // c5-8e: el Reel solo no usa plantilla ni fotos del PDF (lo que quedó guardado del carrusel no viaja).
+  // Solo un PDF trae fotos, y solo con el permiso explícito de la persona (el póster no las usa).
+  if (esPdf(p.fuente) && p.fotos === "si" && p.pieza !== "poster") {
+    (entrada.fuente as Record<string, unknown>).licencia_fotos = p.licenciaFotos.trim();
+  }
+  // c5-8e: el Reel solo no usa plantilla (lo que quedó guardado del carrusel no viaja). RV3f: sí las fotos del PDF.
   // c5-8f: sí lleva las fotos propias que la persona eligió para la portada y las escenas 2 y 3.
   if (esReelSolo(p)) {
     const fotosReel = Object.fromEntries(Object.entries(p.fotosPorSlide ?? {}).filter(([n]) => Number(n) <= 3));
     const propias = imagenesDe(fotosReel, LICENCIA_FOTOS_PROPIAS);
     if (propias.length > 0) entrada.recursos = { imagenes: propias };
     return entrada;
-  }
-  // Solo un PDF trae fotos, y solo con el permiso explícito de la persona.
-  if (esPdf(p.fuente) && p.fotos === "si") {
-    (entrada.fuente as Record<string, unknown>).licencia_fotos = p.licenciaFotos.trim();
   }
   const imagenes = imagenesDe(p.fotosPorSlide ?? {}, LICENCIA_FOTOS_PROPIAS).slice(0, MAX_FOTOS_PROPIAS);
   // Cada una con su slide: el director de arte la pone en ese hueco y el PDF llena los que quedan libres.
@@ -378,7 +378,6 @@ export function faltantes(p: Pedido): string[] {
   if (!p.fuente) f.push("Elegí o subí una fuente.");
   if (p.atribucion.trim().length < 2) f.push(`Escribí quién es el autor de la fuente (va en ${dondeVaElCredito(p)}).`);
   if (p.licencia.trim().length < 2) f.push("Escribí la licencia de la fuente.");
-  if (esReelSolo(p)) return f; // c5-8e: el Reel solo no usa las fotos del PDF: no hay permiso que decidir
   if (p.pieza === "poster") {
     // El póster no usa fotos del PDF: no hace falta decidir su permiso.
     if (!p.poster) f.push("Elegí el tipo de póster.");

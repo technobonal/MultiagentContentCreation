@@ -24,6 +24,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Callable
+from typing import Any
 
 from app import config
 from app.fuentes.cargador_fuente import FuenteCargada
@@ -222,6 +223,16 @@ class FotosElegidas(dict):
     huecos: list[Hueco]
     imagenes: list[str]
     opciones: dict[tuple[int, str], tuple[float, int, FotoPreparada]]
+
+
+def repartir_en_escenas(fotos: Any, escenas: set[int], paginas_por_escena: dict[int, set[int]]) -> dict[int, FotoPreparada]:
+    """RV3f · {escena: foto} para el Reel: las fotos se preparan antes de saber cuántas escenas hay; con el guion escrito
+    se reparten solo entre las `escenas` libres, prefiriendo la foto de la página de su cita."""
+    if not isinstance(fotos, FotosElegidas) or not fotos.opciones:
+        return {}
+    opciones = {(n, sha): op for (n, sha), op in fotos.opciones.items() if fotos.huecos[n].slide in escenas}
+    asignacion = _mejor_asignacion(len(fotos.huecos), fotos.imagenes, _con_tema(opciones, fotos.huecos, paginas_por_escena))
+    return {fotos.huecos[n].slide: opciones[(n, sha)][2] for n, sha in asignacion.items()}
 
 
 def _con_tema(opciones: dict, huecos: list[Hueco], paginas_por_slide: dict[int, set[int]]) -> dict:

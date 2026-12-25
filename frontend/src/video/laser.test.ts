@@ -73,7 +73,7 @@ it("una palabra no se ve antes que el láser, y con foto espera a que termine de
   expect(avanceEscrito(0.2, 1)).toBe(0.2);
   expect(avanceEscrito(null, 0.6)).toBe(0.6);
   expect(avanceSintetico(0, 4, FOTO_FIN_MS, true)).toBe(0);
-  expect(avanceSintetico(8, 9, 2500, true)).toBe(1); // termina antes del cambio de escena (2,6 s)
+  expect(avanceSintetico(8, 9, 2500, true)).toBe(1); // termina antes del cambio de escena
 });
 
 it("destapar un renglón no asoma el siguiente: la franja llega hasta la mitad del camino", () => {

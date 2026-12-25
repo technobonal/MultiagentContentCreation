@@ -4,7 +4,7 @@ import pytest
 
 from app import config
 from app.fuentes.cargador_fuente import FuenteError, _texto_de_pdf
-from app.fuentes.ocr_pdf import ordenar_en_filas
+from app.fuentes.ocr_pdf import _SOSPECHOSO, ordenar_en_filas, separar_palabras
 
 
 def caja(x, y, ancho=100, alto=20):
@@ -90,3 +90,20 @@ def test_un_pdf_con_texto_no_usa_el_ocr():
     llamadas = []
     texto = _texto_de_pdf(doc.tobytes(), "texto.pdf", lambda imagen: llamadas.append(1) or [])
     assert llamadas == [] and "Sprint" in texto
+
+
+@pytest.mark.parametrize("texto, guia, esperado", [
+    ("GIVE YOUMOREROOM", "GIVE YOU MORE ROOM", "GIVE YOU MORE ROOM"),
+    ("DESTINATIONSSIT WITHIN", "DESTINATÍONS SIT WITHIN", "DESTINATIONS SIT WITHIN"),  # letras propias, espacios de la guía
+    ("TO LIVE", "TOLIVE", "TO LIVE"),  # nunca quita un espacio
+    ("UNITS 1,250", "UNITS 1, 250", "UNITS 1,250"),  # una cifra no se parte
+    ("WANTTO LIVE", "otra cosa", "WANTTO LIVE"),
+    ("WANTTO LIVE", "", "WANTTO LIVE"),
+])
+def test_separar_palabras_toma_solo_los_espacios(texto, guia, esperado):
+    assert separar_palabras(texto, guia) == esperado
+
+
+def test_solo_se_releen_los_renglones_sospechosos():
+    assert _SOSPECHOSO.search("WANTTO LIVE") and _SOSPECHOSO.search("Indígenas yTribales")
+    assert not _SOSPECHOSO.search("la salud tiene distintos grados y no puede ser definida")

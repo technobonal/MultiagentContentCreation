@@ -5,8 +5,9 @@ import type { Estado, PayloadRunIniciada } from "../timeline/types.ts";
 import { conLetra } from "./guionDesdeEstado.ts";
 import type { Guion } from "@video/guion";
 import {
-  accionDelPaso, accionReel, citaDeEscena, escenasVerificadas, esperaHastaElPaso, estiloDelReel, PASO_ESCENA_MS, PRIMER_PASO_MS, reelArmandose, reelHasta, reelParaAprobar,
+  accionDelPaso, accionReel, citaDeEscena, escenasVerificadas, esperaHastaElPaso, estiloDelReel, pasoDeEscena, PASO_ESCENA_MS, PRIMER_PASO_MS, reelArmandose, reelHasta, reelParaAprobar, tituloDelSello,
 } from "./reelEnVivo.ts";
+import { finDeEscritura } from "./laser.ts";
 
 const RUN = {
   entrada_ref: "run_1", plataforma: "instagram", idioma_salida: "es", num_slides: 6, verificacion: "verificada",
@@ -94,6 +95,15 @@ describe("RV1 · la construcción a ritmo humano", () => {
     expect(esperaHastaElPaso(1, 2, false)).toBe(PASO_ESCENA_MS);
   });
 
+  it("la escena con foto o con sello se queda hasta poder leerla", () => {
+    const reel = { estilo: "shonen", escenas: [{ tipo: "frase" }, { tipo: "frase", imagen: { src: "a", alt: "" } }] } as unknown as Guion;
+    expect(pasoDeEscena(reel, 1, false)).toBe(PASO_ESCENA_MS);
+    expect(pasoDeEscena(reel, 2, false)).toBeGreaterThanOrEqual(finDeEscritura(true) + 700);
+    expect(pasoDeEscena(reel, 1, true)).toBeGreaterThanOrEqual(finDeEscritura(false) + 1500);
+    expect(pasoDeEscena(reel, 2, true)).toBeGreaterThan(pasoDeEscena(reel, 1, true));
+    expect(esperaHastaElPaso(2, 5, true, 4000)).toBe(4000);
+  });
+
   it("la mesa muestra solo las escenas que ya pasaron", () => {
     const reel = { estilo: "shonen", escenas: [1, 2, 3] } as unknown as Guion;
     expect(reelHasta(reel, 2).escenas).toEqual([1, 2]);
@@ -111,6 +121,14 @@ describe("RV2 · el sello de cada escena", () => {
   const verif = (slide: number, veredicto: string, fragmento = "Dura 15 minutos, sin importar la duración del Sprint.") =>
     ({ actual: { slide, veredicto, cita: { fragmento, inicio: 0, fin: 1 } }, historial: [] });
   const conLedger = estado({ ledger: { a1: verif(2, "respaldada"), a2: verif(3, "no_respaldada"), a3: verif(4, "respaldada", "x ".repeat(60)) } } as unknown as Partial<Estado>);
+
+  it("la cita y el título salen en el idioma que eligió la persona", () => {
+    const v = verif(2, "respaldada", "A HOME SHOULD GIVE YOU MORE ROOM");
+    const pt = estado({ ledger: { a1: { ...v, actual: { ...v.actual, cita_traducida: "Uma casa deve dar mais espaço" } } } } as unknown as Partial<Estado>, { idioma_salida: "pt-BR" });
+    expect(citaDeEscena(pt, 2)).toBe("Uma casa deve dar mais espaço");
+    expect(tituloDelSello(pt)).toBe("Verificado na fonte");
+    expect(tituloDelSello(conLedger)).toBe("Verificado en la fuente");
+  });
 
   it("muestra la cita de la escena respaldada y nada en las otras", () => {
     expect(citaDeEscena(conLedger, 2)).toBe("Dura 15 minutos, sin importar la duración del Sprint.");

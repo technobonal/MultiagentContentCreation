@@ -272,7 +272,7 @@ describe("PO1-c5 · qué se entrega", () => {
   });
 });
 
-// c5-8e · El Reel solo no pide nada del carrusel: ni permiso de fotos del PDF, ni plantilla, ni fotos.
+// c5-8e · El Reel solo no pide la plantilla del carrusel. RV3f: sí usa las fotos del PDF, con permiso.
 
 describe("Reel solo (c5-8e)", () => {
   const reel = {
@@ -281,14 +281,21 @@ describe("Reel solo (c5-8e)", () => {
     fotosPorSlide: { 2: "mia.jpg" }, video: { estilo: "tipografia_cinetica", pista: null }, reelPrincipal: true,
   } as unknown as Parameters<typeof faltantesReel>[0];
 
-  it("no exige decidir las fotos del PDF y el crédito va al pie del Reel", () => {
+  it("RV3f: usa las fotos del PDF solo con el permiso de la persona", () => {
+    expect(faltantesReel({ ...reel, fotos: "pendiente" })).toEqual([expect.stringContaining("fotos del PDF")]);
+    const con = armarEntradaReel({ ...reel, fotos: "si", licenciaFotos: "Fotos con permiso" });
+    expect((con.fuente as Record<string, unknown>).licencia_fotos).toBe("Fotos con permiso");
+    expect(con.diseno).toBeUndefined();
+  });
+
+  it("con las fotos del PDF decididas no falta nada, y el crédito va al pie del Reel", () => {
     expect(esReelSolo(reel)).toBe(true);
-    expect(faltantesReel(reel)).toEqual([]);
+    expect(faltantesReel({ ...reel, fotos: "no" })).toEqual([]);
     expect(dondeVaElCredito(reel)).toBe("el pie del Reel");
     expect(faltantesReel({ ...reel, atribucion: "" })[0]).toContain("el pie del Reel");
   });
 
-  it("no manda plantilla ni fotos del PDF; sí sus fotos propias de la portada y las escenas 2 y 3 (c5-8f)", () => {
+  it("sin permiso no manda fotos del PDF, y nunca plantilla; sí sus fotos propias de la portada y las escenas 2 y 3 (c5-8f)", () => {
     const e = armarEntradaReel({ ...reel, fotosPorSlide: { 2: "mia.jpg", 5: "vieja.jpg" } } as typeof reel);
     expect(e.diseno).toBeUndefined();
     expect(e.recursos).toEqual({ imagenes: [expect.objectContaining({ archivo: "mia.jpg", slide: 2 })] });

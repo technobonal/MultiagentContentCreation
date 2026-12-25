@@ -37,6 +37,10 @@
         },
         "motivo": {
           "$ref": "../common.schema.json#/$defs/texto"
+        },
+        "cita_traducida": {
+          "$comment": "Opcional. La cita en el idioma de salida, solo para mostrarla cuando la fuente está en otro idioma. La prueba sigue siendo «cita», literal.",
+          "$ref": "../common.schema.json#/$defs/texto"
         }
       },
       "allOf": [

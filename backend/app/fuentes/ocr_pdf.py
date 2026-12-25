@@ -6,8 +6,11 @@ reemplazar en los tests: un «motor» es una función que recibe una imagen (num
 """
 from __future__ import annotations
 
+import logging
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from statistics import median
 
 from app import config
@@ -15,7 +18,42 @@ from app import config
 Caja = Sequence[Sequence[float]]
 Motor = Callable[[object], list[tuple[Caja, str]]]
 
+log = logging.getLogger(__name__)
+
 _motor_por_defecto: Motor | None = None
+
+# RV3e · El modelo principal lee mejor las letras pero pega palabras, casi siempre en mayúsculas («A HOMESHOULD»). Un
+# renglón sospechoso (una palabra en mayúsculas de 6 letras o más, o una mayúscula después de minúscula) se relee con
+# el modelo latino, que separa bien, y de esa lectura se toman SOLO los espacios.
+_SOSPECHOSO = re.compile(r"[A-ZÀ-ÖØ-Þ]{6,}|[a-zß-öø-ÿ][A-ZÀ-ÖØ-Þ]")
+_PARECIDO_MINIMO = 0.8
+
+
+def separar_palabras(texto: str, guia: str) -> str:
+    """`texto` con los espacios que `guia` (otra lectura del mismo renglón) tiene y a él le faltan. Nunca cambia letras
+    ni quita espacios, y no toca nada si las dos lecturas no se parecen."""
+    letras, letras_guia = "".join(texto.split()), "".join(guia.split())
+    parecido = SequenceMatcher(None, letras, letras_guia, autojunk=False)
+    if not letras or parecido.ratio() < _PARECIDO_MINIMO:
+        return texto
+
+    def cortes(t: str) -> set[int]:
+        """Posiciones (contando solo letras) delante de las que hay un espacio."""
+        salida, n = set(), 0
+        for palabra in t.split()[:-1]:
+            n += len(palabra)
+            salida.add(n)
+        return salida
+
+    nuevos = cortes(texto)
+    en_guia = cortes(guia)
+    for a, b, largo in parecido.get_matching_blocks():
+        # Solo dentro de un tramo igual: la letra de antes y la de después del espacio coinciden en las dos lecturas.
+        # Entre dos signos o cifras no se separa («1,250» sigue entero).
+        nuevos |= {a + k for k in range(1, largo) if b + k in en_guia
+                   and (letras[a + k - 1].isalpha() or letras[a + k].isalpha())}
+    bordes = [0, *sorted(nuevos), len(letras)]
+    return " ".join(letras[i:j] for i, j in zip(bordes, bordes[1:]))
 
 
 def _crear_motor() -> Motor:
@@ -23,14 +61,44 @@ def _crear_motor() -> Motor:
     from rapidocr import RapidOCR
 
     ocr = RapidOCR()
+    releer = _crear_relector()
 
     def motor(imagen: object) -> list[tuple[Caja, str]]:
         r = ocr(imagen)
         if r is None or r.txts is None or r.boxes is None:
             return []
-        return list(zip(r.boxes, r.txts))
+        return [(caja, separar_palabras(texto, releer(imagen, caja)) if _SOSPECHOSO.search(texto) else texto)
+                for caja, texto in zip(r.boxes, r.txts)]
 
     return motor
+
+
+def _crear_relector() -> Callable[[object, Caja], str]:
+    """Lee un solo renglón con el modelo latino. Se carga con el primer renglón sospechoso (la primera vez se descarga,
+    8 MB); si no se puede, devuelve "" y el texto queda como lo leyó el modelo principal."""
+    ocr = None
+    disponible = True
+
+    def releer(imagen: object, caja: Caja) -> str:
+        nonlocal ocr, disponible
+        if not disponible:
+            return ""
+        try:
+            if ocr is None:
+                from rapidocr import LangRec, ModelType, OCRVersion, RapidOCR
+
+                ocr = RapidOCR(params={"Rec.lang_type": LangRec.LATIN, "Rec.ocr_version": OCRVersion.PPOCRV5,
+                                       "Rec.model_type": ModelType.MOBILE})
+            xs, ys = [p[0] for p in caja], [p[1] for p in caja]
+            recorte = imagen[max(0, int(min(ys))):int(max(ys)) + 1, max(0, int(min(xs))):int(max(xs)) + 1]  # type: ignore[index]
+            r = ocr(recorte, use_det=False, use_cls=False, use_rec=True)
+            return " ".join(r.txts or ()) if r is not None else ""
+        except Exception as exc:  # noqa: BLE001 - sin la segunda lectura, el OCR sigue como antes
+            disponible = False
+            log.warning("No se pudo usar el modelo latino del OCR (%s): puede haber palabras pegadas.", type(exc).__name__)
+            return ""
+
+    return releer
 
 
 def motor_por_defecto() -> Motor:

@@ -497,7 +497,16 @@
 /* Mientras vuela con las letras: sin transición (la mueve el láser) y el globo debajo, para no tapar la palabra. */
 .director-en-mesa[data-piloto] {
   transition: none;
-  flex-direction: column;
+}
+/* Fuera del flujo: el Director no salta de altura cuando el globo pasa de arriba a abajo. */
+.director-en-mesa[data-piloto][data-escribe] .director-en-mesa-globo {
+  position: absolute;
+  top: calc(100% + var(--esp-2));
+  width: max-content;
+}
+/* Con la escena sellada, lo que se lee es la cita: el globo de la última palabra se guarda. */
+.sello-escena ~ .director-en-mesa[data-escribe]:not([data-piloto]) .director-en-mesa-globo {
+  visibility: hidden;
 }
 .director-en-mesa.volando .director-en-mesa-globo {
   animation: globo-se-aparta 3s ease both;
@@ -873,7 +882,7 @@
 .sello-escena {
   position: absolute;
   left: 50%;
-  bottom: 14%;
+  bottom: 72px; /* justo arriba del Director en reposo, lejos del último renglón */
   transform: translateX(-50%);
   width: min(86%, 320px);
   margin: 0;
@@ -887,7 +896,7 @@
   color: #e6f9fd;
   text-align: center;
   pointer-events: none;
-  animation: sello-entra 0.4s ease-out 1.1s both;
+  animation: sello-entra 0.4s ease-out both; /* el retraso lo pone MesaArmado: cuando termina la escritura */
 }
 .sello-escena-marca { font-weight: 700; color: #22d3ee; }
 .sello-escena q { font-style: italic; opacity: 0.9; }

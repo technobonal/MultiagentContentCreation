@@ -17,7 +17,7 @@ import { useEffect, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { MesaArmado, TiraArmado } from "./MesaArmado.tsx";
 import {
-  accionDelPaso, accionReel, citaDeEscena, escenasVerificadas, esperaHastaElPaso, pasosDelReel, reelArmandose, reelHasta, reelParaAprobar,
+  accionDelPaso, accionReel, citaDeEscena, escenasVerificadas, esperaHastaElPaso, pasoDeEscena, pasosDelReel, reelArmandose, reelHasta, reelParaAprobar, tituloDelSello,
 } from "./reelEnVivo.ts";
 import { problemasDe } from "./useEstudioVideo.ts";
 
@@ -27,7 +27,9 @@ export default function ReelEnVivo({ estado, onEstreno }: { estado: Estado; onEs
   const completo = reelParaAprobar(estado) && total > 0 && problemasDe(reel).length === 0;
   // RV1: cuántas escenas ya pasaron por la mesa (la última, `total + 1`, es el estreno).
   const [mostradas, setMostradas] = useState(0);
-  const espera = esperaHastaElPaso(mostradas, total, completo);
+  const espera = esperaHastaElPaso(
+    mostradas, total, completo, pasoDeEscena(reel, mostradas, citaDeEscena(estado, mostradas) !== null),
+  );
   useEffect(() => {
     if (espera === null) return;
     const t = setTimeout(() => setMostradas((m) => m + 1), espera);
@@ -66,6 +68,7 @@ export default function ReelEnVivo({ estado, onEstreno }: { estado: Estado; onEs
             accion={accionDelPaso(mostradas, total, completo) ?? accionReel(estado)}
             cerrando={false}
             sello={citaDeEscena(estado, enMesa.escenas.length)}
+            tituloSello={tituloDelSello(estado)}
           />
           <TiraArmado armando={enMesa} cerrando={false} verificadas={escenasVerificadas(estado, enMesa.escenas.length)} />
           {completo && (

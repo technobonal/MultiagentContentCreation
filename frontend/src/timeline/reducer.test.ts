@@ -264,6 +264,8 @@ describe("reductor: inmutabilidad", () => {
   it("comparte estructura: lo que no cambia conserva la misma referencia", () => {
     const antes = reducirTodos(crearEstadoInicial(), SECUENCIA.slice(0, 8));
     const despues = reducir(antes, SECUENCIA[8] as Evento); // verificacion_fidelidad
+    const conCita = { ...SECUENCIA[8], payload: { ...SECUENCIA[8]!.payload, cita_traducida: "Uma casa" } } as Evento;
+    expect(reducir(antes, conCita).ledger.a1?.actual.cita_traducida).toBe("Uma casa"); // llega hasta el sello del Reel
     expect(despues.lienzo).toBe(antes.lienzo);
     expect(despues.propuestas).toBe(antes.propuestas);
     expect(despues.ledger).not.toBe(antes.ledger);

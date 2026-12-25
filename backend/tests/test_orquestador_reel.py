@@ -182,3 +182,68 @@ def test_las_fotos_van_a_su_escena_y_al_guion_y_el_cierre_no_lleva(monkeypatch):
 def test_sin_fotos_el_reel_sale_igual():
     e, _ = _correr(_respuesta())
     assert _de(e, "colocar_imagen") == [] and all("imagen" not in x for x in e.guion_reel["escenas"])
+
+
+def test_la_cita_traducida_viaja_para_mostrarse_y_la_literal_sigue_siendo_la_prueba():
+    escenas = json.loads(_respuesta())["escenas"]
+    escenas[1]["cita_traducida"] = "um evento de 15 minutos"
+    escenas[2]["cita_traducida"] = "Scrum se baseia em 3 pilares"  # agrega una cifra: se descarta
+    e, _ = _correr(_respuesta(escenas))
+    con, sin = (v["payload"] for v in _de(e, "verificacion_fidelidad"))
+    assert e.fallo is None and con["cita_traducida"] == "um evento de 15 minutos"
+    assert con["cita"]["fragmento"] == "un evento de 15 minutos"
+    assert "cita_traducida" not in sin
+
+
+# RV3f · Fotos del PDF en el Reel: con permiso, llenan las escenas sin foto propia; la de la página de la cita, primero.
+def _elegidas(por_pagina, escenas=5):
+    from app.agentes.foto_de_fuente import FotoPreparada, FotosElegidas, Hueco
+
+    f = FotosElegidas()
+    f.huecos = [Hueco(n, f"foto_{n}", 720, 1280) for n in range(1, escenas + 1)]
+    f.imagenes = [f"sha{p}" for p in por_pagina]
+    f.opciones = {(n, f"sha{p}"): (0.7, 900, FotoPreparada(b"p%d" % p, "image/jpeg", p, f"Imagen de la página {p}"))
+                  for n in range(escenas) for p in por_pagina}
+    return f
+
+
+def test_las_fotos_del_pdf_llenan_las_escenas_libres_y_siguen_a_la_cita():
+    from types import SimpleNamespace
+
+    from app.runs.orquestador_reel import sumar_fotos_del_pdf
+
+    escenas = [{"tipo": "portada"}, {"tipo": "dato"}, {"tipo": "frase"}, {"tipo": "cierre"}]
+    r = SimpleNamespace(guion={"escenas": escenas}, citas={2: SimpleNamespace(inicio=70), 3: SimpleNamespace(inicio=20)})
+    fuente = SimpleNamespace(pagina_de=lambda inicio: inicio // 10)
+    propia = SimpleNamespace(datos=b"mia")
+    fotos = sumar_fotos_del_pdf({1: propia}, _elegidas([1, 2, 7]), r, fuente, "Fotos propias")
+    assert fotos[1] is propia and fotos[2].datos == b"p7" and fotos[3].datos == b"p2"
+    assert set(fotos) == {1, 2, 3} and fotos[2].licencia == "Fotos propias"  # el cierre no lleva
+    assert sumar_fotos_del_pdf({}, {}, r, fuente, "") == {}
+
+
+@pytest.mark.parametrize("licencia, esperadas", [("Fotos con permiso", [1, 2, 3]), (None, [])])
+def test_el_reel_usa_las_fotos_del_pdf_solo_con_permiso(monkeypatch, licencia, esperadas):
+    from app.runs import orquestador_reel
+
+    monkeypatch.setattr(config, "FOTOS_LICENCIA", "")
+    monkeypatch.setattr(orquestador_reel, "fotos_del_reel", lambda ejecucion: {})
+    entrada = json.loads(json.dumps(ENTRADA))
+    if licencia:
+        entrada["fuente"]["licencia_fotos"] = licencia
+
+    async def preparar(fuente, huecos, **kw):
+        return _elegidas([1, 2, 3, 4])
+
+    resolucion, _ = resolver(entrada, cargar_fichas())
+
+    async def principal():
+        e = Ejecucion("run_reel2", entrada, resolucion, "real")
+        await ejecutar_run_real(e, FUENTE, ClienteFalso([_respuesta()]), {}, Agentes(preparar_fotos=preparar),
+                                esperar_aprobacion=False)
+        return e
+
+    e = asyncio.run(principal())
+    assert e.fallo is None and [x["slide"] for x in _de(e, "colocar_imagen")] == esperadas
+    assert all(x["payload"]["licencia"] == licencia for x in _de(e, "colocar_imagen"))
+    assert [i for i, x in enumerate(e.guion_reel["escenas"], start=1) if "imagen" in x] == esperadas

@@ -199,6 +199,8 @@ export interface PayloadVerificacionFidelidad {
   readonly veredicto: Veredicto;
   readonly cita: Cita | null;
   readonly motivo: string;
+  /** La cita en el idioma de salida, solo para mostrarla (la prueba es `cita`, literal). */
+  readonly cita_traducida?: string;
 }
 export interface PayloadHallazgoAbierto {
   readonly hallazgo_id: string;
@@ -374,6 +376,7 @@ export interface EntradaLedger {
   readonly veredicto: Veredicto;
   readonly cita: Cita | null;
   readonly motivo: string;
+  readonly cita_traducida?: string;
 }
 export interface RegistroLedger {
   readonly actual: EntradaLedger;

@@ -25,6 +25,7 @@ Reglas:
 - Cada «dato» y cada «frase» trae «cita»: un trozo COPIADO LETRA POR LETRA de la fuente (mismas palabras, tildes, mayúsculas y signos, sin comillas agregadas) que respalda lo que dice la escena. Toda cifra del texto tiene que estar dentro de su cita.
 - Una cifra va con dígitos solo si la fuente la escribe con dígitos; si la fuente la escribe en palabras («twelve», «cuatro»), escríbela en palabras y la escena es «frase».
 - En un «dato», «numero» es la cifra tal como aparece en el texto y «unidad» su unidad corta (%, min, h, años…), o "" si no tiene.
+- Junto a cada «cita» va «cita_traducida»: esa misma cita traducida fielmente al Idioma pedido, sin agregar ni quitar nada y con las mismas cifras. Si la fuente ya está en ese idioma, va "".
 - La portada y el cierre no traen cita y no afirman cifras que la fuente no tenga.
 - El cierre invita a una acción concreta (guardar, compartir, seguir) y no afirma nada del tema.
 - Si ya hay música elegida, no la cambies; si no, elige en «musica» el id de la pista que mejor acompaña el ánimo del Reel.
@@ -32,4 +33,4 @@ Reglas:
 Antes de las escenas, anota la decisión de cada rol en «roles», en este orden y con estas claves: retencion, guion, motion, ritmo, plataforma, accesibilidad. Cada «nota» es UNA frase corta (máximo 15 palabras) sobre ESTE Reel, no una regla general.
 
 Devuelve SOLO este objeto JSON, sin texto antes ni después:
-{"roles": [{"rol": "retencion", "nota": "…"}, {"rol": "guion", "nota": "…"}, {"rol": "motion", "nota": "…"}, {"rol": "ritmo", "nota": "…"}, {"rol": "plataforma", "nota": "…"}, {"rol": "accesibilidad", "nota": "…"}], "escenas": [{"tipo": "portada", "texto": "…", "destacar": "…"}, {"tipo": "dato", "texto": "…", "destacar": "…", "numero": 15, "unidad": "min", "cita": "…"}, {"tipo": "frase", "texto": "…", "destacar": "…", "cita": "…"}, {"tipo": "cierre", "texto": "…"}], "musica": "funky-pop"}
+{"roles": [{"rol": "retencion", "nota": "…"}, {"rol": "guion", "nota": "…"}, {"rol": "motion", "nota": "…"}, {"rol": "ritmo", "nota": "…"}, {"rol": "plataforma", "nota": "…"}, {"rol": "accesibilidad", "nota": "…"}], "escenas": [{"tipo": "portada", "texto": "…", "destacar": "…"}, {"tipo": "dato", "texto": "…", "destacar": "…", "numero": 15, "unidad": "min", "cita": "…", "cita_traducida": "…"}, {"tipo": "frase", "texto": "…", "destacar": "…", "cita": "…", "cita_traducida": "…"}, {"tipo": "cierre", "texto": "…"}], "musica": "funky-pop"}

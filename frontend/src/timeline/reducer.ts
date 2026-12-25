@@ -216,6 +216,7 @@ function aplicarTipo(estado: Estado, evento: Evento): Resultado {
         veredicto: p.veredicto,
         cita: p.cita,
         motivo: p.motivo,
+        ...(p.cita_traducida ? { cita_traducida: p.cita_traducida } : {}),
       };
       const previo = estado.ledger[p.afirmacion_id];
       // La última verificación gana; el historial conserva todas como evidencia.

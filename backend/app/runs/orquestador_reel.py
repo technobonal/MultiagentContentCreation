@@ -13,11 +13,12 @@ El cierre (decisión de una persona y run_finalizada) es el mismo del carrusel (
 
 import asyncio
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 from app.agentes.director_poster import Hallazgo
 from app.agentes.director_reel import CAMPO_DE_TIPO, MAX_ESCENAS, ResultadoReel
-from app.agentes.foto_de_fuente import Hueco
+from app.agentes.foto_de_fuente import Disposicion, Hueco, repartir_en_escenas
 from app.agentes.fotos_propias import preparar_fotos_propias
 from app.cuentas import carpeta_fuentes_de
 from app.fuentes.fotos import carpeta_fotos
@@ -47,6 +48,41 @@ def fotos_del_reel(ejecucion: Ejecucion) -> dict[int, Any]:
         log.warning("No se pudieron preparar las fotos del Reel (%s): %s", type(exc).__name__, exc)
         return {}
     return {int(campo.split("_")[1]): foto for campo, foto in fotos.items()}
+
+
+# RV3f · Las páginas de un PDF suelen ser apaisadas y no dan un 9:16 sin texto encima: ahí se usa un recorte 4:5.
+RECORTE_4_5 = Disposicion("vertical_4_5", 720, 900, 0.1)
+
+
+@dataclass(frozen=True)
+class FotoDelPdf:
+    datos: bytes
+    mime: str
+    licencia: str
+    texto_alternativo: str
+
+
+async def preparar_fotos_del_pdf(ejecucion: Ejecucion, fuente: FuenteCargada, agentes: Any, licencia: str) -> Any:
+    """RV3f · Las fotos del PDF que pueden ir en el Reel, solo con el permiso de la persona. Nunca tumba el run."""
+    if not licencia:
+        return {}
+    huecos = [Hueco(n, f"foto_{n}", ANCHO_FOTO_REEL, ALTO_FOTO_REEL, alternativas=(RECORTE_4_5,))
+              for n in range(1, MAX_ESCENAS)]  # la última escena es el cierre: sin foto
+    try:
+        carpeta = await asyncio.to_thread(carpeta_fuentes_de, ejecucion.dueno)
+        return await agentes.preparar_fotos(fuente, huecos, carpeta=carpeta)
+    except Exception as exc:  # noqa: BLE001 - las fotos son opcionales
+        log.warning("No se pudieron preparar las fotos del PDF para el Reel (%s): %s", type(exc).__name__, exc)
+        return {}
+
+
+def sumar_fotos_del_pdf(propias: dict[int, Any], del_pdf: Any, r: ResultadoReel, fuente: FuenteCargada,
+                        licencia: str) -> dict[int, Any]:
+    """Las fotos de la persona mandan en su escena; las del PDF llenan las otras (el cierre nunca lleva)."""
+    libres = {i for i, e in enumerate(r.guion["escenas"], start=1) if e["tipo"] != "cierre" and i not in propias}
+    paginas = {i: {p} for i, cita in r.citas.items() if (p := fuente.pagina_de(cita.inicio)) is not None}
+    return {**{i: FotoDelPdf(f.datos, f.mime, licencia, f.texto_alternativo)
+               for i, f in repartir_en_escenas(del_pdf, libres, paginas).items()}, **propias}
 
 
 async def colocar_fotos_del_reel(ejecucion: Ejecucion, guion: dict, fotos: dict[int, Any]) -> dict:
@@ -116,6 +152,7 @@ def revision_en_eventos(r: ResultadoReel) -> list[tuple[int, str, dict]]:
             "veredicto": veredicto,
             "cita": None if cita is None else {"fragmento": cita.texto, "inicio": cita.inicio, "fin": cita.fin},
             "motivo": motivo,
+            **({"cita_traducida": r.traducciones[i]} if i in r.traducciones else {}),
         }))
         for h in (x for x in propios if x.tipo != "cita_no_literal"):
             n_hallazgo += 1
@@ -132,7 +169,7 @@ async def correr_reel(
     esperar_aprobacion: bool = False,
 ) -> Any:
     """Del inicio a `aprobacion_solicitada` (incluida). Devuelve el `_Cierre` que termina `_finalizar`."""
-    from app.runs.orquestador_real import _Cierre, _payload_fuente_indexada  # diferido: orquestador_real despacha acá
+    from app.runs.orquestador_real import _Cierre, _licencia_de_fotos, _payload_fuente_indexada  # diferido: orquestador_real despacha acá
 
     entrada = ejecucion.entrada
     pedido = pedido_video(entrada) or {}
@@ -151,6 +188,8 @@ async def correr_reel(
     atribucion = entrada["fuente"]["atribucion"].strip()
     # c5-8f: las fotos propias se recortan mientras el Director escribe (en otro hilo, sin frenarlo).
     preparando = asyncio.create_task(asyncio.to_thread(fotos_del_reel, ejecucion))
+    licencia_fotos = _licencia_de_fotos(ejecucion)
+    preparando_pdf = asyncio.create_task(preparar_fotos_del_pdf(ejecucion, fuente, agentes, licencia_fotos))
     try:
         with medidor.etapa("director_reel"):
             r: ResultadoReel = await agentes.dirigir_reel(
@@ -163,6 +202,9 @@ async def correr_reel(
         cola.put_nowait(None)
         await emisor
         fotos = await preparando
+        with medidor.etapa("fotos_pdf"):  # lo que falte después del Director
+            del_pdf = await preparando_pdf
+    fotos = sumar_fotos_del_pdf(fotos, del_pdf, r, fuente, licencia_fotos)
 
     for i, escena in enumerate(r.guion["escenas"], start=1):
         campo = CAMPO_DE_TIPO[escena["tipo"]]

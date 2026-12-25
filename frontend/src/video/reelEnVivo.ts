@@ -8,6 +8,7 @@ import type { Estilo, Guion } from "@video/guion";
 import type { Estado } from "../timeline/types.ts";
 import { ultimoEvento } from "../lienzo/fase.ts";
 import type { AccionEnMesa } from "./director.ts";
+import { finDeEscritura } from "./laser.ts";
 import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
 
 const ESTILO_POR_DEFECTO: Estilo = "tipografia_cinetica";
@@ -66,15 +67,25 @@ export function accionReel(estado: Estado): AccionEnMesa | null {
 // aparecía ya listo. La pantalla cuenta la construcción a ritmo humano: una escena por paso y, al final, el estreno.
 export const PASO_ESCENA_MS = 2600;
 export const PRIMER_PASO_MS = 900;
+// Con foto, el láser imprime antes de escribir; con sello, la cita aparece al final: las dos piden tiempo de lectura.
+const LECTURA_MS = 800;
+const LECTURA_SELLO_MS = 1700;
+
+/** Cuánto se queda en la mesa la escena `n` (desde 1): escribirla entera y poder leerla (y leer su sello). */
+export function pasoDeEscena(reel: Guion, n: number, conSello: boolean): number {
+  const escena = reel.escenas[n - 1];
+  const hayFoto = escena !== undefined && "imagen" in escena && Boolean(escena.imagen);
+  return Math.max(PASO_ESCENA_MS, finDeEscritura(hayFoto) + (conSello ? LECTURA_SELLO_MS : hayFoto ? LECTURA_MS : 0));
+}
 
 /** Pasos de la función: uno por escena y uno más para el estreno (el Reel entero en el reproductor). */
 export const pasosDelReel = (total: number): number => total + 1;
 
 /** Cuánto esperar antes del paso siguiente (null = ya no hay que avanzar: falta material o llegó el estreno). */
-export function esperaHastaElPaso(mostradas: number, total: number, completo: boolean): number | null {
+export function esperaHastaElPaso(mostradas: number, total: number, completo: boolean, paso = PASO_ESCENA_MS): number | null {
   if (mostradas >= pasosDelReel(total)) return null;
   if (mostradas >= total && !completo) return null; // el equipo sigue: la mesa espera la escena que falta
-  return mostradas === 0 ? PRIMER_PASO_MS : PASO_ESCENA_MS;
+  return mostradas === 0 ? PRIMER_PASO_MS : paso;
 }
 
 /** El Reel con solo las escenas que ya pasaron por la mesa. */
@@ -94,11 +105,15 @@ export function accionDelPaso(mostradas: number, total: number, completo: boolea
 // RV2 · Lo que nos diferencia, a la vista: cada escena con dato muestra su sello y un pedacito de la cita de la fuente.
 const LARGO_CITA = 70;
 
-/** La cita (recortada) que respalda la escena `n`, o null si la escena no tiene una verificación respaldada. */
+/** El título del sello, en el idioma que eligió la persona para su Reel. */
+export const tituloDelSello = (estado: Estado): string =>
+  estado.run?.idioma_salida.startsWith("pt") ? "Verificado na fonte" : "Verificado en la fuente";
+
+/** La cita (recortada y en el idioma de salida si hay traducción) que respalda la escena `n`, o null si la escena no tiene una verificación respaldada. */
 export function citaDeEscena(estado: Estado, n: number): string | null {
   for (const { actual } of Object.values(estado.ledger)) {
     if (actual.slide !== n || actual.veredicto !== "respaldada" || !actual.cita) continue;
-    const cita = actual.cita.fragmento.replace(/\s+/g, " ").trim();
+    const cita = (actual.cita_traducida ?? actual.cita.fragmento).replace(/\s+/g, " ").trim();
     return cita.length > LARGO_CITA ? `${cita.slice(0, LARGO_CITA - 1).trimEnd()}…` : cita;
   }
   return null;
