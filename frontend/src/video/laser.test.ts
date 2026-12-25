@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { conoDelHaz, FOTO_FIN_MS, objetivoLaser, palabraEnCurso, veloDeFoto, xEscaneo } from "./laser.ts";
+import {
+  acercar, avanceEscrito, avanceSintetico, conoDelHaz, franjasDeRenglon, mascaraEscrita, sueloDelTexto, FOTO_FIN_MS, objetivoLaser, palabraEnCurso, puntoPiloto, rolDePalabra, veloDeFoto, xEscaneo,
+} from "./laser.ts";
 
 describe("palabraEnCurso", () => {
   it("apunta a la última palabra que está entrando; ninguna si todas esperan o ya llegaron", () => {
@@ -47,4 +49,57 @@ describe("F2 · la foto se imprime antes de las palabras", () => {
     expect(veloDeFoto(true, FOTO_FIN_MS)).toBe(0);
     expect(veloDeFoto(false, 0)).toBe(0);
   });
+});
+
+
+describe("RV3 · el Director vuela con las letras", () => {
+  it("cambia de rol con cada palabra y vuelve a empezar", () => {
+    expect([0, 1, 2, 5, 6].map(rolDePalabra)).toEqual(["guion", "motion", "ritmo", "accesibilidad", "guion"]);
+  });
+
+  it("se para debajo de la palabra, sobre la línea de escaneo y dentro de la mesa", () => {
+    const caja = { x: 100, y: 200, ancho: 200, alto: 40 };
+    expect(puntoPiloto(caja, 0.5, 400, 700)).toEqual({ x: 200, y: 278 });
+    expect(puntoPiloto({ ...caja, y: 660 }, 1, 320, 700)).toEqual({ x: 290, y: 670 }); // pegada al borde: no se sale
+  });
+
+  it("se acerca de a poco, sin saltar", () => {
+    expect(acercar({ x: 0, y: 0 }, { x: 100, y: 50 }, 0.2)).toEqual({ x: 20, y: 10 });
+  });
+});
+
+it("una palabra no se ve antes que el láser, y con foto espera a que termine de imprimirse", () => {
+  expect(avanceEscrito(1, 0)).toBe(0); // el video ya la mostró, el láser todavía no pasó
+  expect(avanceEscrito(0.2, 1)).toBe(0.2);
+  expect(avanceEscrito(null, 0.6)).toBe(0.6);
+  expect(avanceSintetico(0, 4, FOTO_FIN_MS, true)).toBe(0);
+  expect(avanceSintetico(8, 9, 2500, true)).toBe(1); // termina antes del cambio de escena (2,6 s)
+});
+
+it("destapar un renglón no asoma el siguiente: la franja llega hasta la mitad del camino", () => {
+  const [a, b, c] = franjasDeRenglon([{ y: 0, alto: 100 }, { y: 0, alto: 100 }, { y: 90, alto: 100 }]);
+  expect(a).toEqual([-30, 95]);
+  expect(b).toEqual([-30, 95]);
+  expect(c).toEqual([95, 220]);
+});
+
+it("el Director se para debajo de todo el bloque de texto, sin contar textos alejados", () => {
+  const caja = (y: number) => ({ x: 0, y, ancho: 80, alto: 40 });
+  expect(sueloDelTexto([caja(100), caja(145), caja(190), caja(500)], caja(100))).toBe(230);
+  expect(sueloDelTexto([caja(100), caja(145)], caja(145))).toBe(185);
+});
+
+it("sin data-avance, las palabras entran en orden por tiempo", () => {
+  expect(avanceSintetico(0, 4, 100)).toBe(0);
+  expect(avanceSintetico(0, 4, 700)).toBeGreaterThan(0.5);
+  expect(avanceSintetico(1, 4, 700)).toBe(0); // la segunda todavía espera
+  expect(avanceSintetico(3, 4, 5000)).toBe(1);
+});
+
+it("la máscara deja ver solo las palabras que el láser ya escribió", () => {
+  expect(mascaraEscrita([]).image).toContain("transparent"); // nada escrito: no se ve nada
+  const m = mascaraEscrita([{ x: 0, y: 10, ancho: 50, alto: 20 }, { x: 60, y: 10, ancho: 12.5, alto: 20 }]);
+  expect(m.image.split("), ").length).toBe(2);
+  expect(m.position).toBe("0.0px 10.0px, 60.0px 10.0px");
+  expect(m.size).toBe("50.0px 20.0px, 12.5px 20.0px");
 });

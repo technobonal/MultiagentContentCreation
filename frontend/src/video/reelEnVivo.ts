@@ -90,3 +90,23 @@ export function accionDelPaso(mostradas: number, total: number, completo: boolea
   }
   return { herramienta: "plataforma", gesto: "revisar", texto: "Cada dato, verificado contra la fuente. ¡Ya se estrena!" };
 }
+
+// RV2 · Lo que nos diferencia, a la vista: cada escena con dato muestra su sello y un pedacito de la cita de la fuente.
+const LARGO_CITA = 70;
+
+/** La cita (recortada) que respalda la escena `n`, o null si la escena no tiene una verificación respaldada. */
+export function citaDeEscena(estado: Estado, n: number): string | null {
+  for (const { actual } of Object.values(estado.ledger)) {
+    if (actual.slide !== n || actual.veredicto !== "respaldada" || !actual.cita) continue;
+    const cita = actual.cita.fragmento.replace(/\s+/g, " ").trim();
+    return cita.length > LARGO_CITA ? `${cita.slice(0, LARGO_CITA - 1).trimEnd()}…` : cita;
+  }
+  return null;
+}
+
+/** Números de escena (desde 1) que ya pasaron por la mesa y tienen su sello. */
+export function escenasVerificadas(estado: Estado, mostradas: number): ReadonlySet<number> {
+  const n = new Set<number>();
+  for (let i = 1; i <= mostradas; i++) if (citaDeEscena(estado, i)) n.add(i);
+  return n;
+}

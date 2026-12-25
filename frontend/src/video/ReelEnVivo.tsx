@@ -16,7 +16,9 @@ import { Video } from "@video/Video";
 import { useEffect, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { MesaArmado, TiraArmado } from "./MesaArmado.tsx";
-import { accionDelPaso, accionReel, esperaHastaElPaso, pasosDelReel, reelArmandose, reelHasta, reelParaAprobar } from "./reelEnVivo.ts";
+import {
+  accionDelPaso, accionReel, citaDeEscena, escenasVerificadas, esperaHastaElPaso, pasosDelReel, reelArmandose, reelHasta, reelParaAprobar,
+} from "./reelEnVivo.ts";
 import { problemasDe } from "./useEstudioVideo.ts";
 
 export default function ReelEnVivo({ estado, onEstreno }: { estado: Estado; onEstreno?: (estrenado: boolean) => void }) {
@@ -55,12 +57,17 @@ export default function ReelEnVivo({ estado, onEstreno }: { estado: Estado; onEs
             />
           </div>
           {/* Completo: sin el hueco que espera otra escena, y las escenas se iluminan una tras otra. */}
-          <TiraArmado armando={reel} cerrando />
+          <TiraArmado armando={reel} cerrando verificadas={escenasVerificadas(estado, total)} />
         </>
       ) : (
         <>
-          <MesaArmado armando={enMesa} accion={accionDelPaso(mostradas, total, completo) ?? accionReel(estado)} cerrando={false} />
-          <TiraArmado armando={enMesa} cerrando={false} />
+          <MesaArmado
+            armando={enMesa}
+            accion={accionDelPaso(mostradas, total, completo) ?? accionReel(estado)}
+            cerrando={false}
+            sello={citaDeEscena(estado, enMesa.escenas.length)}
+          />
+          <TiraArmado armando={enMesa} cerrando={false} verificadas={escenasVerificadas(estado, enMesa.escenas.length)} />
           {completo && (
             <button type="button" className="boton boton--secundaria boton--chico reel-saltar" onClick={() => setMostradas(pasosDelReel(total))}>
               Saltar al Reel ⏭

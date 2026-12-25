@@ -5,7 +5,7 @@ import type { Estado, PayloadRunIniciada } from "../timeline/types.ts";
 import { conLetra } from "./guionDesdeEstado.ts";
 import type { Guion } from "@video/guion";
 import {
-  accionDelPaso, accionReel, esperaHastaElPaso, estiloDelReel, PASO_ESCENA_MS, PRIMER_PASO_MS, reelArmandose, reelHasta, reelParaAprobar,
+  accionDelPaso, accionReel, citaDeEscena, escenasVerificadas, esperaHastaElPaso, estiloDelReel, PASO_ESCENA_MS, PRIMER_PASO_MS, reelArmandose, reelHasta, reelParaAprobar,
 } from "./reelEnVivo.ts";
 
 const RUN = {
@@ -104,5 +104,27 @@ describe("RV1 · la construcción a ritmo humano", () => {
     expect(accionDelPaso(1, 5, true)?.texto).toBe("Armando la escena 2 de 5…");
     expect(accionDelPaso(5, 5, true)?.texto).toMatch(/verificado/);
     expect(accionDelPaso(1, 5, false)).toBeNull(); // el equipo sigue trabajando: el globo dice lo real
+  });
+});
+
+describe("RV2 · el sello de cada escena", () => {
+  const verif = (slide: number, veredicto: string, fragmento = "Dura 15 minutos, sin importar la duración del Sprint.") =>
+    ({ actual: { slide, veredicto, cita: { fragmento, inicio: 0, fin: 1 } }, historial: [] });
+  const conLedger = estado({ ledger: { a1: verif(2, "respaldada"), a2: verif(3, "no_respaldada"), a3: verif(4, "respaldada", "x ".repeat(60)) } } as unknown as Partial<Estado>);
+
+  it("muestra la cita de la escena respaldada y nada en las otras", () => {
+    expect(citaDeEscena(conLedger, 2)).toBe("Dura 15 minutos, sin importar la duración del Sprint.");
+    expect(citaDeEscena(conLedger, 3)).toBeNull(); // no respaldada: sin sello
+    expect(citaDeEscena(conLedger, 1)).toBeNull();
+  });
+
+  it("recorta las citas largas", () => {
+    expect(citaDeEscena(conLedger, 4)!.length).toBeLessThanOrEqual(70);
+    expect(citaDeEscena(conLedger, 4)!.endsWith("…")).toBe(true);
+  });
+
+  it("marca en la tira solo las escenas que ya pasaron", () => {
+    expect([...escenasVerificadas(conLedger, 3)]).toEqual([2]);
+    expect([...escenasVerificadas(conLedger, 5)]).toEqual([2, 4]);
   });
 });

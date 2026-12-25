@@ -502,7 +502,17 @@ function PantallaServidor({
             <ReelEnVivo estado={estado} onEstreno={setReelEstrenado} />
           </Suspense>
         ) : pieza !== "video" ? undefined : reelSolo ? (
-          <EscenarioReel runId={runId} estudio={<EscenarioVideo video={video} />} editar={editarReel} setEditar={setEditarReel} />
+          <EscenarioReel
+            runId={runId}
+            estudio={<EscenarioVideo video={video} />}
+            editar={editarReel}
+            setEditar={setEditarReel}
+            repeticion={
+              <Suspense fallback={<p className="panel-video-ayuda">Preparando la repetición…</p>}>
+                <ReelEnVivo estado={estado} />
+              </Suspense>
+            }
+          />
         ) : (
           <EscenarioVideo video={video} />
         )

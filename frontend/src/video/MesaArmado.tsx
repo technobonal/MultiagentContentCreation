@@ -12,13 +12,13 @@
  * VL2c: cuando llega el guion, el cierre: el Director festeja, la tira se ilumina y luego entra el reproductor.
  */
 import { Player, Thumbnail, type PlayerRef } from "@remotion/player";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ALTO, ANCHO, duracionTotal, FPS, type Escena, type Guion } from "@video/guion";
 import { Video } from "@video/Video";
 import { Avatar } from "../lienzo/avatares.tsx";
-import type { AccionEnMesa } from "./director.ts";
+import { GESTO, NOMBRE_ROL, type AccionEnMesa } from "./director.ts";
 import { LaserDirector } from "./LaserDirector.tsx";
-import { FOTO_DESDE_MS, FOTO_DURA_MS, FOTO_FIN_MS } from "./laser.ts";
+import { FOTO_DESDE_MS, FOTO_DURA_MS, FOTO_FIN_MS, rolDePalabra } from "./laser.ts";
 import { pistaPorId } from "@video/sonido/biblioteca";
 import { nombreAnimo, segundosPorGolpe } from "./musica.ts";
 
@@ -36,12 +36,15 @@ export function MesaArmado({
   accion,
   cerrando,
   musica = null,
+  sello = null,
 }: {
   armando: Guion;
   accion: AccionEnMesa | null;
   cerrando: boolean;
   /** DM1: la pista que eligió el Director (se imprime en una tarjeta antes del cierre). */
   musica?: string | null;
+  /** RV2: el pedacito de la cita que respalda la escena que está en la mesa (null = sin sello). */
+  sello?: string | null;
 }) {
   const { escenas } = armando;
   const n = escenas.length;
@@ -50,11 +53,17 @@ export function MesaArmado({
   const mesa = useRef<HTMLDivElement>(null);
   const mano = useRef<HTMLSpanElement>(null);
   const reproductor = useRef<PlayerRef>(null);
+  // RV3: el Director vuela con cada palabra y la trabaja con un rol distinto (guion, motion, ritmo…).
+  const piloto = useRef<HTMLDivElement>(null);
+  const [palabra, setPalabra] = useState<{ indice: number; texto: string } | null>(null);
+  const alPalabra = useCallback((indice: number, texto: string) => setPalabra({ indice, texto }), []);
   const clave = `${n}-${ultima?.texto ?? ""}`;
   const duracion = ultima ? duracionTotal(soloEscena(armando, ultima)) : 0;
   // F2: con la foto que eligió el Director, la escena arranca en pausa: primero el láser imprime la foto y recién
   // después se reproduce (las palabras). Sin foto, arranca sola como siempre.
   const hayFoto = ultima !== undefined && "imagen" in ultima && Boolean(ultima.imagen);
+  useEffect(() => setPalabra(null), [clave]);
+  const rol = palabra ? rolDePalabra(palabra.indice) : null;
   useEffect(() => {
     if (!hayFoto) return;
     const t = setTimeout(() => reproductor.current?.play(), FOTO_FIN_MS);
@@ -76,6 +85,7 @@ export function MesaArmado({
           // Cada escena nueva (o cambiada por un reintento) vuelve a entrar desde el cuadro 0.
           key={`${n}-${ultima.texto}`}
           ref={reproductor}
+          className="mesa-player"
           component={Video}
           inputProps={{ guion: soloEscena(armando, ultima) }}
           compositionWidth={ANCHO}
@@ -89,27 +99,42 @@ export function MesaArmado({
       ) : (
         <div className="mesa-vacia" aria-hidden="true" />
       )}
+      {sello && ultima && (
+        <p key={`sello-${clave}`} className="sello-escena">
+          <span className="sello-escena-marca">✓ Verificado en la fuente</span>
+          <q>{sello}</q>
+        </p>
+      )}
       {musica && <TarjetaMusica pista={musica} />}
       {accion && n > 0 && !musica && (
-        <LaserDirector key={`laser-${clave}`} mesaRef={mesa} manoRef={mano} hayFoto={hayFoto} />
+        <LaserDirector key={`laser-${clave}`} mesaRef={mesa} manoRef={mano} hayFoto={hayFoto} pilotoRef={piloto} onPalabra={alPalabra} />
       )}
       {accion && musica && !cerrando && (
         <LaserDirector key={`laser-musica-${musica}`} mesaRef={mesa} manoRef={mano} hayFoto={false} musica />
       )}
       {accion && (
         // Con cada escena (key) el Director vuela hasta el texto, dispara el láser y vuelve a su lado de la mesa.
-        <div key={`${n}-${musica ?? ""}`} className={n > 0 ? "director-en-mesa volando" : "director-en-mesa"} data-lado={lado} aria-hidden="true">
-          <span ref={mano} className="director-en-mesa-avatar avatar-cuerpo avatar-activo" data-accion={accion.gesto}>
-            <Avatar agente="director_creativo" herramienta={accion.herramienta} tamano={48} />
+        // RV3: con palabras, el vuelo lo maneja el láser cuadro a cuadro (sigue la letra); con la música, el vuelo fijo.
+        <div
+          key={`${n}-${musica ?? ""}`}
+          ref={piloto}
+          className={n > 0 && musica ? "director-en-mesa volando" : "director-en-mesa"}
+          data-lado={lado}
+          aria-hidden="true"
+        >
+          <span ref={mano} className="director-en-mesa-avatar avatar-cuerpo avatar-activo" data-accion={rol ? GESTO[rol] : accion.gesto}>
+            <Avatar agente="director_creativo" herramienta={rol ?? accion.herramienta} tamano={48} />
           </span>
-          <span className="director-en-mesa-globo">{accion.texto}</span>
+          <span className="director-en-mesa-globo">
+            {rol && palabra?.texto ? `${NOMBRE_ROL[rol]}: «${palabra.texto}»` : accion.texto}
+          </span>
         </div>
       )}
       <p className="solo-lector" aria-live="polite">
         {cerrando
           ? "Video listo. Empieza a reproducirse."
           : ultima
-            ? `Escena ${n} lista: ${NOMBRE_TIPO[ultima.tipo]}`
+            ? `Escena ${n} lista: ${NOMBRE_TIPO[ultima.tipo]}${sello ? `. Verificada en la fuente: ${sello}` : ""}`
             : "El Director está pensando el guion…"}
       </p>
     </div>
@@ -147,12 +172,14 @@ function TarjetaMusica({ pista }: { pista: string }) {
   );
 }
 
-export function TiraArmado({ armando, cerrando }: { armando: Guion; cerrando: boolean }) {
+export function TiraArmado({
+  armando, cerrando, verificadas,
+}: { armando: Guion; cerrando: boolean; verificadas?: ReadonlySet<number> }) {
   return (
     <ol className="tira-armado" aria-label="Escenas armadas" data-cierre={cerrando || undefined}>
       {armando.escenas.map((escena, i) => (
         // VL2c: en el cierre se iluminan una tras otra (el retraso escalonado lo pone --i).
-        <li key={`${i}-${escena.texto}`} className="escena-armada" style={{ "--i": i } as CSSProperties}>
+        <li key={`${i}-${escena.texto}`} className="escena-armada" style={{ "--i": i } as CSSProperties} data-verificada={verificadas?.has(i + 1) || undefined}>
           <span className="escena-armada-miniatura">
             <Thumbnail
               component={Video}
@@ -167,6 +194,7 @@ export function TiraArmado({ armando, cerrando }: { armando: Guion; cerrando: bo
           </span>
           <span className="escena-armada-texto">
             {i + 1} · {NOMBRE_TIPO[escena.tipo]}
+            {verificadas?.has(i + 1) && <span className="escena-verificada" aria-label="verificada"> ✓</span>}
           </span>
         </li>
       ))}

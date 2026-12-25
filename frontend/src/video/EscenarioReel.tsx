@@ -7,8 +7,9 @@
  * siempre (estilos, música, Director). Si el Reel automático no existe, se muestra el estudio directamente.
  * Pantalla de descarga (2026-12-15): si falló, el marco lo dice con su motivo y ofrece «↻ Reintentar» (acción
  * principal, hasta 3 veces) y «✎ Armarlo con el Director» (antes la persona caía al estudio sin saber por qué).
+ * RV2: «▶ Ver cómo se armó» repite la construcción (escena por escena, con sus sellos) desde los eventos guardados.
  */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AvisosReel } from "./AvisosReel.tsx";
 import { textoVence } from "./vencimiento.ts";
 import { detalleReel, IconoReel, puedeReintentar, sinReel, textoReintento, useReelAuto, useReintentoReel } from "../lienzo/FilaReel.tsx";
@@ -19,8 +20,9 @@ export function hayReelAuto(reel: ReturnType<typeof useReelAuto>): boolean {
 }
 
 export function EscenarioReel({
-  runId, estudio, editar, setEditar,
-}: { runId: string; estudio: ReactNode; editar: boolean; setEditar: (v: boolean) => void }) {
+  runId, estudio, editar, setEditar, repeticion,
+}: { runId: string; estudio: ReactNode; editar: boolean; setEditar: (v: boolean) => void; repeticion?: ReactNode }) {
+  const [verArmado, setVerArmado] = useState(false);
   const { intento, reintentar, reintentando, aviso } = useReintentoReel(runId);
   const reel = useReelAuto(runId, fetch, intento);
   if (editar || !reel || !hayReelAuto(reel)) {
@@ -37,6 +39,16 @@ export function EscenarioReel({
   }
   const listo = reel.estado === "listo" && reel.url;
   const fallo = sinReel(reel);
+  if (verArmado && repeticion) {
+    return (
+      <>
+        <button type="button" className="boton boton--secundaria boton--chico escenario-reel-volver" onClick={() => setVerArmado(false)}>
+          ← Volver a mi Reel
+        </button>
+        {repeticion}
+      </>
+    );
+  }
   return (
     <section className="escenario-reel" aria-label="Tu Reel">
       <div className="escenario-reel-marco">
@@ -76,6 +88,11 @@ export function EscenarioReel({
           <a className="boton boton--decision boton--grande" href={reel.url ?? undefined} download>
             ⬇ Descargar Reel
           </a>
+        )}
+        {listo && repeticion && (
+          <button type="button" className="boton boton--secundaria" onClick={() => setVerArmado(true)}>
+            ▶ Ver cómo se armó
+          </button>
         )}
         <button type="button" className="boton boton--secundaria" onClick={() => setEditar(true)}>
           {fallo ? "✎ Armarlo con el Director" : "✎ Editarlo con el Director"}
