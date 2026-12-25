@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app import config
+from app.fuentes.lecturas_ocr import LecturasOCR, lecturas_de
 from app.fuentes.ocr_pdf import Motor, ocr_de_paginas
 
 # Extensiones aceptadas (en minúsculas).
@@ -201,7 +202,7 @@ def _texto_de_pdf(datos: bytes, nombre: str, motor_ocr: Motor | None = None) -> 
 
 
 def _texto_y_paginas_de_pdf(
-    datos: bytes, nombre: str, motor_ocr: Motor | None = None,
+    datos: bytes, nombre: str, motor_ocr: Motor | None = None, lecturas: LecturasOCR | None = None,
 ) -> tuple[str, tuple[tuple[int, int], ...]]:
     """Extrae el texto de un PDF con texto: un párrafo por bloque, separados por una línea en blanco. Devuelve también
     dónde empieza cada bloque y de qué página es (F4: para elegir la foto de la página del slide).
@@ -273,7 +274,7 @@ def _texto_y_paginas_de_pdf(
                     f"«{nombre}» es un PDF escaneado de {paginas} páginas y el OCR lee como mucho {config.PDF_OCR_MAX_PAGINAS}.",
                 )
             try:
-                texto, inicios = armar(ocr_de_paginas(doc, motor_ocr))
+                texto, inicios = armar(ocr_de_paginas(doc, motor_ocr, lecturas))
             except ImportError as exc:  # pragma: no cover - depende del entorno
                 raise FuenteError("ocr_no_disponible", "El servidor no tiene instalado el OCR (rapidocr).") from exc
             ocr_usado = True
@@ -463,7 +464,7 @@ def cargar_fuente(
 
     paginas: tuple[tuple[int, int], ...] = ()
     if es_pdf:
-        crudo, paginas = _texto_y_paginas_de_pdf(datos, nombre)
+        crudo, paginas = _texto_y_paginas_de_pdf(datos, nombre, lecturas=lecturas_de(carpeta, datos))
         texto = _normalizar(crudo)  # sin «\r» en el texto del PDF: las posiciones de `paginas` no cambian
         # El tope de tamaño del texto es el mismo que para .md y .txt: lo que viaja a los agentes es el texto.
         if len(texto.encode("utf-8")) > limite:

@@ -30,6 +30,7 @@ from app import config
 from app.fuentes.cargador_fuente import FuenteCargada
 from app.fuentes.detectar_caras import Caja, caja_de_cabeza, detectar_caras
 from app.fuentes.extraer_imagenes import ImagenExtraida, extraer_imagenes
+from app.fuentes.lecturas_ocr import LecturasOCR, lecturas_de
 from app.fuentes.ocr_pdf import Motor, leer_paginas
 from app.fuentes.recortar_foto import (
     enfocar_en_area, es_textura, mapa_de_detalle, mejor_recorte, recortar_imagen, tiene_banda_vacia, tiene_contenido,
@@ -128,7 +129,10 @@ def huecos_de_ficha(ficha: dict) -> list[Hueco]:
     return huecos
 
 
-def _cajas_por_pagina(datos_pdf: bytes, candidatas: list[ImagenExtraida], motor_ocr: Motor | None, max_paginas: int) -> dict[int, list]:
+def _cajas_por_pagina(
+    datos_pdf: bytes, candidatas: list[ImagenExtraida], motor_ocr: Motor | None, max_paginas: int,
+    lecturas: LecturasOCR | None = None,
+) -> dict[int, list]:
     """Cajas de texto (normalizadas) de las páginas escaneadas; solo se hace OCR si alguna imagen ocupa toda la página."""
     if not any(i.cubre_pagina for i in candidatas):
         return {}
@@ -136,7 +140,7 @@ def _cajas_por_pagina(datos_pdf: bytes, candidatas: list[ImagenExtraida], motor_
 
     with pymupdf.open(stream=datos_pdf, filetype="pdf") as doc:
         doc.select(list(range(min(max_paginas, doc.page_count))))  # solo las páginas que se miran
-        return {n: leida.cajas_normalizadas() for n, leida in enumerate(leer_paginas(doc, motor_ocr), start=1)}
+        return {n: leida.cajas_normalizadas() for n, leida in enumerate(leer_paginas(doc, motor_ocr, lecturas), start=1)}
 
 
 def bono_tema(pagina_foto: int, paginas_slide: set[int] | frozenset[int]) -> float:
@@ -151,16 +155,18 @@ def bono_tema(pagina_foto: int, paginas_slide: set[int] | frozenset[int]) -> flo
 def fotos_de_pdf(
     datos_pdf: bytes, huecos: list[Hueco], motor_ocr: Motor | None = None, max_paginas: int | None = None,
     detector: Detector = detectar_caras, paginas_por_slide: dict[int, set[int]] | None = None,
+    lecturas: LecturasOCR | None = None,
 ) -> dict[str, FotoPreparada]:
     """Una foto distinta para cada hueco que se pueda llenar: {campo: foto}. Síncrona: usa CPU.
 
-    `paginas_por_slide` (F4): de qué páginas sale el texto de cada slide; la foto de esa página suma `bono_tema`."""
+    `paginas_por_slide` (F4): de qué páginas sale el texto de cada slide; la foto de esa página suma `bono_tema`.
+    `lecturas` (RV3m): lo que el OCR ya leyó de este PDF."""
     paginas_por_slide = paginas_por_slide or {}
     max_paginas = config.FOTOS_MAX_PAGINAS if max_paginas is None else max_paginas
     candidatas = [i for i in extraer_imagenes(datos_pdf) if i.pagina <= max_paginas]
     if not candidatas or not huecos:
         return {}
-    cajas = _cajas_por_pagina(datos_pdf, candidatas, motor_ocr, max_paginas)
+    cajas = _cajas_por_pagina(datos_pdf, candidatas, motor_ocr, max_paginas, lecturas)
     cabezas = {i.sha256: _cabezas(i, detector) for i in candidatas}  # una vez por imagen, no por cada hueco
 
     mapas = {i.sha256: mapa_de_detalle(i.datos) for i in candidatas}  # dónde está el tema de cada imagen
@@ -365,9 +371,11 @@ async def preparar_fotos(
     """
     if Path(fuente.referencia).suffix.lower() != ".pdf":
         return {}
-    ruta = (Path(carpeta) if carpeta is not None else config.FUENTES_DIR) / fuente.referencia
+    carpeta = Path(carpeta) if carpeta is not None else config.FUENTES_DIR
+    ruta = carpeta / fuente.referencia
     if not ruta.is_file():
         return {}
+    datos = ruta.read_bytes()
     return await asyncio.to_thread(
-        fotos_de_pdf, ruta.read_bytes(), huecos, motor_ocr, paginas_por_slide=paginas_por_slide,
+        fotos_de_pdf, datos, huecos, motor_ocr, paginas_por_slide=paginas_por_slide, lecturas=lecturas_de(carpeta, datos),
     )

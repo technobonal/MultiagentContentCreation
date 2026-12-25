@@ -20,6 +20,7 @@ from pathlib import Path
 
 from app import config
 from app.almacen import AlmacenError, crear_almacen
+from app.fuentes import lecturas_ocr
 
 _log = logging.getLogger(__name__)
 RAIZ = "subidas/"
@@ -159,7 +160,10 @@ def vencer_subidas(ahora: datetime | None = None) -> int:
     try:
         for clave, fecha in crear_almacen().fechas(RAIZ).items():
             if _vencido(fecha, ahora):
-                with _candados[clave.split("/")[1]]:
+                dueno = clave.split("/")[1]
+                with _candados[dueno]:
+                    if clave.lower().endswith(".pdf") and (datos := crear_almacen().leer(clave)):
+                        lecturas_ocr.olvidar(dueno, datos, crear_almacen())  # RV3m: lo leído se va con su PDF
                     crear_almacen().borrar(clave)
                     _quitar_del_disco(_ruta(clave))
                 borrados += 1

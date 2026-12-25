@@ -12,8 +12,12 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from statistics import median
+from typing import TYPE_CHECKING
 
 from app import config
+
+if TYPE_CHECKING:
+    from app.fuentes.lecturas_ocr import LecturasOCR
 
 Caja = Sequence[Sequence[float]]
 Motor = Callable[[object], list[tuple[Caja, str]]]
@@ -21,6 +25,8 @@ Motor = Callable[[object], list[tuple[Caja, str]]]
 log = logging.getLogger(__name__)
 
 _motor_por_defecto: Motor | None = None
+# RV3m · Si falta el modelo latino la lectura sirve para este run, pero no se guarda: quedaría con palabras pegadas.
+_lectura_completa = True
 
 # RV3e · El modelo principal lee mejor las letras pero pega palabras, casi siempre en mayúsculas («A HOMESHOULD»). Un
 # renglón sospechoso (una palabra en mayúsculas de 6 letras o más, o una mayúscula después de minúscula) se relee con
@@ -80,6 +86,7 @@ def _crear_relector() -> Callable[[object, Caja], str]:
     disponible = True
 
     def releer(imagen: object, caja: Caja) -> str:
+        global _lectura_completa
         nonlocal ocr, disponible
         if not disponible:
             return ""
@@ -94,7 +101,7 @@ def _crear_relector() -> Callable[[object, Caja], str]:
             r = ocr(recorte, use_det=False, use_cls=False, use_rec=True)
             return " ".join(r.txts or ()) if r is not None else ""
         except Exception as exc:  # noqa: BLE001 - sin la segunda lectura, el OCR sigue como antes
-            disponible = False
+            disponible = _lectura_completa = False
             log.warning("No se pudo usar el modelo latino del OCR (%s): puede haber palabras pegadas.", type(exc).__name__)
             return ""
 
@@ -159,35 +166,49 @@ _CACHE_OCR: dict[str, PaginaLeida] = {}
 _CACHE_OCR_MAX = 64
 
 
-def leer_paginas(doc: object, motor: Motor | None = None) -> list[PaginaLeida]:
-    """Lee con OCR cada página de un documento PyMuPDF abierto, conservando las cajas del texto."""
+def leer_paginas(doc: object, motor: Motor | None = None, lecturas: LecturasOCR | None = None) -> list[PaginaLeida]:
+    """Lee con OCR cada página de un documento PyMuPDF abierto, conservando las cajas del texto.
+
+    `lecturas` (RV3m): lo ya leído de este PDF en otro momento; esas páginas ni se dibujan, y las nuevas se guardan."""
+    if motor is not None or lecturas is None:  # un motor inyectado (pruebas) siempre se llama
+        return [_leer_pagina(pagina, motor) for pagina in doc]  # type: ignore[attr-defined]
+    paginas: list[PaginaLeida] = []
+    try:
+        for n in range(doc.page_count):  # type: ignore[attr-defined]
+            leida = lecturas.obtener(n)
+            if leida is None:
+                leida = _leer_pagina(doc[n], None)  # type: ignore[index]
+                if _lectura_completa:
+                    lecturas.anotar(n, leida)
+            paginas.append(leida)
+    finally:  # si se corta a la mitad, lo leído hasta ahí sirve la próxima vez
+        lecturas.guardar()
+    return paginas
+
+
+def _leer_pagina(pagina: object, motor: Motor | None) -> PaginaLeida:
     import hashlib
 
     import numpy as np
     import pymupdf
 
-    cachear = motor is None  # un motor inyectado (pruebas) siempre se llama
-    motor = motor or motor_por_defecto()
-    paginas: list[PaginaLeida] = []
-    for pagina in doc:  # type: ignore[attr-defined]
-        ancho, alto = pagina.rect.width, pagina.rect.height
-        # 150 ppp como mucho, y el lado mayor nunca pasa de PDF_OCR_LADO_MAX_PX (las páginas grandes tardan mucho).
-        zoom = min(150 / 72, config.PDF_OCR_LADO_MAX_PX / max(ancho, alto, 1))
-        pix = pagina.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), colorspace=pymupdf.csRGB)
-        clave = hashlib.sha256(pix.samples).hexdigest() + f":{pix.width}x{pix.height}" if cachear else ""
-        if clave in _CACHE_OCR:
-            paginas.append(_CACHE_OCR[clave])
-            continue
-        imagen = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
-        leida = PaginaLeida(pix.width, pix.height, tuple(motor(imagen)))
-        if cachear:
-            if len(_CACHE_OCR) >= _CACHE_OCR_MAX:
-                _CACHE_OCR.pop(next(iter(_CACHE_OCR)))  # sale la más vieja
-            _CACHE_OCR[clave] = leida
-        paginas.append(leida)
-    return paginas
+    cachear = motor is None
+    ancho, alto = pagina.rect.width, pagina.rect.height  # type: ignore[attr-defined]
+    # 150 ppp como mucho, y el lado mayor nunca pasa de PDF_OCR_LADO_MAX_PX (las páginas grandes tardan mucho).
+    zoom = min(150 / 72, config.PDF_OCR_LADO_MAX_PX / max(ancho, alto, 1))
+    pix = pagina.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), colorspace=pymupdf.csRGB)  # type: ignore[attr-defined]
+    clave = hashlib.sha256(pix.samples).hexdigest() + f":{pix.width}x{pix.height}" if cachear else ""
+    if clave in _CACHE_OCR:
+        return _CACHE_OCR[clave]
+    imagen = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
+    leida = PaginaLeida(pix.width, pix.height, tuple((motor or motor_por_defecto())(imagen)))
+    if cachear:
+        if len(_CACHE_OCR) >= _CACHE_OCR_MAX:
+            _CACHE_OCR.pop(next(iter(_CACHE_OCR)))  # sale la más vieja
+        _CACHE_OCR[clave] = leida
+    return leida
 
 
-def ocr_de_paginas(doc: object, motor: Motor | None = None) -> list[list[str]]:
+def ocr_de_paginas(doc: object, motor: Motor | None = None, lecturas: LecturasOCR | None = None) -> list[list[str]]:
     """Lee con OCR cada página de un documento PyMuPDF abierto: una lista de filas de texto por página."""
-    return [ordenar_en_filas(list(p.lineas)) for p in leer_paginas(doc, motor)]
+    return [ordenar_en_filas(list(p.lineas)) for p in leer_paginas(doc, motor, lecturas)]

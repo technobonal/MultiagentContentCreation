@@ -37,6 +37,8 @@ def tipo_de(clave: str) -> str:
         return "fotos" if len(partes) > 3 and partes[2] == "fotos" else "fuentes"
     if partes[0] == "vistas":  # lo que el crítico visual recuerda de las fotos (texto chico)
         return "fotos"
+    if partes[0] == "lecturas":  # RV3m: lo que el OCR leyó de los PDF
+        return "fuentes"
     return partes[0] if partes[0] in TIPOS else "otros"
 
 
@@ -103,7 +105,7 @@ def calcular(almacen: Almacen, ahora: datetime, consumo: dict | None = None) -> 
     uso: dict[str | None, dict[str, int]] = defaultdict(lambda: {"videos": 0, "fotos": 0, "fuentes": 0, "runs": 0})
     for o in objetos:
         run = _run_de(o.clave)
-        if run or o.clave.startswith(("subidas/", "vistas/")):
+        if run or o.clave.startswith(("subidas/", "vistas/", "lecturas/")):
             dueno = duenos.get(run, DUENO_LOCAL) if run else o.clave.split("/")[1]
             dueno = legado if dueno == DUENO_LOCAL else dueno
             uso[dueno if dueno in vivos else None][tipo_de(o.clave)] += o.bytes
