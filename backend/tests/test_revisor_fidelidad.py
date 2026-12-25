@@ -530,7 +530,7 @@ def test_prompt_real_se_carga_desde_la_carpeta_de_prompts_y_sin_comentarios():
 def _agrupado(pedir, slides_por_llamada):
     """Slides 1 y 2 con fragmentos distintos (P0 y P1), revisados en grupos del tamaño pedido."""
     brief = _brief({1: (0,), 2: (1,)})
-    textos = [_texto(1), _texto(2, cuerpo="El Scrum Master ayuda al equipo.")]
+    textos = [_texto(1), _texto(2, cuerpo="El Scrum Master apoya al equipo.")]
     return asyncio.run(revisar_fidelidad(None, brief, FUENTE, textos, pedir, slides_por_llamada=slides_por_llamada))
 
 
@@ -600,7 +600,7 @@ def test_cliente_real_agrupa_por_defecto_y_duplica_el_tope_de_salida():
         {"slide": 2, "afirmaciones": [_a(cita=CITA_P1)]},
     ]})
     c = ClienteFalso([respuesta])
-    textos = [_texto(1), _texto(2, cuerpo="El Scrum Master ayuda al equipo.")]
+    textos = [_texto(1), _texto(2, cuerpo="El Scrum Master apoya al equipo.")]
     r = asyncio.run(revisar_fidelidad(c, _brief({1: (0,), 2: (1,)}), FUENTE, textos))
     assert len(c.llamadas) == 1 and c.llamadas[0]["max_tokens"] == MAX_TOKENS_REVISOR * 2
     assert len(r.afirmaciones) == 2

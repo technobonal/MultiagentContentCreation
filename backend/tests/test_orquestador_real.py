@@ -81,7 +81,7 @@ class Afirmacion:
     """Afirmación falsa que sabe convertirse en el evento de verificación."""
 
     def __init__(self, slide, sufijo, clasificacion="factual", veredicto="respaldada"):
-        self.slide, self.sufijo = slide, sufijo
+        self.slide, self.sufijo, self.afirmacion = slide, sufijo, f"Frase {sufijo}"
         self.clasificacion, self.veredicto = clasificacion, veredicto
 
     def a_evento(self):
@@ -139,7 +139,7 @@ def fabricar_agentes(malos=(), hallazgo_fijo=None, error_redactor=None, error_br
             campos["titulo"] = "x" * 401  # supera el máximo del contrato
         return TextoSlide(numero, campos, (), "modelo", False)
 
-    async def revisar_fidelidad(cliente, brief, fuente_, textos, pedir=None, lecciones=""):
+    async def revisar_fidelidad(cliente, brief, fuente_, textos, pedir=None, lecciones="", previas=None):
         """Revisor falso: una afirmación factual respaldada por slide con texto y una opinión en el slide 1."""
         registro["fidelidad"].append({t.numero for t in textos})
         hallazgos, afirmaciones = [], []

@@ -16,7 +16,7 @@ from app.moldes import unir_campos
 _FIN = re.compile(r"[.!?…]+[\"'»”)\]]*(?=\s)")
 
 # Tras estas abreviaturas el punto no cierra la frase.
-_ABREVIATURAS = frozenset("sr sra srta dr dra ing lic prof av avda ej p núm num nro aprox vs ee uu st mt".split())
+ABREVIATURAS = frozenset("sr sra srta dr dra ing lic prof av avda ej p núm num nro aprox vs ee uu st mt".split())
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ def _cortar(linea: str) -> list[str]:
     trozos, desde = [], 0
     for m in _FIN.finditer(linea):
         palabra = re.search(r"([^\W\d_]+)$", linea[desde:m.start()])
-        if m.group() == "." and palabra and palabra.group(1).lower() in _ABREVIATURAS:
+        if m.group() == "." and palabra and palabra.group(1).lower() in ABREVIATURAS:
             continue
         if not _empieza_frase(linea[m.end():]):
             continue

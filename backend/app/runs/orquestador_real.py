@@ -137,6 +137,7 @@ class _Medidor:
         self.cliente = cliente
         self.reloj = reloj
         self.etapas: list[_Etapa] = []  # etapas terminadas, en orden de cierre
+        self._etapas_creacion: int | None = None  # CR4-1: cuántas etapas hubo hasta pedir la aprobación
         self._inicio = reloj()  # instante en que empezó el run (para el total)
         self._modelos_inicio = self._foto_modelos()  # M6: contadores por modelo al empezar el run
         # Contador propio del run: con runs simultáneos, los contadores globales del cliente se mezclarían.
@@ -225,6 +226,18 @@ class _Medidor:
         """Segundos desde que empezó el run."""
         return self.reloj() - self._inicio
 
+    def cerrar_creacion(self) -> None:
+        """Marca el fin de la creación (CR4-1): lo que se mida después son re-verificaciones a pedido."""
+        self._etapas_creacion = len(self.etapas)
+
+    @staticmethod
+    def _gasto(etapas: list[_Etapa]) -> dict:
+        """Tokens, llamadas y espera de un tramo del run; `revisor` es la parte que gastó el revisor."""
+        def sumar(lista: list[_Etapa]) -> dict:
+            return {"tokens": sum(e.tokens for e in lista), "llamadas": sum(e.llamadas for e in lista),
+                    "espera_cupo_seg": round(sum(e.espera_cupo_seg for e in lista), 1)}
+        return {**sumar(etapas), "revisor": sumar([e for e in etapas if re.fullmatch(r"revisor_\d+", e.nombre)])}
+
     def operativa(self, hasta_aprobacion_seg: float | None) -> dict:
         """Métricas operativas para guardar (M2.3a): totales y etapas agrupadas por tipo.
 
@@ -258,6 +271,9 @@ class _Medidor:
             "respaldo": sum(g["respaldo"] for g in grupos.values()),
             "cortes_diarios": sum(e.cortes_diarios for e in self.etapas),
             "etapas": grupos,
+            # CR4-1: crear la pieza y re-verificarla a pedido, por separado (sumados no se ve qué mejoró).
+            "creacion": self._gasto(self.etapas[:self._etapas_creacion]),
+            "reverificacion": self._gasto([] if self._etapas_creacion is None else self.etapas[self._etapas_creacion:]),
             # M6: por modelo, respuestas buenas, fallas por causa (429, 5xx, timeout, otra) y segundos.
             "modelos": self.modelos(),
         }
@@ -960,6 +976,7 @@ async def restaurar_reverificacion(
         cliente, entrada, resolucion, fuente, redactar=agentes.redactar, lecciones=lecciones["redactor"],
         redactar_en_lote=agentes.redactar_lote, lote_max=config.CORRECCION_LOTE_MAX,
     )
+    revisor.recordar(ejecucion.eventos)  # la fuente es la misma (huella): los veredictos siguen valiendo
     medidor = _Medidor(ejecucion.run_id, cliente)
     ejecucion.material_asesor = {
         n: tuple(fuente.fragmentos[i].texto for i in indices if 0 <= i < len(fuente.fragmentos))
@@ -1072,6 +1089,7 @@ async def ejecutar_run_real(
             else:
                 correr = correr_poster if es_poster(ejecucion.resolucion.ficha) else _correr
             cierre = await correr(ejecucion, fuente, cliente, kit, agentes, medidor, esperar)
+        medidor.cerrar_creacion()
         hasta_aprobacion = medidor.transcurrido()  # el trabajo de los agentes, sin la espera de la persona
         # Fuera del tope de los agentes: esperar a una persona no debe agotar el tiempo del run.
         await _finalizar(ejecucion, cierre, esperar, espera_max, lambda: medidor.operativa(hasta_aprobacion))

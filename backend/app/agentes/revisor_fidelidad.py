@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Container, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
@@ -43,7 +43,7 @@ from app import config
 from app.agentes.cliente_llm import ClienteLLM
 from app.agentes.comun import AgenteError, cargar_prompt, pedir_json
 from app.agentes.estratega import Brief
-from app.agentes.frases import Frase, frases_del_slide
+from app.agentes.frases import ABREVIATURAS, Frase, frases_del_slide
 from app.agentes.revisor_codigo import (
     Hallazgo, crear_hallazgo, detectar_idioma, leer_campo, nombre_campo, ordenar_hallazgos, recortar_texto)
 from app.agentes.verificar_hechos import quitar_bordes, ubicar_hecho
@@ -478,10 +478,73 @@ def _crudas_por_slide(respuesta: Any, slides: Sequence[int]) -> dict[int, list]:
     return por_slide
 
 
-def _mensaje_usuario(slide: int, campos: Mapping[str, str], fragmentos: Sequence[str]) -> str:
-    """Mensaje variable: número de slide, sus frases numeradas (con su campo) y los fragmentos asignados."""
-    lineas = [f"SLIDE: {slide}", "", "FRASES A VERIFICAR:"]
-    lineas += [f"{f.numero}. [{f.campo}] {f.texto}" for f in frases_del_slide(campos)]
+# Veredictos que se conservan si la frase no cambió (CR4-1). «no_verificada» queda fuera a propósito: es una falla de
+# la cita, no un juicio, y volver a pedirla la puede recuperar.
+VEREDICTOS_REUTILIZABLES = (*VEREDICTOS_FACTUALES, "no_aplica")
+
+# Una oración literal más corta que esto puede ser un trozo casual de la fuente: la juzga el modelo.
+LITERAL_MIN_PALABRAS = 4
+MOTIVO_LITERAL = "Es una oración copiada literalmente de la fuente (comprobado por código)."
+_CIERRES = "\"'»”)]"
+
+
+def _es_oracion_completa(texto: str, inicio: int, fin: int) -> bool:
+    """True si `texto[inicio:fin]` es una oración entera: un trozo puede perder un «no» o una condición.
+
+    Un salto de línea simple no cuenta como límite (en un PDF corta oraciones por la mitad)."""
+    antes = texto[:inicio].rstrip(" \t\r\n\"'«“([¿¡")
+    corte_antes = texto[len(antes):inicio]
+    if antes and corte_antes.count("\n") < 2:
+        palabra = re.search(r"([^\W\d_]+)\.$", antes)
+        # Sin espacio es un número («1.5»); tras «aprox.» o «Dr.» la oración empezó antes.
+        if (antes[-1] not in ".!?…" or not any(c.isspace() for c in corte_antes)
+                or (palabra and palabra.group(1).lower() in ABREVIATURAS)):
+            return False
+    if texto[inicio:fin].rstrip(_CIERRES).endswith((".", "!", "…")):
+        return True
+    despues = texto[fin:].lstrip(_CIERRES)
+    return not despues.strip() or despues[0] in ".!…" or re.match(r"[ \t\r]*\n[ \t\r]*\n", despues) is not None
+
+
+def _literal_de_la_fuente(slide: int, frase: Frase, fragmentos: Sequence[Fragmento], texto_fuente: object) -> Afirmacion | None:
+    """La frase como «respaldada» si es una oración completa copiada de sus fragmentos; si no, None (la juzga el LLM)."""
+    # Una pregunta no afirma nada: que sea literal no la vuelve un hecho.
+    if not isinstance(texto_fuente, str) or "?" in frase.texto or len(frase.texto.split()) < LITERAL_MIN_PALABRAS:
+        return None
+    if "..." in frase.texto or "…" in frase.texto:  # `_localizar_cita` une trozos: ahí la frase no es literal
+        return None
+    cita = _localizar_cita(frase.texto, fragmentos)
+    if cita is None or not _es_oracion_completa(texto_fuente, cita["inicio"], cita["fin"]):
+        return None
+    return Afirmacion("a1", slide, recortar_texto(frase.texto), "factual", "respaldada", cita, MOTIVO_LITERAL)
+
+
+def _resueltas_sin_llm(slide: int, campos: Mapping[str, str], fragmentos: Sequence[Fragmento], texto_fuente: object,
+                       previas: Mapping[str, Afirmacion]) -> dict[int, Afirmacion]:
+    """Número de frase -> veredicto que no necesita al modelo: el que ya tenía (misma frase) o el de una copia literal."""
+    resueltas: dict[int, Afirmacion] = {}
+    for f in frases_del_slide(campos):
+        # `previas` va por texto completo: una frase recortada en el evento no coincide y se vuelve a juzgar.
+        previa = previas.get(f.texto)
+        if previa is not None and previa.veredicto in VEREDICTOS_REUTILIZABLES:
+            resueltas[f.numero] = previa
+        elif (literal := _literal_de_la_fuente(slide, f, fragmentos, texto_fuente)) is not None:
+            resueltas[f.numero] = literal
+    return resueltas
+
+
+def _mensaje_usuario(slide: int, campos: Mapping[str, str], fragmentos: Sequence[str],
+                     resueltas: Container[int] = ()) -> str:
+    """Mensaje variable: número de slide, sus frases numeradas (con su campo) y los fragmentos asignados.
+
+    Las frases `resueltas` no se piden: van como contexto, para que las demás se entiendan igual que antes."""
+    frases = frases_del_slide(campos)
+    lineas = [f"SLIDE: {slide}", ""]
+    contexto = [f.texto for f in frases if f.numero in resueltas]
+    if contexto:
+        lineas += ["CONTEXTO (otras frases del slide, ya verificadas: no las juzgues):", *(f"- {t}" for t in contexto), ""]
+    lineas.append("FRASES A VERIFICAR:")
+    lineas += [f"{f.numero}. [{f.campo}] {f.texto}" for f in frases if f.numero not in resueltas]
     lineas += ["", "FRAGMENTOS DE LA FUENTE:"]
     # Los fragmentos se numeran para que el modelo los distinga, sin que cuenten para la cita.
     for i, fragmento in enumerate(fragmentos, start=1):
@@ -571,9 +634,9 @@ def _juzgadas(crudas: list, slide: int, frases: Sequence[Frase],
 
 
 async def _pedir_slide(pedir: Pedir, sistema: str, slide: int, campos: Mapping[str, str],
-                       fragmentos: Sequence[Fragmento]) -> list:
+                       fragmentos: Sequence[Fragmento], resueltas: Container[int] = ()) -> list:
     """Pide un slide solo y devuelve sus juicios crudos."""
-    respuesta = await pedir(sistema, _mensaje_usuario(slide, campos, [f.texto for f in fragmentos]))
+    respuesta = await pedir(sistema, _mensaje_usuario(slide, campos, [f.texto for f in fragmentos], resueltas))
     crudas = _crudas_por_slide(respuesta, [slide]).get(slide)
     # Sin la lista esperada, la respuesta no sirve y se corta con un error claro.
     if not isinstance(crudas, list):
@@ -582,7 +645,7 @@ async def _pedir_slide(pedir: Pedir, sistema: str, slide: int, campos: Mapping[s
 
 
 async def _pedir_slide_seguro(pedir: Pedir, sistema: str, slide: int, campos: Mapping[str, str],
-                              fragmentos: Sequence[Fragmento]) -> list:
+                              fragmentos: Sequence[Fragmento], resueltas: Container[int] = ()) -> list:
     """Como `_pedir_slide`, pero si el modelo no da una respuesta válida devuelve [] en vez de cortar el run.
 
     Las frases quedan sin juicio y el llamador abre un `hallazgo_sin_verificar`: el run termina pidiendo una
@@ -590,7 +653,7 @@ async def _pedir_slide_seguro(pedir: Pedir, sistema: str, slide: int, campos: Ma
     todo el trabajo del estratega, el redactor y el arte.
     """
     try:
-        return await _pedir_slide(pedir, sistema, slide, campos, fragmentos)
+        return await _pedir_slide(pedir, sistema, slide, campos, fragmentos, resueltas)
     except AgenteError as exc:
         log.warning("Slide %d: el revisor no dio una respuesta válida (%s); queda sin verificar: %s",
                     slide, exc.codigo, exc.mensaje)
@@ -616,7 +679,9 @@ async def _reintentar_citas(pedir: Pedir, sistema: str, slide: int, campos: Mapp
                   if a.veredicto == "no_verificada" and a.motivo.startswith(MOTIVO_CITA_NO_LITERAL)]
     if not rechazadas:
         return juicios
-    usuario = _mensaje_usuario(slide, campos, [f.texto for f in fragmentos]) + _pedido_de_cita(rechazadas)
+    # Solo viajan las frases con la cita rechazada; las demás van como contexto (CR4-1).
+    otras = {f.numero for f in frases} - set(rechazadas)
+    usuario = _mensaje_usuario(slide, campos, [f.texto for f in fragmentos], otras) + _pedido_de_cita(rechazadas)
     try:
         crudas = _crudas_por_slide(await pedir(sistema, usuario), [slide]).get(slide) or []
     except AgenteError as exc:
@@ -629,19 +694,24 @@ async def _reintentar_citas(pedir: Pedir, sistema: str, slide: int, campos: Mapp
 
 
 async def _verificar_grupo(pedir: Pedir, sistema: str, grupo: Sequence[tuple[int, Mapping[str, str], list]],
-                           primer_numero: int, todos: Sequence[Fragmento] = ()) -> list[tuple[list[Afirmacion], list[Frase]]]:
+                           primer_numero: int, todos: Sequence[Fragmento] = (),
+                           resueltas: Mapping[int, Mapping[int, Afirmacion]] | None = None) -> list[tuple[list[Afirmacion], list[Frase]]]:
     """Verifica varios slides en UNA llamada; por slide, en el orden del grupo: (afirmaciones, frases sin juicio).
 
     Cada slide lleva sus propios fragmentos y su cita se ubica solo en ellos (la evidencia sigue acotada).
     Si a un slide le falta el juicio de alguna frase (o el modelo lo omite entero), se pide una vez más él
     solo; lo que ya estaba juzgado no se pisa, así un segundo intento no puede ablandar un veredicto.
+    `resueltas` (CR4-1): por slide, las frases que ya tienen veredicto; un slide sin frases pendientes no se pide.
     """
+    resueltas = resueltas or {}
+    pendientes = [g for g in grupo if len(resueltas.get(g[0], {})) < len(frases_del_slide(g[1]))]
     por_slide: dict[int, list] = {}
-    if len(grupo) > 1:
+    if len(pendientes) > 1:
         usuario = SEPARADOR_SLIDES.join(
-            _mensaje_usuario(slide, campos, [f.texto for f in fragmentos]) for slide, campos, fragmentos in grupo)
+            _mensaje_usuario(slide, campos, [f.texto for f in fragmentos], resueltas.get(slide, {}))
+            for slide, campos, fragmentos in pendientes)
         try:
-            por_slide = _crudas_por_slide(await pedir(sistema, usuario), [slide for slide, _, _ in grupo])
+            por_slide = _crudas_por_slide(await pedir(sistema, usuario), [slide for slide, _, _ in pendientes])
         except AgenteError as exc:
             # La llamada agrupada no fue válida: no se tira el run, se revisa cada slide por separado (más abajo).
             log.warning("La llamada agrupada del revisor no fue válida (%s); se revisa cada slide por separado: %s",
@@ -652,17 +722,19 @@ async def _verificar_grupo(pedir: Pedir, sistema: str, grupo: Sequence[tuple[int
     # En el orden del grupo (no en el que respondió el modelo), para que los ids sean deterministas.
     for slide, campos, fragmentos in grupo:
         frases = frases_del_slide(campos)
-        if len(grupo) == 1:
-            crudas = await _pedir_slide_seguro(pedir, sistema, slide, campos, fragmentos)
+        previas = resueltas.get(slide, {})
+        por_juzgar = [f for f in frases if f.numero not in previas]  # el modelo no puede opinar de las resueltas
+        if len(pendientes) == 1 and por_juzgar:
+            crudas = await _pedir_slide_seguro(pedir, sistema, slide, campos, fragmentos, previas)
         else:
             crudas = por_slide.get(slide, [])
-        juicios = _juzgadas(crudas, slide, frases, fragmentos, todos)
+        juicios = {**previas, **_juzgadas(crudas, slide, por_juzgar, fragmentos, todos)}
         # Un slide omitido en el grupo todavía no se pidió solo; uno incompleto merece un segundo intento.
         if len(juicios) < len(frases):
             log.warning("Slide %d: %d de %d frases con veredicto; se pide de nuevo por separado",
                         slide, len(juicios), len(frases))
-            otra = _juzgadas(await _pedir_slide_seguro(pedir, sistema, slide, campos, fragmentos), slide, frases,
-                             fragmentos, todos)
+            otra = _juzgadas(await _pedir_slide_seguro(pedir, sistema, slide, campos, fragmentos, previas), slide,
+                             por_juzgar, fragmentos, todos)
             juicios = {**otra, **juicios}
         juicios = await _reintentar_citas(pedir, sistema, slide, campos, fragmentos, frases, juicios, todos)
         log.info("Revisor, slide %d: %d de %d frases con veredicto", slide, len(juicios), len(frases))
@@ -684,14 +756,33 @@ def hallazgo_sin_verificar(slide: int, frase: Frase) -> Hallazgo:
         "Compara a mano esta frase con la fuente antes de aprobar.", "estratega")
 
 
+def _agrupar(verificables: Sequence[tuple[int, Mapping[str, str], list]], resueltas: Mapping[int, Mapping[int, Afirmacion]],
+             maximo: int) -> list[tuple[list, int]]:
+    """Grupos en orden, con hasta `maximo` slides pendientes cada uno, y cuántos pendientes tiene cada grupo."""
+    grupos: list[tuple[list, int]] = []
+    actual: list = []
+    pendientes = 0
+    for v in verificables:
+        pendiente = len(resueltas[v[0]]) < len(frases_del_slide(v[1]))
+        if pendiente and pendientes == maximo:
+            grupos.append((actual, pendientes))
+            actual, pendientes = [], 0
+        actual.append(v)
+        pendientes += pendiente
+    return [*grupos, (actual, pendientes)] if actual else grupos
+
+
 async def revisar_fidelidad(cliente: ClienteLLM, brief: Brief, fuente: FuenteCargada,
                             textos: Sequence[TextoSlide], pedir: Pedir | None = None,
-                            slides_por_llamada: int | None = None, lecciones: str = "") -> ResultadoFidelidad:
+                            slides_por_llamada: int | None = None, lecciones: str = "",
+                            previas: Mapping[int, Mapping[str, Afirmacion]] | None = None) -> ResultadoFidelidad:
     """Revisa la fidelidad de todos los slides con texto y devuelve afirmaciones, hallazgos y sello.
 
     `pedir` permite inyectar un falso en los tests; por defecto se usa el cliente real (rol «revisor»).
     `slides_por_llamada`: cuántos slides van en cada llamada. Sin valor, el cliente real usa
     `SLIDES_POR_LLAMADA` (config) y un `pedir` inyectado usa 1 (una llamada por slide, como antes).
+    `previas` (CR4-1): por slide, texto de la frase -> su último veredicto. Una frase idéntica lo conserva y una copia
+    literal de la fuente la aprueba el código: solo el resto va al modelo (sin nada pendiente, no hay llamada).
     """
     if slides_por_llamada is None:
         slides_por_llamada = SLIDES_POR_LLAMADA if pedir is None else 1
@@ -716,12 +807,19 @@ async def revisar_fidelidad(cliente: ClienteLLM, brief: Brief, fuente: FuenteCar
             continue
         verificables.append((slide, campos, fragmentos))
     verificados = len(verificables)
-    # Un grupo a la vez: respeta el límite de tokens por minuto y deja ids deterministas.
-    for inicio in range(0, len(verificables), slides_por_llamada):
-        grupo = verificables[inicio:inicio + slides_por_llamada]
+    resueltas = {s: _resueltas_sin_llm(s, campos, fragmentos, getattr(fuente, "texto", None), (previas or {}).get(s, {}))
+                 for s, campos, fragmentos in verificables}
+    ahorradas = [a for r in resueltas.values() for a in r.values()]
+    if ahorradas:
+        literales = sum(a.motivo == MOTIVO_LITERAL for a in ahorradas)
+        log.info("Revisor: %d de %d frases sin LLM (%d ya juzgadas, %d literales)", len(ahorradas),
+                 sum(len(frases_del_slide(c)) for _, c, _ in verificables), len(ahorradas) - literales, literales)
+    # Un grupo a la vez: respeta el límite de tokens por minuto y deja ids deterministas. El cupo del grupo cuenta solo
+    # los slides con frases pendientes: los resueltos no ocupan lugar en la llamada.
+    for grupo, con_llamada in _agrupar(verificables, resueltas, slides_por_llamada):
         # Una llamada agrupada devuelve más afirmaciones: el tope de salida crece con el grupo (hasta el doble).
-        pedir = pedir_inyectado or pedir_al_revisor(cliente, MAX_TOKENS_REVISOR * min(len(grupo), 2), lecciones)
-        por_slide = await _verificar_grupo(pedir, sistema, grupo, len(afirmaciones) + 1, fuente.fragmentos)
+        pedir = pedir_inyectado or pedir_al_revisor(cliente, MAX_TOKENS_REVISOR * max(1, min(con_llamada, 2)), lecciones)
+        por_slide = await _verificar_grupo(pedir, sistema, grupo, len(afirmaciones) + 1, fuente.fragmentos, resueltas)
         for (slide, campos, fragmentos), (nuevas, sin_juicio) in zip(grupo, por_slide):
             if sin_juicio:
                 incompletos += 1

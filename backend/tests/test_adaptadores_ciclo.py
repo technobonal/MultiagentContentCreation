@@ -56,6 +56,7 @@ class Afirmacion:
 
     def __init__(self, slide, veredicto="respaldada"):
         self.slide = slide
+        self.afirmacion = f"Frase del slide {slide}"
         self.veredicto = veredicto
 
     def a_evento(self):
@@ -83,7 +84,7 @@ def fabricar_revisor(codigo=None, fidelidad=None):
         llamadas["codigo"].append({t.numero for t in textos})
         return codigo(textos) if codigo else []
 
-    async def revisar_fidelidad(cliente, brief_, fuente, textos, pedir=None, lecciones=""):
+    async def revisar_fidelidad(cliente, brief_, fuente, textos, pedir=None, lecciones="", previas=None):
         assert isinstance(textos, list)
         llamadas["fidelidad"].append(({t.numero for t in textos}, pedir))
         hallazgos, afirmaciones = fidelidad(textos) if fidelidad else ([], [])

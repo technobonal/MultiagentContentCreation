@@ -17,7 +17,7 @@ El estado es inmutable: cada corrección devuelve un `EstadoCarrusel` nuevo.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -28,7 +28,7 @@ from app.agentes.cliente_llm import LLMError
 from app.agentes.red_seguridad import arreglar_slide
 from app.agentes.revisor_codigo import comprobar_sin_traducir, crear_hallazgo, detectar_idioma
 from app.agentes.redactor import PedidoLote, TextoSlide, campos_del_redactor, redactar_lote, redactar_slide
-from app.agentes.revisor_fidelidad import aviso_idioma
+from app.agentes.revisor_fidelidad import Afirmacion, aviso_idioma
 
 log = logging.getLogger(__name__)
 
@@ -115,6 +115,16 @@ class RevisorCarrusel:
         # slide en rojo pero no abre hallazgo, así que el agente no tenía nada que corregir. Encendido, cada una se
         # vuelve un hallazgo del redactor y la escalera la arregla. Apagado durante el run (la invariante de siempre).
         self.exigir_verificadas = False
+        # CR4-1: último veredicto de cada frase, por slide y texto. Una frase que no cambió no se vuelve a pagar.
+        self._juzgadas: dict[int, dict[str, Afirmacion]] = {}
+
+    def recordar(self, eventos: Iterable[Mapping[str, Any]]) -> None:
+        """Guarda los veredictos de eventos `verificacion_fidelidad` (también los de un run reanudado, en orden)."""
+        for e in eventos:
+            if e.get("tipo", "verificacion_fidelidad") != "verificacion_fidelidad":
+                continue
+            afirmacion = Afirmacion(slide=e["slide"], **e["payload"])
+            self._juzgadas.setdefault(e["slide"], {})[afirmacion.afirmacion] = afirmacion
 
     def todas_las_verificaciones(self) -> list[dict]:
         """Verificaciones vigentes de todos los slides, ordenadas por número de slide."""
@@ -141,10 +151,13 @@ class RevisorCarrusel:
         # Sin slides que revisar no se gasta ninguna llamada.
         if subconjunto:
             resultado = await self._revisar_fidelidad(
-                self.cliente, estado.brief, self.fuente, subconjunto, pedir=self.pedir, lecciones=self._lecciones
+                self.cliente, estado.brief, self.fuente, subconjunto, pedir=self.pedir, lecciones=self._lecciones,
+                previas=self._juzgadas,
             )
             hallazgos = hallazgos + self._con_ids(resultado.hallazgos)
             eventos = [a.a_evento() for a in resultado.afirmaciones]
+            for a in resultado.afirmaciones:
+                self._juzgadas.setdefault(a.slide, {})[a.afirmacion] = a
             if self.exigir_verificadas:
                 hallazgos = hallazgos + self._con_ids([
                     crear_hallazgo(
