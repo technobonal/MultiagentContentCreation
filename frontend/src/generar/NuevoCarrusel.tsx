@@ -315,7 +315,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         <PasoVideo numero={2} video={pedido.video} principal columna onCambiar={(video) => cambiar({ video })}>
           <Suspense fallback={<p className="vista-previa-aviso">Cargando la vista previa…</p>}>
             <VistaReel estilo={pedido.video.estilo} pista={pedido.video.pista} idioma={pedido.idioma}
-              atribucion={pedido.atribucion} fotos={urlsFotos} />
+              atribucion={pedido.atribucion} fotos={urlsFotos} efecto={pedido.video.efecto} efectoEn={pedido.video.efectoEn} />
           </Suspense>
         </PasoVideo>
       )}

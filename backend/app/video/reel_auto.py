@@ -103,6 +103,27 @@ def marca_reel(entrada: dict | None) -> dict:
     return {"reel": "principal" if pedido.get("principal") else "extra", "reel_estilo": pedido["estilo"]}
 
 
+def efecto_reel(entrada: dict | None, eventos: list[dict]) -> str | None:
+    """R2 · Efecto de letra del título del Reel: el pedido en `video.efecto` ('ninguno' lo apaga) o, sin pedido, el
+    mismo de la pieza (el de su `plantilla_elegida`). None = título sin efecto."""
+    pedido = pedido_video(entrada) or {}
+    if "efecto" in pedido:
+        return None if pedido["efecto"] == "ninguno" else pedido["efecto"]
+    plantilla = next((e.get("payload") or {} for e in reversed(eventos) if e.get("tipo") == "plantilla_elegida"), {})
+    return plantilla.get("efecto")
+
+
+def con_efecto(guion: dict, ejecucion: Any) -> dict:
+    """El guion con el efecto del Reel y dónde va (sin las claves si va sin efecto)."""
+    entrada = getattr(ejecucion, "entrada", None)
+    efecto = efecto_reel(entrada, ejecucion.eventos)
+    limpio = {k: v for k, v in guion.items() if k not in ("efecto", "efecto_en")}
+    if not efecto:
+        return limpio
+    lugares = (pedido_video(entrada) or {}).get("efecto_en")  # dónde lo quiere la persona; sin pedido, en todos
+    return {**limpio, "efecto": efecto, **({"efecto_en": list(lugares)} if lugares else {})}
+
+
 def guion_del_reel(ejecucion: Any, textos: dict[tuple[int, str], str]) -> dict | None:
     """c5-8a · El guion del Director del Reel con los textos vigentes (si la persona editó una escena, manda su texto).
     None si no hay (otro tipo de run, o se reinició el servidor) o si la edición lo dejó inválido: entonces lo arma el
@@ -202,7 +223,7 @@ async def producir_reel(
             r = await dirigir(cliente, textos, idioma=idioma, atribucion=atribucion,
                               estilo_pedido=estado.estilo, fotos=fotos,
                               pieza="poster" if es_poster(eventos) else "carrusel")
-            guion = dict(r.guion)
+            guion = con_efecto(dict(r.guion), ejecucion)
         if estado.musica:  # la música que eligió la persona manda
             guion["musica"] = {"pista": estado.musica}
         estado.musica = (guion.get("musica") or {}).get("pista")
@@ -242,6 +263,7 @@ async def producir_reel(
 def _guion_final(ejecucion: Any, musica: str | None, textos: dict | None = None) -> dict | None:
     """El guion del Director del Reel tal como se renderiza (textos vigentes y la música pedida), o None."""
     guion = guion_del_reel(ejecucion, textos if textos is not None else textos_vigentes(ejecucion.eventos))
+    guion = con_efecto(guion, ejecucion) if guion is not None else None
     return {**guion, "musica": {"pista": musica}} if guion is not None and musica else guion
 
 

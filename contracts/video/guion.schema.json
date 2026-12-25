@@ -28,6 +28,17 @@
       ],
       "description": "Estilo del catálogo (video/src/estilos/catalogo.ts). Sumar un estilo = sumarlo aquí y en el catálogo."
     },
+    "efecto": {
+      "$comment": "R2 (2026-12-24): efecto de letra del título grande del Reel (los mismos del carrusel, video/src/comun/TituloConEfecto.tsx). Ausente = el título del estilo, sin efecto.",
+      "$ref": "https://multiagent.local/contracts/common.schema.json#/$defs/efecto_id"
+    },
+    "efecto_en": {
+      "$comment": "R2: dónde va el efecto. 'titulo' = portada y frases; 'cifra' = la cifra gigante del dato; 'cierre' = las palabras gigantes del cierre (marca y frase). Ausente = en los tres. Sin `efecto`, no cambia nada.",
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": { "enum": ["titulo", "cifra", "cierre"] }
+    },
     "musica": {
       "$comment": "S3 (2026-12-14): pista de la biblioteca CC0 (video/public/sonido/musica.json). Opcional: sin música el video va callado. Con música, las escenas se acomodan al compás (video/src/sonido/sincronia.ts). Que la pista exista lo revisan las reglas cruzadas.",
       "type": "object",

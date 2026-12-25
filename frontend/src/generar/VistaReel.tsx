@@ -10,7 +10,7 @@ import { Player } from "@remotion/player";
 import { ALTO, ANCHO, duracionTotal, FPS } from "@video/guion";
 import { Video } from "@video/Video";
 import { useMemo, useState } from "react";
-import type { EstiloVideo, Idioma } from "./api.ts";
+import type { EstiloVideo, Idioma, PedidoVideo } from "./api.ts";
 import { reelDeEjemplo } from "./reelDeEjemplo.ts";
 
 interface Props {
@@ -19,6 +19,8 @@ interface Props {
   idioma: Idioma;
   atribucion: string;
   fotos?: readonly (string | null)[]; // c5-8f: tus fotos (portada, escena 2 y 3) también en la muestra
+  efecto?: PedidoVideo["efecto"]; // R2: la letra del título
+  efectoEn?: PedidoVideo["efectoEn"]; // R2: dónde va
 }
 
 const SIN_FOTOS: readonly (string | null)[] = [];
@@ -26,11 +28,11 @@ const SIN_FOTOS: readonly (string | null)[] = [];
 const reducirMovimiento = () =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export default function VistaReel({ estilo, pista, idioma, atribucion, fotos = SIN_FOTOS }: Props) {
+export default function VistaReel({ estilo, pista, idioma, atribucion, fotos = SIN_FOTOS, efecto, efectoEn }: Props) {
   const [abiertaMovil, setAbiertaMovil] = useState(false);
   const guion = useMemo(
-    () => reelDeEjemplo(estilo, idioma, pista, atribucion, fotos),
-    [estilo, idioma, pista, atribucion, fotos],
+    () => reelDeEjemplo(estilo, idioma, pista, atribucion, fotos, efecto, efectoEn),
+    [estilo, idioma, pista, atribucion, fotos, efecto, efectoEn],
   );
   return (
     <div className={abiertaMovil ? "vista-previa vista-previa-abierta" : "vista-previa"}>

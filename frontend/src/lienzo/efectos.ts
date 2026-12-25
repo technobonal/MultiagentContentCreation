@@ -200,7 +200,7 @@ export const FILTROS_3D = [1, 4].map((k) => {
   const g = k === 1 ? "" : "-g";
   return RELIEVE(k, `inflado${g}`, 6, 10, 16, .95, 1.05) + PELUCHE(k, `peluche${g}`) + RELIEVE(k, `gelatina${g}`, 4, 6, 60, 2.2, 0.25);
 }).join("");
-const CON_VOLUMEN = new Set<EfectoTexto>(["inflado", "peluche", "gelatina"]);
+export const CON_VOLUMEN = new Set<EfectoTexto>(["inflado", "peluche", "gelatina"]);
 
 /** «y:276;alto:336» -> { y: 276, alto: 336 }. */
 function leerCaja(texto: string | null): Record<string, number> {
@@ -303,20 +303,27 @@ export function trozoClave(texto: string): string {
   return (fuertes.length > 0 ? fuertes : palabras).reduce((mejor, p) => (p.length >= mejor.length ? p : mejor), "");
 }
 
+/** El texto partido para el marcador: [antes, marcado, después], o null si no hay trozo clave. Pura (la usa el Reel). */
+export function trozosMarcador(texto: string, numero = false): [string, string, string] | null {
+  const clave = numero ? texto : trozoClave(texto);
+  const desde = clave ? texto.lastIndexOf(clave) : -1;
+  if (desde < 0) return null;
+  // La marca no corta una palabra de su puntuación («MINUTOS:»): el «:» solo en la línea de abajo se ve roto.
+  let hasta = desde + clave.length;
+  while (hasta < texto.length && !/\s/.test(texto[hasta] ?? " ")) hasta += 1;
+  return [texto.slice(0, desde), texto.slice(desde, hasta), texto.slice(hasta)];
+}
+
 /** Escribe el texto en su div; con el marcador, envuelve el trozo clave. El texto que se lee es siempre el mismo. */
 export function ponerTexto(div: HTMLElement, texto: string): void {
   // Reescribir el texto saca las hebras del Peluche (vuelve el filtro de respaldo hasta el próximo pintado).
   div.classList.remove("con-hebras");
   div.textContent = texto;
   if (!div.classList.contains("efecto-marcador")) return;
-  const clave = div.classList.contains("numero") ? texto : trozoClave(texto);
-  const desde = clave ? texto.lastIndexOf(clave) : -1;
-  if (desde < 0) return;
-  // La marca no corta una palabra de su puntuación («MINUTOS:»): el «:» solo en la línea de abajo se ve roto.
-  let hasta = desde + clave.length;
-  while (hasta < texto.length && !/\s/.test(texto[hasta] ?? " ")) hasta += 1;
+  const trozos = trozosMarcador(texto, div.classList.contains("numero"));
+  if (!trozos) return;
   const marca = document.createElementNS("http://www.w3.org/1999/xhtml", "span") as HTMLElement;
   marca.className = "marca-efecto";
-  marca.textContent = texto.slice(desde, hasta);
-  div.replaceChildren(texto.slice(0, desde), marca, texto.slice(hasta));
+  marca.textContent = trozos[1];
+  div.replaceChildren(trozos[0], marca, trozos[2]);
 }

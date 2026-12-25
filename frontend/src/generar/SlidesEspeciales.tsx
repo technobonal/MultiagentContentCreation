@@ -5,6 +5,7 @@
  * primera vez no tiene que decidir nada. Los slides son casillas (marcan lo que el agente PUEDE usar, no lo que va a
  * salir; lo decide según la fuente). El estilo del título es uno solo (radios). Tocar algo lo muestra en la vista previa.
  */
+import type { ReactNode } from "react";
 import type { EfectoTexto, Molde } from "../timeline/types.ts";
 import type { Pedido } from "./api.ts";
 
@@ -195,7 +196,11 @@ export function LetrasConEfecto({
   ayuda,
   onCambiar,
   onVer,
+  nombre = "efecto",
+  children,
 }: {
+  children?: ReactNode; // R2: debajo de las letras (en el Reel, dónde va el efecto)
+  nombre?: string; // grupo de radios: el del Reel convive con el de la pieza en el mismo formulario
   efecto?: Pedido["efecto"];
   opciones?: typeof EFECTOS;
   ayuda: string;
@@ -208,7 +213,7 @@ export function LetrasConEfecto({
         <span className="mas-opciones-titulo">
           Letras con efecto <span className="paso-opcional">(opcional)</span>
         </span>
-        <span className="mas-opciones-resumen">{resumenEfecto(efecto)}</span>
+        <span className="mas-opciones-resumen">{opciones.find((e) => e.id === efecto)?.nombre ?? resumenEfecto(efecto)}</span>
       </summary>
       <div className="submenu-plantilla" role="group" aria-label="Letras con efecto">
         <div className="submenu-fila">
@@ -218,7 +223,7 @@ export function LetrasConEfecto({
               <label key={e.id} className={efecto === e.id ? "segmento segmento-activo" : "segmento"}>
                 <input
                   type="radio"
-                  name="efecto"
+                  name={nombre}
                   checked={efecto === e.id}
                   onChange={() => {
                     onCambiar({ efecto: e.id });
@@ -235,6 +240,7 @@ export function LetrasConEfecto({
             ))}
           </div>
         </div>
+        {children}
       </div>
     </details>
   );

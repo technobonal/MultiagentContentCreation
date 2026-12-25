@@ -6,6 +6,7 @@ import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
 import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import type { Imagen } from "../guion";
+import { efectoEn } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
@@ -203,13 +204,13 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
     <Particulas />
     <Marca texto={guion.marca} />
     <div style={{ position: "absolute", top: 620, left: SEGURA.izq, right: SEGURA.der }}>
-      {guion.efecto ? (
+      {efectoEn(guion, "titulo") ? (
         // R1: la frase entera con el efecto elegido. En la portada ya está en su lugar en el cuadro 0 (cold open).
         <TituloConEfecto
           texto={escena.texto}
-          efecto={guion.efecto}
+          efecto={efectoEn(guion, "titulo")!}
           retraso={escena.tipo === "portada" ? -30 : 8}
-          tamano={tamanoConEfecto(escena.texto, guion.efecto, 1080 - SEGURA.izq - SEGURA.der, 1500 - 620, 170, 56)}
+          tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1500 - 620, 170, 56)}
         />
       ) : (
         <PalabrasGolpe
@@ -247,6 +248,12 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
       <FondoConFoto imagen={escena.imagen} />
       <Particulas />
       <Marca texto={guion.marca} />
+      {efectoEn(guion, "cifra") ? (
+        // R2: la cifra gigante con la letra del Reel.
+        <div style={{ position: "absolute", top: 300 + (520 - tamNumero), left: SEGURA.izq - 10 }}>
+          <TituloConEfecto texto={efectoEn(guion, "cifra") === "peluche" ? contarHasta(1, escena) : cuenta} efecto={efectoEn(guion, "cifra")!} tamano={tamNumero} retraso={2} numero />
+        </div>
+      ) : (
       <div
         style={{
           position: "absolute",
@@ -266,6 +273,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
       >
         {cuenta}
       </div>
+      )}
       <div style={{ position: "absolute", top: 860, left: SEGURA.izq, fontFamily: MONO, fontSize: 64, letterSpacing: "0.3em", color: "#22D3EE" }}>
         {escena.unidad.toUpperCase().slice(0, letras)}
         <span style={{ opacity: cursor ? 1 : 0 }}>▍</span>
@@ -302,6 +310,13 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
           filter: "drop-shadow(0 0 40px rgba(255,77,157,0.5))",
         }}
       />
+      {efectoEn(guion, "cierre") ? (
+        // R2: la marca gigante del cierre con la letra del Reel.
+        <div style={{ position: "absolute", top: 500, width: "100%", display: "flex", justifyContent: "center" }}>
+          <TituloConEfecto texto={guion.marca} efecto={efectoEn(guion, "cierre")!} alinear="center" retraso={4}
+            tamano={tamanoConEfecto(guion.marca, efectoEn(guion, "cierre")!, 380, 200, 160, 60)} />
+        </div>
+      ) : (
       <div
         style={{
           position: "absolute",
@@ -318,8 +333,14 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       >
         {guion.marca}
       </div>
+      )}
       <div style={{ position: "absolute", top: 1100, left: SEGURA.izq, right: SEGURA.der }}>
+        {efectoEn(guion, "cierre") ? (
+          <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "cierre")!} retraso={12}
+            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 300, 120, 44)} />
+        ) : (
         <PalabrasGolpe texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={12} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 250, max: 84, min: 44 })} />
+        )}
       </div>
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: TENUE, opacity: pie }}>
         {guion.atribucion}

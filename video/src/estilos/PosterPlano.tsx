@@ -5,6 +5,7 @@ import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoCon
 import { Foto } from "../comun/Foto";
 import { creditoMusica } from "../sonido/biblioteca";
 import type { Imagen } from "../guion";
+import { efectoEn } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
@@ -180,14 +181,14 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
       </div>
       <Etiqueta texto={guion.marca} color={CREMA} />
       <div style={{ position: "absolute", top: 1300, left: SEGURA.izq, right: SEGURA.der }}>
-        {guion.efecto ? (
+        {efectoEn(guion, "titulo") ? (
           // R1: la frase entera con el efecto elegido (misma caja; Bebas angosta deja la letra más grande).
           <TituloConEfecto
             texto={escena.texto}
-            efecto={guion.efecto}
+            efecto={efectoEn(guion, "titulo")!}
             retraso={18}
             fondo={ROJO}
-            tamano={tamanoConEfecto(escena.texto, guion.efecto, 1080 - SEGURA.izq - SEGURA.der, 1700 - 1300, 150, 40)}
+            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1700 - 1300, 150, 40)}
           />
         ) : (
           <TituloMascara
@@ -245,8 +246,17 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         {escena.imagen && <FotoDuotono imagen={escena.imagen} tinte={ROJO} />}
       </div>
       <Etiqueta texto={guion.marca} color={MARINO} />
-      <div aria-hidden="true" style={{ ...numeroEstilo, top: topNumero + 24, left: SEGURA.izq + sombraX, color: ROSA, filter: "blur(2px)" }}>{cuenta}</div>
-      <div style={{ ...numeroEstilo, top: topNumero, left: SEGURA.izq, color: MARINO }}>{cuenta}</div>
+      {efectoEn(guion, "cifra") ? (
+        // R2: la cifra gigante con la letra del Reel (Bebas es más angosta: entra en la misma caja).
+        <div style={{ position: "absolute", top: topNumero, left: SEGURA.izq }}>
+          <TituloConEfecto texto={efectoEn(guion, "cifra") === "peluche" ? contarHasta(1, escena) : cuenta} efecto={efectoEn(guion, "cifra")!} tamano={tamNumero} retraso={4} numero fondo={CREMA} />
+        </div>
+      ) : (
+        <>
+          <div aria-hidden="true" style={{ ...numeroEstilo, top: topNumero + 24, left: SEGURA.izq + sombraX, color: ROSA, filter: "blur(2px)" }}>{cuenta}</div>
+          <div style={{ ...numeroEstilo, top: topNumero, left: SEGURA.izq, color: MARINO }}>{cuenta}</div>
+        </>
+      )}
       <div
         style={{
           position: "absolute",
@@ -316,11 +326,26 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
           overflow: "hidden",
         }}
       >
-        <div style={{ ...marca, color: ROSA, transform: `translate(${sombraX}px, 14px)`, filter: "blur(2px)" }}>{guion.marca}</div>
-        <div style={{ ...marca, color: ROJO }}>{guion.marca}</div>
+        {efectoEn(guion, "cierre") ? (
+          // R2: la marca gigante del cierre con la letra del Reel.
+          <div style={{ position: "absolute", top: 250, width: "100%", display: "flex", justifyContent: "center" }}>
+            <TituloConEfecto texto={guion.marca} efecto={efectoEn(guion, "cierre")!} alinear="center" fondo={CREMA} retraso={6}
+              tamano={tamanoConEfecto(guion.marca, efectoEn(guion, "cierre")!, 500, 220, 180, 70)} />
+          </div>
+        ) : (
+          <>
+            <div style={{ ...marca, color: ROSA, transform: `translate(${sombraX}px, 14px)`, filter: "blur(2px)" }}>{guion.marca}</div>
+            <div style={{ ...marca, color: ROJO }}>{guion.marca}</div>
+          </>
+        )}
       </div>
       <div style={{ position: "absolute", top: 1220, left: SEGURA.izq, right: SEGURA.der, display: "flex", justifyContent: "center" }}>
-        <TituloMascara texto={escena.texto} retraso={14} color={CREMA} colorDestacado={MARINO} fondoDestacado={CREMA} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 150, max: 76, min: 40 })} />
+        {efectoEn(guion, "cierre") ? (
+          <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "cierre")!} alinear="center" fondo={MARINO} retraso={14}
+            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 140, 84, 40)} />
+        ) : (
+          <TituloMascara texto={escena.texto} retraso={14} color={CREMA} colorDestacado={MARINO} fondoDestacado={CREMA} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 150, max: 76, min: 40 })} />
+        )}
       </div>
       <div
         style={{

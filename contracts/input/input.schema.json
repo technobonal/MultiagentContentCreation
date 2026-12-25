@@ -177,6 +177,11 @@
       "properties": {
         "estilo": { "$ref": "https://multiagent.local/contracts/video/guion.schema.json#/properties/estilo" },
         "musica": { "$ref": "https://multiagent.local/contracts/video/guion.schema.json#/properties/musica" },
+        "efecto": {
+          "$comment": "R2: efecto de letra del título del Reel. Sin valor, el mismo de la pieza (si tiene); 'ninguno' lo apaga.",
+          "anyOf": [{ "$ref": "../common.schema.json#/$defs/efecto_id" }, { "const": "ninguno" }]
+        },
+        "efecto_en": { "$ref": "https://multiagent.local/contracts/video/guion.schema.json#/properties/efecto_en" },
         "principal": {
           "type": "boolean",
           "description": "true = la persona pidió «Reel» solo: el MP4 es la entrega principal y la pieza verificada queda de respaldo (es el guion fiel del video)."

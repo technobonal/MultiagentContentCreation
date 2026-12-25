@@ -1,22 +1,46 @@
-// R1 · Letras con efecto en el Reel (Peluche, Neón y Holográfico), con el MISMO CSS y los mismos filtros que el lienzo
+// R1/R2 · Letras con efecto en el Reel (los 16 del carrusel), con el MISMO CSS y los mismos filtros que el lienzo
 // del carrusel y del póster (frontend/src/lienzo/efectos.ts): una sola fuente de verdad para el efecto. El texto es el
 // del guion verificado; el efecto solo lo pinta. Entra entero con un rebote (las capas del efecto repiten el texto en
 // `data-texto`: un revelado palabra por palabra las desarmaría).
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { continueRender, delayRender, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { CSS_EFECTOS, FILTROS_3D } from "../../../frontend/src/lienzo/efectos";
+import { CON_VOLUMEN, CSS_EFECTOS, FILTROS_3D, trozosMarcador } from "../../../frontend/src/lienzo/efectos";
 import { laminaDe, pelajePara, type Lamina } from "../../../frontend/src/lienzo/peluche";
 import { FREDOKA } from "./fuentes";
 import type { EfectoReel } from "../guion";
 
-/** Ancho medio de una letra en mayúsculas, en «em», para que el título entre en su caja. */
-const RELACION: Record<EfectoReel, number> = { neon: 0.42, holografico: 0.42, peluche: 0.78 };
+/** Ancho medio de una letra en mayúsculas, en «em», para que el título entre en su caja: Bebas (angosta) en casi
+ * todos; los materiales engordan la letra con un trazo; los de volumen usan Fredoka (ancha) y el Peluche, más aire. */
+const RELACION: Partial<Record<EfectoReel, number>> = {
+  marcador: 0.46, globo: 0.46, aurora: 0.46, purpurina: 0.46, galaxia: 0.46, lava: 0.46, liquido: 0.46, eclipse: 0.46,
+  inflado: 0.6, gelatina: 0.6, peluche: 0.78,
+};
+const relacion = (efecto: EfectoReel) => RELACION[efecto] ?? 0.42;
+
+/** Luminancia aproximada (0 a 1) de un color #RRGGBB. */
+const luz = (hex: string) => {
+  const n = parseInt(hex.replace("#", "").slice(0, 6), 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+};
+
+/** Colores `--ef-*` del efecto (en el carrusel los pone cada plantilla), en paleta aurora: sobre el fondo oscuro del
+ * Reel, letra clara con sombra violeta; sobre un fondo de color (`fondo`), sombra en tinta; sobre uno claro (crema),
+ * letra en tinta con sombra magenta. */
+function coloresEfecto(fondo: string | undefined): React.CSSProperties {
+  const tinta = "#0A0D18";
+  const c = !fondo
+    ? { "--ef-tinta": "#F4F6FB", "--ef-sombra": "#8B5CF6", "--ef-acento": "#FF4D9D", "--ef-sobre": "#FFFFFF", "--ef-corte": "#22D3EE" }
+    : luz(fondo) > 0.6
+      ? { "--ef-tinta": "#14103A", "--ef-sombra": "#FF4D9D", "--ef-acento": "#FF4D9D", "--ef-sobre": "#FFFFFF", "--ef-corte": "#8B5CF6" }
+      : { "--ef-tinta": "#FFFFFF", "--ef-sombra": tinta, "--ef-acento": tinta, "--ef-sobre": "#FFFFFF", "--ef-corte": "#22D3EE" };
+  return c as React.CSSProperties;
+}
 
 /** Letra que entra en el ancho y el alto dados (las mismas cuentas que `tamanoQueEntra`, con la relación del efecto). */
 export function tamanoConEfecto(texto: string, efecto: EfectoReel, ancho: number, alto: number, max: number, min: number): number {
   const linea = 1.05;
   for (let t = max; t > min; t -= 2) {
-    const porLinea = Math.max(1, Math.floor(ancho / (t * RELACION[efecto])));
+    const porLinea = Math.max(1, Math.floor(ancho / (t * relacion(efecto))));
     let lineas = 1;
     let largo = 0;
     for (const palabra of texto.split(/\s+/)) {
@@ -91,7 +115,8 @@ export const TituloConEfecto: React.FC<{
   retraso?: number;
   alinear?: "left" | "center";
   fondo?: string; // color detrás del título: elige el pelaje del Peluche
-}> = ({ texto, efecto, tamano, retraso = 0, alinear = "left", fondo }) => {
+  numero?: boolean; // cifra gigante: usa los filtros `-g` (con Peluche entra completa, sin contar, y lleva hebras)
+}> = ({ texto, efecto, tamano, retraso = 0, alinear = "left", fondo, numero = false }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const entra = spring({ frame: frame - retraso, fps, config: { damping: 11, stiffness: 140 } });
@@ -104,21 +129,22 @@ export const TituloConEfecto: React.FC<{
         transform: `scale(${0.6 + 0.4 * entra})`,
         transformOrigin: alinear === "center" ? "50% 50%" : "0 50%",
         opacity: Math.min(1, entra * 1.4),
+        ...coloresEfecto(fondo),
       }}
     >
       <style>{CSS_EFECTOS}</style>
-      {efecto === "peluche" ? (
+      {CON_VOLUMEN.has(efecto) ? (
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
           <defs dangerouslySetInnerHTML={{ __html: FILTROS_3D }} />
         </svg>
       ) : null}
       <div
         ref={ref}
-        className={`impacto efecto efecto-${efecto}${lamina ? " con-hebras" : ""}`}
+        className={`impacto efecto efecto-${efecto}${numero ? " numero" : ""}${lamina ? " con-hebras" : ""}`}
         data-texto={texto}
         style={{ fontSize: tamano, lineHeight: 1.05, textAlign: alinear }}
       >
-        {texto}
+        {numero ? texto : <TextoDelEfecto texto={texto} efecto={efecto} />}
         {lamina ? (
           <img
             className="hebras"
@@ -130,5 +156,18 @@ export const TituloConEfecto: React.FC<{
         ) : null}
       </div>
     </div>
+  );
+};
+
+/** El texto tal cual; con el Marcador, el trozo clave va en su marca (como `ponerTexto` en el lienzo). */
+const TextoDelEfecto: React.FC<{ texto: string; efecto: EfectoReel }> = ({ texto, efecto }) => {
+  const trozos = efecto === "marcador" ? trozosMarcador(texto) : null;
+  if (!trozos) return <>{texto}</>;
+  return (
+    <>
+      {trozos[0]}
+      <span className="marca-efecto">{trozos[1]}</span>
+      {trozos[2]}
+    </>
   );
 };

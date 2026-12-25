@@ -5,7 +5,7 @@
  * con la música pedida (sin pista elegida, la sugerida del estilo: la que pondría el Director). Es TEXTO DE EJEMPLO:
  * el panel lo dice siempre, vendemos fidelidad y la muestra no puede parecer contenido.
  */
-import type { Estilo, Guion } from "@video/guion";
+import type { EfectoReel, Estilo, Guion, LugarEfecto } from "@video/guion";
 import { conMusica, pistaElegida } from "../video/musica.ts";
 import type { Idioma } from "./api.ts";
 
@@ -29,6 +29,8 @@ const TEXTOS: Record<Idioma, { portada: string; destacar: string; dato: string; 
 /** `fotos` (c5-8f): la URL de la foto elegida para la portada y las escenas 2 y 3, en ese orden (null = sin foto). */
 export function reelDeEjemplo(
   estilo: Estilo, idioma: Idioma, pista: string | null, atribucion: string, fotos: readonly (string | null)[] = [],
+  efecto?: EfectoReel | "ninguno", // R2: la letra elegida para el título (sin valor o «ninguno», sin efecto)
+  efectoEn?: readonly LugarEfecto[], // R2: dónde va (sin valor, en todos)
 ): Guion {
   const t = TEXTOS[idioma];
   const conFoto = <E extends object>(escena: E, i: number): E => {
@@ -39,6 +41,7 @@ export function reelDeEjemplo(
     estilo,
     formato: "reel_9x16",
     marca: "Fidalia",
+    ...(efecto && efecto !== "ninguno" ? { efecto, ...(efectoEn?.length ? { efecto_en: [...efectoEn] } : {}) } : {}),
     atribucion: atribucion.trim() ? `Fuente: ${atribucion.trim()}` : "Fuente: tu documento",
     escenas: [
       conFoto({ tipo: "portada" as const, texto: t.portada, destacar: t.destacar, segundos: 2 }, 0),

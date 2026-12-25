@@ -287,3 +287,36 @@ def test_un_reel_vencido_lo_dice_y_se_puede_volver_a_hacer(monkeypatch):
     nuevo = reel_auto.reintentar_reel(ejecucion, object(), tareas.append, dirigir=director, render=render)
     asyncio.run(tareas[0])
     assert nuevo.estado == "listo" and len(director.llamadas) == 2
+
+
+# ---------------------------------------------------------------- R2 · efecto de letra del Reel
+
+def _plantilla(efecto=None):
+    payload = {"plantilla_id": "x"} | ({"efecto": efecto} if efecto else {})
+    return {"tipo": "plantilla_elegida", "payload": payload}
+
+
+def test_efecto_reel_hereda_el_de_la_pieza():
+    entrada = {"video": {"estilo": "poster_plano"}}
+    assert reel_auto.efecto_reel(entrada, [_plantilla("neon")]) == "neon"
+    assert reel_auto.efecto_reel(entrada, [_plantilla()]) is None
+
+
+def test_efecto_reel_pedido_manda_y_ninguno_lo_apaga():
+    eventos = [_plantilla("neon")]
+    assert reel_auto.efecto_reel({"video": {"estilo": "poster_plano", "efecto": "peluche"}}, eventos) == "peluche"
+    assert reel_auto.efecto_reel({"video": {"estilo": "poster_plano", "efecto": "ninguno"}}, eventos) is None
+
+
+def test_con_efecto_pone_o_quita_la_clave():
+    ej = SimpleNamespace(entrada={"video": {"estilo": "poster_plano"}}, eventos=[_plantilla("holografico")])
+    assert reel_auto.con_efecto({"estilo": "poster_plano"}, ej)["efecto"] == "holografico"
+    ej.eventos = [_plantilla()]
+    assert "efecto" not in reel_auto.con_efecto({"estilo": "poster_plano", "efecto": "neon"}, ej)
+
+
+def test_con_efecto_lleva_los_lugares_pedidos():
+    ej = SimpleNamespace(entrada={"video": {"estilo": "poster_plano", "efecto_en": ["cifra"]}}, eventos=[_plantilla("neon")])
+    assert reel_auto.con_efecto({"estilo": "poster_plano"}, ej)["efecto_en"] == ["cifra"]
+    ej.eventos = [_plantilla()]
+    assert "efecto_en" not in reel_auto.con_efecto({"estilo": "poster_plano"}, ej)

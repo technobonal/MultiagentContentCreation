@@ -27,7 +27,20 @@ export type EscenaCierre = Ajuste & { tipo: "cierre"; texto: string; segundos: n
 export type Escena = EscenaPortada | EscenaFrase | EscenaDato | EscenaCierre;
 
 // R1: letras con efecto en la portada (las mismas del carrusel y el póster). Sin `efecto`, la letra de siempre.
-export type EfectoReel = "peluche" | "neon" | "holografico";
+/** R2 · Estilos cuyo título grande ya lleva el efecto (los demás lo ignoran hasta sumarlo). */
+export const ESTILOS_CON_EFECTO: readonly string[] = ["tipografia_cinetica", "poster_plano"];
+
+/** R2 · Dónde puede ir el efecto: portada y frases, la cifra gigante del dato y las palabras gigantes del cierre. */
+export type LugarEfecto = "titulo" | "cifra" | "cierre";
+
+/** El efecto del guion si va en ese lugar (sin `efecto_en`, va en todos). */
+export const efectoEn = (guion: Guion, lugar: LugarEfecto): EfectoReel | undefined =>
+  guion.efecto && (!guion.efecto_en || guion.efecto_en.includes(lugar)) ? guion.efecto : undefined;
+
+/** R2 · Los efectos de letra del contrato (common.schema.json `efecto_id`), los mismos del carrusel. */
+export type EfectoReel =
+  | "marcador" | "bloque3d" | "corte" | "trama" | "holografico" | "globo" | "aurora" | "neon"
+  | "purpurina" | "galaxia" | "lava" | "liquido" | "inflado" | "peluche" | "gelatina" | "eclipse";
 
 // S3: pista de la biblioteca (video/public/sonido/musica.json). Sin `musica`, el video va callado como antes.
 export type Musica = { pista: string };
@@ -35,6 +48,7 @@ export type Musica = { pista: string };
 export type Guion = {
   estilo: Estilo;
   efecto?: EfectoReel;
+  efecto_en?: LugarEfecto[]; // R2: dónde va el efecto (ausente = en todos)
   musica?: Musica;
   formato: "reel_9x16";
   marca: string;

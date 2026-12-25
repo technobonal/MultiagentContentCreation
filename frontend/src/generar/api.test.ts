@@ -248,6 +248,17 @@ describe("PO1-c5 · qué se entrega", () => {
     expect(armarEntrada(PEDIDO).video).toBeUndefined();
   });
 
+  it("R2: la letra del Reel viaja solo si se eligió (sin valor, la de la pieza)", () => {
+    for (const efecto of ["peluche", "ninguno"] as const) {
+      const e = armarEntrada({ ...conEntrega(PEDIDO, "carrusel_reel"), video: { estilo: "poster_plano", pista: null, efecto } });
+      expect(e.video).toEqual({ estilo: "poster_plano", efecto });
+      expect(comprobarEntrada(e)).toEqual([]);
+    }
+    const lugares = armarEntrada({ ...conEntrega(PEDIDO, "carrusel_reel"), video: { estilo: "poster_plano", pista: null, efecto: "neon", efectoEn: ["cifra"] } });
+    expect(lugares.video).toEqual({ estilo: "poster_plano", efecto: "neon", efecto_en: ["cifra"] });
+    expect(comprobarEntrada(lugares)).toEqual([]);
+  });
+
   it("póster + Reel: el video viaja con la entrada del póster", () => {
     const poster: Pedido = {
       ...PEDIDO, ...camposDeEntrega(PEDIDO, "poster_reel"),

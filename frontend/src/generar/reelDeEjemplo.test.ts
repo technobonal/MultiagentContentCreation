@@ -9,6 +9,16 @@ describe("reelDeEjemplo (c5-7a)", () => {
         expect(problemasDe(reelDeEjemplo(estilo, idioma, null, "OMS"))).toEqual([]);
   });
 
+  it("R2: con letra elegida, el guion la lleva y sigue siendo válido; «ninguno» no la pone", () => {
+    const guion = reelDeEjemplo("poster_plano", "es", null, "", [], "neon");
+    expect(guion.efecto).toBe("neon");
+    expect(problemasDe(guion)).toEqual([]);
+    expect(reelDeEjemplo("poster_plano", "es", null, "", [], "ninguno").efecto).toBeUndefined();
+    const soloCifra = reelDeEjemplo("poster_plano", "es", null, "", [], "neon", ["cifra"]);
+    expect(soloCifra.efecto_en).toEqual(["cifra"]);
+    expect(problemasDe(soloCifra)).toEqual([]);
+  });
+
   it("sin pista elegida suena la sugerida del estilo; con pista, la elegida", () => {
     expect(reelDeEjemplo("tipografia_cinetica", "es", null, "").musica?.pista).toBeTruthy();
     const otra = reelDeEjemplo("poster_plano", "es", null, "").musica!.pista;

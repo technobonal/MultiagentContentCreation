@@ -6,6 +6,7 @@
  * (el servidor lo vuelve a validar igual; esto solo evita mandar algo que ya sabemos que es inválido).
  */
 
+import type { LugarEfecto } from "@video/guion";
 import type { EfectoTexto, Molde } from "../timeline/types.ts";
 import type { Publicacion } from "./publicacion.ts";
 import { imagenesDe } from "./tiraFotos.ts";
@@ -88,6 +89,8 @@ export type EstiloVideo = "tipografia_cinetica" | "poster_plano" | "efectos_text
 export interface PedidoVideo {
   estilo: EstiloVideo;
   pista: string | null;
+  efecto?: EfectoTexto | "ninguno"; // R2: letras del título del Reel; sin valor, las de la pieza
+  efectoEn?: LugarEfecto[]; // R2: dónde va el efecto; sin valor, en todos
 }
 
 /**
@@ -187,6 +190,8 @@ function videoDeEntrada(p: Pedido): Record<string, unknown> | undefined {
   return {
     estilo: p.video.estilo,
     ...(p.video.pista ? { musica: { pista: p.video.pista } } : {}),
+    ...(p.video.efecto ? { efecto: p.video.efecto } : {}),
+    ...(p.video.efectoEn?.length && p.video.efecto !== "ninguno" ? { efecto_en: p.video.efectoEn } : {}),
     ...(p.reelPrincipal && p.pieza !== "poster" ? { principal: true } : {}),
   };
 }
