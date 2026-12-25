@@ -12,9 +12,10 @@
 import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
+import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
-import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
+import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
 
@@ -216,7 +217,7 @@ const Onda: React.FC<{ en: number; y: number }> = ({ en, y }) => {
   return <div style={{ position: "absolute", left: ANCHO / 2 - r, top: y - r, width: r * 2, height: r * 2, borderRadius: "50%", border: `10px solid ${CIAN}`, opacity: interpolate(t, [0, 20], [0.9, 0]) }} />;
 };
 
-const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
+const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const golpe = alGolpe(usePulso(), 22, 26);
   const tamano = tamanoCromo(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 500 : 960, max: 170, min: 60, relacion: 0.82, interlineado: 1.3 });
@@ -226,27 +227,38 @@ const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
       <Fondo baja={escena.imagen ? 150 : 0} />
       {escena.imagen && <FotoCromo imagen={escena.imagen} />}
       <Centro arriba={escena.imagen ? 840 : 300} abajo={escena.imagen ? 560 : 600}>
-        <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={2} abreYa />
+        {efectoEn(guion, "titulo") ? (
+          // R2: la letra con efecto en lugar del cromo (los textos grandes, según `efecto_en`).
+          <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} alinear="center" retraso={-20}
+            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, ANCHO - 2 * SEGURA.izq, escena.imagen ? 500 : 960, 170, 56)} />
+        ) : (
+          <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={2} abreYa />
+        )}
       </Centro>
       {t >= 0 && <Estrella x={ANCHO - 200} y={escena.imagen ? 820 : 330} tamano={140} escala={spring({ frame: t, fps: 30, config: { damping: 10, mass: 0.5 } })} giro={frame * 1.5} color={LIMA} />}
     </AbsoluteFill>
   );
 };
 
-const Frase: React.FC<{ escena: EscenaFrase }> = ({ escena }) => {
+const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion }) => {
   const tamano = tamanoCromo(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 480 : 920, max: 150, min: 56, relacion: 0.8, interlineado: 1.3 });
   return (
     <AbsoluteFill>
       <Fondo baja={escena.imagen ? 150 : 0} />
       {escena.imagen && <FotoCromo imagen={escena.imagen} />}
       <Centro arriba={escena.imagen ? 840 : 300} abajo={escena.imagen ? 560 : 600}>
-        <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={4} />
+        {efectoEn(guion, "titulo") ? (
+          <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} alinear="center" retraso={4}
+            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, ANCHO - 2 * SEGURA.izq, escena.imagen ? 480 : 920, 150, 56)} />
+        ) : (
+          <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={4} />
+        )}
       </Centro>
     </AbsoluteFill>
   );
 };
 
-const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
+const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const llega = alGolpe(usePulso(), 24, 28);
@@ -264,9 +276,14 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
       {escena.imagen && <FotoCromo imagen={escena.imagen} />}
       <Onda en={llega} y={yNumero} />
       <Centro arriba={escena.imagen ? 850 : 280} abajo={escena.imagen ? 450 : 600} gap={36}>
-        <div style={{ transform: `skewX(-7deg) scale(${latido})` }}>
-          <TextoCromo texto={cuenta} tamano={tamNumero} iris={frame >= llega} brillo={posicionBrillo(frame, llega)} estilo={{ fontVariantNumeric: "tabular-nums", letterSpacing: "-0.05em" }} />
-        </div>
+        {efectoEn(guion, "cifra") ? (
+          <TituloConEfecto texto={efectoEn(guion, "cifra") === "peluche" ? contarHasta(1, escena) : cuenta} efecto={efectoEn(guion, "cifra")!}
+            alinear="center" retraso={2} numero tamano={Math.round(tamNumero * 1.15)} />
+        ) : (
+          <div style={{ transform: `skewX(-7deg) scale(${latido})` }}>
+            <TextoCromo texto={cuenta} tamano={tamNumero} iris={frame >= llega} brillo={posicionBrillo(frame, llega)} estilo={{ fontVariantNumeric: "tabular-nums", letterSpacing: "-0.05em" }} />
+          </div>
+        )}
         {escena.unidad && <Aqua tamano={70} escala={frame >= llega ? interpolate(golpe, [0, 1], [0.4, 1]) : 0}>{escena.unidad}</Aqua>}
         <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={llega} />
       </Centro>
@@ -287,8 +304,19 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
     <AbsoluteFill>
       <Fondo />
       <Centro arriba={300} abajo={660} gap={80}>
-        <Palabras texto={guion.marca} tamano={tamMarca} retraso={0} abreYa />
-        <Palabras texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} tamano={tamano} retraso={10} />
+        {efectoEn(guion, "cierre") ? (
+          <>
+            <TituloConEfecto texto={guion.marca} efecto={efectoEn(guion, "cierre")!} alinear="center" retraso={0}
+              tamano={tamanoConEfecto(guion.marca, efectoEn(guion, "cierre")!, ANCHO - 2 * SEGURA.izq, 260, 220, 70)} />
+            <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "cierre")!} alinear="center" retraso={10}
+              tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "cierre")!, ANCHO - 2 * SEGURA.izq, 420, 130, 50)} />
+          </>
+        ) : (
+          <>
+            <Palabras texto={guion.marca} tamano={tamMarca} retraso={0} abreYa />
+            <Palabras texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} tamano={tamano} retraso={10} />
+          </>
+        )}
       </Centro>
       {/* Placa oscura: la atribución se lee sobre la grilla. */}
       <div style={{ position: "absolute", top: 1300, left: SEGURA.izq - 24, right: SEGURA.der, padding: "18px 24px", borderRadius: 20, background: "rgba(7,0,31,0.82)", boxShadow: `inset 0 0 0 2px rgba(43,240,255,0.5)`, fontFamily: MONO, color: "#E6EBFF", opacity: pie }}>
@@ -300,9 +328,9 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
 };
 
 export const EscenaCromo: React.FC<{ escena: Escena; guion: Guion }> = ({ escena, guion }) => {
-  if (escena.tipo === "portada") return <Portada escena={escena} />;
-  if (escena.tipo === "frase") return <Frase escena={escena} />;
-  if (escena.tipo === "dato") return <Dato escena={escena} />;
+  if (escena.tipo === "portada") return <Portada escena={escena} guion={guion} />;
+  if (escena.tipo === "frase") return <Frase escena={escena} guion={guion} />;
+  if (escena.tipo === "dato") return <Dato escena={escena} guion={guion} />;
   return <Cierre escena={escena} guion={guion} />;
 };
 

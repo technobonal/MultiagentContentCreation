@@ -13,7 +13,7 @@ import type { EfectoReel } from "../guion";
  * todos; los materiales engordan la letra con un trazo; los de volumen usan Fredoka (ancha) y el Peluche, más aire. */
 const RELACION: Partial<Record<EfectoReel, number>> = {
   marcador: 0.46, globo: 0.46, aurora: 0.46, purpurina: 0.46, galaxia: 0.46, lava: 0.46, liquido: 0.46, eclipse: 0.46,
-  inflado: 0.6, gelatina: 0.6, peluche: 0.78,
+  inflado: 0.6, gelatina: 0.6, peluche: 0.74,
 };
 const relacion = (efecto: EfectoReel) => RELACION[efecto] ?? 0.42;
 
@@ -41,6 +41,8 @@ export function tamanoConEfecto(texto: string, efecto: EfectoReel, ancho: number
   const linea = 1.05;
   for (let t = max; t > min; t -= 2) {
     const porLinea = Math.max(1, Math.floor(ancho / (t * relacion(efecto))));
+    // Una palabra no se parte: si la más larga no entra en el renglón, la letra tiene que achicarse («FIDALIA»).
+    if (Math.max(...texto.split(/\s+/).map((p) => p.length)) > porLinea) continue;
     let lineas = 1;
     let largo = 0;
     for (const palabra of texto.split(/\s+/)) {

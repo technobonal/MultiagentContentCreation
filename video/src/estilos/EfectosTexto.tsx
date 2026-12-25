@@ -8,9 +8,10 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
+import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
-import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
+import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
 
@@ -214,7 +215,13 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
       <Fantasma texto={(escena.destacar ?? escena.texto).split(" ").at(-1) ?? ""} top={300} />
       <Marca texto={guion.marca} />
       <div style={{ position: "absolute", top: 620, left: SEGURA.izq, right: SEGURA.der }}>
-        <Revelar texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} abreYa />
+        {efectoEn(guion, "titulo") ? (
+          // R2: la letra con efecto (los textos grandes, según `efecto_en`).
+          <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} retraso={-20}
+            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1500 - 620 - 60, 170, 56)} />
+        ) : (
+          <Revelar texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} abreYa />
+        )}
         {/* Línea de acento: se dibuja de izquierda a derecha (scaleX, sin repintar el texto). */}
         <div style={{ marginTop: 28, height: 10, width: 260, background: GRADIENTE, transformOrigin: "left", transform: `scaleX(${linea})` }} />
       </div>
@@ -230,7 +237,12 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
       <Fondo imagen={escena.imagen} />
       <Marca texto={guion.marca} />
       <div style={{ position: "absolute", top: 600, left: SEGURA.izq, right: SEGURA.der }}>
-        <Rebote texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} />
+        {efectoEn(guion, "titulo") ? (
+          <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} retraso={6}
+            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1500 - 600, 140, 52)} />
+        ) : (
+          <Rebote texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} />
+        )}
       </div>
     </AbsoluteFill>
   );
@@ -263,7 +275,12 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
       <Onda en={llega} x={SEGURA.izq + 220} y={640} />
       {/* Centrado en la pantalla: el golpe pesa más en el medio que pegado arriba. */}
       <div style={{ position: "absolute", top: 450, left: SEGURA.izq - 10, transform: `scale(${escala})`, transformOrigin: "left center" }}>
-        <ContornoRelleno texto={cuenta} avance={avance} estilo={numero} />
+        {efectoEn(guion, "cifra") ? (
+          <TituloConEfecto texto={efectoEn(guion, "cifra") === "peluche" ? contarHasta(1, escena) : cuenta} efecto={efectoEn(guion, "cifra")!}
+            retraso={2} numero tamano={Math.round(tamanoNumero(escena, 930, 380) * 1.15)} />
+        ) : (
+          <ContornoRelleno texto={cuenta} avance={avance} estilo={numero} />
+        )}
       </div>
       <Destello en={llega} color={CIAN} />
       <div style={{ position: "absolute", top: 860, left: SEGURA.izq, fontFamily: MONO, fontSize: 64, letterSpacing: "0.3em", color: CIAN }}>
@@ -285,11 +302,21 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   return (
     <AbsoluteFill>
       <Fondo />
-      <div style={{ position: "absolute", top: 520, width: "100%", textAlign: "center" }}>
-        <ContornoRelleno texto={guion.marca} avance={relleno} estilo={marca} />
+      <div style={{ position: "absolute", top: 520, width: "100%", textAlign: "center", display: "flex", justifyContent: "center" }}>
+        {efectoEn(guion, "cierre") ? (
+          <TituloConEfecto texto={guion.marca} efecto={efectoEn(guion, "cierre")!} alinear="center" retraso={4}
+            tamano={tamanoConEfecto(guion.marca, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 300, 220, 80)} />
+        ) : (
+          <ContornoRelleno texto={guion.marca} avance={relleno} estilo={marca} />
+        )}
       </div>
       <div style={{ position: "absolute", top: 1000, left: SEGURA.izq, right: SEGURA.der }}>
-        <Revelar texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={14} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 330, max: 80, min: 48 })} />
+        {efectoEn(guion, "cierre") ? (
+          <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "cierre")!} retraso={14}
+            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 300, 90, 44)} />
+        ) : (
+          <Revelar texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={14} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 330, max: 80, min: 48 })} />
+        )}
       </div>
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: TENUE, opacity: pie }}>
         {guion.atribucion}

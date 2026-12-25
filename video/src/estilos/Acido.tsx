@@ -6,12 +6,15 @@
 //   · Dato: número gigante estirado que cuenta, barra que se llena y glitch en el golpe; el texto en una caja con borde.
 //   · Frase: palabras que se tipean con cursor; la destacada en bloque lima.
 //   · Cierre: la marca estirada a todo el ancho, el CTA en una cinta y una estrella ✱ que gira.
+// R2: con `guion.efecto`, los textos grandes (portada, frase, cifra y cierre, según `efecto_en`) llevan la letra con
+// efecto en vez del estirado; va fuera del glitch (sus copias repetirían el efecto y las hebras del Peluche).
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
+import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
-import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
+import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
 
@@ -147,16 +150,25 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
   const top = escena.imagen ? 1000 : 600;
   const tamano = tamanoQueEntra(escena, { ancho: ANCHO - SEGURA.izq - SEGURA.der, alto: (1480 - top) / ESTIRA, max: 150, min: 64, relacion: 0.68, interlineado: 1.25 });
   const impacto = alGolpe(usePulso(), 10, 14);
+  const efecto = efectoEn(guion, "titulo");
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
       <Cinta texto={guion.marca} top={110} />
       <Glitch en={impacto}>
         <Etiqueta texto="[ 01 ] ////" top={top - 90} />
-        <div style={{ position: "absolute", top: top + tamano * 0.3, left: SEGURA.izq, right: SEGURA.der }}>
-          <Estirar texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} abreYa />
-        </div>
+        {!efecto && (
+          <div style={{ position: "absolute", top: top + tamano * 0.3, left: SEGURA.izq, right: SEGURA.der }}>
+            <Estirar texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} abreYa />
+          </div>
+        )}
       </Glitch>
+      {efecto && (
+        <div style={{ position: "absolute", top, left: SEGURA.izq, right: SEGURA.der }}>
+          <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20}
+            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - SEGURA.izq - SEGURA.der, 1480 - top, 170, 56)} />
+        </div>
+      )}
       {!escena.imagen && <Estrella x={800} y={330} />}
       <Cinta texto={guion.marca} top={1530} invertida giro={-3} velocidad={-5} />
     </AbsoluteFill>
@@ -176,7 +188,12 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
       {/* Barra lima vertical que «abre» el bloque de texto (scaleY). */}
       <div style={{ position: "absolute", top, left: SEGURA.izq - 30, width: 12, height: 1460 - top, background: LIMA, transformOrigin: "top", transform: `scaleY(${barra})` }} />
       <div style={{ position: "absolute", top, left: SEGURA.izq + 10, right: SEGURA.der }}>
-        <Tipeo texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} />
+        {efectoEn(guion, "titulo") ? (
+          <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} retraso={6}
+            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, ANCHO - SEGURA.izq - SEGURA.der - 40, 1460 - top, 130, 56)} />
+        ) : (
+          <Tipeo texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} />
+        )}
       </div>
     </AbsoluteFill>
   );
@@ -198,19 +215,29 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const yCaja = yBarra + 70;
   const textoEn = llega + 4;
   const caja = spring({ frame: frame - textoEn, fps: useVideoConfig().fps, config: { damping: 14 } });
+  const cifra = efectoEn(guion, "cifra");
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
       <Cinta texto={guion.marca} top={110} />
       <Glitch en={llega}>
         <Etiqueta texto="// dato" top={300} />
-        <div style={{ position: "absolute", top: 360, left: SEGURA.izq - 10, fontFamily: INTER, fontWeight: 900, fontSize: tamNumero, lineHeight: 0.8, letterSpacing: "-0.06em", fontVariantNumeric: "tabular-nums", color: LIMA, transformOrigin: "left top", transform: `scaleY(${ESTIRA + 0.25})` }}>
-          {cuenta}
-        </div>
+        {!cifra && (
+          <div style={{ position: "absolute", top: 360, left: SEGURA.izq - 10, fontFamily: INTER, fontWeight: 900, fontSize: tamNumero, lineHeight: 0.8, letterSpacing: "-0.06em", fontVariantNumeric: "tabular-nums", color: LIMA, transformOrigin: "left top", transform: `scaleY(${ESTIRA + 0.25})` }}>
+            {cuenta}
+          </div>
+        )}
         <div style={{ position: "absolute", top: yUnidad, left: SEGURA.izq, fontFamily: MONO, fontWeight: 700, fontSize: 60, letterSpacing: "0.2em", color: BLANCO }}>
           {escena.unidad.toUpperCase().slice(0, letras)}
         </div>
       </Glitch>
+      {cifra && (
+        // La cifra con efecto: más alta que ancha (Bebas), ocupa el alto del número estirado.
+        <div style={{ position: "absolute", top: 360, left: SEGURA.izq - 10 }}>
+          <TituloConEfecto texto={cifra === "peluche" ? contarHasta(1, escena) : cuenta} efecto={cifra} retraso={2} numero
+            tamano={Math.round(tamNumero * 1.25)} />
+        </div>
+      )}
       {/* Barra de avance: se llena con la cuenta (scaleX). */}
       <div style={{ position: "absolute", top: yBarra, left: SEGURA.izq, width: ANCHO - SEGURA.izq - SEGURA.der, height: 22, border: `3px solid ${LIMA}` }}>
         <div style={{ width: "100%", height: "100%", background: LIMA, transformOrigin: "left", transform: `scaleX(${avance})` }} />
@@ -235,13 +262,21 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   // La marca ocupa todo el ancho: el tamaño sale de su largo; se estira en vertical como cartel.
   const tamMarca = Math.min(300, Math.round(1500 / Math.max(3, guion.marca.length)));
+  const cierre = efectoEn(guion, "cierre");
   return (
     <AbsoluteFill>
       <Fondo />
       <Estrella x={760} y={250} tam={190} />
-      <div style={{ position: "absolute", top: 480, left: SEGURA.izq, fontFamily: INTER, fontWeight: 900, fontSize: tamMarca, lineHeight: 0.86, letterSpacing: "-0.05em", textTransform: "uppercase", color: BLANCO, transformOrigin: "left bottom", transform: `scaleY(${interpolate(s, [0, 1], [0, ESTIRA + 0.4])})` }}>
-        {guion.marca}
-      </div>
+      {cierre ? (
+        <div style={{ position: "absolute", top: 440, left: SEGURA.izq }}>
+          <TituloConEfecto texto={guion.marca} efecto={cierre} retraso={2}
+            tamano={tamanoConEfecto(guion.marca, cierre, ANCHO - SEGURA.izq - SEGURA.der, 360, 300, 80)} />
+        </div>
+      ) : (
+        <div style={{ position: "absolute", top: 480, left: SEGURA.izq, fontFamily: INTER, fontWeight: 900, fontSize: tamMarca, lineHeight: 0.86, letterSpacing: "-0.05em", textTransform: "uppercase", color: BLANCO, transformOrigin: "left bottom", transform: `scaleY(${interpolate(s, [0, 1], [0, ESTIRA + 0.4])})` }}>
+          {guion.marca}
+        </div>
+      )}
       <Cinta texto={escena.texto} top={880} giro={-4} velocidad={7} />
       <Cinta texto={escena.texto} top={985} invertida giro={3} velocidad={-6} />
       {/* El llamado también va quieto y entero: en las cintas uno largo pasa y no se llega a leer. */}

@@ -28,7 +28,7 @@ export type Escena = EscenaPortada | EscenaFrase | EscenaDato | EscenaCierre;
 
 // R1: letras con efecto en la portada (las mismas del carrusel y el póster). Sin `efecto`, la letra de siempre.
 /** R2 · Estilos cuyo título grande ya lleva el efecto (los demás lo ignoran hasta sumarlo). */
-export const ESTILOS_CON_EFECTO: readonly string[] = ["tipografia_cinetica", "poster_plano"];
+export const ESTILOS_CON_EFECTO: readonly string[] = ["tipografia_cinetica", "poster_plano", "acido", "efectos_texto", "cromo"];
 
 /** R2 · Dónde puede ir el efecto: portada y frases, la cifra gigante del dato y las palabras gigantes del cierre. */
 export type LugarEfecto = "titulo" | "cifra" | "cierre";
