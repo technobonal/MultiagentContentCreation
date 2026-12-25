@@ -110,8 +110,28 @@ def candidatos(textos: Mapping[tuple[int, str], str], idioma: str) -> list[Candi
     return lista
 
 
+# R3 · Enfoque del Reel según el tipo de publicación (contracts/common.schema.json, publicacion_id). Viaja en el mensaje
+# del usuario (el prompt fijo no cambia, por el caché) y solo orienta el tono: la fidelidad a la fuente manda.
+ENFOQUES = {
+    "tutorial": "tutorial: di qué va a aprender quien lo ve y avanza en orden, un paso o una acción por escena",
+    "tips": "tips y datos: un consejo o una cifra útil por escena, directo y fácil de recordar",
+    "promocion": "promoción: el beneficio principal primero y un cierre que invite a actuar, sin exagerar ni apurar",
+    "marca": "marca: tono inspirador y cercano, centrado en los valores y el propósito",
+    "noticia": "noticia: la novedad en la portada y después qué cambia, con tono informativo",
+    "educativo": "educativo: explica el tema de lo simple a lo complejo, con palabras claras para estudiar",
+    "infantil": "infantil: para chicos, con palabras simples, frases muy cortas y tono alegre",
+}
+
+
+def linea_publicacion(publicacion: str | None) -> str:
+    """La línea del pedido con el enfoque («» si no se eligió tipo)."""
+    enfoque = ENFOQUES.get(publicacion or "")
+    return f"Tipo de publicación: {enfoque}. No agregues nada que la fuente no diga.\n" if enfoque else ""
+
+
 def construir_mensajes(
-    lista: list[Candidato], estilo_pedido: str | None, fotos: Sequence[FotoCandidata] = (), pieza: str = "carrusel"
+    lista: list[Candidato], estilo_pedido: str | None, fotos: Sequence[FotoCandidata] = (), pieza: str = "carrusel",
+    publicacion: str | None = None,
 ) -> list[dict[str, str]]:
     """Prompt fijo primero (system) y lo variable al final (user), por el caché de Groq."""
     aprobados = "\n".join(f"{c.id} (slide {c.slide}, {c.campo}): {c.texto}" for c in lista if c.id.startswith("T"))
@@ -124,6 +144,7 @@ def construir_mensajes(
         f"Textos aprobados:\n{aprobados}\n\n"
         f"CTA del catálogo:\n{catalogo}\n\n"
         f"Fotos del carrusel:\n{lista_fotos}\n\n"
+        f"{linea_publicacion(publicacion)}"
         f"Estilos disponibles: {', '.join(ESTILOS)}\n"
         f"Estilo pedido: {estilo_pedido or 'ninguno (elige tú)'}\n"
         f"Duración del video: entre {minimo:g} y {maximo:g} segundos"
@@ -408,6 +429,7 @@ async def dirigir_video(
     fotos: Sequence[FotoCandidata] = (),
     al_musica: Callable[[str], None] | None = None,
     pieza: str = "carrusel",
+    publicacion: str | None = None,
 ) -> ResultadoDirector:
     """Pide el guion al Director (1 llamada, con un reintento si no cumple) y lo devuelve ya validado.
 
@@ -417,6 +439,7 @@ async def dirigir_video(
     reintento), ya con el texto literal: la interfaz arma el video en vivo, escena por escena.
     `fotos` (F2) son las fotos del carrusel que puede elegir; sin fotos, el video va sin ellas.
     `al_musica(pista)` (opcional, DM1) se llama en vivo cuando el modelo elige la música.
+    `publicacion` (R3) es el tipo de publicación elegido: orienta qué textos elige y el orden.
     Lanza AgenteError (respuesta inválida tras el reintento) o LLMError (cliente).
     """
     if estilo_pedido is not None and estilo_pedido not in ESTILOS:
@@ -428,7 +451,7 @@ async def dirigir_video(
     dato, resp = await pedir_json(
         cliente,
         "estratega",
-        construir_mensajes(lista, estilo_pedido, fotos, pieza),
+        construir_mensajes(lista, estilo_pedido, fotos, pieza, publicacion),
         lambda d: armar(d)[1],
         max_tokens=MAX_TOKENS_DIRECTOR,
         permitir_fallback=True,

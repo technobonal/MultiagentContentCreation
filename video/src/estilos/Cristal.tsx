@@ -11,14 +11,16 @@
 import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
+import { TituloConEfecto, altoConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
-import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
+import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
 
 const BASE = "#0E0220";
 const VIOLETA_TINTA = "#4B00B5";
+const VIDRIO = "#8A2BFF"; // color medio del vidrio: elige los colores y el pelaje de la letra con efecto
 const SOMBRA_TEXTO = "rgba(30,0,60,0.45)";
 const ANCHO = 1080;
 const ALTO = 1920;
@@ -96,8 +98,8 @@ const useGelatina = (en: number, golpe?: number) => {
  */
 const Vidrio: React.FC<{
   x: number; y: number; ancho: number; alto: number; radio: number; imagen?: Imagen; zoom?: number;
-  en: number; golpe?: number; brillo?: number; children?: React.ReactNode;
-}> = ({ x, y, ancho, alto, radio, imagen, zoom = 1.22, en, golpe, brillo, children }) => {
+  en: number; golpe?: number; brillo?: number; oscuro?: boolean; children?: React.ReactNode;
+}> = ({ x, y, ancho, alto, radio, imagen, zoom = 1.22, en, golpe, brillo, oscuro = false, children }) => {
   const frame = useCurrentFrame();
   const g = useGelatina(en, golpe);
   if (!g.visible) return null;
@@ -116,7 +118,7 @@ const Vidrio: React.FC<{
         <Escenario imagen={imagen} />
       </div>
       {/* Tinte del vidrio (aclara arriba, oscurece un poco abajo para que el texto blanco se lea) y reflejo especular. */}
-      <AbsoluteFill style={{ background: imagen
+      <AbsoluteFill style={{ background: imagen || oscuro // R2: detrás de la letra con efecto el vidrio va más oscuro, para que resalte
         ? "linear-gradient(165deg, rgba(255,255,255,0.3) 0%, rgba(60,0,110,0.42) 40%, rgba(30,0,60,0.6) 100%)"
         : "linear-gradient(165deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.08) 42%, rgba(30,0,60,0.22) 100%)" }} />
       <AbsoluteFill style={{ background: "radial-gradient(60% 38% at 22% 0%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 100%)" }} />
@@ -190,39 +192,53 @@ const Palabras: React.FC<{ texto: string; destacar?: string; retraso: number; ta
   );
 };
 
-const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
+const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => {
   const golpe = alGolpe(usePulso(), 18, 20);
   const ancho = ANCHO - 2 * SEGURA.izq;
   const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 560, max: 124, min: 64, relacion: 0.62, interlineado: 1.22 });
   const y = escena.imagen ? 900 : 560;
+  const efecto = efectoEn(guion, "titulo");
+  const tamEfecto = efecto ? tamanoConEfecto(escena.texto, efecto, ancho - 110, 560, 170, 54) : 0;
+  const alto = efecto ? altoConEfecto(escena.texto, efecto, ancho - 110, tamEfecto) + 130 : altoPanel(escena.texto, ancho, tamano, 300, 680);
   return (
     <AbsoluteFill>
       <Escenario imagen={escena.imagen} />
       <Burbujas semilla={0} />
-      <Vidrio x={SEGURA.izq} y={y} ancho={ancho} alto={altoPanel(escena.texto, ancho, tamano, 300, 680)} radio={72} imagen={escena.imagen} en={-6} golpe={golpe} brillo={golpe}>
-        <Palabras texto={escena.texto} destacar={escena.destacar} retraso={4} tamano={tamano} abreYa />
+      <Vidrio x={SEGURA.izq} y={y} ancho={ancho} alto={alto} radio={72} imagen={escena.imagen} en={-6} golpe={golpe} brillo={golpe} oscuro={!!efecto}>
+        {efecto ? (
+          <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20} tamano={tamEfecto} alinear="center" fondo={VIDRIO} />
+        ) : (
+          <Palabras texto={escena.texto} destacar={escena.destacar} retraso={4} tamano={tamano} abreYa />
+        )}
       </Vidrio>
     </AbsoluteFill>
   );
 };
 
-const Frase: React.FC<{ escena: EscenaFrase }> = ({ escena }) => {
+const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion }) => {
   const golpe = alGolpe(usePulso(), 16, 18);
   const ancho = ANCHO - 2 * SEGURA.izq;
   const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 600, max: 112, min: 60, relacion: 0.62, interlineado: 1.22 });
   const y = escena.imagen ? 880 : 520;
+  const efecto = efectoEn(guion, "titulo");
+  const tamEfecto = efecto ? tamanoConEfecto(escena.texto, efecto, ancho - 110, 600, 150, 50) : 0;
+  const alto = efecto ? altoConEfecto(escena.texto, efecto, ancho - 110, tamEfecto) + 130 : altoPanel(escena.texto, ancho, tamano, 300, 720);
   return (
     <AbsoluteFill>
       <Escenario imagen={escena.imagen} />
       <Burbujas semilla={2} />
-      <Vidrio x={SEGURA.izq} y={y} ancho={ancho} alto={altoPanel(escena.texto, ancho, tamano, 300, 720)} radio={72} imagen={escena.imagen} en={0} golpe={golpe} brillo={golpe}>
-        <Palabras texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} />
+      <Vidrio x={SEGURA.izq} y={y} ancho={ancho} alto={alto} radio={72} imagen={escena.imagen} en={0} golpe={golpe} brillo={golpe} oscuro={!!efecto}>
+        {efecto ? (
+          <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={4} tamano={tamEfecto} alinear="center" fondo={VIDRIO} />
+        ) : (
+          <Palabras texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} />
+        )}
       </Vidrio>
     </AbsoluteFill>
   );
 };
 
-const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
+const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const llega = alGolpe(usePulso(), 24, 28);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
@@ -235,14 +251,20 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
   const ancho = ANCHO - 2 * SEGURA.izq;
   const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 380, max: 84, min: 50, relacion: 0.62, interlineado: 1.22 });
   const yTexto = cy + diametro + 150;
+  const cifra = efectoEn(guion, "cifra");
   return (
     <AbsoluteFill>
       <Escenario imagen={escena.imagen} />
       <Burbujas semilla={4} />
-      <Vidrio x={cx} y={cy} ancho={diametro} alto={diametro} radio={diametro / 2} imagen={escena.imagen} zoom={1.4} en={-4} golpe={llega} brillo={llega}>
-        <span style={{ fontFamily: INTER, fontWeight: 900, fontSize: tamNumero, lineHeight: 1, letterSpacing: "-0.05em", fontVariantNumeric: "tabular-nums", color: "#FFFFFF", textShadow: `0 10px 0 ${SOMBRA_TEXTO}` }}>
-          {cuenta}
-        </span>
+      <Vidrio x={cx} y={cy} ancho={diametro} alto={diametro} radio={diametro / 2} imagen={escena.imagen} zoom={1.4} en={-4} golpe={llega} brillo={llega} oscuro={!!cifra}>
+        {cifra ? (
+          <TituloConEfecto texto={cifra === "peluche" ? contarHasta(1, escena) : cuenta} efecto={cifra} retraso={0} numero alinear="center" fondo={VIDRIO}
+            tamano={tamanoConEfecto(contarHasta(1, escena), cifra, diametro - 130, 440, 400, 110)} />
+        ) : (
+          <span style={{ fontFamily: INTER, fontWeight: 900, fontSize: tamNumero, lineHeight: 1, letterSpacing: "-0.05em", fontVariantNumeric: "tabular-nums", color: "#FFFFFF", textShadow: `0 10px 0 ${SOMBRA_TEXTO}` }}>
+            {cuenta}
+          </span>
+        )}
       </Vidrio>
       {escena.unidad && (
         <Vidrio x={(ANCHO - 520) / 2} y={cy + diametro - 60} ancho={520} alto={130} radio={65} imagen={escena.imagen} en={llega - 2} golpe={llega + 4}>
@@ -265,16 +287,22 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const ancho = ANCHO - 2 * SEGURA.izq;
   const tamMarca = tamanoQueEntra(guion.marca, { ancho: ancho - 120, alto: 160, max: 130, min: 60, relacion: 0.62 });
   const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 440, max: 100, min: 56, relacion: 0.62, interlineado: 1.22 });
+  const cierre = efectoEn(guion, "cierre");
   // El brillo vuelve a cruzar la marca cada 45 cuadros: el cierre queda vivo mientras se lee.
   const brilloMarca = 10 + 45 * Math.floor(Math.max(0, frame - 10) / 45);
   return (
     <AbsoluteFill>
       <Escenario />
       <Burbujas semilla={6} />
-      <Vidrio x={SEGURA.izq} y={400} ancho={ancho} alto={240} radio={120} en={-4} brillo={brilloMarca}>
-        <span style={{ fontFamily: INTER, fontWeight: 900, fontSize: tamMarca, letterSpacing: "-0.04em", color: "#FFFFFF", textShadow: `0 8px 0 ${SOMBRA_TEXTO}`, whiteSpace: "nowrap" }}>
-          {guion.marca}
-        </span>
+      <Vidrio x={SEGURA.izq} y={400} ancho={ancho} alto={240} radio={120} en={-4} brillo={brilloMarca} oscuro={!!cierre}>
+        {cierre ? (
+          <TituloConEfecto texto={guion.marca} efecto={cierre} retraso={-20} alinear="center" fondo={VIDRIO}
+            tamano={tamanoConEfecto(guion.marca, cierre, ancho - 150, 190, 180, 60)} />
+        ) : (
+          <span style={{ fontFamily: INTER, fontWeight: 900, fontSize: tamMarca, letterSpacing: "-0.04em", color: "#FFFFFF", textShadow: `0 8px 0 ${SOMBRA_TEXTO}`, whiteSpace: "nowrap" }}>
+            {guion.marca}
+          </span>
+        )}
       </Vidrio>
       <Vidrio x={SEGURA.izq} y={720} ancho={ancho} alto={altoPanel(escena.texto, ancho, tamano, 280, 560)} radio={64} en={8} golpe={alGolpe(usePulso(), 24, 26)}>
         <Palabras texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={10} tamano={tamano} />
@@ -292,8 +320,8 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
 };
 
 export const EscenaCristal: React.FC<{ escena: Escena; guion: Guion }> = ({ escena, guion }) => {
-  if (escena.tipo === "portada") return <Portada escena={escena} />;
-  if (escena.tipo === "frase") return <Frase escena={escena} />;
-  if (escena.tipo === "dato") return <Dato escena={escena} />;
+  if (escena.tipo === "portada") return <Portada escena={escena} guion={guion} />;
+  if (escena.tipo === "frase") return <Frase escena={escena} guion={guion} />;
+  if (escena.tipo === "dato") return <Dato escena={escena} guion={guion} />;
   return <Cierre escena={escena} guion={guion} />;
 };

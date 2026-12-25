@@ -235,7 +235,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         // La cifra con efecto: más alta que ancha (Bebas), ocupa el alto del número estirado.
         <div style={{ position: "absolute", top: 360, left: SEGURA.izq - 10 }}>
           <TituloConEfecto texto={cifra === "peluche" ? contarHasta(1, escena) : cuenta} efecto={cifra} retraso={2} numero
-            tamano={Math.round(tamNumero * 1.25)} />
+            tamano={tamanoConEfecto(contarHasta(1, escena), cifra, ANCHO - SEGURA.izq - SEGURA.der, 700, Math.round(tamNumero * 1.25), 120)} />
         </div>
       )}
       {/* Barra de avance: se llena con la cuenta (scaleX). */}

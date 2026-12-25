@@ -24,7 +24,7 @@ import logging
 from app.agentes.cliente_llm import ClienteLLM, LLMError
 from app.agentes.comun import AgenteError, cargar_prompt, pedir_json
 from app.agentes.director_poster import Hallazgo, _cifras, texto_de_fuente
-from app.agentes.director_video import ROLES, _AvisoMusica, _AvisoRoles, corregir_dato, lista_musica, roles_en
+from app.agentes.director_video import ROLES, _AvisoMusica, _AvisoRoles, corregir_dato, linea_publicacion, lista_musica, roles_en
 from app.agentes.verificar_hechos import HechoUbicado, ubicar_hecho
 from app.fuentes.cargador_fuente import FuenteCargada
 from app.video.guion import pistas_de_la_biblioteca, validar_guion
@@ -67,12 +67,15 @@ def _segundos(tipo: str, texto: str) -> float:
     return segundos_para_leer(texto)
 
 
-def construir_mensajes(fuente: FuenteCargada, idioma: str, estilo: str, pista: str | None) -> list[dict[str, str]]:
+def construir_mensajes(
+    fuente: FuenteCargada, idioma: str, estilo: str, pista: str | None, publicacion: str | None = None,
+) -> list[dict[str, str]]:
     """Prompt fijo primero (system) y lo variable al final (user), por el caché de Groq."""
     musica = f"Música ya elegida por la persona: {pista} (no la cambies)" if pista else f"Música disponible:\n{lista_musica()}"
     usuario = (
         f"Idioma: {idioma}\n"
-        f"Estilo del video: {estilo}\n\n"
+        f"Estilo del video: {estilo}\n"
+        f"{linea_publicacion(publicacion)}\n"
         f"{musica}\n\n"
         f"Fuente:\n<<<\n{texto_de_fuente(fuente)}\n>>>"
     )
@@ -181,6 +184,7 @@ async def dirigir_reel(
     estilo: str = "tipografia_cinetica",
     pista: str | None = None,
     atribucion: str = "",
+    publicacion: str | None = None,
     al_rol: Callable[[str, str], None] | None = None,
     al_musica: Callable[[str], None] | None = None,
 ) -> ResultadoReel:
@@ -191,7 +195,7 @@ async def dirigir_reel(
     Lanza AgenteError (forma inválida tras el reintento) o LLMError (cliente). Una cita o una cifra que no cuadra NO
     lanza: vuelve en `hallazgos` para que una persona decida.
     """
-    mensajes = construir_mensajes(fuente, idioma, estilo, pista)
+    mensajes = construir_mensajes(fuente, idioma, estilo, pista, publicacion)
     validar = lambda d: validar_estructura(d, estilo=estilo, atribucion=atribucion, pista=pista)  # noqa: E731
     tolerante = lambda d: validar_guion_armado(d, estilo=estilo, atribucion=atribucion, pista=pista)  # noqa: E731
     avisos = [a for a in (_AvisoRoles(al_rol, ROLES) if al_rol else None,

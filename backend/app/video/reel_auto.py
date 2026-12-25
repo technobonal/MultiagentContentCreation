@@ -100,7 +100,14 @@ def marca_reel(entrada: dict | None) -> dict:
     pedido = pedido_video(entrada)
     if pedido is None:
         return {}
-    return {"reel": "principal" if pedido.get("principal") else "extra", "reel_estilo": pedido["estilo"]}
+    # R2: la letra pedida viaja también, para que el Reel en vivo y la pestaña de video se vean como el MP4.
+    letra = {f"reel_{k}": pedido[k] for k in ("efecto", "efecto_en") if k in pedido}
+    return {"reel": "principal" if pedido.get("principal") else "extra", "reel_estilo": pedido["estilo"], **letra}
+
+
+def publicacion_de(entrada: dict | None) -> str | None:
+    """R3 · El tipo de publicación elegido (tutorial, promoción…), o None."""
+    return ((entrada or {}).get("destino") or {}).get("publicacion")
 
 
 def efecto_reel(entrada: dict | None, eventos: list[dict]) -> str | None:
@@ -222,7 +229,8 @@ async def producir_reel(
         if guion is None:
             r = await dirigir(cliente, textos, idioma=idioma, atribucion=atribucion,
                               estilo_pedido=estado.estilo, fotos=fotos,
-                              pieza="poster" if es_poster(eventos) else "carrusel")
+                              pieza="poster" if es_poster(eventos) else "carrusel",
+                              publicacion=publicacion_de(ejecucion.entrada))
             guion = con_efecto(dict(r.guion), ejecucion)
         if estado.musica:  # la música que eligió la persona manda
             guion["musica"] = {"pista": estado.musica}

@@ -8,28 +8,33 @@
  */
 import { useRef, useState } from "react";
 import { CATALOGO_ESTILOS, type FichaEstilo, type Tono } from "@video/estilos/catalogo";
-import { estilosDestacados, filtrarPorTono, hayMasEstilos, tonosDisponibles } from "./galeriaEstilos.ts";
+import { estilosDestacados, filtrarPorTono, hayMasEstilos, ordenarPorPublicacion, tonosDisponibles } from "./galeriaEstilos.ts";
+import { recomendada, type Publicacion } from "./publicacion.ts";
 
 interface Props {
   elegido: string;
   onElegir: (id: FichaEstilo["id"]) => void;
   catalogo?: readonly FichaEstilo[];
+  /** R3: con un tipo de publicación, los estilos que le van se marcan ★ y van primero. */
+  publicacion?: Publicacion | undefined;
 }
 
-function Tarjeta({ ficha, elegida, nombre, onElegir }: {
-  ficha: FichaEstilo; elegida: boolean; nombre: string; onElegir: () => void;
+function Tarjeta({ ficha, elegida, nombre, ideal, onElegir }: {
+  ficha: FichaEstilo; elegida: boolean; nombre: string; ideal: boolean; onElegir: () => void;
 }) {
   return (
     <label className={elegida ? "estilo-reel estilo-reel-elegido" : "estilo-reel"}>
       <input type="radio" name={nombre} checked={elegida} onChange={onElegir} />
       <span className={`estilo-reel-muestra estilo-reel-muestra--${ficha.id}`} aria-hidden="true" />
       <span className="estilo-reel-nombre">{ficha.nombre}</span>
+      {ideal && <span className="estilo-reel-ideal">★ Recomendado</span>}
       <span className="estilo-reel-desc">{ficha.descripcion}</span>
     </label>
   );
 }
 
-export function GaleriaEstilos({ elegido, onElegir, catalogo = CATALOGO_ESTILOS }: Props) {
+export function GaleriaEstilos({ elegido, onElegir, catalogo: todos = CATALOGO_ESTILOS, publicacion }: Props) {
+  const catalogo = ordenarPorPublicacion(todos, publicacion);
   const dialogo = useRef<HTMLDialogElement>(null);
   const [tono, setTono] = useState<Tono | null>(null);
   const tonos = tonosDisponibles(catalogo);
@@ -39,7 +44,7 @@ export function GaleriaEstilos({ elegido, onElegir, catalogo = CATALOGO_ESTILOS 
     <>
       <div className="estilos-reel" role="radiogroup" aria-label="Estilo del video">
         {estilosDestacados(catalogo, elegido).map((f) => (
-          <Tarjeta key={f.id} ficha={f} elegida={f.id === elegido} nombre="estilo-reel" onElegir={() => onElegir(f.id)} />
+          <Tarjeta key={f.id} ficha={f} elegida={f.id === elegido} ideal={recomendada(f, publicacion)} nombre="estilo-reel" onElegir={() => onElegir(f.id)} />
         ))}
       </div>
       {hayMasEstilos(catalogo) && (
@@ -85,6 +90,7 @@ export function GaleriaEstilos({ elegido, onElegir, catalogo = CATALOGO_ESTILOS 
                   key={f.id}
                   ficha={f}
                   elegida={f.id === elegido}
+                  ideal={recomendada(f, publicacion)}
                   nombre="estilo-galeria"
                   onElegir={() => {
                     onElegir(f.id);

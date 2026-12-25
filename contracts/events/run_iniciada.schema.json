@@ -59,6 +59,14 @@
           "$comment": "PO1-c5 (c5-6a) · El estilo de video que eligió la persona: con «Reel» solo, la interfaz arma el Reel en vivo con ese estilo mientras los agentes escriben.",
           "$ref": "https://multiagent.local/contracts/video/guion.schema.json#/properties/estilo"
         },
+        "reel_efecto": {
+          "$comment": "R2 · La letra con efecto pedida para el Reel ('ninguno' = sin efecto). Sin el campo, el Reel usa la de la pieza (plantilla_elegida.efecto). Con ella, el Reel en vivo y la pestaña de video muestran lo mismo que el MP4.",
+          "anyOf": [{ "$ref": "../common.schema.json#/$defs/efecto_id" }, { "const": "ninguno" }]
+        },
+        "reel_efecto_en": {
+          "$comment": "R2 · En qué partes del Reel va la letra con efecto. Sin el campo, en todas.",
+          "$ref": "https://multiagent.local/contracts/video/guion.schema.json#/properties/efecto_en"
+        },
         "enlace": {
           "type": "string",
           "pattern": "^https://",

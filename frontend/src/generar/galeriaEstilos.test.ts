@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOGO_ESTILOS, type FichaEstilo } from "@video/estilos/catalogo";
-import { estilosDestacados, filtrarPorTono, hayMasEstilos, tonosDisponibles } from "./galeriaEstilos.ts";
+import { estilosDestacados, filtrarPorTono, hayMasEstilos, ordenarPorPublicacion, tonosDisponibles } from "./galeriaEstilos.ts";
+import { PUBLICACIONES, recomendada } from "./publicacion.ts";
 
 // Catálogo de prueba con más estilos que los destacados (los ids no importan para la lógica).
 const ficha = (id: string, tonos: FichaEstilo["tonos"]): FichaEstilo =>
@@ -38,6 +39,13 @@ describe("tonos y filtro", () => {
 });
 
 describe("catálogo real", () => {
+  it("R3: cada tipo de publicación recomienda al menos 2 estilos, y van primero", () => {
+    for (const { id } of PUBLICACIONES) {
+      const primeros = ordenarPorPublicacion(CATALOGO_ESTILOS, id).slice(0, 2);
+      expect(primeros.every((f) => recomendada(f, id)), id).toBe(true);
+    }
+    expect(ordenarPorPublicacion(CATALOGO_ESTILOS, undefined)).toBe(CATALOGO_ESTILOS);
+  });
   it("cada estilo tiene al menos un tono y con 2 estilos no hace falta la galería", () => {
     expect(CATALOGO_ESTILOS.every((f) => f.tonos.length > 0)).toBe(true);
     expect(hayMasEstilos(CINCO, 2)).toBe(true);

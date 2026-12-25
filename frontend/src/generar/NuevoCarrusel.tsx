@@ -183,7 +183,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   // nunca arranca muerto.
   const entrega = entregaDe(pedido);
   const conReel = pedido.video !== undefined;
-  // c5-8e · «Reel» solo: 3 pasos (fuente, estilo y música con su vista previa, idioma), sin nada del carrusel.
+  // c5-8e · «Reel» solo: fuente, tipo de publicación, estilo y música con su vista previa, fotos e idioma, sin nada del carrusel.
   const reelSolo = esReelSolo(pedido);
   const elegirEntrega = (nueva: Entrega) => {
     const campos = camposDeEntrega(pedido, nueva);
@@ -262,9 +262,9 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         </div>
       </div>
 
-      {/* 2. Qué se publica (carrusel): primero el QUÉ, después el CÓMO. Chips de una línea; el ejemplo, solo del elegido
+      {/* 2. Qué se publica (carrusel y, desde R3, Reel): primero el QUÉ, después el CÓMO. Chips de una línea; el ejemplo, solo del elegido
           (divulgación progresiva). Marca los diseños que le van en el paso 5. */}
-      {!esPoster && !reelSolo && (
+      {!esPoster && (
       <fieldset className="paso paso-publicacion">
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
@@ -292,7 +292,9 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           <p className="paso-ayuda" aria-live="polite">
             {pedido.publicacion
               ? `${PUBLICACIONES.find((t) => t.id === pedido.publicacion)?.ejemplo ?? ""} · Tocalo de nuevo para quitarlo.`
-              : "Opcional. Elegí uno y te recomendamos los diseños que le van."}
+              : reelSolo
+                ? "Opcional. Elegí uno: te recomendamos estilos y el Director escribe con ese enfoque."
+                : "Opcional. Elegí uno y te recomendamos los diseños que le van."}
           </p>
         </div>
       </fieldset>
@@ -309,10 +311,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         />
       )}
 
-      {/* 2 del Reel solo (c5-8e): estilo y música en la columna derecha, con la vista previa arriba: se toca un
+      {/* 3 del Reel solo (c5-8e): estilo y música en la columna derecha, con la vista previa arriba: se toca un
           estilo y se ve el cambio al lado, sin bajar. */}
       {reelSolo && pedido.video && (
-        <PasoVideo numero={2} video={pedido.video} principal columna onCambiar={(video) => cambiar({ video })}>
+        <PasoVideo numero={3} video={pedido.video} principal columna publicacion={pedido.publicacion} onCambiar={(video) => cambiar({ video })}>
           <Suspense fallback={<p className="vista-previa-aviso">Cargando la vista previa…</p>}>
             <VistaReel estilo={pedido.video.estilo} pista={pedido.video.pista} idioma={pedido.idioma}
               atribucion={pedido.atribucion} fotos={urlsFotos} efecto={pedido.video.efecto} efectoEn={pedido.video.efectoEn} />
@@ -325,7 +327,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           tiene hueco de foto (paso 4, después del enlace). */}
       {(!esPoster || huecos.length > 0) && (
       <div className="paso paso-fotos" role="group" aria-labelledby="titulo-fotos">
-        <span className="paso-numero" aria-hidden="true">{esPoster ? 4 : 3}</span>
+        <span className="paso-numero" aria-hidden="true">{esPoster || reelSolo ? 4 : 3}</span>
         <div className="paso-cuerpo">
           <p id="titulo-fotos" className="paso-titulo">
             {reelSolo ? (
@@ -356,7 +358,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
 
       {/* 4. Idioma (5 en el póster con foto) */}
       <fieldset className="paso paso-idioma">
-        <span className="paso-numero" aria-hidden="true">{reelSolo ? 4 : esPoster && huecos.length > 0 ? 5 : 4}</span>
+        <span className="paso-numero" aria-hidden="true">{reelSolo ? 5 : esPoster && huecos.length > 0 ? 5 : 4}</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">{reelSolo ? "Idioma del Reel" : esPoster ? "Idioma del póster" : "Idioma del carrusel"}</legend>
           <div className="segmentos">
@@ -460,6 +462,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       {/* 5 o 6. Video (PO1-c5): solo con Reel. Se arma solo cuando apruebes la pieza. */}
       {conReel && !reelSolo && pedido.video && (
         <PasoVideo
+          publicacion={esPoster ? undefined : pedido.publicacion}
           numero={esPoster ? (huecos.length > 0 ? 5 : 4) + 1 : 6}
           video={pedido.video}
           principal={entrega === "reel"}

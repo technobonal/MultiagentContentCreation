@@ -30,7 +30,7 @@ from app.runs.contexto_real import ContextoReal
 from app.runs.metricas import leer_metricas
 from app.runs.mis_carruseles import listar as listar_carruseles
 from app.runs.registro import RegistroRuns, obtener_registro_runs
-from app.video.reel_auto import SinReintentos, lanzar_reel, pedido_video, reintentar_reel, reintentos_restantes
+from app.video.reel_auto import SinReintentos, lanzar_reel, pedido_video, publicacion_de, reintentar_reel, reintentos_restantes
 from app.video.archivo import buscar_mp4, por_vencer, publicar_mp4, vence, ya_renderizado
 from app.video.render import (
     HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
@@ -86,7 +86,7 @@ async def pedir_guion_video(
     _pedidos[run_id] = _pedidos.get(run_id, 0) + 1
     return StreamingResponse(
         _flujo(run_id, contexto, textos, idioma, atribucion, estilo, _fotos_del_run(run_id, ejecucion.eventos),
-              "poster" if es_poster(ejecucion.eventos) else "carrusel"),
+              "poster" if es_poster(ejecucion.eventos) else "carrusel", publicacion_de(getattr(ejecucion, "entrada", None))),
         media_type="application/x-ndjson",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
@@ -97,14 +97,14 @@ def _fotos_del_run(run_id: str, eventos: list[dict]):
     return fotos_candidatas(imagenes_vigentes(eventos), lambda ref: f"/api/runs/{run_id}/imagenes/{ref}")
 
 
-async def _flujo(run_id, contexto, textos, idioma, atribucion, estilo, fotos=(), pieza="carrusel") -> AsyncIterator[bytes]:
+async def _flujo(run_id, contexto, textos, idioma, atribucion, estilo, fotos=(), pieza="carrusel", publicacion=None) -> AsyncIterator[bytes]:
     cola: asyncio.Queue[dict] = asyncio.Queue()
 
     async def trabajar() -> None:
         try:
             r = await dirigir_video(
                 contexto.cliente, textos, idioma=idioma, atribucion=atribucion, estilo_pedido=estilo, fotos=fotos,
-                pieza=pieza,
+                pieza=pieza, publicacion=publicacion,
                 al_rol=lambda rol, nota: cola.put_nowait({"tipo": "rol", "rol": rol, "nota": nota}),
                 # VL1: cada escena apenas el modelo la cierra, para que el video se arme en vivo.
                 al_escena=lambda i, escena: cola.put_nowait({"tipo": "escena", "indice": i, "escena": escena}),

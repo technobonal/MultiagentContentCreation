@@ -115,6 +115,9 @@ export interface PayloadRunIniciada {
   readonly reel?: "principal" | "extra";
   /** PO1-c5 (c5-6a): el estilo de video pedido (con «Reel» solo, el Reel se arma en vivo con este estilo). */
   readonly reel_estilo?: "poster_plano" | "tipografia_cinetica" | "efectos_texto" | "shonen" | "acido" | "subtitulos" | "cristal" | "zine" | "cromo" | "garabato";
+  /** R2: letra con efecto pedida para el Reel; ausente = la de la pieza. */
+  readonly reel_efecto?: EfectoTexto | "ninguno";
+  readonly reel_efecto_en?: readonly ("titulo" | "cifra" | "cierre")[];
   /** RM1-d4: el lienzo dibuja su QR (campo calculado). */
   readonly enlace?: string;
   readonly idioma_salida: Idioma;

@@ -36,24 +36,30 @@ function coloresEfecto(fondo: string | undefined): React.CSSProperties {
   return c as React.CSSProperties;
 }
 
+/** Renglones que ocupa el texto con esa letra; Infinity si la palabra más larga no entra en uno («FIDALIA»). */
+function lineasConEfecto(texto: string, efecto: EfectoReel, ancho: number, tamano: number): number {
+  const palabras = texto.split(/\s+/);
+  const porLinea = Math.max(1, Math.floor(ancho / (tamano * relacion(efecto))));
+  if (Math.max(...palabras.map((p) => p.length)) > porLinea) return Infinity;
+  let lineas = 1;
+  let largo = 0;
+  for (const palabra of palabras) {
+    const n = palabra.length + (largo ? 1 : 0);
+    if (largo + n > porLinea && largo > 0) {
+      lineas += 1;
+      largo = palabra.length;
+    } else largo += n;
+  }
+  return lineas;
+}
+
+/** Alto (px) del título con efecto: para los paneles que se ajustan a su texto. */
+export const altoConEfecto = (texto: string, efecto: EfectoReel, ancho: number, tamano: number): number =>
+  Math.round(Math.min(12, lineasConEfecto(texto, efecto, ancho, tamano)) * tamano * 1.05);
+
 /** Letra que entra en el ancho y el alto dados (las mismas cuentas que `tamanoQueEntra`, con la relación del efecto). */
 export function tamanoConEfecto(texto: string, efecto: EfectoReel, ancho: number, alto: number, max: number, min: number): number {
-  const linea = 1.05;
-  for (let t = max; t > min; t -= 2) {
-    const porLinea = Math.max(1, Math.floor(ancho / (t * relacion(efecto))));
-    // Una palabra no se parte: si la más larga no entra en el renglón, la letra tiene que achicarse («FIDALIA»).
-    if (Math.max(...texto.split(/\s+/).map((p) => p.length)) > porLinea) continue;
-    let lineas = 1;
-    let largo = 0;
-    for (const palabra of texto.split(/\s+/)) {
-      const n = palabra.length + (largo ? 1 : 0);
-      if (largo + n > porLinea && largo > 0) {
-        lineas += 1;
-        largo = palabra.length;
-      } else largo += n;
-    }
-    if (lineas * t * linea <= alto) return t;
-  }
+  for (let t = max; t > min; t -= 2) if (lineasConEfecto(texto, efecto, ancho, t) * t * 1.05 <= alto) return t;
   return min;
 }
 

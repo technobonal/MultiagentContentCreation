@@ -13,9 +13,10 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
+import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { MONO, PINCEL } from "../comun/fuentes";
 import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
-import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
+import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
 
@@ -221,7 +222,8 @@ const Centro: React.FC<{ arriba: number; abajo?: number; gap?: number; children:
   </div>
 );
 
-const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
+const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => {
+  const efecto = efectoEn(guion, "titulo");
   const golpe = alGolpe(usePulso(), 22, 26);
   const tamano = tamanoPincel(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 520 : 960, max: 220, min: 80, relacion: 0.5, interlineado: 1.15 });
   return (
@@ -229,22 +231,34 @@ const Portada: React.FC<{ escena: EscenaPortada }> = ({ escena }) => {
       <Fondo semilla="portada" />
       {escena.imagen && <FotoDibujada imagen={escena.imagen} />}
       <Centro arriba={escena.imagen ? 840 : 300} abajo={escena.imagen ? 380 : 500}>
-        <Escritura texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={2} semilla="portada" abreYa />
+        {efecto ? (
+          <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20} alinear="center" fondo={MANDARINA}
+            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - 2 * SEGURA.izq, escena.imagen ? 520 : 900, 210, 60)} />
+        ) : (
+          <Escritura texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={2} semilla="portada" abreYa />
+        )}
       </Centro>
       <Garabato forma="flecha" x={escena.imagen ? 940 : 930} y={escena.imagen ? 880 : 1330} escala={2} giro={-130} color={BLANCO} grosor={9} desde={golpe - 6} semilla="portada-flecha" />
-      <Garabato forma="estrella" x={escena.imagen ? 130 : 960} y={escena.imagen ? 880 : 760} escala={1.6} giro={8} color={AMARILLO} grosor={9} desde={golpe} semilla="portada-estrella" dura={8} />
+      {/* La letra con efecto es más ancha: la estrella sube para no pisarla. */}
+      <Garabato forma="estrella" x={escena.imagen ? 130 : efecto ? 740 : 960} y={escena.imagen ? 880 : efecto ? 330 : 760} escala={1.6} giro={8} color={AMARILLO} grosor={9} desde={golpe} semilla="portada-estrella" dura={8} />
     </AbsoluteFill>
   );
 };
 
-const Frase: React.FC<{ escena: EscenaFrase }> = ({ escena }) => {
+const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion }) => {
+  const efecto = efectoEn(guion, "titulo");
   const tamano = tamanoPincel(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 520 : 920, max: 190, min: 72, relacion: 0.5, interlineado: 1.15 });
   return (
     <AbsoluteFill>
       <Fondo semilla="frase" />
       {escena.imagen && <FotoDibujada imagen={escena.imagen} />}
       <Centro arriba={escena.imagen ? 840 : 300} abajo={escena.imagen ? 380 : 500}>
-        <Escritura texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={4} semilla="frase" />
+        {efecto ? (
+          <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={4} alinear="center" fondo={MANDARINA}
+            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - 2 * SEGURA.izq, escena.imagen ? 520 : 860, 180, 56)} />
+        ) : (
+          <Escritura texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={4} semilla="frase" />
+        )}
       </Centro>
     </AbsoluteFill>
   );
@@ -267,14 +281,17 @@ const CirculoGarabato: React.FC<{ desde: number; ancho: number; alto: number }> 
   );
 };
 
-const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
+const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const llega = alGolpe(usePulso(), 24, 28);
   const avance = interpolate(frame, [2, llega], [0, 1], { ...limitar, easing: (t) => 1 - Math.pow(1 - t, 3) });
   const cuenta = contarHasta(avance, escena);
   const digitos = Math.max(2, largoNumero(escena));
-  const tamNumero = Math.min(escena.imagen ? 250 : 460, Math.round(760 / (0.5 * digitos)));
+  const cifra = efectoEn(guion, "cifra");
+  const tamNumero = cifra
+    ? tamanoConEfecto(contarHasta(1, escena), cifra, 640, 460, escena.imagen ? 250 : 430, 110)
+    : Math.min(escena.imagen ? 250 : 460, Math.round(760 / (0.5 * digitos)));
   const golpe = spring({ frame: frame - llega, fps, config: { damping: 9, mass: 0.5 } });
   const latido = frame >= llega ? interpolate(golpe, [0, 1], [1.2, 1]) : 1;
   const tamano = tamanoPincel(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: escena.imagen ? 250 : 420, max: 130, min: 56, relacion: 0.5, interlineado: 1.15 });
@@ -284,8 +301,13 @@ const Dato: React.FC<{ escena: EscenaDato }> = ({ escena }) => {
       {escena.imagen && <FotoDibujada imagen={escena.imagen} />}
       <Centro arriba={escena.imagen ? 870 : 280} abajo={escena.imagen ? 330 : 440} gap={30}>
         <div style={{ position: "relative", transform: `scale(${latido})` }}>
-          <span data-palabra="" style={{ position: "relative", fontFamily: PINCEL, fontSize: tamNumero, lineHeight: 1, color: BLANCO, textShadow: `8px 8px 0 ${TINTA}` }}>{cuenta}</span>
-          <CirculoGarabato desde={4} ancho={tamNumero * (0.5 * digitos + 0.7)} alto={tamNumero * 1.25} />
+          {cifra ? (
+            <TituloConEfecto texto={cifra === "peluche" ? contarHasta(1, escena) : cuenta} efecto={cifra} retraso={0} numero tamano={tamNumero}
+              alinear="center" fondo={MANDARINA} />
+          ) : (
+            <span data-palabra="" style={{ position: "relative", fontFamily: PINCEL, fontSize: tamNumero, lineHeight: 1, color: BLANCO, textShadow: `8px 8px 0 ${TINTA}` }}>{cuenta}</span>
+          )}
+          <CirculoGarabato desde={4} ancho={cifra ? 880 : tamNumero * (0.5 * digitos + 0.7)} alto={tamNumero * (cifra ? 1.35 : 1.25)} />
         </div>
         {escena.unidad && <Posit escala={frame >= llega ? interpolate(golpe, [0, 1], [0.3, 1]) : 0}>{escena.unidad}</Posit>}
         {/* La frase se escribe mientras la cifra cuenta: después del golpe no alcanzaba a terminar (run_f07d1538). */}
@@ -318,13 +340,19 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const frame = useCurrentFrame();
   const pie = interpolate(frame, [40, 56], [0, 1], limitar);
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
+  const cierre = efectoEn(guion, "cierre");
   const tamMarca = tamanoPincel(guion.marca, { ancho: ANCHO - 2 * SEGURA.izq, alto: 300, max: 260, min: 90, relacion: 0.5 });
   const tamano = tamanoPincel(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 420, max: 150, min: 70, relacion: 0.5, interlineado: 1.15 });
   return (
     <AbsoluteFill>
       <Fondo semilla="cierre" />
       <Centro arriba={280} abajo={640} gap={50}>
-        <Escritura texto={guion.marca} tamano={tamMarca} retraso={0} semilla="marca" color={BLANCO} abreYa />
+        {cierre ? (
+          <TituloConEfecto texto={guion.marca} efecto={cierre} retraso={-20} alinear="center" fondo={MANDARINA}
+            tamano={tamanoConEfecto(guion.marca, cierre, ANCHO - 2 * SEGURA.izq, 300, 270, 80)} />
+        ) : (
+          <Escritura texto={guion.marca} tamano={tamMarca} retraso={0} semilla="marca" color={BLANCO} abreYa />
+        )}
         <Escritura texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} tamano={tamano} retraso={10} semilla="cierre" />
       </Centro>
       <Garabato forma="estrella" x={940} y={760} escala={1.2} giro={-10} color={AMARILLO} grosor={9} desde={14} semilla="cierre-e1" dura={8} />
@@ -339,8 +367,8 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
 };
 
 export const EscenaGarabato: React.FC<{ escena: Escena; guion: Guion }> = ({ escena, guion }) => {
-  if (escena.tipo === "portada") return <Portada escena={escena} />;
-  if (escena.tipo === "frase") return <Frase escena={escena} />;
-  if (escena.tipo === "dato") return <Dato escena={escena} />;
+  if (escena.tipo === "portada") return <Portada escena={escena} guion={guion} />;
+  if (escena.tipo === "frase") return <Frase escena={escena} guion={guion} />;
+  if (escena.tipo === "dato") return <Dato escena={escena} guion={guion} />;
   return <Cierre escena={escena} guion={guion} />;
 };

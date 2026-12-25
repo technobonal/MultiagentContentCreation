@@ -9,7 +9,7 @@ import type { Estilo, Guion } from "@video/guion";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { Estado } from "../timeline/types.ts";
 import { validarGuion } from "../lib/validar.ts";
-import { guionDesdeEstado } from "./guionDesdeEstado.ts";
+import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { reglasGuion } from "./reglasGuion.ts";
 import { useDescargaMp4, type EstadoRender } from "./mp4.ts";
 import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector, type EstadoDirector } from "./director.ts";
@@ -63,15 +63,16 @@ export function useEstudioVideo(estado: Estado, runId: string | null): EstudioVi
   }, [director.guion, musicaDirector]);
   const pista = pistaElegida(eleccionMusica, estilo);
   const base = delDirector ?? automaticos[estilo] ?? null;
-  const guion = useMemo(() => (base ? conMusica(base, pista) : null), [base, pista]);
+  // R2: el guion que se ve y se descarga lleva la letra de la pieza (las miniaturas no: diez a la vez pesan).
+  const guion = useMemo(() => (base ? conLetra(conMusica(base, pista), estado) : null), [base, pista, estado]);
   // VL2a: el guion a medio armar toma marca y atribución del automático; sin música (suena al terminar).
   const molde = automaticos[estilo];
   const armando = useMemo(
     () =>
       director.fase === "trabajando" && molde
-        ? { ...conMusica(molde, null), estilo, escenas: [...director.escenas] }
+        ? { ...conLetra(conMusica(molde, null), estado), estilo, escenas: [...director.escenas] }
         : null,
-    [director.fase, director.escenas, molde, estilo],
+    [director.fase, director.escenas, molde, estilo, estado],
   );
   const problemas = useMemo(() => (guion ? problemasDe(guion) : []), [guion]);
   const { estado: mp4, descargar: descargarMp4 } = useDescargaMp4(runId, problemas.length ? null : guion);

@@ -8,9 +8,10 @@
 import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
+import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
-import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
+import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen, type EfectoReel } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
 
@@ -21,6 +22,9 @@ const BLANCO = "#FFFFFF";
 const NEGRO = "#0A0A12";
 const ANCHO = 1080;
 const SEGURA = { izq: 80, der: 140 };
+
+/** Color detrás de la letra con efecto. El Peluche va sin color: así sale rosa (el celeste se perdía sobre el cobalto). */
+const fondoDe = (efecto: EfectoReel, imagen?: Imagen) => (imagen || efecto === "peluche" ? undefined : COBALTO);
 
 const limitar = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
@@ -131,12 +135,18 @@ const Subtitulos: React.FC<{ texto: string; destacar?: string; retraso: number; 
 const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, guion }) => {
   const tamano = tamanoQueEntra(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 640, max: 140, min: 70, relacion: 0.7, interlineado: 1.25 });
   const golpe = alGolpe(usePulso(), 18, 22);
+  const efecto = efectoEn(guion, "titulo");
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
       <Cabecera marca={guion.marca} />
       <div style={{ position: "absolute", top: 640, left: SEGURA.izq, right: SEGURA.izq }}>
-        <Subtitulos texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} abreYa />
+        {efecto ? (
+          <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20} alinear="center" fondo={fondoDe(efecto, escena.imagen)}
+            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - 2 * SEGURA.izq, 760, 190, 60)} />
+        ) : (
+          <Subtitulos texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} abreYa />
+        )}
       </div>
       {/* Sin texto fijo: el guion no trae el idioma del Reel, así que el sticker es un símbolo. */}
       <Sticker texto="▶" en={golpe} x={SEGURA.izq + 10} y={450} giro={-7} fondo={AMARILLO} tamano={64} />
@@ -146,12 +156,18 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
 
 const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion }) => {
   const tamano = tamanoQueEntra(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 700, max: 120, min: 64, relacion: 0.7, interlineado: 1.25 });
+  const efecto = efectoEn(guion, "titulo");
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
       <Cabecera marca={guion.marca} />
       <div style={{ position: "absolute", top: 640, left: SEGURA.izq, right: SEGURA.izq }}>
-        <Subtitulos texto={escena.texto} destacar={escena.destacar} retraso={4} tamano={tamano} />
+        {efecto ? (
+          <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={4} alinear="center" fondo={fondoDe(efecto, escena.imagen)}
+            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - 2 * SEGURA.izq, 760, 160, 56)} />
+        ) : (
+          <Subtitulos texto={escena.texto} destacar={escena.destacar} retraso={4} tamano={tamano} />
+        )}
       </div>
     </AbsoluteFill>
   );
@@ -165,16 +181,24 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const cuenta = contarHasta(avance, escena);
   const golpe = spring({ frame: frame - llega, fps, config: { damping: 8, mass: 0.4 } });
   const escala = 1 + 0.15 * Math.sin(Math.min(1, golpe) * Math.PI);
-  const tamNumero = Math.min(380, Math.round(1300 / Math.max(2.4, largoNumero(escena))));
+  const cifra = efectoEn(guion, "cifra");
+  const tamNumero = cifra
+    ? tamanoConEfecto(contarHasta(1, escena), cifra, ANCHO - 2 * SEGURA.izq, 420, 400, 120)
+    : Math.min(380, Math.round(1300 / Math.max(2.4, largoNumero(escena))));
   const tamano = tamanoQueEntra(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 380, max: 92, min: 56, relacion: 0.7, interlineado: 1.25 });
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
       <Cabecera marca={guion.marca} />
       <div style={{ position: "absolute", top: 380, width: "100%", textAlign: "center", transform: `scale(${escala})` }}>
-        <span style={{ fontFamily: INTER, fontWeight: 900, fontSize: tamNumero, lineHeight: 1, letterSpacing: "-0.05em", fontVariantNumeric: "tabular-nums", color: AMARILLO, WebkitTextStroke: `10px ${NEGRO}`, paintOrder: "stroke fill", textShadow: `0 16px 0 ${NEGRO}` }}>
-          {cuenta}
-        </span>
+        {cifra ? (
+          <TituloConEfecto texto={cifra === "peluche" ? contarHasta(1, escena) : cuenta} efecto={cifra} retraso={0} numero tamano={tamNumero}
+            alinear="center" fondo={fondoDe(cifra, escena.imagen)} />
+        ) : (
+          <span style={{ fontFamily: INTER, fontWeight: 900, fontSize: tamNumero, lineHeight: 1, letterSpacing: "-0.05em", fontVariantNumeric: "tabular-nums", color: AMARILLO, WebkitTextStroke: `10px ${NEGRO}`, paintOrder: "stroke fill", textShadow: `0 16px 0 ${NEGRO}` }}>
+            {cuenta}
+          </span>
+        )}
       </div>
       {escena.unidad && <Sticker texto={escena.unidad} en={llega} x={ANCHO / 2 + 40} y={380 + tamNumero * 0.9} giro={6} fondo={ROSA} color={BLANCO} tamano={60} />}
       <div style={{ position: "absolute", top: 380 + tamNumero + 140, left: SEGURA.izq, right: SEGURA.izq }}>
@@ -189,12 +213,18 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const pie = interpolate(frame, [40, 56], [0, 1], limitar);
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   const tamano = tamanoQueEntra(escena, { ancho: ANCHO - 2 * SEGURA.izq, alto: 420, max: 120, min: 64, relacion: 0.7, interlineado: 1.25 });
+  const cierre = efectoEn(guion, "cierre");
   return (
     <AbsoluteFill>
       <Fondo />
       <Cabecera marca={guion.marca} />
       <div style={{ position: "absolute", top: 560, left: SEGURA.izq, right: SEGURA.izq }}>
-        <Subtitulos texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={4} tamano={tamano} abreYa />
+        {cierre ? (
+          <TituloConEfecto texto={escena.texto} efecto={cierre} retraso={-20} alinear="center" fondo={fondoDe(cierre)}
+            tamano={tamanoConEfecto(escena.texto, cierre, ANCHO - 2 * SEGURA.izq, 520, 180, 52)} />
+        ) : (
+          <Subtitulos texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={4} tamano={tamano} abreYa />
+        )}
       </div>
       <Sticker texto={`@${guion.marca.toLowerCase().replace(/[^a-z0-9]+/g, "")}`} en={30} x={SEGURA.izq + 60} y={1140} giro={-4} fondo={BLANCO} />
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: "rgba(255,255,255,0.8)", opacity: pie }}>

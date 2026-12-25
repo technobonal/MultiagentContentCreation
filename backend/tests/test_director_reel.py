@@ -153,3 +153,10 @@ def test_un_dato_con_varias_cifras_y_ninguna_unica_pasa_a_frase_en_vez_de_caer()
     r = _dirigir(ClienteFalso([_respuesta(escenas)] * 3))
     assert r.guion["escenas"][1]["tipo"] == "frase" and "numero" not in r.guion["escenas"][1]
     assert validar_guion(r.guion) == []
+
+
+def test_el_tipo_de_publicacion_va_en_el_pedido_y_no_toca_el_prompt_fijo():
+    sin = construir_mensajes(FUENTE, "es", "zine", None)
+    con = construir_mensajes(FUENTE, "es", "zine", None, "infantil")
+    assert sin[0] == con[0]  # el prefijo del caché no cambia
+    assert "Tipo de publicación" not in sin[1]["content"] and "infantil" in con[1]["content"]

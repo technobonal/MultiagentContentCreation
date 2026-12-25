@@ -1894,7 +1894,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 56px 1fr;
-  grid-template-areas: "muestra nombre" "muestra desc";
+  grid-template-areas: "muestra nombre" "muestra desc" "muestra ideal";
   align-items: center;
   gap: 0 var(--esp-3);
   padding: var(--esp-3);
@@ -2040,6 +2040,14 @@
 .estilo-reel-nombre {
   grid-area: nombre;
   font-weight: 650;
+}
+
+/* R3: el estilo que va con el tipo de publicación elegido. */
+.estilo-reel-ideal {
+  grid-area: ideal;
+  color: var(--link);
+  font-size: var(--letra-detalle);
+  font-weight: 600;
 }
 
 .estilo-reel-desc {

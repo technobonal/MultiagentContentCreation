@@ -277,7 +277,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
       <div style={{ position: "absolute", top: 450, left: SEGURA.izq - 10, transform: `scale(${escala})`, transformOrigin: "left center" }}>
         {efectoEn(guion, "cifra") ? (
           <TituloConEfecto texto={efectoEn(guion, "cifra") === "peluche" ? contarHasta(1, escena) : cuenta} efecto={efectoEn(guion, "cifra")!}
-            retraso={2} numero tamano={Math.round(tamanoNumero(escena, 930, 380) * 1.15)} />
+            retraso={2} numero tamano={tamanoConEfecto(contarHasta(1, escena), efectoEn(guion, "cifra")!, 1080 - SEGURA.izq - SEGURA.der, 700, Math.round(tamanoNumero(escena, 930, 380) * 1.15), 120)} />
         ) : (
           <ContornoRelleno texto={cuenta} avance={avance} estilo={numero} />
         )}

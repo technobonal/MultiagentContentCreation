@@ -11,9 +11,10 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
+import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { BEBAS, INTER, MONO } from "../comun/fuentes";
 import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
-import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion, Imagen } from "../guion";
+import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
 
@@ -204,6 +205,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
   const top = 600 + baja;
   const tamano = tamanoQueEntra(escena, { ancho: ANCHO - SEGURA.izq - SEGURA.der, alto: 1500 - top, max: 230, min: 96, relacion: 0.42, interlineado: 0.94 });
   const impacto = alGolpe(usePulso(), 10, 14);
+  const efecto = efectoEn(guion, "titulo");
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} cy={top + 260} />
@@ -211,7 +213,12 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
         <Concentracion cx={ANCHO / 2} cy={top + 260} opacidad={escena.imagen ? 0.55 : 0.9} />
         <Marca texto={guion.marca} />
         <div style={{ position: "absolute", top, left: SEGURA.izq, right: SEGURA.der }}>
-          <Golpes texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} abreYa />
+          {efecto ? (
+            <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20} fondo={NARANJA}
+              tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - SEGURA.izq - SEGURA.der, 1500 - top, 210, 60)} />
+          ) : (
+            <Golpes texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} abreYa />
+          )}
         </div>
         <Onomatopeya texto="¡ZAS!" en={impacto} x={560} y={top - 250} tamano={170} />
       </div>
@@ -224,6 +231,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
   const baja = escena.imagen ? BAJA_CON_FOTO : 0;
   const top = 560 + baja;
   const tamano = tamanoQueEntra(escena, { ancho: ANCHO - SEGURA.izq - SEGURA.der - 100, alto: 1460 - top - 120, max: 150, min: 72, relacion: 0.42, interlineado: 0.94 });
+  const efecto = efectoEn(guion, "titulo");
   // El recuadro de narración entra deslizando desde la izquierda (con un leve giro, como pegado a mano).
   const entra = interpolate(frame, [0, 10], [-120, 0], { ...limitar, easing: Easing.out(Easing.back(1.4)) });
   return (
@@ -233,9 +241,15 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
       <Marca texto={guion.marca} />
       <div style={{ position: "absolute", top, left: SEGURA.izq - 20, right: SEGURA.der - 40, transform: `translateX(${entra}px) rotate(-1.2deg)` }}>
         {/* Sombra dura: una caja negra desplazada (sin box-shadow difuso). */}
-        <div style={{ position: "absolute", inset: 0, transform: "translate(16px, 16px)", background: TINTA }} />
-        <div style={{ position: "relative", background: AMARILLO, border: `7px solid ${TINTA}`, padding: "44px 46px" }}>
-          <Golpes texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} contorno={false} />
+        <div style={{ position: "absolute", inset: 0, transform: "translate(16px, 16px)", background: efecto ? AMARILLO : TINTA }} />
+        {/* R2: con efecto, el recuadro se invierte (tinta con sombra amarilla): ahí se leen todas las letras, neón incluido. */}
+        <div style={{ position: "relative", background: efecto ? TINTA : AMARILLO, border: `7px solid ${TINTA}`, padding: "44px 46px" }}>
+          {efecto ? (
+            <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={6}
+              tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - SEGURA.izq - SEGURA.der - 60, 1460 - top - 120, 150, 56)} />
+          ) : (
+            <Golpes texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} contorno={false} />
+          )}
         </div>
       </div>
     </AbsoluteFill>
@@ -255,6 +269,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   // La unidad va abajo a la derecha de la banda: si no entra al lado del número, el número se achica para quedar arriba.
   const alLado = cifras * 500 * 0.4 + largo * 150 * 0.44 <= 860;
   const tamNumero = Math.min(alLado ? 500 : 310, Math.round(1500 / cifras));
+  const cifra = efectoEn(guion, "cifra");
   const numero: React.CSSProperties = { fontFamily: BEBAS, fontSize: tamNumero, lineHeight: 0.9, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
   return (
     <AbsoluteFill>
@@ -267,8 +282,15 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         </div>
         <Marca texto={guion.marca} />
         <div style={{ position: "absolute", top: banda + 30, left: SEGURA.izq }}>
-          <div aria-hidden="true" style={{ ...numero, position: "absolute", left: 14, top: 14, color: ROJO }}>{cuenta}</div>
-          <div style={{ ...numero, position: "relative", color: AMARILLO, WebkitTextStroke: `8px ${TINTA}` }}>{cuenta}</div>
+          {cifra ? (
+            <TituloConEfecto texto={cifra === "peluche" ? contarHasta(1, escena) : cuenta} efecto={cifra} retraso={2} numero
+              tamano={tamanoConEfecto(contarHasta(1, escena), cifra, alLado ? 860 - largo * 66 : 860, 480, tamNumero, 120)} />
+          ) : (
+            <>
+              <div aria-hidden="true" style={{ ...numero, position: "absolute", left: 14, top: 14, color: ROJO }}>{cuenta}</div>
+              <div style={{ ...numero, position: "relative", color: AMARILLO, WebkitTextStroke: `8px ${TINTA}` }}>{cuenta}</div>
+            </>
+          )}
         </div>
         {/* La unidad, a la derecha dentro de la banda, en papel con contorno (se lee sobre el rojo). */}
         <div style={{ position: "absolute", top: banda + 300, right: SEGURA.der - 60, fontFamily: BEBAS, fontSize: 150, lineHeight: 1, letterSpacing: "0.04em", color: PAPEL, WebkitTextStroke: `5px ${TINTA}` }}>
@@ -295,16 +317,23 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const pie = interpolate(frame, [40, 56], [0, 1], limitar);
   const sigue = spring({ frame: frame - 30, fps, config: { damping: 13 } });
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
-  const tamMarca = Math.min(240, Math.round(2000 / Math.max(4, guion.marca.length)));
+  const cierre = efectoEn(guion, "cierre");
+  const tamMarca = cierre
+    ? tamanoConEfecto(guion.marca, cierre, ANCHO - 2 * SEGURA.izq, 300, 260, 80)
+    : Math.min(240, Math.round(2000 / Math.max(4, guion.marca.length)));
   return (
     <AbsoluteFill>
       <Fondo cy={620} />
       <Concentracion cx={ANCHO / 2} cy={620} opacidad={0.75} />
       <div style={{ position: "absolute", top: 470, width: "100%", textAlign: "center" }}>
-        <Golpes texto={guion.marca} retraso={2} tamano={tamMarca} abreYa centrado />
+        {cierre ? (
+          <TituloConEfecto texto={guion.marca} efecto={cierre} retraso={-20} tamano={tamMarca} alinear="center" fondo={NARANJA} />
+        ) : (
+          <Golpes texto={guion.marca} retraso={2} tamano={tamMarca} abreYa centrado />
+        )}
       </div>
       {/* Trazo de pincel amarillo bajo la marca: una forma irregular fija que se «pinta» con scaleX. */}
-      <svg aria-hidden="true" width="720" height="60" viewBox="0 0 720 60" style={{ position: "absolute", top: 480 + tamMarca * 0.95, left: (ANCHO - 720) / 2, transform: `scaleX(${pincel})`, transformOrigin: "left" }}>
+      <svg aria-hidden="true" width="720" height="60" viewBox="0 0 720 60" style={{ position: "absolute", top: 480 + tamMarca * (cierre ? 1.12 : 0.95), left: (ANCHO - 720) / 2, transform: `scaleX(${pincel})`, transformOrigin: "left" }}>
         <path d="M4 34 C120 10 260 18 380 22 C500 26 610 8 716 18 L706 40 C600 34 470 52 350 46 C230 40 110 54 10 52 Z" fill={AMARILLO} stroke={TINTA} strokeWidth={4} />
       </svg>
       <Globo top={1000} en={18} colaIzq={false}>

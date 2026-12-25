@@ -3,6 +3,7 @@
 //   npm run qa                         todos los estilos
 //   npm run qa -- garabato cromo       solo esos
 //   npm run qa -- --caso=limite        un solo guion de prueba (src/qa/casos.json)
+//   npm run qa -- --efecto=peluche     con esa letra con efecto (R2) en todos los lugares
 //   npm run qa -- --guiones=ruta.json  otros guiones: [{ "nombre": "…", "guion": { … } }] (para medir falsas alarmas)
 // Deja una hoja de contacto por prueba en out/qa/ y termina con código 1 si hay fallos.
 import { openBrowser } from "@remotion/renderer";
@@ -24,6 +25,7 @@ const { $comment: _, ...casos } = JSON.parse(readFileSync(join(raiz, "src", "qa"
 
 const args = process.argv.slice(2);
 const soloCaso = args.find((a) => a.startsWith("--caso="))?.slice(7);
+const efecto = args.find((a) => a.startsWith("--efecto="))?.slice(9);
 const rutaGuiones = args.find((a) => a.startsWith("--guiones="))?.slice(10);
 const pedidos = args.filter((a) => !a.startsWith("--"));
 const malos = [...pedidos.filter((e) => !todos.includes(e)), ...(soloCaso && !casos[soloCaso] ? [soloCaso] : [])];
@@ -36,7 +38,7 @@ if (malos.length > 0) {
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#335"/><stop offset="1" stop-color="#c96"/></linearGradient></defs><rect width="900" height="700" fill="url(#g)"/><circle cx="450" cy="300" r="170" fill="#eda"/></svg>`;
 const FOTO = { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`, alt: "Foto de prueba" };
 const armar = (estilo, caso, conFoto) => ({
-  ...casos[caso], estilo, formato: "reel_9x16", marca: "Fidalia",
+  ...casos[caso], ...(efecto ? { efecto } : {}), estilo, formato: "reel_9x16", marca: "Fidalia",
   escenas: casos[caso].escenas.map((e) => (conFoto && e.tipo !== "cierre" ? { ...e, imagen: FOTO } : e)),
 });
 
@@ -60,7 +62,7 @@ const pruebas = rutaGuiones ? JSON.parse(readFileSync(rutaGuiones, "utf8")) : (p
 );
 const informe = [];
 
-async function probar({ estilo, caso, conFoto, nombre = `${estilo}-${caso}${conFoto ? "-foto" : ""}`, guion = armar(estilo, caso, conFoto) }) {
+async function probar({ estilo, caso, conFoto, nombre = `${estilo}-${caso}${conFoto ? "-foto" : ""}${efecto ? `-${efecto}` : ""}`, guion = armar(estilo, caso, conFoto) }) {
   const inputProps = { guion };
   const fallos = await revisarGuion({ serveUrl, inputProps, chromiumOptions, puppeteerInstance: navegador, output: join(salida, `${nombre}.jpg`), scale: 0.35 });
   informe.push({ nombre, estilo, caso, conFoto, fallos });

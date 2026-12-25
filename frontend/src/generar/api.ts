@@ -302,7 +302,7 @@ function armarEntradaPieza(p: Pedido): Record<string, unknown> {
     destino: {
       red: "instagram",
       formato: "carrusel_1080x1350",
-      ...(p.publicacion && !esReelSolo(p) ? { publicacion: p.publicacion } : {}),
+      ...(p.publicacion ? { publicacion: p.publicacion } : {}), // R3: en el Reel orienta al Director
     },
   };
   // c5-8e: el Reel solo no usa plantilla ni fotos del PDF (lo que quedó guardado del carrusel no viaja).

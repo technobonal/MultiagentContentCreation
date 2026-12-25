@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { crearEstadoInicial } from "../timeline/reducer.ts";
 import type { Estado, PayloadRunIniciada } from "../timeline/types.ts";
+import { conLetra } from "./guionDesdeEstado.ts";
+import type { Guion } from "@video/guion";
 import { accionReel, estiloDelReel, reelArmandose, reelParaAprobar } from "./reelEnVivo.ts";
 
 const RUN = {
@@ -60,5 +62,19 @@ describe("reelEnVivo", () => {
     expect(accionReel(estado(ultimo("aprobacion_solicitada")))?.texto).toMatch(/aprobalo/);
     expect(accionReel(estado())).toBeNull();
     expect(accionReel(estado({ ...ultimo("run_finalizada"), final: { estado_final: "aprobada" } } as Partial<Estado>))).toBeNull();
+  });
+});
+
+describe("conLetra: la letra del Reel, la misma regla que el backend", () => {
+  const guion = { estilo: "zine", escenas: [] } as unknown as Guion;
+  const plantilla = { plantilla: { efecto: "neon" } } as unknown as Partial<Estado>;
+
+  it("sin pedido usa la de la pieza; sin ninguna, va sin efecto", () => {
+    expect(conLetra(guion, estado(plantilla)).efecto).toBe("neon");
+    expect(conLetra({ ...guion, efecto: "lava" }, estado())).not.toHaveProperty("efecto");
+  });
+  it("la pedida manda, con sus lugares, y «ninguno» la apaga", () => {
+    expect(conLetra(guion, estado(plantilla, { reel_efecto: "peluche", reel_efecto_en: ["cifra"] }))).toMatchObject({ efecto: "peluche", efecto_en: ["cifra"] });
+    expect(conLetra(guion, estado(plantilla, { reel_efecto: "ninguno" }))).not.toHaveProperty("efecto");
   });
 });

@@ -15,7 +15,12 @@ export const TONOS: readonly { id: Tono; nombre: string }[] = [
   { id: "corporativo", nombre: "Corporativo" },
 ];
 
-export type FichaEstilo = { id: Estilo; nombre: string; descripcion: string; tonos: readonly Tono[] };
+/** R3 · Tipos de publicación (publicacion_id del contrato) para los que se recomienda cada estilo. */
+export type TipoPublicacion = "tutorial" | "tips" | "promocion" | "marca" | "noticia" | "educativo" | "infantil";
+
+export type FichaEstilo = {
+  id: Estilo; nombre: string; descripcion: string; tonos: readonly Tono[]; ideal_para: readonly TipoPublicacion[];
+};
 
 export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
   {
@@ -23,59 +28,69 @@ export const CATALOGO_ESTILOS: readonly FichaEstilo[] = [
     nombre: "Tipografía cinética",
     descripcion: "Palabras que golpean sobre una aurora en movimiento",
     tonos: ["energico"],
+    ideal_para: ["tips", "noticia"],
   },
   {
     id: "efectos_texto",
     nombre: "Efectos de texto",
     descripcion: "Revelados, rebotes y contornos que se rellenan",
     tonos: ["energico", "elegante"],
+    ideal_para: ["marca", "promocion"],
   },
   {
     id: "shonen",
     nombre: "Shōnen",
     descripcion: "Manga de acción: líneas de impacto, onomatopeyas y globos",
     tonos: ["energico"],
+    ideal_para: ["promocion", "infantil"],
   },
   {
     id: "acido",
     nombre: "Ácido",
     descripcion: "Brutalismo lima y negro: letras estiradas, cintas y glitch",
     tonos: ["energico", "minimal"],
+    ideal_para: ["noticia"],
   },
   {
     id: "subtitulos",
     nombre: "Subtítulos virales",
     descripcion: "Subtítulos gigantes palabra por palabra, como los creadores",
     tonos: ["energico", "corporativo"],
+    ideal_para: ["tutorial", "tips", "educativo"],
   },
   {
     id: "cristal",
     nombre: "Cristal líquido",
     descripcion: "Vidrio líquido que refracta una lava de color, con rebote de gelatina",
     tonos: ["elegante", "energico"],
+    ideal_para: ["promocion", "marca"],
   },
   {
     id: "zine",
     nombre: "Zine",
     descripcion: "Collage punk: letras recortadas, cinta, fotocopia y sello de tinta",
     tonos: ["energico"],
+    ideal_para: ["marca"],
   },
   {
     id: "cromo",
     nombre: "Y2K cromo",
     descripcion: "Letras de cromo líquido, grilla de neón, burbujas y destellos",
     tonos: ["energico", "elegante"],
+    ideal_para: ["promocion"],
   },
   {
     id: "garabato",
     nombre: "Garabato naif",
     descripcion: "Cuaderno con garabatos que tiemblan y letra a mano que se escribe sola",
     tonos: ["energico", "minimal"],
+    ideal_para: ["infantil", "educativo", "tutorial"],
   },
   {
     id: "poster_plano",
     nombre: "Póster plano",
     descripcion: "Formas geométricas, 3 colores y sombra dura",
     tonos: ["minimal", "corporativo"],
+    ideal_para: ["tutorial", "tips", "noticia", "educativo"],
   },
 ];

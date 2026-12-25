@@ -25,7 +25,7 @@ from app.resolution import MAX_FOTOS_REEL
 from app.fuentes.cargador_fuente import FuenteCargada
 from app.runs.registro import Ejecucion
 from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos
-from app.video.reel_auto import marca_reel, pedido_video
+from app.video.reel_auto import marca_reel, pedido_video, publicacion_de
 
 
 log = logging.getLogger(__name__)
@@ -156,6 +156,7 @@ async def correr_reel(
             r: ResultadoReel = await agentes.dirigir_reel(
                 cliente, fuente, idioma=entrada["fuente"]["idioma_salida"], estilo=pedido.get("estilo", "tipografia_cinetica"),
                 pista=(pedido.get("musica") or {}).get("pista"), atribucion=f"Fuente: {atribucion}" if atribucion else "",
+                publicacion=publicacion_de(entrada),
                 al_rol=lambda rol, nota: cola.put_nowait((rol, nota)),
             )
     finally:

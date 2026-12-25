@@ -111,6 +111,18 @@ export function fotoDeSlide(estado: Estado, slide: number): (Imagen & { ref: str
   };
 }
 
+/**
+ * R2 · El guion con la letra del Reel: la pedida en el formulario o, sin pedido, la de la pieza. La misma regla que
+ * `efecto_reel` y `con_efecto` del backend (app/video/reel_auto.py): lo que se ve acá es lo que sale en el MP4.
+ */
+export function conLetra(guion: Guion, estado: Estado): Guion {
+  const { efecto: _efecto, efecto_en: _lugares, ...limpio } = guion;
+  const efecto = estado.run?.reel_efecto ?? estado.plantilla?.efecto;
+  if (!efecto || efecto === "ninguno") return limpio;
+  const lugares = estado.run?.reel_efecto_en;
+  return { ...limpio, efecto, ...(lugares ? { efecto_en: [...lugares] } : {}) };
+}
+
 export function guionDesdeEstado(estado: Estado, estilo: Estilo, marca = "Fidalia"): Guion | null {
   const textos = estado.lienzo.textos;
   const numeros = Object.keys(textos)

@@ -110,7 +110,7 @@
         },
         "publicacion": {
           "$ref": "../common.schema.json#/$defs/publicacion_id",
-          "description": "Carrusel · Qué tipo de publicación quiere hacer el cliente. Con plantilla automática se elige una recomendada para ese tipo (`ideal_para` de la ficha); con plantilla fija no cambia nada."
+          "description": "Carrusel · Qué tipo de publicación quiere hacer el cliente. Con plantilla automática se elige una recomendada para ese tipo (`ideal_para` de la ficha); con plantilla fija no cambia nada. R3 · Si se pide Reel, el Director lo escribe con ese enfoque."
         }
       },
       "allOf": [

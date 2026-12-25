@@ -8,8 +8,8 @@
  *   · Música: «La elige el Director» (recomendado, lo normal) o «La elijo yo», que abre el mismo selector de la
  *     galería de video (ánimos, ▶ muestra de 10 s).
  *   · R2 · Letras con efecto (plegable, opcional): las mismas tarjetas del carrusel. Con la pieza, «Como la pieza»
- *     (lo normal: el Reel repite su letra); con Reel solo, «Sin efecto» de entrada. Solo en los estilos que ya lo
- *     dibujan (`ESTILOS_CON_EFECTO`).
+ *     (lo normal: el Reel repite su letra); con Reel solo, «Sin efecto» de entrada. Los 10 estilos lo dibujan
+ *     (`ESTILOS_CON_EFECTO`).
  * El video se arma solo cuando una persona aprueba la pieza, con sus textos ya verificados.
  */
 import { lazy, Suspense, type ReactNode } from "react";
@@ -17,6 +17,7 @@ import { ESTILOS_CON_EFECTO, type LugarEfecto } from "@video/guion";
 import { PISTAS, pistaPorId } from "@video/sonido/biblioteca";
 import type { EstiloVideo, PedidoVideo } from "./api.ts";
 import { GaleriaEstilos } from "./GaleriaEstilos.tsx";
+import type { Publicacion } from "./publicacion.ts";
 import { EFECTOS, LetrasConEfecto } from "./SlidesEspeciales.tsx";
 
 /** R2 · Las partes del Reel que pueden llevar el efecto, como mini pantallas con su texto de muestra. */
@@ -94,12 +95,13 @@ interface Props {
   video: PedidoVideo;
   principal: boolean; // «Reel» solo: el MP4 es la entrega principal
   onCambiar: (video: PedidoVideo) => void;
+  publicacion?: Publicacion | undefined; // R3: recomienda los estilos que le van
   /** c5-8e: en la columna derecha (Reel solo), con la vista previa arriba (`children`). */
   columna?: boolean;
   children?: ReactNode;
 }
 
-export function PasoVideo({ numero, video, principal, onCambiar, columna = false, children }: Props) {
+export function PasoVideo({ numero, video, principal, onCambiar, publicacion, columna = false, children }: Props) {
   const elijoYo = video.pista !== null;
   return (
     <fieldset className={columna ? "paso paso-video paso-video--columna" : "paso paso-video"}>
@@ -113,7 +115,7 @@ export function PasoVideo({ numero, video, principal, onCambiar, columna = false
         </p>
         {children}
 
-        <GaleriaEstilos elegido={video.estilo} onElegir={(id) => onCambiar({ ...video, estilo: id as EstiloVideo })} />
+        <GaleriaEstilos elegido={video.estilo} publicacion={publicacion} onElegir={(id) => onCambiar({ ...video, estilo: id as EstiloVideo })} />
 
         <div className="segmentos musica-reel" role="radiogroup" aria-label="Música del video">
           <label className={!elijoYo ? "segmento segmento-activo" : "segmento"}>

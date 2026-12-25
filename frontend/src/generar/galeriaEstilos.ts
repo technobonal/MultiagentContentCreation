@@ -6,9 +6,16 @@
  * de los destacados (la persona ve lo que eligió sin abrir nada).
  */
 import { TONOS, type FichaEstilo, type Tono } from "@video/estilos/catalogo";
+import { recomendada, type Publicacion } from "./publicacion.ts";
 
 /** Cuántas tarjetas muestra el formulario; con más estilos aparece «Más estilos». */
 export const DESTACADOS = 2;
+
+/** R3 · Los recomendados para el tipo de publicación, primero (el resto conserva su orden). */
+export const ordenarPorPublicacion = (catalogo: readonly FichaEstilo[], publicacion: Publicacion | undefined): readonly FichaEstilo[] =>
+  publicacion === undefined
+    ? catalogo
+    : [...catalogo].sort((a, b) => Number(recomendada(b, publicacion)) - Number(recomendada(a, publicacion)));
 
 export function estilosDestacados(
   catalogo: readonly FichaEstilo[],

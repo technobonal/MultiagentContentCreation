@@ -320,3 +320,35 @@ def test_con_efecto_lleva_los_lugares_pedidos():
     assert reel_auto.con_efecto({"estilo": "poster_plano"}, ej)["efecto_en"] == ["cifra"]
     ej.eventos = [_plantilla()]
     assert "efecto_en" not in reel_auto.con_efecto({"estilo": "poster_plano"}, ej)
+
+
+def test_marca_reel_lleva_la_letra_pedida():
+    marca = reel_auto.marca_reel({"video": {"estilo": "zine", "efecto": "peluche", "efecto_en": ["cifra"]}})
+    assert marca == {"reel": "extra", "reel_estilo": "zine", "reel_efecto": "peluche", "reel_efecto_en": ["cifra"]}
+    import json
+    from pathlib import Path
+
+    from app.events.validador import comprobar_evento
+    grabacion = json.loads((Path(__file__).resolve().parents[2] / "contracts/recordings/b5_cifra_inventada.json").read_text("utf-8"))
+    evento = next(e for e in grabacion["eventos"] if e["tipo"] == "run_iniciada")
+    assert comprobar_evento({**evento, "payload": {**evento["payload"], **marca}}) == []
+    assert comprobar_evento({**evento, "payload": {**evento["payload"], **marca, "reel_efecto": "ninguno"}}) == []
+    assert comprobar_evento({**evento, "payload": {**evento["payload"], **marca, "reel_efecto": "fuego"}}) != []
+
+
+# ---------------------------------------------------------------- R3 · tipo de publicación en el Reel
+
+def test_los_enfoques_cubren_los_tipos_del_contrato():
+    import json
+    from pathlib import Path
+
+    from app.agentes.director_video import ENFOQUES
+    comun = json.loads((Path(__file__).resolve().parents[2] / "contracts/common.schema.json").read_text("utf-8"))
+    assert set(ENFOQUES) == set(comun["$defs"]["publicacion_id"]["enum"])
+
+
+def test_el_director_del_video_recibe_el_tipo_de_publicacion():
+    ejecucion, director = _ejecucion({"estilo": "poster_plano"}), _Director()
+    ejecucion.entrada["destino"] = {"publicacion": "promocion"}
+    _producir(ejecucion, director, _Render())
+    assert director.llamadas[0]["publicacion"] == "promocion"
