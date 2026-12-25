@@ -202,7 +202,7 @@ function Pantalla({
     // controles, siempre juntos y sin scroll), derecha «Equipo» (los agentes en vertical, en el orden del proceso).
     // En pantallas angostas se apilan: carrusel, equipo, revisión.
     <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={poster ? "poster" : reelSolo ? "reel" : undefined}
-      data-fase={vista.estado.final ? "final" : undefined}>
+      data-fase={vista.estado.final ? "final" : vista.estado.revision ? "decidir" : undefined}>
       {arriba && <div className="estudio-arriba">{arriba}</div>}
       <div className="columna-revision">
         {slideManual !== null ? (

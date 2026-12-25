@@ -66,8 +66,8 @@ const VOZ: Readonly<Record<Momento, { pose: Pose; frases: Frases }>> = {
     "pt-BR": ["Reescrevemos para dizer o que a fonte diz.", "Corrigido é melhor que inventado."],
   } },
   aprobacion: { pose: "senala", frases: {
-    es: ["Listo para que lo mires. Cada dato tiene su cita.", "Mirá el resultado: vos decidís."],
-    "pt-BR": ["Pronto para você olhar. Cada dado tem sua citação.", "Olhe o resultado: você decide."],
+    es: ["Ya puedes mirarlo. Tú decides si sale.", "Mira el resultado: tú decides."],
+    "pt-BR": ["Já pode olhar. Você decide se vai ao ar.", "Olhe o resultado: você decide."],
   } },
   aprobada: { pose: "sello", frases: {
     es: ["Sin fuente, no cuenta. Y acá todo tiene fuente.", "Verificado y aprobado. ¡A publicar!"],

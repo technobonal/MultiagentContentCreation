@@ -15,7 +15,7 @@ import time
 from collections import deque
 from collections.abc import Callable, Coroutine
 from dataclasses import asdict, is_dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from functools import lru_cache
 
@@ -86,6 +86,7 @@ class Ejecucion:
         self._pedido = None  # ("decidir", Decision) | ("reverificar", pedido); None = nada pendiente
         self._pedido_lista = asyncio.Event()
         self.reverificando = False  # True mientras el orquestador re-verifica un slide (el endpoint responde 409)
+        self.decidir_hasta: str | None = None  # UX1: cuándo vence la espera de la decisión (ISO); None = sin plazo
         self.rondas_reverif = 0  # cuántas re-verificaciones ya se corrieron (tope en config)
         # Guardado durante la re-verificación (2026-12-24): reloj inyectable y cuándo se guardó por última vez.
         self.reloj: Callable[[], float] = time.monotonic
@@ -215,6 +216,8 @@ class Ejecucion:
         Devuelve ("decidir", Decision) | ("reverificar", pedido), o None si venció sin nada. Una decisión final
         cierra la espera; una re-verificación la deja abierta para que el orquestador vuelva a esperar.
         """
+        vence = None if timeout is None else datetime.now(timezone.utc) + timedelta(seconds=timeout)
+        self.decidir_hasta = vence.isoformat(timespec="seconds") if vence else None
         try:
             await asyncio.wait_for(self._pedido_lista.wait(), timeout)
         except asyncio.TimeoutError:

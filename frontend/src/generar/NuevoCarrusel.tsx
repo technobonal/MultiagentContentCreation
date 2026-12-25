@@ -7,7 +7,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, elegirOrigen, conFotosVigentes, fotosVigentes, origenDeFotos, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltantes, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
+  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, elegirOrigen, conFotosVigentes, fotosVigentes, origenDeFotos, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltas, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
   subirFuente, tieneSubmenu,
   nombreCorto,
   resumenPedido,
@@ -26,6 +26,8 @@ import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
 import { Credito } from "./Credito.tsx";
 import { useFijoSiCabe } from "./fijoSiCabe.ts";
+import { autorDe, esNombreDeArchivo, recordarAutor } from "./autores.ts";
+import { irAlPaso } from "./irAlPaso.ts";
 
 // c5-7a · Remotion pesa: el panel del Reel se baja solo si se elige Reel.
 const VistaReel = lazy(() => import("./VistaReel.tsx"));
@@ -76,14 +78,13 @@ function recordarPermiso(nombre: string, permiso: PermisoFotos) {
 function leerGuardado(): Pedido {
   try {
     const crudo = localStorage.getItem(GUARDADO);
-    return crudo ? { ...INICIAL, ...(JSON.parse(crudo) as Partial<Pedido>), fotosSobrePdf: undefined } : INICIAL;
+    if (!crudo) return INICIAL;
+    const p: Pedido = { ...INICIAL, ...(JSON.parse(crudo) as Partial<Pedido>), fotosSobrePdf: undefined };
+    return esNombreDeArchivo(p.atribucion, p.fuente) ? { ...p, atribucion: autorDe(p.fuente) } : p;
   } catch {
     return INICIAL;
   }
 }
-
-/** Autor sugerido a partir del nombre del archivo («guia_scrum.pdf» → «guia scrum»). */
-const sugerirAutor = (nombre: string) => nombre.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
 
 export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: string) => void; enCurso: boolean }) {
   const [pedido, setPedido] = useState<Pedido>(leerGuardado);
@@ -120,7 +121,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         ...p,
         fuente: nombre,
         fotos: permisoDe(nombre),
-        atribucion: elegir ? sugerirAutor(nombre) : p.atribucion || sugerirAutor(nombre),
+        atribucion: nombre === p.fuente ? p.atribucion || autorDe(nombre) : autorDe(nombre),
       };
     });
   }
@@ -177,6 +178,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     setOcupado(null);
     if (!r.ok) return setError(r.error);
     localStorage.setItem(GUARDADO, JSON.stringify(pedido));
+    recordarAutor(pedido.fuente, pedido.atribucion);
     leerCupo();
     onIniciado(r.datos); // pasa a la pantalla «Construcción» del run
   }
@@ -207,11 +209,12 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
     cambiar({ poster: { plantilla: otro.id, formato: otro.formato ?? "poster_4x5", objetivo: otro.tipo_mensaje ?? "" } });
   }, [pedido.poster, posters]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const falta = faltantes(pedido, huecos.length > 0);
-  const listo = falta.length === 0 && ocupado === null;
+  const falta = faltas(pedido, huecos.length > 0);
+  // UX2 · Sin ningún documento todavía, los demás pasos no se pueden usar: aparecen cuando sube el primero.
+  const primeraVez = fuentes !== null && fuentes.length === 0;
 
   return (
-    <section className="nuevo-carrusel" aria-labelledby="titulo-nuevo">
+    <section className={primeraVez ? "nuevo-carrusel nuevo-carrusel-vacio" : "nuevo-carrusel"} aria-labelledby="titulo-nuevo">
       <h2 id="titulo-nuevo">{tituloEntrega(entrega)}</h2>
 
       {/* PO1-c5 · Qué se entrega: cinco tarjetas (radios nativos: teclado y lector de pantalla gratis). El Reel sale
@@ -233,13 +236,13 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
         <span className="paso-numero" aria-hidden="true">1</span>
         <div className="paso-cuerpo">
           <label htmlFor="nuevo-fuente" className="paso-titulo">
-            Fuente
+            Tu documento
           </label>
           <FuenteYFotos
             fuentes={fuentes}
             elegida={pedido.fuente}
             ocupado={ocupado === "iniciando"}
-            onElegir={(nombre) => cambiar({ fuente: nombre, atribucion: sugerirAutor(nombre), fotos: permisoDe(nombre) })}
+            onElegir={(nombre) => cambiar({ fuente: nombre, atribucion: autorDe(nombre), fotos: permisoDe(nombre) })}
             onSubirFuente={subir}
             onFotoSubida={(foto) => {
               // Soltada en la zona de Fuente: queda en tus fotos y entra sola al primer hueco libre de la tira.
@@ -254,13 +257,17 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             }}
           />
           {/* El permiso de sus fotos vive en el paso «Fotos» (OrigenFotos), con la otra mitad de la decisión. */}
+          {!primeraVez && (
           <div className="de-esta-fuente">
-            <p className="de-esta-fuente-titulo">De esta fuente</p>
+            <p className="de-esta-fuente-titulo">Sobre este documento</p>
             <Credito donde={dondeVaElCredito(pedido)} atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
           </div>
+          )}
         </div>
       </div>
 
+      {!primeraVez && (
+      <>
       {/* 2. Qué se publica (carrusel y, desde R3, Reel): primero el QUÉ, después el CÓMO. Chips de una línea; el ejemplo, solo del elegido
           (divulgación progresiva). Marca los diseños que le van en el paso 5. */}
       {!esPoster && (
@@ -479,7 +486,9 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
 
       <div className="accion-principal">
         <p className="accion-resumen">{resumenPedido(pedido, plantilla)}</p>
-        <button type="button" className="boton-play" disabled={!listo} onClick={() => void generar()}>
+        {/* Si falta algo, el botón no queda muerto: lleva al paso que falta y lo resalta. */}
+        <button type="button" className={falta.length > 0 ? "boton-play boton-play-falta" : "boton-play"} disabled={ocupado !== null}
+          onClick={() => (falta[0] ? irAlPaso(falta[0].paso) : void generar())}>
           <span aria-hidden="true">▶</span>{" "}
           {ocupado === "iniciando" ? "Iniciando…" : enCurso ? "Generar otro" : rotuloGenerar(entrega)}
         </button>
@@ -489,7 +498,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
               {error}
             </span>
           ) : falta.length > 0 ? (
-            falta[0]
+            falta[0]?.texto
           ) : (
             <>
               {entrega === "reel" // c5-8a: el Reel solo lo escribe UN Director, en segundos
@@ -502,6 +511,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           )}
         </p>
       </div>
+      </>
+      )}
     </section>
   );
 }

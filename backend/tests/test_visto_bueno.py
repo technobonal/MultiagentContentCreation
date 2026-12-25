@@ -89,11 +89,13 @@ def test_el_endpoint_bloquea_en_rojo_y_el_run_sigue_esperando(falsos, registro):
 def test_el_informe_es_el_mismo_semaforo_y_un_run_inexistente_es_404(falsos, registro):
     async def escenario():
         ej = await _run_esperando(registro)
+        ej.decidir_hasta = "2026-12-26T12:00:00+00:00"  # UX1: lo pone `esperar_pedido`; la pantalla lo muestra
         async with cliente_http() as c:
             return ej, await c.get(f"/api/runs/{ej.run_id}/informe"), await c.get("/api/runs/run_noexiste/informe")
 
     ej, bien, mal = correr(escenario())
-    assert bien.status_code == 200 and bien.json() == {**informe(ej.eventos), "reverificando": False, "reanudada": False}
+    esperado = {**informe(ej.eventos), "reverificando": False, "reanudada": False, "decidir_hasta": ej.decidir_hasta}
+    assert bien.status_code == 200 and bien.json() == esperado
     assert bien.json()["visto_bueno"]
     assert mal.status_code == 404
 

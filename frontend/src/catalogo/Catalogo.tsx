@@ -140,15 +140,11 @@ export default function Catalogo() {
 
       <Bloque titulo="Semáforo">
         <div className="catalogo-grilla">
+          <InformeSemaforo mensaje={{ listo: true, titulo: "Listo para publicar", detalle: "Sus 9 datos tienen respaldo en tu fuente.", pendientes: [] }} avisos={[]} />
           <InformeSemaforo
-            informe={{ visto_bueno: true, generales: [], slides: [{ slide: 1, color: "verde", motivos: [], avisos: [] }] }}
-          />
-          <InformeSemaforo
-            informe={{
-              visto_bueno: false,
-              generales: ["Un slide sin cita literal de la fuente."],
-              slides: [{ slide: 3, color: "rojo", motivos: ["x"], avisos: ["y"] }],
-            }}
+            mensaje={{ listo: false, titulo: "Te falta 1 arreglo", detalle: "", pendientes: [{ slide: 3, porque: "El título no entra.", otros: 1 }] }}
+            avisos={[5]}
+            onVer={() => undefined}
           />
         </div>
       </Bloque>

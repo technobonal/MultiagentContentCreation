@@ -554,3 +554,21 @@ def test_durante_la_reverificacion_el_run_se_guarda_a_medida_que_salen_eventos(c
         return guardados
 
     assert asyncio.run(escenario()) == [2, 4]
+
+
+def test_mientras_espera_dice_hasta_cuando_se_puede_decidir():
+    """UX1: la pantalla muestra el plazo; sin límite no hay fecha."""
+    from datetime import datetime, timedelta, timezone
+
+    async def esperar(timeout):
+        e = Ejecucion("run_plazo", {}, None, "real")
+        e.abrir_decision()
+        espera = asyncio.create_task(e.esperar_pedido(timeout))
+        await asyncio.sleep(0)
+        e.registrar_decision("d")
+        await espera
+        return e.decidir_hasta
+
+    falta = datetime.fromisoformat(asyncio.run(esperar(3600))) - datetime.now(timezone.utc)
+    assert timedelta(minutes=59) < falta <= timedelta(hours=1)
+    assert asyncio.run(esperar(None)) is None

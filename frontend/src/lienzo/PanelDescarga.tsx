@@ -13,6 +13,7 @@
  * System design (SPEC §11): cada fila entera es un botón (blanco grande para el dedo, foco visible, `aria-busy` con
  * el indicador «trabajando»); una sola descarga a la vez. Sumar un destino es sumar una fila.
  */
+import { AccesoFijo } from "./AccesoFijo.tsx";
 import { useState, type ReactNode } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { esPoster, piezaVisible } from "./fase.ts";
@@ -153,6 +154,7 @@ export function PanelDescarga({
 
   return (
     <section className="panel-descarga" aria-labelledby="titulo-descarga">
+      <AccesoFijo destino=".panel-descarga" tono="listo" texto={reelSolo ? "Tu Reel está aprobado" : poster ? "Tu póster está listo" : "Tu carrusel está listo"} boton="Descargar" />
       <h2 id="titulo-descarga">Descargar para publicar</h2>
       <p className="panel-descarga-ayuda">
         {reelSolo

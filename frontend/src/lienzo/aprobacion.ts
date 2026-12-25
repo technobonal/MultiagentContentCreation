@@ -39,6 +39,8 @@ export interface Informe {
   readonly reverificando?: boolean;
   /** El servidor se reinició mientras esperaba: solo se puede aprobar, editar o rechazar (sin re-verificar ni asesor). */
   readonly reanudada?: boolean;
+  /** UX1: hasta cuándo se puede decidir (ISO); null = sin plazo. La grabación local no lo trae. */
+  readonly decidir_hasta?: string | null;
 }
 
 /** Hace falta una excepción si el servidor no da el visto bueno o si la persona editó algo (no se re-verifica). */

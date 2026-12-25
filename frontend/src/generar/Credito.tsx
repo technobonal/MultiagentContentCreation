@@ -3,6 +3,7 @@
  * y la licencia (lista con las comunes + «Otra…»). Si falta algo arranca abierto: lo que bloquea ▶ no se esconde.
  */
 import { useState } from "react";
+import { autoresUsados } from "./autores.ts";
 import { creditoValido, LICENCIAS, OTRA, opcionLicencia, resumenCredito } from "./credito.ts";
 
 interface Props {
@@ -45,8 +46,8 @@ export function Credito({ donde = "el último slide", atribucion, licencia, onCa
     <div className="credito-abierto" id="credito-campos">
       <div className="fila-credito">
         <label>
-          Autor de la fuente <span className="ayuda">(va en {donde})</span>
-          <input value={atribucion} onChange={(e) => onCambiar({ atribucion: e.currentTarget.value })} />
+          ¿Quién lo escribió? <span className="ayuda">(va en {donde})</span>
+          <input value={atribucion} list="autores-usados" placeholder="Una persona, una marca o una institución" onChange={(e) => onCambiar({ atribucion: e.currentTarget.value })} />
         </label>
         <label>
           Licencia
@@ -67,6 +68,7 @@ export function Credito({ donde = "el último slide", atribucion, licencia, onCa
           </select>
         </label>
       </div>
+      <datalist id="autores-usados">{autoresUsados().map((a) => <option key={a} value={a} />)}</datalist>
       {opcion === OTRA && (
         <label className="credito-otra">
           ¿Cuál licencia?

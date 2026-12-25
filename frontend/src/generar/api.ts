@@ -216,9 +216,9 @@ export const esPdf = (nombre: string) => nombre.toLowerCase().endsWith(".pdf");
 /** Qué tarjeta de fotos está elegida. null = hay un PDF nuevo y falta decidir. */
 export function origenDeFotos(p: Pedido): OrigenFotos | null {
   const elegido = p.origenFotos === "pdf" ? undefined : p.origenFotos;
-  if (!esPdf(p.fuente)) return elegido ?? "mias";
-  if (p.fotos === "si") return "pdf";
-  if (p.fotos === "pendiente") return null;
+  if (esPdf(p.fuente) && p.fotos === "si") return "pdf";
+  if (esPdf(p.fuente) && p.fotos === "pendiente") return null;
+  // Sin elegir nada: las fotos que ya puso o ninguna (UX2: cinco huecos vacíos parecían obligatorios).
   return elegido ?? (Object.keys(p.fotosPorSlide ?? {}).length > 0 ? "mias" : "ninguna");
 }
 
@@ -412,22 +412,33 @@ export function dondeVaElCredito(p: Pedido): string {
   return esReelSolo(p) ? "el pie del Reel" : p.pieza === "poster" ? "el pie del póster" : "el último slide";
 }
 
-/** `conFotos`: el diseño elegido tiene lugar para fotos (un póster podría no tenerlo: ahí no hay nada que decidir). */
-export function faltantes(p: Pedido, conFotos = true): string[] {
-  const f: string[] = [];
-  if (!p.fuente) f.push("Elegí o subí una fuente.");
-  if (p.atribucion.trim().length < 2) f.push(`Escribí quién es el autor de la fuente (va en ${dondeVaElCredito(p)}).`);
-  if (p.licencia.trim().length < 2) f.push("Escribí la licencia de la fuente.");
+/** Un dato que falta para generar y el paso del formulario donde se completa (UX2: el aviso lleva hasta ahí). */
+export interface Falta {
+  readonly texto: string;
+  /** Selector del paso en la pantalla «Crear». */
+  readonly paso: ".paso-fuente" | ".de-esta-fuente" | ".paso-plantilla" | ".paso-enlace" | ".paso-fotos";
+}
+
+/** Lo que falta para poder generar, en el orden de la pantalla ([] = listo). */
+export function faltas(p: Pedido, conFotos = true): Falta[] {
+  const f: Falta[] = [];
+  if (!p.fuente) f.push({ texto: "Sube o elige tu documento.", paso: ".paso-fuente" });
+  if (p.atribucion.trim().length < 2)
+    f.push({ texto: `Escribe quién es el autor del documento (va en ${dondeVaElCredito(p)}).`, paso: ".de-esta-fuente" });
+  if (p.licencia.trim().length < 2) f.push({ texto: "Escribe la licencia del documento.", paso: ".de-esta-fuente" });
   if (p.pieza === "poster") {
-    if (!p.poster) f.push("Elegí el tipo de póster.");
-    if (!enlaceValido(p.enlace)) f.push("El enlace tiene que empezar con https:// (o dejalo vacío).");
+    if (!p.poster) f.push({ texto: "Elige el tipo de póster.", paso: ".paso-plantilla" });
+    if (!enlaceValido(p.enlace)) f.push({ texto: "El enlace tiene que empezar con https:// (o déjalo vacío).", paso: ".paso-enlace" });
   }
   if (!conFotos) return f;
-  if (esPdf(p.fuente) && p.fotos === "pendiente") f.push("Elige de dónde salen las fotos: del PDF, tuyas o sin fotos.");
+  if (esPdf(p.fuente) && p.fotos === "pendiente")
+    f.push({ texto: "Elige de dónde salen las fotos: del PDF, tuyas o sin fotos.", paso: ".paso-fotos" });
   if (esPdf(p.fuente) && p.fotos === "si" && p.licenciaFotos.trim().length < 2)
-    f.push("Escribe la licencia de las fotos (por ejemplo «Fotos propias del autor»).");
+    f.push({ texto: "Escribe la licencia de las fotos (por ejemplo «Fotos propias del autor»).", paso: ".paso-fotos" });
   return f;
 }
+
+export const faltantes = (p: Pedido, conFotos = true): string[] => faltas(p, conFotos).map((f) => f.texto);
 
 export async function iniciarRun(p: Pedido, llamar: Llamar = fetch): Promise<Respuesta<string>> {
   const r = await pedir<{ run_id: string }>(

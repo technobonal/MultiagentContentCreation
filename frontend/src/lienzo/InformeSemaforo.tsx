@@ -1,49 +1,57 @@
 /**
- * InformeSemaforo.tsx — El semáforo por slide que calcula el servidor (GET /api/runs/{id}/informe).
- * Solo lo muestra: quien decide si se puede aprobar es el servidor.
+ * InformeSemaforo.tsx — UX1 · Cómo quedó la pieza, en un solo mensaje (`mensajeDecision.ts`): el titular, la razón y,
+ * si falta algo, una fila por arreglo con su botón. Quien decide si se puede aprobar es el servidor.
  */
 import { UNIDAD_SLIDE, type Unidad } from "./fase.ts";
-import type { Informe } from "./aprobacion.ts";
+import { textoPlazo, type MensajeDecision } from "./mensajeDecision.ts";
 
-const AYUDA =
-  "Verde significa que pasó los controles, no que sea verdad: el revisor puede equivocarse. " +
-  "Para cambiar un texto, tocá su miniatura y usá «Verificar mi cambio»: se vuelve a verificar contra la fuente.";
+interface Props {
+  readonly mensaje: MensajeDecision;
+  /** Slides con observaciones que no impiden aprobar. */
+  readonly avisos: readonly number[];
+  readonly hasta?: string | null;
+  readonly unidad?: Unidad;
+  /** La pieza tiene más de una página: cada arreglo dice cuál es. */
+  readonly varios?: boolean;
+  readonly onVer?: (slide: number) => void;
+}
 
-export function InformeSemaforo({ informe, unidad = UNIDAD_SLIDE }: { informe: Informe; unidad?: Unidad }) {
-  const rojos = informe.slides.filter((s) => s.color === "rojo").map((s) => s.slide);
-  const avisos = informe.slides.filter((s) => s.avisos.length > 0).map((s) => s.slide);
+export function InformeSemaforo({ mensaje, avisos, hasta, unidad = UNIDAD_SLIDE, varios = true, onVer }: Props) {
+  const plazo = textoPlazo(hasta);
   return (
-    <section className="semaforo" aria-label="Informe de revisión">
-      <p className={`semaforo-resumen semaforo-${informe.visto_bueno ? "verde" : "rojo"}`}>
-        <span>{informe.visto_bueno ? "✓ Con visto bueno" : "✕ Sin visto bueno"}</span>
-        {/* Lo que antes eran dos párrafos fijos ahora vive en un ⓘ: a mano, sin ocupar la tarjeta. */}
-        <span className="semaforo-info" tabIndex={0} role="note" aria-label={AYUDA} title={AYUDA}>
-          i
-        </span>
-      </p>
-      {informe.nada_que_verificar && (
-        <p className="semaforo-motivo">
-          Nada que corregir: el póster no tiene fechas, lugares, ofertas ni cifras que verificar contra la fuente.
-        </p>
-      )}
-      {informe.generales.map((m) => (
-        <p key={m} className="semaforo-motivo">
-          {m}
-        </p>
-      ))}
-      {/* Sin lista slide por slide: el color de cada uno ya está en la barra de abajo (1–6) y el porqué, en la
-          revisión del slide. Acá solo el resumen y cómo llegar al detalle. */}
-      {rojos.length > 0 && (
-        <p className="semaforo-motivo">
-          {rojos.length === 1 ? `${unidad.uno} en rojo` : `${unidad.uno}s en rojo`}: {rojos.join(", ")}. Tocá su número en la barra de
-          abajo para ver el porqué y corregirlo.
-        </p>
+    <section className="semaforo" aria-label="Cómo quedó">
+      <div className={`decision-mensaje decision-${mensaje.listo ? "listo" : "falta"}`}>
+        <span className="decision-icono" aria-hidden="true">{mensaje.listo ? "✓" : "!"}</span>
+        <div>
+          <p className="decision-titulo">{mensaje.titulo}</p>
+          {mensaje.detalle && <p className="decision-detalle">{mensaje.detalle}</p>}
+        </div>
+      </div>
+      {mensaje.pendientes.length > 0 && (
+        <ul className="decision-pendientes">
+          {mensaje.pendientes.map((p) => (
+            <li key={p.slide}>
+              <p>
+                {varios && <strong>{unidad.uno} {p.slide}. </strong>}
+                {p.porque}
+                {p.otros > 0 && <span className="decision-otros"> (y {p.otros} más)</span>}
+              </p>
+              {onVer && (
+                <button type="button" className="boton boton--secundaria boton--chico" onClick={() => onVer(p.slide)}
+                  aria-label={`Arreglar ${unidad.el} ${p.slide}`}>
+                  Arreglar
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
       {avisos.length > 0 && (
-        <p className="semaforo-motivo semaforo-aviso">
-          Avisos (no bloquean) en {avisos.length === 1 ? unidad.el : unidad.los} {avisos.join(", ")}.
+        <p className="decision-detalle">
+          Hay sugerencias que no impiden aprobar en {avisos.length === 1 ? unidad.el : unidad.los} {avisos.join(", ")}.
         </p>
       )}
+      {plazo && <p className="decision-detalle">{plazo}</p>}
     </section>
   );
 }

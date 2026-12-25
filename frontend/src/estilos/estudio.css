@@ -991,3 +991,115 @@
 .aviso-kira .boton {
   margin-top: var(--esp-2);
 }
+
+/* UX1 · Decidir: un solo mensaje. Fondo teñido sin borde ni halo; el ícono y las palabras dicen lo mismo que el color. */
+.decision-mensaje {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3);
+  border-radius: 10px;
+}
+
+.decision-listo {
+  background: color-mix(in srgb, var(--estado-ok) 16%, transparent);
+}
+
+.decision-falta {
+  background: color-mix(in srgb, var(--error) 16%, transparent);
+}
+
+.decision-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 800;
+  color: var(--texto-sobre-acento);
+}
+
+.decision-listo .decision-icono {
+  background: var(--estado-ok);
+}
+
+.decision-falta .decision-icono {
+  background: var(--error);
+}
+
+.decision-titulo {
+  font-size: var(--letra-cuerpo);
+  font-weight: 700;
+}
+
+.decision-detalle,
+.decision-otros {
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.semaforo .decision-pendientes {
+  display: grid;
+  gap: var(--esp-2);
+  margin: 0;
+}
+
+.decision-pendientes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  font-size: var(--letra-detalle);
+}
+
+.decision-pendientes li p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.decision-pendientes button {
+  flex: none;
+}
+
+/* Aprobar sin arreglar es la salida, no el camino: a todo el ancho pero al final. */
+.pantalla-estudio .barra-botones .boton-sin-arreglar {
+  grid-column: 1 / -1;
+  order: 2;
+}
+
+/* Barra de acceso: solo en una columna, donde el panel queda debajo del lienzo. */
+.acceso-fijo {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  /* Cuando le toca a la persona (decidir o descargar), su panel sube antes que el equipo. */
+  .pantalla-estudio[data-fase] .columna-revision {
+    order: 2;
+  }
+
+  .pantalla-estudio[data-fase] .columna-equipo {
+    order: 3;
+  }
+
+  .acceso-fijo {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    padding: var(--esp-3) var(--esp-4) calc(var(--esp-3) + env(safe-area-inset-bottom));
+    background: var(--fondo);
+    border-top: 2px solid transparent;
+    border-image: var(--acento-grad) 1;
+    font-weight: 700;
+  }
+
+  .acceso-fijo button {
+    flex: none;
+    min-height: 44px;
+  }
+}

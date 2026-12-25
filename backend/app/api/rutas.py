@@ -417,7 +417,7 @@ async def informe_de_run(run_id: str, request: Request, registro: RegistroRuns =
     # `reverificando`: la tarjeta del slide sabe cuándo terminó «Corregir con el agente» para mostrar el resultado.
     # `reanudada`: después de un reinicio la pantalla oculta re-verificar y el asesor (el servidor los rechaza).
     return {**informe(ejecucion.eventos), "reverificando": ejecucion.reverificacion_en_curso,
-            "reanudada": ejecucion.reanudada}
+            "reanudada": ejecucion.reanudada, "decidir_hasta": ejecucion.decidir_hasta}
 
 
 def _leccion_dict(lec: lecc.Leccion) -> dict:

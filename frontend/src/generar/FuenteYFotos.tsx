@@ -64,23 +64,23 @@ export function FuenteYFotos({ fuentes, elegida, onElegir, onSubirFuente, onFoto
 
   return (
     <div className="fuente-unificada">
+      {/* Sin documentos no hay nada que elegir: queda solo la zona para subir. */}
+      {fuentes?.length !== 0 && (
       <select
         id="nuevo-fuente"
         className="fuente-select"
         value={elegida}
-        disabled={fuentes === null || fuentes.length === 0}
+        disabled={fuentes === null}
         onChange={(e) => onElegir(e.currentTarget.value)}
       >
         {fuentes === null && <option>Cargando…</option>}
-        {fuentes?.length === 0 && (
-          <option value="">Todavía no hay fuentes: soltá una abajo</option>
-        )}
         {fuentes?.map((f) => (
           <option key={f.nombre} value={f.nombre}>
             {f.nombre} · {f.tipo.toUpperCase()} · {KB(f.bytes)}
           </option>
         ))}
       </select>
+      )}
       {vence && <p className="zona-ayuda zona-vence">{vence}</p>}
 
       <button
@@ -107,12 +107,12 @@ export function FuenteYFotos({ fuentes, elegida, onElegir, onSubirFuente, onFoto
           {subiendo ? (
             <>Subiendo «{subiendo}»…</>
           ) : encima ? (
-            <strong>Soltalo acá</strong>
+            <strong>Suéltalo aquí</strong>
           ) : (
             <>
-              <strong>Soltá tus archivos o tocá para elegir</strong>
+              <strong>{fuentes?.length === 0 ? "Sube tu primer documento" : "Suelta tus archivos o toca para elegir"}</strong>
               <span className="zona-ayuda">
-                Fuente: PDF, TXT o MD · Fotos: JPG o PNG
+                Documento: PDF, TXT o MD · Fotos: JPG o PNG
               </span>
             </>
           )}

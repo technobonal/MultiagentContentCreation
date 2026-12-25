@@ -1376,6 +1376,17 @@
   padding: var(--esp-3) var(--esp-4);
 }
 
+/* En el móvil, el texto largo de una licencia no ensancha el campo más que su tarjeta. */
+.de-esta-fuente select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.de-esta-fuente label {
+  min-width: 0;
+}
+
 /* Lo que ya no hace falta repetir: el rótulo «Crédito» vive en el título de la tarjeta. */
 .de-esta-fuente .credito-rotulo {
   font-size: var(--letra-chica);
@@ -2414,4 +2425,33 @@
 @media (prefers-reduced-motion: reduce) {
   .lugar-reel { transition: none; }
   .lugar-reel:active { transform: none; }
+}
+
+/* UX2 · Al botón le falta un dato: se ve apagado, pero se puede tocar y lleva al paso. */
+.boton-play-falta {
+  opacity: 0.6;
+}
+
+/* El paso que falta se ilumina un momento cuando el botón lleva hasta él. */
+.paso-falta {
+  border-radius: 12px;
+  animation: paso-falta 1.6s ease-out;
+}
+
+@keyframes paso-falta {
+  0%, 60% { background: rgb(139 92 246 / 0.28); }
+  100% { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paso-falta { animation: none; background: rgb(139 92 246 / 0.18); }
+}
+
+/* Primera vez: solo qué crear y subir el documento, en una columna. */
+.nuevo-carrusel.nuevo-carrusel-vacio {
+  grid-template: "titulo" auto "pieza" auto "fuente" auto / minmax(0, 1fr);
+}
+
+.nuevo-carrusel-vacio .zona-soltar {
+  min-height: 120px;
 }

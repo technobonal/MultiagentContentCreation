@@ -4,8 +4,8 @@
  * y los botones «Aprobar» / «Aprobar con cambios» y «Rechazar» (que pide el motivo). Los eventos `editada`,
  * `aprobada`, `rechazada` y `run_finalizada` los
  * emite el servidor y llegan por el SSE: el panel solo envía la decisión y muestra los motivos si la rechaza.
- * Arriba va el semáforo del servidor; en rojo (o si hay ediciones, que no se re-verifican) solo se puede aprobar
- * escribiendo una excepción, y el run queda marcado «sin visto bueno».
+ * Arriba va UN mensaje con lo que dice el semáforo del servidor (UX1, `mensajeDecision.ts`). En rojo lo principal es
+ * arreglar; «Aprobar sin arreglar» queda detrás de un paso, pide el motivo y el run queda marcado «sin visto bueno».
  */
 import { useEffect, useRef, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
@@ -23,6 +23,8 @@ import {
 } from "./aprobacion.ts";
 import type { CuerpoDecision, CuerpoRechazo, Informe } from "./aprobacion.ts";
 import { InformeSemaforo } from "./InformeSemaforo.tsx";
+import { AccesoFijo } from "./AccesoFijo.tsx";
+import { mensajeDecision } from "./mensajeDecision.ts";
 import { cuerpoTodosLosRojos, esTopeReverificacion, pedirReverificacion, resumenTodosLosRojos } from "./reverificar.ts";
 import { FormularioRechazo } from "./FormularioRechazo.tsx";
 import { BarraDecision } from "./BarraDecision.tsx";
@@ -55,6 +57,7 @@ export function PanelAprobacion({
   // undefined: cargando; null: no se pudo obtener.
   const [informe, setInforme] = useState<Informe | null | undefined>(undefined);
   const [excepcion, setExcepcion] = useState("");
+  const [sinArreglar, setSinArreglar] = useState(false); // la persona abrió «Aprobar sin arreglar»
   const [intento, setIntento] = useState(0);
   // Asesor: null = sin pedir; "confirmando" = mostrando el aviso; "consultando" = esperando a Cloudflare.
   const [consejo, setConsejo] = useState<null | "confirmando" | "consultando">(null);
@@ -144,6 +147,14 @@ export function PanelAprobacion({
         </aside>
       );
     }
+    // El plazo venció sin decisión: se dice, en vez de dejar la pantalla sin panel ni explicación.
+    if (estado.decision === null && estado.final?.estado_final === "requiere_humano") {
+      return (
+        <aside className="panel-aprobacion panel-aprobacion-cerrado" role="status">
+          Se venció el plazo para decidir y este {nombrePieza(estado)} quedó sin aprobar. Para publicarlo, crea otro con la misma fuente.
+        </aside>
+      );
+    }
     const n = estado.ediciones.length;
     if (n === 0) return null;
     return (
@@ -183,6 +194,12 @@ export function PanelAprobacion({
     else setMotivos(r.motivos);
   }
 
+  // Ir a un slide y dejarlo a la vista: en el celular su revisión queda arriba de este panel, fuera de la pantalla.
+  function verSlide(slide: number) {
+    onIrSlide?.(slide);
+    window.setTimeout(() => document.querySelector(".revision-slide")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }), 60);
+  }
+
   async function corregirTodos(cuerpo: NonNullable<ReturnType<typeof cuerpoTodosLosRojos>>) {
     setMotivos([]);
     setResumenTodos(null);
@@ -212,6 +229,7 @@ export function PanelAprobacion({
   // PO1-c5: la pantalla nombra lo que la persona pidió (carrusel, póster o Reel).
   const pieza = nombrePieza(estado);
   const reel = piezaVisible(estado) === "reel";
+  const mensaje = informe ? mensajeDecision(informe, sello) : null;
   const aprobar = reel ? "✓ Aprobar y hacer el Reel" : `✓ Aprobar ${pieza}`;
 
   return (
@@ -219,18 +237,9 @@ export function PanelAprobacion({
       <h2>{rechazo === null ? `Decidir el ${pieza}` : `Rechazar el ${pieza}`}</h2>
       {reel && rechazo === null && (
         <p className="panel-descarga-ayuda">
-          Mirá tu Reel: cada texto ya está verificado contra la fuente. Al aprobarlo, se hace el video final.
+          Mira tu Reel: cada texto ya está verificado contra la fuente. Al aprobarlo, se hace el video final.
         </p>
       )}
-      <p
-        className="panel-aprobacion-sello"
-        title={`${sello.afirmaciones_respaldadas} de ${sello.afirmaciones_totales} afirmaciones respaldadas por la fuente`}
-      >
-        Sello {sello.afirmaciones_respaldadas}/{sello.afirmaciones_totales}
-        {estado.revision.hallazgos_abiertos > 0 && (
-          <span className="panel-aprobacion-abiertos"> · {estado.revision.hallazgos_abiertos} abierto(s)</span>
-        )}
-      </p>
       {rechazo !== null && (
         <FormularioRechazo
           valor={rechazo}
@@ -245,7 +254,7 @@ export function PanelAprobacion({
         <div className="aviso-kira" role="status">
           <img src={POSES_KIRA.senala.href} alt="" className="aviso-kira-pose" />
           <p>
-            <strong>Kira:</strong> ¿Era solo el color o las letras? Aprobalo y cambialos después en «Colores» y «Letras
+            <strong>Kira:</strong> ¿Era solo el color o las letras? Apruébalo y cámbialos después en «Colores» y «Letras
             del carrusel»: no se pierde nada de lo verificado.{" "}
             <button type="button" className="boton boton--secundaria boton--chico" onClick={() => setRechazo(null)}>
               Volver a aprobar
@@ -265,18 +274,21 @@ export function PanelAprobacion({
       )}
       {informe?.reanudada && (
         <p className="panel-aprobacion-aviso" role="status">
-          El servidor se reinició mientras este {pieza} esperaba tu decisión: podés aprobarlo, editarlo o rechazarlo,
-          pero ya no re-verificarlo, pedir opinión al asesor ni revisar las fotos.
+          El servidor se reinició mientras este {pieza} esperaba tu decisión: puedes aprobarlo, editarlo o rechazarlo,
+          pero ya no volver a verificarlo, pedir opinión al asesor ni revisar las fotos.
         </p>
       )}
-      {informe && <InformeSemaforo informe={informe} unidad={unidadDe(estado)} />}
+      {informe && mensaje && rechazo === null && todos === null && (
+        <InformeSemaforo mensaje={mensaje} avisos={informe.slides.filter((s) => s.avisos.length > 0).map((s) => s.slide)}
+          hasta={informe.decidir_hasta} unidad={unidadDe(estado)} varios={informe.slides.length > 1} onVer={onIrSlide ? verSlide : undefined} />
+      )}
       {informe && !informe.reanudada && rechazo === null && (() => {
         const cuerpo = cuerpoTodosLosRojos(informe);
         const u = unidadDe(estado);
         if (todos !== null) {
           return (
             <p className="panel-todos-rojos-estado" role="status" aria-live="polite">
-              El agente está corrigiendo {todos.length} {u.varios} en rojo…
+              El agente está corrigiendo {todos.length} {u.varios}…
             </p>
           );
         }
@@ -291,7 +303,7 @@ export function PanelAprobacion({
                 onClick={() => void corregirTodos(cuerpo)}
                 title={`El agente reescribe y vuelve a verificar ${u.los} en rojo de una vez (usa una sola re-verificación).`}
               >
-                Corregir todos los rojos ({cuerpo.slides.length})
+                ✨ Corregir {unidadDe(estado).los} {cuerpo.slides.length} con el agente
               </button>
             )}
           </>
@@ -305,14 +317,14 @@ export function PanelAprobacion({
             <p className={`panel-asesor-resumen ${revisionVisual.alertas.length > 0 ? "panel-asesor-con-alertas" : ""}`}>
               {revisionVisual.alertas.length === 0
                 ? `El crítico visual miró ${revisionVisual.slides_revisados} slide(s) con foto y no vio problemas. Eso no es una aprobación.`
-                : `El crítico visual marcó ${revisionVisual.alertas.length} problema(s) en las fotos: mirá ${unidadDe(estado).cada} en rojo.`}
+                : `El crítico visual marcó ${revisionVisual.alertas.length} problema(s) en las fotos: mira ${unidadDe(estado).cada} en rojo.`}
             </p>
           )}
           {asesor && (
             <p className={`panel-asesor-resumen ${asesor.alertas.length > 0 ? "panel-asesor-con-alertas" : ""}`}>
               {asesor.alertas.length === 0
                 ? `El asesor revisó ${asesor.frases_revisadas} frase(s) y no marcó ninguna. Eso no es una aprobación.`
-                : `El asesor marcó ${asesor.alertas.length} frase(s): mirá ${unidadDe(estado).cada} en rojo para ver su consejo.`}
+                : `El asesor marcó ${asesor.alertas.length} frase(s): mira ${unidadDe(estado).cada} en rojo para ver su consejo.`}
             </p>
           )}
           {consejo === "confirmando" && (
@@ -363,15 +375,16 @@ export function PanelAprobacion({
         respaldadas={sello.afirmaciones_respaldadas}
         totales={sello.afirmaciones_totales}
         slideActivo={slideActivo}
-        onIrSlide={(s) => onIrSlide?.(s)}
+        onIrSlide={verSlide}
         campo={
-          rechazo === null && enRojo ? (
+          rechazo === null && enRojo && sinArreglar ? (
             <label className="barra-excepcion">
-              Hay {unidadDe(estado).varios} en rojo. Para aprobar el {pieza} igual, escribí por qué:
+              ¿Por qué lo apruebas así? Queda registrado que se publicó sin arreglar.
               <input
                 type="text"
                 maxLength={400}
-                placeholder="Ej.: el folleto es de marketing; revisé los rojos a mano"
+                placeholder="Ej.: lo revisé a mano y está bien"
+                autoFocus
                 value={excepcion}
                 disabled={enviando}
                 onChange={(e) => setExcepcion(e.currentTarget.value)}
@@ -419,16 +432,23 @@ export function PanelAprobacion({
                 <span aria-hidden="true">👁</span> {mirando ? "Mirando…" : "Revisar fotos"}
               </button>
             )}
-            {/* El único botón verde de toda la pantalla: cierra el carrusel. */}
+            {/* En verde, el único botón verde de la pantalla: cierra la pieza. En rojo, aprobar así es la salida
+                secundaria: primero se abre, después pide el motivo. */}
+            {enRojo && !sinArreglar ? (
+              <button type="button" className="boton boton--sutil boton-sin-arreglar" disabled={trabajando} onClick={() => setSinArreglar(true)}>
+                Aprobar sin arreglar…
+              </button>
+            ) : (
             <button
               type="button"
-              className="boton boton--decision boton--grande"
+              className={enRojo ? "boton boton--secundaria boton-sin-arreglar" : "boton boton--decision boton--grande"}
               aria-busy={enviando}
               disabled={trabajando || !informe || (enRojo && excepcion.trim() === "")}
               onClick={() => void decidir(cuerpoDecision(estado, {}, comentario, enRojo ? excepcion : ""))}
             >
-              {enviando ? "Enviando…" : enRojo ? `${aprobar} igual` : aprobar}
+              {enviando ? "Enviando…" : enRojo ? "Aprobar sin arreglar" : aprobar}
             </button>
+            )}
           </>
         ) : (
           <>
@@ -455,6 +475,10 @@ export function PanelAprobacion({
           </>
         )}
       </BarraDecision>
+      {mensaje && rechazo === null && (
+        <AccesoFijo destino=".panel-aprobacion" tono={mensaje.listo ? "listo" : "falta"} texto={mensaje.titulo}
+          boton={mensaje.listo ? "Decidir" : "Ver qué falta"} />
+      )}
     </aside>
   );
 }

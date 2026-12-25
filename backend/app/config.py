@@ -325,8 +325,9 @@ if LLM_CALIBRACION_COLCHON < 1:  # un colchón menor que 1 reservaría MENOS de 
 APROBACION_HUMANA = _booleano(os.environ.get("APROBACION_HUMANA", ""), True)
 
 # Segundos que el run espera esa decisión (el tope RUN_TIMEOUT_SEG solo cubre el trabajo de los agentes, no esta espera).
-# Si vence, el run termina con estado `requiere_humano` y libera su cupo. 0 o menos = espera sin límite.
-APROBACION_TIMEOUT_SEG = float(os.environ.get("APROBACION_TIMEOUT_SEG", "900"))
+# Si vence, el run termina con estado `requiere_humano`. 0 o menos = espera sin límite. 24 h (UX1; eran 15 minutos y la
+# pieza se perdía sin aviso): esperar a una persona no ocupa un turno de generación, y la pantalla muestra el plazo.
+APROBACION_TIMEOUT_SEG = float(os.environ.get("APROBACION_TIMEOUT_SEG", "86400"))
 
 # Re-verificación a pedido (A5): cuántas veces se puede volver a verificar un slide en un mismo run antes de que
 # solo queden aprobar-con-excepción o rechazar. En modo «agente» cada pedido corre un ciclo interno de este tope.

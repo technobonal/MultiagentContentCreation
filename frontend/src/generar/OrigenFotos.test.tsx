@@ -20,10 +20,11 @@ afterEach(() => {
 });
 
 describe("de dónde salen las fotos", () => {
-  it("con un PDF nuevo no hay nada marcado y falta decidir; sin PDF, son las tuyas", () => {
+  it("con un PDF nuevo no hay nada marcado y falta decidir; sin PDF, ninguna hasta que ponga alguna", () => {
     expect(origenDeFotos({ ...PDF, origenFotos: "mias" })).toBeNull(); // lo elegido para otra fuente no cuenta
     expect(faltantes(PDF)).toHaveLength(1);
-    expect(origenDeFotos(TXT)).toBe("mias");
+    expect(origenDeFotos(TXT)).toBe("ninguna");
+    expect(origenDeFotos({ ...TXT, fotosPorSlide: { 2: "a.jpg" } })).toBe("mias");
     expect(faltantes(TXT)).toEqual([]);
   });
 

@@ -71,11 +71,11 @@ const T = {
   hallazgo: { es: "Hallazgo", "pt-BR": "Achado" },
   corregido: { es: "Hallazgo corregido", "pt-BR": "Achado corrigido" },
   persiste: { es: "El hallazgo persiste", "pt-BR": "O achado persiste" },
-  esperando: { es: "Esperando aprobación humana", "pt-BR": "Aguardando aprovação humana" },
+  esperando: { es: "Te toca decidir", "pt-BR": "Agora você decide" },
   porPersona: { es: "por una persona", "pt-BR": "por uma pessoa" },
   sinVistoBueno: { es: "sin visto bueno", "pt-BR": "sem aval" },
-  respaldadas: { es: "afirmaciones respaldadas", "pt-BR": "afirmações respaldadas" },
-  abiertos: { es: "hallazgos abiertos", "pt-BR": "achados abertos" },
+  // UX1 · Sin contar datos: el semáforo puede estar en rojo por otro motivo y «9/9 respaldadas» sonaba a visto bueno.
+  mirar: { es: "Mira el resultado y decide si se publica.", "pt-BR": "Veja o resultado e decida se será publicado." },
 } as const satisfies Record<string, Textos>;
 
 // Busca una afirmación dentro de un texto; devuelve el rango [inicio, fin) o null.
@@ -155,18 +155,15 @@ export function tarjetaDeRevisor(estado: Estado, idioma: IdiomaFase): TarjetaRev
     return null;
   }
 
-  // Aprobación solicitada: resumen del sello y de los hallazgos abiertos.
+  // Aprobación solicitada: le toca a la persona (el detalle está en el panel de decisión).
   if (ultimo.tipo === "aprobacion_solicitada") {
     const r = estado.revision;
     if (r === null) return null;
-    const s = r.sello;
     return {
       clave,
       tono: r.estado_revision === "aprobada" ? "ok" : "aviso",
       titulo: T.esperando[idioma],
-      lineas: [
-        `${s.afirmaciones_respaldadas}/${s.afirmaciones_totales} ${T.respaldadas[idioma]} · ${r.hallazgos_abiertos} ${T.abiertos[idioma]}`,
-      ],
+      lineas: [T.mirar[idioma]],
       cita: null,
       slide: null,
       afirmacion: null,

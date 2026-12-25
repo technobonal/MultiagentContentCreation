@@ -23,7 +23,7 @@ Modo `relleno` (por defecto): guion simulado, sin red. Modo `real`: `MODO_RUN=re
 
 ## Aprobación humana
 
-En modo real, tras `aprobacion_solicitada` el run espera la decisión de una persona (hasta `APROBACION_TIMEOUT_SEG`, 900 s; si vence cierra en `requiere_humano`). `APROBACION_HUMANA=0` la apaga. Las ediciones no se vuelven a verificar contra la fuente.
+En modo real, tras `aprobacion_solicitada` el run espera la decisión de una persona (hasta `APROBACION_TIMEOUT_SEG`, 24 h; si vence cierra en `requiere_humano`). `APROBACION_HUMANA=0` la apaga. Las ediciones no se vuelven a verificar contra la fuente.
 
 ## Reglas
 
