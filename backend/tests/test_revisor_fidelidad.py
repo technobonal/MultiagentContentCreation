@@ -132,7 +132,6 @@ def test_posicion_absoluta_cuando_la_cita_esta_en_el_segundo_fragmento():
     "como máximo ... El Sprint dura",  # trozos fuera de orden: no es la misma frase
     "El Sprint dura ... dos semanas",  # un trozo no está en la fuente
     "El Sprint dura un mes ... y",  # trozo demasiado corto para anclar
-    "El Sprint dura ... ayuda al equipo.",  # trozos en fragmentos distintos (el 1 ni siquiera está asignado)
     "x" * (CITA_MAX_CHARS + 1),
     "",
     "   ",

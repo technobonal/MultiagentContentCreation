@@ -86,7 +86,50 @@ describe("aplicarDisposicion", () => {
     aplicarDisposicion(raiz, sel(raiz, "#slide-3"), 3, estadoCon(fotoArriba));
     const [y = Number.NaN, alto = Number.NaN] = geo(titulo).map(Number);
     expect(y).toBeGreaterThanOrEqual(820);
-    expect(y + alto).toBe(1000); // conserva el borde de abajo
+    expect(y + alto).toBe(986); // se apoya abajo, con 14 px de aire sobre el cuerpo
   });
 });
 
+describe("títulos interiores con la misma letra (run_a2ac4d31)", () => {
+  const SIN_FOTO: DisposicionSlide = { id: "sin_foto", elementos: [{ campo: "titulo", y: 425, alto: 124 }, { campo: "cuerpo", y: 593, alto: 312 }] };
+  // Un slide 2 con la letra grande de la plantilla (72) al lado del slide 3, que la trae en 68.
+  function conSlide2(): { raiz: HTMLElement; titulo: SVGElement; div: HTMLElement } {
+    const raiz = crearRaiz();
+    const s2 = document.createElement("div");
+    s2.id = "slide-2";
+    s2.innerHTML = `<div data-campo="{{titulo}}"><div style="line-height:72px;"></div></div>`;
+    raiz.append(s2);
+    const titulo = sel(raiz, '#slide-3 [data-campo="{{titulo}}"]');
+    const div = titulo.querySelector("div")!;
+    div.style.lineHeight = "68px";
+    return { raiz, titulo, div };
+  }
+  const letra = (div: HTMLElement) => Math.round(68 * Number(div.dataset.factor ?? 1));
+
+  it("sin foto usa el lugar de arriba: tres líneas con la letra del slide 2, apoyadas junto a lo que sigue", () => {
+    const { raiz, titulo, div } = conSlide2();
+    const slide = sel(raiz, "#slide-3");
+    aplicarDisposicion(raiz, slide, 3, estadoCon(SIN_FOTO));
+    aplicarDisposicion(raiz, slide, 3, estadoCon(SIN_FOTO)); // repetir no acumula
+    expect(geo(titulo)).toEqual(["319", "216"]);
+    expect([letra(div), titulo.getAttribute("data-lineas-max"), div.classList.contains("desde-abajo")]).toEqual([72, "3", true]);
+    aplicarDisposicion(raiz, slide, 3, estadoCon());
+    expect(geo(titulo)).toEqual(["360", "124"]);
+    expect([letra(div), titulo.getAttribute("data-lineas-max"), div.classList.contains("desde-abajo")]).toEqual([68, "2", false]);
+  });
+
+  it("con la foto abajo mantiene dos líneas y la misma letra", () => {
+    const { raiz, titulo, div } = conSlide2();
+    aplicarDisposicion(raiz, sel(raiz, "#slide-3"), 3, estadoCon(ALTA));
+    expect(geo(titulo)).toEqual(["166", "144"]);
+    expect([letra(div), titulo.getAttribute("data-lineas-max")]).toEqual([72, "2"]);
+  });
+
+  it("un diseño especial (molde) conserva su propia letra", () => {
+    const { raiz, titulo, div } = conSlide2();
+    sel(raiz, "#slide-3").setAttribute("data-molde-activo", "lista");
+    aplicarDisposicion(raiz, sel(raiz, "#slide-3"), 3, estadoCon(SIN_FOTO));
+    expect(div.classList.contains("desde-abajo")).toBe(false);
+    expect(geo(titulo)).toEqual(["425", "124"]);
+  });
+});

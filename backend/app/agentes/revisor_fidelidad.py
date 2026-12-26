@@ -46,7 +46,7 @@ from app.agentes.estratega import Brief
 from app.agentes.frases import ABREVIATURAS, Frase, frases_del_slide
 from app.agentes.revisor_codigo import (
     Hallazgo, crear_hallazgo, detectar_idioma, leer_campo, nombre_campo, ordenar_hallazgos, recortar_texto)
-from app.agentes.verificar_hechos import quitar_bordes, ubicar_hecho
+from app.agentes.verificar_hechos import HechoUbicado, quitar_bordes, ubicar_hecho
 from app.fuentes.cargador_fuente import Fragmento, FuenteCargada
 
 # TextoSlide solo se usa en anotaciones: así este módulo no depende de que redactor.py importe.
@@ -349,6 +349,58 @@ def _tramo_de_trozos(cita: str, fragmentos: Sequence[Fragmento]) -> dict | None:
     return None
 
 
+# UX4 · Cita compuesta: el modelo une puntos de una lista («I. …; III. …»), oraciones separadas o copia un párrafo entero.
+COMPUESTA_MAX_CHARS = 1500
+_CORTE_ELIPSIS = re.compile(r"\.\.\.|…")
+# Dentro de cada parte: punto y coma, salto de línea o fin de oración (el «I.» de una lista no es un fin de oración).
+_CORTE_PARTES = re.compile(r";\s*|\n+|(?<=[^\W\d_]{4}[.!?])\s+")
+_NEXO = re.compile(r"^(?:y|e|and)\s+", re.IGNORECASE)
+_PRINCIPAL_MIN_CHARS = 15  # el trozo que se muestra tiene que decir algo por sí solo
+# Una negación en la misma frase, antes del trozo («no se cobra…» citado como «cobra…»).
+_NEGACION_ANTES = re.compile(
+    r"\b(?:no|ni|nunca|jam[aá]s|sin|tampoco|not|never|without|nor|n[aã]o|nem|sem)\b[^.;:!?\n]*$", re.IGNORECASE)
+
+
+def _cita_compuesta(cita: str, fragmentos: Sequence[Fragmento]) -> tuple[dict, list[str]] | None:
+    """Cita hecha de varios trozos: vale solo si TODOS son literales de los fragmentos del slide.
+
+    Devuelve (el trozo más largo como cita del contrato, los demás como están en la fuente), o None. Un solo trozo que
+    no esté, o que en la fuente venga después de una negación que el modelo omitió, invalida la cita entera.
+    """
+    if len(cita) > COMPUESTA_MAX_CHARS:
+        return None
+    ubicados: list[HechoUbicado] = []
+    por_elipsis = _CORTE_ELIPSIS.split(cita)
+    for parte in por_elipsis:
+        trozos = [t for t in (quitar_bordes(t).strip(" ,;:") for t in _CORTE_PARTES.split(parte)) if t]
+        for trozo in trozos:
+            # Junto a «...» el modelo recortó a mitad de frase: unas palabras sueltas no prueban nada.
+            if len(trozo) < _TROZO_MIN_CHARS or (len(por_elipsis) > 1 and len(trozo.split()) < 3):
+                return None
+            # La «y» con la que el modelo une dos trozos no es de la fuente: se prueba también sin ella.
+            u = ubicar_hecho(trozo, fragmentos) or (ubicar_hecho(_NEXO.sub("", trozo), fragmentos) if ubicados else None)
+            if u is None:
+                return None
+            frag = next(f for f in fragmentos if f.indice == u.fragmento)
+            if _NEGACION_ANTES.search(frag.texto[:u.inicio - frag.inicio]):
+                return None
+            ubicados.append(u)
+    posibles = [u for u in ubicados if _PRINCIPAL_MIN_CHARS <= len(u.texto) <= CITA_MAX_CHARS]
+    if len(ubicados) < 2 or not posibles:
+        return None
+    principal = max(posibles, key=lambda u: len(u.texto))
+    otros = list(dict.fromkeys(" ".join(u.texto.split()) for u in ubicados if u is not principal))
+    return {"fragmento": principal.texto, "inicio": principal.inicio, "fin": principal.fin}, otros
+
+
+def _localizar_cita_y_resto(cita: object, fragmentos: Sequence[Fragmento]) -> tuple[dict | None, list[str]]:
+    """La cita literal y, si el modelo unió varios trozos (todos comprobados), los demás para mostrarlos en el motivo."""
+    simple = _localizar_cita(cita, fragmentos)
+    if simple is not None or not isinstance(cita, str):
+        return simple, []
+    return _cita_compuesta(quitar_bordes(cita), fragmentos) or (None, [])
+
+
 def _localizar_cita(cita: object, fragmentos: Sequence[Fragmento]) -> dict | None:
     """Ubica una cita literal en los fragmentos asignados con `ubicar_hecho`.
 
@@ -394,7 +446,9 @@ def _normalizar_afirmacion(crudo: Mapping, slide: int, numero: int,
     # Una opinión o CTA nunca lleva veredicto distinto de no_aplica ni cita.
     if tipo == "opinion_cta":
         return Afirmacion(ident, slide, texto, "opinion_cta", "no_aplica", None, motivo)
-    cita = _localizar_cita(crudo.get("cita"), fragmentos)
+    cita, resto = _localizar_cita_y_resto(crudo.get("cita"), fragmentos)
+    if resto and veredicto in VEREDICTOS_FACTUALES:
+        motivo = recortar_texto(f"{motivo} La fuente también dice: " + "; ".join(f"«{t}»" for t in resto))
     # Respaldo sin cita literal o veredicto inválido: no se puede verificar, nunca abre hallazgo.
     if veredicto in VEREDICTOS_QUE_RESPALDAN and cita is None:
         veredicto = "no_verificada"
@@ -405,7 +459,7 @@ def _normalizar_afirmacion(crudo: Mapping, slide: int, numero: int,
             crudo_cita[:400] if isinstance(crudo_cita, str) else crudo_cita,
         )
         # La evidencia sigue acotada a los fragmentos del slide (sigue en no_verificada); solo cambia la causa.
-        fuera = bool(todos) and _localizar_cita(crudo_cita, todos) is not None
+        fuera = bool(todos) and _localizar_cita_y_resto(crudo_cita, todos)[0] is not None
         motivo = recortar_texto(f"{MOTIVO_CITA_FUERA if fuera else MOTIVO_CITA_NO_LITERAL} {motivo}")
     elif veredicto not in VEREDICTOS_FACTUALES:
         veredicto, cita = "no_verificada", None

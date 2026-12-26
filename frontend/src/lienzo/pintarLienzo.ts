@@ -148,13 +148,18 @@ function techoSobre(y: number, elementos: Iterable<{ y: number; alto: number }>)
  * (2026-12-25: en los diseños de letra grande el gancho con foto perdía la segunda línea).
  */
 export function ajustarADisposicion<T extends { y: number; alto: number; lineas_max?: number }>(
-  campoEl: SVGElement, e: T | undefined, alto0: number, otros: Iterable<{ y: number; alto: number }> = [],
+  campoEl: SVGElement, e: T | undefined, alto0: number, otros: Iterable<{ y: number; alto: number }> = [], lineaComun?: number,
 ): T | undefined {
   const div = campoEl.querySelector<HTMLElement>("div");
   if (!div) return e;
   delete div.dataset.factor;
+  if (lineaComun) {
+    div.classList.remove("desde-abajo");
+    div.style.removeProperty("align-content");
+  }
   if (!e) return e;
   const abajo = e.y + e.alto;
+  if (lineaComun) return conLetraComun(campoEl, div, e, abajo - techoSobre(e.y, otros), lineaComun);
   const alto = campoEl.hasAttribute("data-efecto-activo")
     ? Math.max(e.alto, Math.min(alto0, abajo - techoSobre(e.y, otros)))
     : e.alto;
@@ -162,6 +167,45 @@ export function ajustarADisposicion<T extends { y: number; alto: number; lineas_
   const lineas = e.lineas_max ?? original(campoEl, "data-lineas-max");
   if (linea * lineas > alto) div.dataset.factor = String(alto / (linea * lineas));
   return { ...e, y: abajo - alto, alto };
+}
+
+// Con lugar de sobra arriba, un título interior usa hasta tres líneas antes que achicar la letra.
+const LINEAS_TITULO_INTERIOR = 3;
+const AIRE_BAJO_TITULO = 14;
+
+/**
+ * Los títulos de los slides interiores usan todos la misma letra, la más grande de la plantilla (2026-12-25, run_a2ac4d31: cada uno se
+ * achicaba solo para entrar en su caja baja y quedaban de 81, 69 y 64 px, con el lugar de arriba vacío). La caja conserva
+ * su borde de abajo y crece hacia arriba hasta `disponible`; el texto se apoya abajo, junto a lo que lo sigue.
+ */
+function conLetraComun<T extends { y: number; alto: number; lineas_max?: number }>(
+  campoEl: SVGElement, div: HTMLElement, e: T, disponible: number, lineaComun: number,
+): T {
+  const propia = parseFloat(div.dataset.baseLh ?? div.style.lineHeight);
+  const lineas = disponible >= lineaComun * LINEAS_TITULO_INTERIOR
+    ? LINEAS_TITULO_INTERIOR
+    : e.lineas_max ?? original(campoEl, "data-lineas-max");
+  const alto = Math.max(e.alto, Math.min(disponible, lineaComun * lineas));
+  const linea = Math.min(lineaComun, alto / lineas);
+  if (propia > 0 && linea !== propia) div.dataset.factor = String(linea / propia);
+  div.classList.add("desde-abajo");
+  div.style.setProperty("align-content", "end");
+  // Si sobra lugar arriba, un poco de aire con la caja que lo sigue.
+  const aire = Math.max(0, Math.min(AIRE_BAJO_TITULO, disponible - alto));
+  return { ...e, y: e.y + e.alto - alto - aire, alto, lineas_max: lineas };
+}
+
+/** La interlínea más grande de los títulos interiores (2 a 5), que usan todos; fuera de ellos o en un molde, ninguna. */
+function lineaDeTitulos(raiz: ParentNode, campoEl: Element, numero: number): number | undefined {
+  const enMolde = (el: Element) => el.closest("[data-molde-activo], .molde") !== null;
+  if (numero < 2 || numero > 5 || enMolde(campoEl)) return undefined;
+  const lineas = [2, 3, 4, 5].flatMap((n) => {
+    const caja = raiz.querySelector(`#slide-${n} [data-campo="{{titulo}}"]`);
+    const div = caja && !enMolde(caja) ? caja.querySelector<HTMLElement>("div") : null;
+    const linea = parseFloat(div?.dataset.baseLh ?? div?.style.lineHeight ?? "");
+    return linea > 0 ? [linea] : [];
+  });
+  return lineas.length > 0 ? Math.max(...lineas) : undefined;
 }
 
 // Aire entre una figura y el título (el Peluche sobresale unos px de su caja), y hasta dónde puede subir la figura.
@@ -211,7 +255,8 @@ export function aplicarDisposicion(raiz: ParentNode, slide: ParentNode, numero: 
     if (!principal?.hasAttribute("y")) continue;
     const y0 = original(principal, "y");
     const h0 = original(principal, "height");
-    const e = ajustarADisposicion(campoEl, destino.get(nombre), h0, [...destino.values()].filter((o) => o.campo !== nombre));
+    const e = ajustarADisposicion(campoEl, destino.get(nombre), h0, [...destino.values()].filter((o) => o.campo !== nombre),
+      nombre === "titulo" ? lineaDeTitulos(raiz, campoEl, numero) : undefined);
     const y = e?.y ?? y0;
     const alto = e?.alto ?? h0;
     desplazamiento.set(nombre, { dy: y - y0, dh: alto - h0 });
