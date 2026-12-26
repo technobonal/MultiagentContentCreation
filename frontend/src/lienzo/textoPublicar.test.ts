@@ -85,7 +85,7 @@ describe("textoParaPublicar", () => {
     expect(t.descripcion).not.toContain("Desliza");
   });
 
-  it("Reel solo: un punto por escena (su cuerpo), sin «deslizá» ni título de documento, con «Miralo hasta el final»", () => {
+  it("Reel solo: un punto por escena (su cuerpo), sin «deslizá» ni título de documento, con «Míralo hasta el final»", () => {
     const reel = {
       run: { idioma_salida: "es", reel: "principal", fuente: { tipo: "documento", atribucion: "CTRL Brochure", licencia: "Uso interno" } },
       lienzo: {
@@ -93,7 +93,7 @@ describe("textoParaPublicar", () => {
           1: { titulo: "No controlás todo, pero sí tu vida" },
           2: { cuerpo: "12 modos para ajustar tu ritmo." },
           3: { cuerpo: "Un hogar debe darte espacio para tu ritmo" },
-          4: { cta: "Guardá para tu próximo paso" },
+          4: { cta: "Guarda para tu próximo paso" },
         },
       },
     } as unknown as Estado;
@@ -102,7 +102,7 @@ describe("textoParaPublicar", () => {
       expect(t.titulo).toBeNull();
       expect(t.descripcion).toBe(
         "No controlás todo, pero sí tu vida\n\n→ 12 modos para ajustar tu ritmo.\n→ Un hogar debe darte espacio para tu ritmo\n\n" +
-          "Guardá para tu próximo paso\n▶ Miralo hasta el final.\n\nFuente: CTRL Brochure (Uso interno).",
+          "Guarda para tu próximo paso\n▶ Míralo hasta el final.\n\nFuente: CTRL Brochure (Uso interno).",
       );
     }
   });

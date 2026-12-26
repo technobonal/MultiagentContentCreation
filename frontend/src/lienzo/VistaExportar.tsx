@@ -62,7 +62,7 @@ export function VistaExportar({ runId }: { runId: string }) {
   const terminado = revision ? estado.revision !== null : estado.final !== null && vivo.conexion === "cerrada";
   useEffect(() => {
     if (vivo.conexion === "error") marcar("error", vivo.mensaje ?? "Se cortó la conexión con el servidor.");
-    else if (error) marcar("error", `No se pudo cargar la plantilla: ${error}`);
+    else if (error) marcar("error", `No se pudo cargar el diseño: ${error}`);
   }, [vivo.conexion, vivo.mensaje, error]);
 
   // Memorizado: un objeto nuevo en cada render volvería a pintar y fotografiar los slides sin fin.

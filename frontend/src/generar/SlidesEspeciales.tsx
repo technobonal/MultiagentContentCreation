@@ -98,7 +98,7 @@ export function SlidesEspeciales({
       </summary>
       <div className="submenu-plantilla" role="group" aria-label="Slides extra">
         <div className="submenu-fila">
-          <p className="submenu-ayuda">Comparación, lista, dato gigante o carta coleccionable: el agente pone uno en el slide 3 o 4 solo si tu fuente da para eso.</p>
+          <p className="submenu-ayuda">Comparación, lista, dato gigante o carta coleccionable: el agente pone uno en el slide 3 o 4 solo si tu documento da para eso.</p>
           <div className="segmentos">
             {MOLDES.map((m) => {
               const activo = moldes.includes(m.id);

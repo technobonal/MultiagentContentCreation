@@ -253,7 +253,7 @@ async function motivo(r: Response): Promise<string> {
   } catch {
     // sin cuerpo JSON: se usa el genérico
   }
-  if (r.status === 429) return "Ya hay runs en curso: esperá a que termine uno y volvé a intentar.";
+  if (r.status === 429) return "Ya hay piezas creándose: espera a que termine una y vuelve a intentar.";
   return `El servidor respondió ${r.status}.`;
 }
 
@@ -262,13 +262,13 @@ export async function pedir<T>(url: string, init: RequestInit | undefined, llama
   try {
     r = await llamar(url, init);
   } catch {
-    return { ok: false, error: "No hay conexión con el backend (¿está corriendo en el puerto 8000?)." };
+    return { ok: false, error: "No hay conexión con Fidalia. Revisa tu internet y vuelve a intentar." };
   }
   if (!r.ok) return { ok: false, error: await motivo(r) };
   try {
     return { ok: true, datos: (await r.json()) as T };
   } catch {
-    return { ok: false, error: "La respuesta del servidor no es JSON." };
+    return { ok: false, error: "Algo salió mal al leer la respuesta. Vuelve a intentar." };
   }
 }
 
@@ -303,7 +303,7 @@ export async function borrarFoto(nombre: string, llamar: Llamar = fetch): Promis
     const r = await llamar(`/api/fotos/${encodeURIComponent(nombre)}`, { method: "DELETE" });
     return r.ok ? { ok: true, datos: null } : { ok: false, error: await motivo(r) };
   } catch {
-    return { ok: false, error: "No hay conexión con el backend (¿está corriendo en el puerto 8000?)." };
+    return { ok: false, error: "No hay conexión con Fidalia. Revisa tu internet y vuelve a intentar." };
   }
 }
 

@@ -145,9 +145,9 @@ function ComoSeHizoReel({ estado, idioma }: { estado: Estado; idioma: IdiomaFase
     },
     {
       agente: "humano",
-      nombre: es ? "Vos" : "Você",
+      nombre: es ? "Tú" : "Você",
       hizo: sinAval
-        ? es ? "Aprobaste el Reel sin visto bueno" : "Aprovou o Reel sem visto bom"
+        ? es ? "Aprobaste el Reel sin arreglar" : "Aprovou o Reel sem visto bom"
         : es ? "Aprobaste el Reel" : "Aprovou o Reel",
     },
   ];

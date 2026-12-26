@@ -73,7 +73,7 @@ export function EquipoVideo({ video }: { video: EstudioVideo }) {
       <TarjetaDirector estado={video.director} />
       {video.director.fase === "inactivo" && (
         <p className="revision-pista">
-          Tocá <strong>«Que el Director lo arme»</strong>: planifica el video con estas seis especialidades en una sola
+          Toca <strong>«Que el Director lo arme»</strong>: planifica el video con estas seis especialidades en una sola
           pasada y usa solo los textos ya verificados.
         </p>
       )}

@@ -23,7 +23,7 @@ export function CitasPorCausa({ resumen }: { resumen: Resumen }) {
       {partes.length === 0 ? (
         <p className="panel-vacio">
           {resumen.citas_descartadas > 0
-            ? `${resumen.citas_descartadas} cita(s) descartada(s) en runs anteriores a esta medición: la causa no quedó registrada.`
+            ? `${resumen.citas_descartadas} cita(s) descartada(s) en piezas anteriores a esta medición: la causa no quedó registrada.`
             : "Ninguna cita descartada: todas fueron literales."}
         </p>
       ) : (

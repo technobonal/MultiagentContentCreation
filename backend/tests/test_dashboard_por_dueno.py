@@ -53,10 +53,10 @@ def test_las_lecciones_son_de_cada_uno_con_su_propio_tope(entorno):
     leccion = {"agente": "redactor", "texto": "No agregues datos que la fuente no dice.", "estado": "aprobada"}
     assert ana.post("/api/lecciones/decidir", json=leccion).status_code == 200
     # El tope (1) es por usuario: Beto puede aprobar la suya aunque Ana ya llenó el de ella.
-    assert beto.post("/api/lecciones/decidir", json={**leccion, "texto": "Usá cifras de la fuente."}).status_code == 200
+    assert beto.post("/api/lecciones/decidir", json={**leccion, "texto": "Usa cifras de la fuente."}).status_code == 200
     assert ana.post("/api/lecciones/decidir", json={**leccion, "texto": "Otra más."}).status_code == 409
     assert [l["texto"] for l in ana.get("/api/lecciones").json()["aprobadas"]] == [leccion["texto"]]
-    assert [l["texto"] for l in beto.get("/api/lecciones").json()["aprobadas"]] == ["Usá cifras de la fuente."]
+    assert [l["texto"] for l in beto.get("/api/lecciones").json()["aprobadas"]] == ["Usa cifras de la fuente."]
     # Y solo viajan a los runs de su dueño.
     bloques_ana = lecc.bloques_por_agente(config.LECCIONES_ARCHIVO, 5, visible_para(usuarios["ana"].id))
     assert "No agregues datos" in bloques_ana["redactor"] and "cifras" not in bloques_ana["redactor"]

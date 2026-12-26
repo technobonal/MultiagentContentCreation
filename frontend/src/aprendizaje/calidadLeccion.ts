@@ -8,7 +8,7 @@
 
 // La lección que hoy funciona en el prompt del revisor: se muestra como ejemplo de cómo se escribe una.
 export const EJEMPLO_LECCION =
-  "Al respaldar una frase, copiá la cita EXACTA de la fuente, letra por letra y sin parafrasear.";
+  "Al respaldar una frase, copia la cita EXACTA de la fuente, letra por letra y sin parafrasear.";
 
 const PALABRAS_MIN = 6;
 const HALLAZGO_COPIADO = /^\s*problema abierto|la fuente no contiene/i;
@@ -16,10 +16,10 @@ const OPINION = /^\s*(me parec\S*|est[aá] (bien|buena?)|contenido correcto|ok\b
 
 export function avisoLeccion(texto: string): string | null {
   if (HALLAZGO_COPIADO.test(texto)) {
-    return "Parece un problema copiado de un run: cuenta un caso, no dice qué hacer distinto la próxima vez.";
+    return "Parece un problema copiado de una pieza: cuenta un caso, no dice qué hacer distinto la próxima vez.";
   }
   if (OPINION.test(texto)) {
-    return "Parece una opinión sobre un run, no una instrucción para el agente.";
+    return "Parece una opinión sobre una pieza, no una instrucción para el agente.";
   }
   if (texto.trim().split(/\s+/).filter(Boolean).length < PALABRAS_MIN) {
     return "Es muy corta para enseñar algo: una buena lección dice qué hacer y cómo.";

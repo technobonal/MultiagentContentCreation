@@ -25,6 +25,7 @@ Reglas:
 - Cada «dato» y cada «frase» trae «cita»: un trozo COPIADO LETRA POR LETRA de la fuente (mismas palabras, tildes, mayúsculas y signos, sin comillas agregadas) que respalda lo que dice la escena. Toda cifra del texto tiene que estar dentro de su cita.
 - Una cifra va con dígitos solo si la fuente la escribe con dígitos; si la fuente la escribe en palabras («twelve», «cuatro»), escríbela en palabras y la escena es «frase».
 - En un «dato», «numero» es la cifra tal como aparece en el texto y «unidad» su unidad corta (%, min, h, años…), o "" si no tiene.
+- En español, escribe en el neutro de «tú» («descubre»), nunca «vos» («descubrí»). Las citas de la fuente se copian tal cual.
 - Junto a cada «cita» va «cita_traducida»: esa misma cita traducida fielmente al Idioma pedido, sin agregar ni quitar nada y con las mismas cifras. Si la fuente ya está en ese idioma, va "".
 - La portada y el cierre no traen cita y no afirman cifras que la fuente no tenga.
 - El cierre invita a una acción concreta (guardar, compartir, seguir) y no afirma nada del tema.

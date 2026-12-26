@@ -10,10 +10,10 @@ import { localizarAfirmacion, VEREDICTOS } from "./revisor.ts";
 const ESTADOS: Readonly<Record<string, string>> = {
   aprobada: "Aprobada",
   aprobada_con_advertencias: "Aprobada con advertencias",
-  aprobada_sin_visto_bueno: "Aprobada sin visto bueno (con excepción)",
+  aprobada_sin_visto_bueno: "Aprobada sin arreglar",
   requiere_humano: "Requiere revisión humana",
   rechazada: "Rechazada",
-  sin_fuente_verificada: "Sin fuente verificada",
+  sin_fuente_verificada: "Sin documento para comparar",
 };
 
 const CAMPOS = [
@@ -57,7 +57,7 @@ function decisionLegible(estado: Estado): string | null {
   const d = estado.decision;
   if (!d) return null;
   if (d.rechazo) return `Rechazada: ${d.rechazo.motivo}`;
-  const partes = [d.excepcion ? `Aprobada con excepción: ${d.excepcion.motivo}` : "Aprobada por una persona"];
+  const partes = [d.excepcion ? `Aprobada sin arreglar: ${d.excepcion.motivo}` : "Aprobada por una persona"];
   if (d.comentario) partes.push(`Comentario: ${d.comentario}`);
   return partes.join(" · ");
 }

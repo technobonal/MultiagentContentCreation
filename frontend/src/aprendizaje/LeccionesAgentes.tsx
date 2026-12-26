@@ -102,14 +102,14 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
         <EtiquetaGrupo grupo="llm" />
         <h3 id="titulo-lecciones">Lecciones para los agentes</h3>
         <span className="panel-nota">
-          Salen de cada problema. Las que apruebes entran al prompt del agente desde el próximo run (hasta{" "}
+          Salen de cada problema. Las que apruebes las usa el agente desde la próxima pieza (hasta{" "}
           {lecciones.tope_por_agente} por agente)
         </span>
       </header>
 
       <p className="leccion-ejemplo">
         <strong>Una buena lección</strong> dice qué hacer distinto y sirve para cualquier carrusel, por ejemplo:{" "}
-        «{EJEMPLO_LECCION}». Un problema copiado de un run o una opinión («me parece bien») no le enseñan nada al agente.
+        «{EJEMPLO_LECCION}». Un problema copiado de una pieza o una opinión («me parece bien») no le enseñan nada al agente.
       </p>
 
       {ultima && (
@@ -131,7 +131,7 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
 
       <h4 className="lecciones-subtitulo">Por decidir ({lecciones.pendientes.length})</h4>
       {lecciones.pendientes.length === 0 ? (
-        <p className="panel-vacio">Nada nuevo por decidir. Aparecen acá cuando un error se repite o rechazás un carrusel.</p>
+        <p className="panel-vacio">Nada nuevo por decidir. Aparecen aquí cuando un error se repite o rechazas un carrusel.</p>
       ) : (
         <ul className="lecciones">
           {lecciones.pendientes.map((l) =>
@@ -145,7 +145,7 @@ export function LeccionesAgentes({ lecciones, onCambio }: { lecciones: Lecciones
 
       <h4 className="lecciones-subtitulo">Aprobadas, en uso ({lecciones.aprobadas.length})</h4>
       {lecciones.aprobadas.length === 0 ? (
-        <p className="panel-vacio">Todavía ninguna: los agentes trabajan solo con su prompt.</p>
+        <p className="panel-vacio">Todavía ninguna: los agentes trabajan con sus instrucciones de siempre.</p>
       ) : (
         <ul className="lecciones">{lecciones.aprobadas.map((l) => fila(l, [{ etiqueta: "Revocar", estado: "candidata", rol: "peligro" }], true))}</ul>
       )}

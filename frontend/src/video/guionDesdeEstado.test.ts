@@ -121,6 +121,6 @@ describe("guionDesdeEstado", () => {
       lienzo: { ...base.lienzo, textos: { ...base.lienzo.textos, [slide]: { ...base.lienzo.textos[slide], cta: largo } } },
     };
     const guion = guionDesdeEstado(estado, "poster_plano")!;
-    expect(guion.escenas.at(-1)).toMatchObject({ tipo: "cierre", texto: "Guardalo para después" });
+    expect(guion.escenas.at(-1)).toMatchObject({ tipo: "cierre", texto: "Guárdalo para después" });
   });
 });

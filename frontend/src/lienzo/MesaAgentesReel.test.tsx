@@ -51,6 +51,6 @@ describe("MesaAgentes · Reel solo terminado", () => {
 
   it("si se aprobó sin visto bueno, lo dice", () => {
     montar(reelTerminado({ motivo: "seguí así" }));
-    expect(contenedor!.textContent).toContain("Aprobaste el Reel sin visto bueno");
+    expect(contenedor!.textContent).toContain("Aprobaste el Reel sin arreglar");
   });
 });

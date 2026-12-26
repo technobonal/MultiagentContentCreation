@@ -46,7 +46,7 @@ async def usuario_actual(request: Request) -> Usuario:
     """El dueño de la sesión del pedido; 401 si no hay y 403 si todavía no confirmó su email."""
     usuario = await _usuario_de_la_sesion(request)
     if falta_confirmar(usuario):
-        raise HTTPException(403, "Confirmá tu email para continuar.")
+        raise HTTPException(403, "Confirma tu email para continuar.")
     return usuario
 
 
@@ -58,7 +58,7 @@ async def _usuario_de_la_sesion(request: Request) -> Usuario:
         token = request.cookies.get(config.SESION_COOKIE)
         usuario = await asyncio.to_thread(obtener_cuentas().usuario_de_sesion, token)
         if usuario is None:
-            raise HTTPException(401, "Iniciá sesión para continuar.")
+            raise HTTPException(401, "Inicia sesión para continuar.")
     request.state.usuario = usuario  # SD1c: las rutas lo leen para filtrar lo que es de cada uno
     return usuario
 
@@ -116,7 +116,7 @@ async def registrarse(request: Request) -> JSONResponse:
     422 si falta un dato o la contraseña es corta. La cuenta queda sin verificar hasta escribir el código que le
     mandamos (o entrar con Google)."""
     if not config.REGISTRO_ABIERTO:
-        raise HTTPException(403, "El registro está cerrado: pedí una invitación.")
+        raise HTTPException(403, "El registro está cerrado: pide una invitación.")
     try:
         cuerpo = await request.json()
     except ValueError:
@@ -151,9 +151,9 @@ async def _cuerpo_con(request: Request, *campos: str) -> list[str]:
 
 # El email para recuperar la contraseña: asunto, saludo, qué pidió, cuánto vale el enlace, botón y pie.
 _RECUPERACION = {
-    "es": ("Poné una contraseña nueva", "Hola", "Pediste cambiar tu contraseña. Tocá el botón para elegir una nueva.",
+    "es": ("Pon una contraseña nueva", "Hola", "Pediste cambiar tu contraseña. Toca el botón para elegir una nueva.",
            "El enlace vale {} minutos y se puede usar una sola vez.", "Elegir contraseña nueva",
-           "¿No fuiste vos? Ignorá este mensaje: tu contraseña sigue igual."),
+           "¿No fuiste tú? Ignora este mensaje: tu contraseña sigue igual."),
     "pt-BR": ("Crie uma nova senha", "Olá", "Você pediu para trocar sua senha. Toque no botão para escolher uma nova.",
               "O link vale por {} minutos e só pode ser usado uma vez.", "Escolher nova senha",
               "Não foi você? Ignore esta mensagem: sua senha continua a mesma."),
@@ -178,7 +178,7 @@ def _mandar_recuperacion(email: str) -> None:
 _CONFIRMACION = {
     "es": ("{} es tu código de Fidalia", "Hola:", "Tu código para confirmar tu email es:",
            "Escribilo en la pantalla donde creaste tu cuenta. Vale {} minutos.",
-           "¿No creaste una cuenta? Ignorá este mensaje y no le pases el código a nadie."),
+           "¿No creaste una cuenta? Ignora este mensaje y no le pases el código a nadie."),
     "pt-BR": ("{} é o seu código da Fidalia", "Olá:", "Seu código para confirmar seu e-mail é:",
               "Digite-o na tela onde você criou sua conta. Vale por {} minutos.",
               "Não criou uma conta? Ignore esta mensagem e não passe o código a ninguém."),
@@ -230,7 +230,7 @@ async def reenviar_confirmacion(request: Request) -> dict:
         raise HTTPException(429, str(exc)) from exc
     except correo.CorreoError as exc:
         _log.error("No salió el código para confirmar el email: %s", exc)
-        raise HTTPException(503, "No pudimos mandar el email. Probá de nuevo en un minuto.") from exc
+        raise HTTPException(503, "No pudimos mandar el email. Prueba de nuevo en un minuto.") from exc
     return {"ok": True}
 
 

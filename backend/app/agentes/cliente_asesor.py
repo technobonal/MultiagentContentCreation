@@ -125,4 +125,4 @@ class ClienteAsesor:
                 else:  # 401, 402, 400...: otro modelo no lo arregla
                     raise AsesorNoDisponible(f"Cloudflare rechazó el pedido con HTTP {codigo}.")
             log.warning("Asesor: %s", fallas[-1])
-        raise AsesorNoDisponible("El asesor no está disponible ahora (" + "; ".join(fallas) + "). Probá más tarde.")
+        raise AsesorNoDisponible("El asesor no está disponible ahora (" + "; ".join(fallas) + "). Prueba más tarde.")

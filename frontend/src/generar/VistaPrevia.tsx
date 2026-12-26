@@ -105,7 +105,7 @@ export function VistaPrevia({ plantilla, variante, composicion, idioma, atribuci
           {!plantilla ? (
             <p className="vista-previa-aviso">
               <span aria-hidden="true">✦</span>
-              La plantilla la elige el estratega según tu fuente. Tocá una para verla acá.
+              Elegimos el diseño según tu documento. Toca uno para verlo aquí.
             </p>
           ) : error ? (
             <p className="vista-previa-aviso">No se pudo cargar la vista previa.</p>

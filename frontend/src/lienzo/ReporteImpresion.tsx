@@ -10,6 +10,8 @@ import type { Estado } from "../timeline/types.ts";
 import { armarReporte } from "./reporte.ts";
 import { imprimir } from "../lib/imprimir.ts";
 
+const GRAVEDAD_CLARA = { bloqueante: "grave", mayor: "importante", menor: "leve" } as const;
+
 export function ReporteImpresion({ estado, destino }: { estado: Estado; destino: HTMLElement | null }) {
   const reporte = armarReporte(estado);
   if (!reporte) return null;
@@ -26,13 +28,13 @@ export function ReporteImpresion({ estado, destino }: { estado: Estado; destino:
           <header>
             <h1>Reporte de verificación</h1>
             <dl>
-              <dt>Run</dt>
+              <dt>Código</dt>
               <dd>{reporte.runId}</dd>
               <dt>Estado</dt>
               <dd>{reporte.estado}</dd>
-              <dt>Sello</dt>
+              <dt>Verificación</dt>
               <dd>{reporte.sello}</dd>
-              <dt>Fuente</dt>
+              <dt>Documento</dt>
               <dd>{reporte.fuente}</dd>
               <dt>Idioma</dt>
               <dd>{reporte.idioma}</dd>
@@ -66,12 +68,12 @@ export function ReporteImpresion({ estado, destino }: { estado: Estado; destino:
           ))}
           {reporte.hallazgos.length > 0 && (
             <section className="reporte-slide">
-              <h2>Hallazgos del revisor</h2>
+              <h2>Errores que encontró el revisor</h2>
               <ul>
                 {reporte.hallazgos.map((h, i) => (
                   <li key={i} className={h.abierto ? "reporte-falla" : ""}>
                     <strong>
-                      {h.abierto ? "Abierto" : "Corregido"} · {h.gravedad}
+                      {h.abierto ? "Abierto" : "Corregido"} · {GRAVEDAD_CLARA[h.gravedad]}
                       {h.slide !== null && ` · slide ${h.slide}`}:
                     </strong>{" "}
                     {h.explicacion}

@@ -53,9 +53,9 @@ const TONO_VEREDICTO: Readonly<Record<Veredicto, TonoTarjeta>> = {
 
 // Gravedad de un hallazgo en cada idioma, y su color.
 const GRAVEDADES: Readonly<Record<Gravedad, Textos>> = {
-  bloqueante: { es: "bloqueante", "pt-BR": "bloqueante" },
-  mayor: { es: "mayor", "pt-BR": "maior" },
-  menor: { es: "menor", "pt-BR": "menor" },
+  bloqueante: { es: "grave", "pt-BR": "grave" },
+  mayor: { es: "importante", "pt-BR": "importante" },
+  menor: { es: "leve", "pt-BR": "leve" },
 };
 const TONO_GRAVEDAD: Readonly<Record<Gravedad, TonoTarjeta>> = {
   bloqueante: "error",
@@ -68,9 +68,9 @@ const T = {
   fuente: { es: "Fuente", "pt-BR": "Fonte" },
   evidencia: { es: "Evidencia", "pt-BR": "Evidência" },
   verificacion: { es: "Verificación", "pt-BR": "Verificação" },
-  hallazgo: { es: "Hallazgo", "pt-BR": "Achado" },
-  corregido: { es: "Hallazgo corregido", "pt-BR": "Achado corrigido" },
-  persiste: { es: "El hallazgo persiste", "pt-BR": "O achado persiste" },
+  hallazgo: { es: "Error", "pt-BR": "Erro" },
+  corregido: { es: "Error corregido", "pt-BR": "Erro corrigido" },
+  persiste: { es: "El error sigue", "pt-BR": "O erro continua" },
   esperando: { es: "Te toca decidir", "pt-BR": "Agora você decide" },
   porPersona: { es: "por una persona", "pt-BR": "por uma pessoa" },
   sinVistoBueno: { es: "sin visto bueno", "pt-BR": "sem aval" },

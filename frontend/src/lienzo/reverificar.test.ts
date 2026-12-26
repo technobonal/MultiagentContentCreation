@@ -49,14 +49,14 @@ describe("pedirReverificacion", () => {
   });
 
   it("devuelve los motivos del servidor (409/422) y nunca lanza", async () => {
-    expect(await pedirReverificacion("r", { slide: 1, modo: "agente" }, vi.fn(async () => new Response(JSON.stringify({ motivos: ["Ya usaste las 3 re-verificaciones de este run."] }), { status: 409 }))))
-      .toEqual({ ok: false, motivos: ["Ya usaste las 3 re-verificaciones de este run."] });
+    expect(await pedirReverificacion("r", { slide: 1, modo: "agente" }, vi.fn(async () => new Response(JSON.stringify({ motivos: ["Ya usaste las 3 correcciones de esta pieza."] }), { status: 409 }))))
+      .toEqual({ ok: false, motivos: ["Ya usaste las 3 correcciones de esta pieza."] });
     expect(await pedirReverificacion("r", { slide: 1, modo: "agente" }, vi.fn(async () => Promise.reject(new Error("red"))) as unknown as typeof fetch))
       .toEqual({ ok: false, motivos: ["No se pudo conectar con el servidor."] });
   });
 
   it("reconoce el tope de re-verificaciones por su motivo", () => {
-    expect(esTopeReverificacion(["Ya usaste las 3 re-verificaciones de este run."])).toBe(true);
+    expect(esTopeReverificacion(["Ya usaste las 3 correcciones de esta pieza."])).toBe(true);
     expect(esTopeReverificacion(["El slide no tiene cambios para verificar."])).toBe(false);
     expect(esTopeReverificacion([])).toBe(false);
   });

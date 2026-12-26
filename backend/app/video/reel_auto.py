@@ -59,7 +59,7 @@ class EstadoReel:
 
     def vencer(self) -> None:
         self.estado, self.url, self.avisos = "vencido", None, []
-        self.motivos = [f"Los videos se guardan {config.VIDEOS_DIAS} días y este ya se borró. Tus textos siguen acá: podés volver a hacerlo."]
+        self.motivos = [f"Los videos se guardan {config.VIDEOS_DIAS} días y este ya se borró. Tus textos siguen aquí: puedes volver a hacerlo."]
 
 
 _reels: dict[str, EstadoReel] = {}
@@ -254,7 +254,7 @@ async def producir_reel(
         estado.estado, estado.motivos = "error", [getattr(exc, "mensaje", None) or str(exc)]
         log.warning("Reel automático de %s: el Director falló: %s", run_id, estado.motivos)
     except AlmacenError as exc:
-        estado.estado, estado.motivos = "error", ["No pudimos llegar a tus videos guardados. Probá de nuevo en un minuto."]
+        estado.estado, estado.motivos = "error", ["No pudimos llegar a tus videos guardados. Prueba de nuevo en un minuto."]
         log.warning("Reel automático de %s: %s", run_id, exc)
     except RenderError as exc:
         estado.estado, estado.motivos = "error", exc.motivos

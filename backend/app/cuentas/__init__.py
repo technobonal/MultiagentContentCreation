@@ -353,7 +353,7 @@ class Cuentas:
         llegó a su casilla: eso también prueba que el email es suyo. CuentaError si no vale o la contraseña es corta
         (en ese caso el código sigue sirviendo)."""
         usuario_id, _, secreto = (codigo or "").partition(".")
-        invalido = CuentaError("El enlace no es válido o ya venció. Pedí uno nuevo.")
+        invalido = CuentaError("El enlace no es válido o ya venció. Pide uno nuevo.")
         if not re.fullmatch(r"u_[0-9a-f]{1,32}", usuario_id) or not 0 < len(secreto) <= 200:
             raise invalido
         clave = f"{PREFIJO_RECUPERAR}{usuario_id}.json"
@@ -382,9 +382,9 @@ class Cuentas:
             return None
         pedidos = _pedidos_del_dia(previo, ahora)
         if pedidos and ahora - pedidos[-1] < RECUPERAR_PAUSA_SEG:
-            raise CuentaError("Te mandamos un código hace instantes. Esperá un minuto antes de pedir otro.")
+            raise CuentaError("Te mandamos un código hace instantes. Espera un minuto antes de pedir otro.")
         if len(pedidos) >= RECUPERAR_MAX_DIA:
-            raise CuentaError("Ya te mandamos varios códigos hoy. Probá de nuevo mañana o entrá con Google.")
+            raise CuentaError("Ya te mandamos varios códigos hoy. Prueba de nuevo mañana o entra con Google.")
         codigo = f"{secrets.randbelow(10**6):06d}"
         dato = {"hash": _hash_token(f"{usuario_id}.{codigo}"), "vence": ahora + CONFIRMAR_DURACION_SEG, "intentos": 0,
                 "pedidos": [*pedidos, ahora]}
@@ -401,15 +401,15 @@ class Cuentas:
         clave = f"{PREFIJO_CONFIRMAR}{usuario_id}.json"
         dato = json.loads(self.almacen.leer(clave) or b"{}")
         if dato.get("vence", 0) <= self.reloj():
-            raise CuentaError("El código venció. Pedí uno nuevo.")
+            raise CuentaError("El código venció. Pide uno nuevo.")
         quedan = CONFIRMAR_INTENTOS - dato.get("intentos", 0)
         if quedan <= 0:
-            raise CuentaError("Demasiados intentos con este código. Pedí uno nuevo.")
+            raise CuentaError("Demasiados intentos con este código. Pide uno nuevo.")
         limpio = "".join(codigo.split())
         if not hmac.compare_digest(dato["hash"], _hash_token(f"{usuario_id}.{limpio}")):
             self.almacen.guardar(clave, json.dumps({**dato, "intentos": dato["intentos"] + 1}).encode(), "application/json")
-            raise CuentaError("Ese código no es correcto. Revisalo y probá de nuevo." if quedan > 1 else
-                              "Demasiados intentos con este código. Pedí uno nuevo.")
+            raise CuentaError("Ese código no es correcto. Revísalo y prueba de nuevo." if quedan > 1 else
+                              "Demasiados intentos con este código. Pide uno nuevo.")
         confirmado = self._reemplazar(usuario_id, lambda u: replace(u, verificado=True))
         self.almacen.borrar(clave)
         return confirmado

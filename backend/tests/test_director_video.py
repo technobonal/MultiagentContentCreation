@@ -13,7 +13,7 @@ TEXTOS = {
     (1, "titulo"): "Eventos de Scrum: cuánto dura cada uno",
     (2, "cuerpo"): "El Daily Scrum dura como máximo 15 minutos y se hace todos los días a la misma hora.",
     (3, "cuerpo"): "La Retrospective dura 45 minutos para un Sprint de una semana.",
-    (6, "cta"): "Guardalo para tu próximo Sprint",
+    (6, "cta"): "Guárdalo para tu próximo Sprint",
     (4, "cuerpo"): "   ",  # vacío: no entra
 }
 

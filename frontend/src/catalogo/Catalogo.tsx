@@ -41,7 +41,7 @@ export default function Catalogo() {
     <main className="catalogo">
       <h1>Catálogo de componentes</h1>
       <p className="catalogo-bajada">
-        Piezas reales de la interfaz con los tokens de <code>estilos/base.css</code>. Revisar acá después de cambiar un
+        Piezas reales de la interfaz con los tokens de <code>estilos/base.css</code>. Revisar aquí después de cambiar un
         token o una regla de estilo.
       </p>
 
@@ -140,7 +140,7 @@ export default function Catalogo() {
 
       <Bloque titulo="Semáforo">
         <div className="catalogo-grilla">
-          <InformeSemaforo mensaje={{ listo: true, titulo: "Listo para publicar", detalle: "Sus 9 datos tienen respaldo en tu fuente.", pendientes: [] }} avisos={[]} />
+          <InformeSemaforo mensaje={{ listo: true, titulo: "Listo para publicar", detalle: "Sus 9 datos tienen respaldo en tu documento.", pendientes: [] }} avisos={[]} />
           <InformeSemaforo
             mensaje={{ listo: false, titulo: "Te falta 1 arreglo", detalle: "", pendientes: [{ slide: 3, porque: "El título no entra.", otros: 1 }] }}
             avisos={[5]}
@@ -167,7 +167,7 @@ export default function Catalogo() {
 
       <Bloque titulo="Avisos">
         <p className="aviso-espera" role="status">
-          Esperando cupo del modelo… el run sigue.
+          Seguimos trabajando… puede tardar un poco más.
         </p>
         <p className="aviso-run-perdido">Este carrusel ya no está en el servidor.</p>
         <pre role="alert">Error visible: un evento inválido corta el flujo.</pre>

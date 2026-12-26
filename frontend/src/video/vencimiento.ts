@@ -28,7 +28,7 @@ export function cuantoFalta(iso: string, hoy = new Date()): string {
 
 /** La línea junto a la descarga; vacía si el video no vence. */
 export function textoVence(vence: string | null | undefined, hoy = new Date()): string {
-  return vence ? `Guardado hasta el ${fechaLarga(vence, hoy)}: descargalo antes.` : "";
+  return vence ? `Guardado hasta el ${fechaLarga(vence, hoy)}: descárgalo antes.` : "";
 }
 
 /** SD2 · Lo que subió la persona también se borra solo. Con varias fotos, se dice la fecha de la primera que se va. */

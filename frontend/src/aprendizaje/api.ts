@@ -152,7 +152,7 @@ export async function pedirAprendizaje(filtros: Filtros = {}, llamar: typeof fet
   try {
     respuesta = await llamar(`/api/aprendizaje${filtrosAQuery(filtros)}`);
   } catch {
-    return { ok: false, error: "No se pudo conectar con el servidor. ¿Está levantado el backend?" };
+    return { ok: false, error: "No hay conexión con Fidalia. Revisa tu internet y vuelve a intentar." };
   }
   let json: unknown = null;
   try {

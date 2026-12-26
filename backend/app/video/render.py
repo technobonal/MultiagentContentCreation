@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from app import config
-from app.agentes.director_video import CATALOGO_CTA
+from app.agentes.director_video import CATALOGO_CTA, CTA_ANTERIORES
 from app.video.guion import validar_guion
 
 RAIZ = Path(__file__).resolve().parents[3]
@@ -80,7 +80,7 @@ _AVISOS = {
 }
 # Los que puede sugerir la revisión (ESTILOS_AMPLIOS de revisar.mjs), con el nombre que ve la persona.
 NOMBRES_ESTILO = {"poster_plano": "Póster plano", "tipografia_cinetica": "Tipografía cinética", "cristal": "Cristal líquido"}
-SIN_REVISAR = "No se pudo revisar el Reel antes de armarlo: miralo completo antes de publicarlo."
+SIN_REVISAR = "No se pudo revisar el Reel antes de armarlo: míralo completo antes de publicarlo."
 
 
 def avisos_de_revision(dato: Mapping[str, Any]) -> list[str]:
@@ -93,7 +93,7 @@ def avisos_de_revision(dato: Mapping[str, Any]) -> list[str]:
     avisos = [f"Escena {f.get('escena')}: {_AVISOS.get(f.get('tipo'), 'hay algo para revisar')}." for f in dato["fallos"]]
     sugerido = NOMBRES_ESTILO.get(dato.get("sugerido"))
     if avisos and sugerido:
-        avisos.append(f"Con el estilo «{sugerido}» este mismo Reel queda bien: si querés, cambialo y volvé a armarlo.")
+        avisos.append(f"Con el estilo «{sugerido}» este mismo Reel queda bien: si quieres, cámbialo y vuelve a armarlo.")
     return list(dict.fromkeys(avisos))
 
 
@@ -103,7 +103,7 @@ def motivos_de_bloqueo(dato: Mapping[str, Any]) -> list[str]:
     escenas = dict.fromkeys(f.get("escena") for f in dato.get("fallos") or [])
     return [
         f"Escena {e}: {_AVISOS['numero_distinto']}. No armamos el video para que no salga un dato falso: "
-        "revisá ese número o generá el guion de nuevo." for e in escenas
+        "revisa ese número o genera el guion de nuevo." for e in escenas
     ] or ["El número grande no coincide con el del texto: no armamos el video."]
 
 
@@ -142,7 +142,7 @@ def preparar_guion(
     if errores:
         raise RenderError(errores)
     vigentes = {" ".join(t.split()) for t in textos.values() if t}
-    catalogo = {cta for lista in CATALOGO_CTA.values() for cta in lista}
+    catalogo = {cta for lista in CATALOGO_CTA.values() for cta in lista} | set(CTA_ANTERIORES)
     motivos: list[str] = []
     escenas = []
     for i, escena in enumerate(guion["escenas"], start=1):

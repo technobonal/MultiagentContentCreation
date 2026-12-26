@@ -72,19 +72,18 @@ describe.skipIf(!hayGrabacion)("actividadDeEstado con la grabación real b5_cifr
     expect(actividadDeEstado(hasta(seq), "es")?.burbuja).toBe(`Pintando el fondo del slide ${slide}…`);
   });
 
-  // Las burbujas de revisión llevan el id de la afirmación o del hallazgo, nunca vacío.
-  it("verificación, hallazgo abierto y reevaluación incluyen un id en la burbuja", () => {
-    // \S+ exige al menos un carácter de id antes de los puntos suspensivos.
-    expect(actividadDeEstado(hasta(14), "es")?.burbuja).toMatch(/^Verificando \S+…$/);
-    expect(actividadDeEstado(hasta(16), "es")?.burbuja).toMatch(/^Abriendo hallazgo \S+…$/);
-    expect(actividadDeEstado(hasta(20), "es")?.burbuja).toMatch(/^Reevaluando \S+…$/);
+  // UX3: las burbujas dicen qué pasa en palabras de la persona, sin ids internos.
+  it("verificación, hallazgo abierto y reevaluación se cuentan sin ids internos", () => {
+    expect(actividadDeEstado(hasta(14), "es")?.burbuja).toBe("Comparando un dato con tu documento…");
+    expect(actividadDeEstado(hasta(16), "es")?.burbuja).toBe("Encontré algo para corregir…");
+    expect(actividadDeEstado(hasta(20), "es")?.burbuja).toBe("Revisando el arreglo…");
   });
 
   it("en portugués la burbuja cambia de idioma, pero no la acción ni el destino", () => {
     const es = actividadDeEstado(hasta(1), "es");
     // IdiomaFase = "es" | "pt-BR": el portugués se pide con "pt-BR".
     const pt = actividadDeEstado(hasta(1), "pt-BR");
-    expect(es?.burbuja).toBe("Iniciando la ejecución…");
+    expect(es?.burbuja).toBe("Empezando…");
     expect(pt?.burbuja).toBe("Iniciando a execução…");
     expect(pt?.accion).toBe(es?.accion);
     expect(pt?.destino).toBe(es?.destino);

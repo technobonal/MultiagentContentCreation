@@ -29,8 +29,8 @@ export function agenteEnSilencio(estado: Estado): string | null {
 export function textoEspera(segundosSinEventos: number, agente: string | null = null): string | null {
   if (segundosSinEventos < SILENCIO_MIN_SEG) return null;
   const seg = Math.floor(segundosSinEventos);
-  if (agente === "revisor") return `Revisor verificando… ${seg} s (esperando cupo del modelo).`;
-  return `Esperando al servidor… ${seg} s sin eventos (puede ser espera de cupo del modelo).`;
+  if (agente === "revisor") return `El revisor sigue trabajando… ${seg} s.`;
+  return `Seguimos trabajando… ${seg} s. A veces tarda un poco más.`;
 }
 
 /**
@@ -40,6 +40,6 @@ export function textoEspera(segundosSinEventos: number, agente: string | null = 
 export function textoFila(posicion: number | null): string | null {
   if (posicion === null || posicion < 1) return null;
   // 1 = el próximo en arrancar (los turnos están ocupados generando); N = hay N-1 esperando delante.
-  const delante = posicion === 1 ? "Sos el próximo" : `Hay ${posicion - 1} ${posicion === 2 ? "carrusel" : "carruseles"} esperando antes`;
+  const delante = posicion === 1 ? "Eres el próximo" : `Hay ${posicion - 1} ${posicion === 2 ? "carrusel" : "carruseles"} esperando antes`;
   return `Estás ${posicion}.º en la fila. ${delante}: arranca solo apenas se libere un lugar.`;
 }

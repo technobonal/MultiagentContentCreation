@@ -122,9 +122,9 @@ async def eliminar_cuenta(request: Request, registro: RegistroRuns = Depends(obt
     usuario = _editable(request)
     cuerpo = await _cuerpo(request)
     if (_texto(cuerpo, "confirmar") or "").strip().casefold() != usuario.email:
-        raise HTTPException(422, "Para eliminar la cuenta escribí tu email exactamente.")
+        raise HTTPException(422, "Para eliminar la cuenta escribe tu email exactamente.")
     if es_admin(usuario):  # un clic no puede dejar a la plataforma sin administrador ni borrar su historia
-        raise HTTPException(409, "Esta cuenta administra la plataforma: no se puede eliminar desde acá.")
+        raise HTTPException(409, "Esta cuenta administra la plataforma: no se puede eliminar desde aquí.")
     # La cuenta se borra al final: si la nube falla antes, sigue existiendo y se puede reintentar.
     abiertos = await registro.olvidar(usuario.id)
     await asyncio.to_thread(borrar_rastro, usuario.id, abiertos)

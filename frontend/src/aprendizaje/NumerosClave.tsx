@@ -19,7 +19,7 @@ function Cambio({ v, unidad }: { v: Variacion | null; unidad: Tarjeta["unidad"] 
   const palabra = v.mejor === null ? "igual" : v.mejor ? "mejor" : "peor";
   return (
     <span className={clase}>
-      <span aria-hidden="true">{flecha}</span> {textoVariacion(v.valor, unidad)} · {palabra} que el run anterior
+      <span aria-hidden="true">{flecha}</span> {textoVariacion(v.valor, unidad)} · {palabra} que la pieza anterior
     </span>
   );
 }

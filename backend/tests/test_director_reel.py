@@ -44,7 +44,7 @@ def _respuesta(escenas=None, **extra):
          "cita": "un evento de 15 minutos"},
         {"tipo": "frase", "texto": "Todo se basa en el empirismo", "destacar": "empirismo",
          "cita": "Scrum se basa en el empirismo"},
-        {"tipo": "cierre", "texto": "Guardalo para tu equipo"},
+        {"tipo": "cierre", "texto": "Guárdalo para tu equipo"},
     ]
     return json.dumps({"roles": [{"rol": r, "nota": f"Nota {r}"} for r in ROLES], "escenas": escenas,
                        "musica": PISTA, **extra})
@@ -78,7 +78,7 @@ def test_la_musica_de_la_persona_manda_y_no_se_ofrece_la_lista():
 
 def test_forma_invalida_se_reintenta_una_vez_y_despues_falla():
     larga = {"tipo": "portada", "texto": "Una portada que tiene muchas más palabras de las que se pueden leer"}
-    malas = _respuesta([larga, {"tipo": "cierre", "texto": "Guardalo"}])
+    malas = _respuesta([larga, {"tipo": "cierre", "texto": "Guárdalo"}])
     cliente = ClienteFalso([malas, _respuesta()])
     assert _dirigir(cliente).hallazgos == () and len(cliente.llamadas) == 2
     with pytest.raises(AgenteError):

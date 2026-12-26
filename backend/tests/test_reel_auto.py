@@ -34,7 +34,7 @@ def _guion(estilo="tipografia_cinetica"):
             {"tipo": "portada", "texto": "Eventos de Scrum", "segundos": 3.5},
             {"tipo": "dato", "texto": "El Daily dura 15 minutos.", "destacar": "15 minutos", "numero": 15,
              "unidad": "min", "segundos": 4},
-            {"tipo": "cierre", "texto": "Guardalo para después", "segundos": 3},
+            {"tipo": "cierre", "texto": "Guárdalo para después", "segundos": 3},
         ],
     }
 

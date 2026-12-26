@@ -139,7 +139,7 @@ function Perfil({ ficha, alGuardar }: { ficha: Ficha; alGuardar: (f: Ficha) => v
         </div>
       </div>
 
-      <Tarjeta titulo="Perfil" bajada="Cómo te ves en Fidalia. Solo lo ves vos.">
+      <Tarjeta titulo="Perfil" bajada="Así te ves en Fidalia. Solo lo ves tú.">
         <form className="mc-form" onSubmit={guardar} onChange={() => setAviso(null)}>
           <label className="mc-campo">
             Nombre
@@ -156,7 +156,7 @@ function Perfil({ ficha, alGuardar }: { ficha: Ficha; alGuardar: (f: Ficha) => v
             <label className="mc-campo">
               País
               <select value={pais} onChange={(e) => setPais(e.currentTarget.value)} autoComplete="country">
-                <option value="">Elegí tu país</option>
+                <option value="">Elige tu país</option>
                 {paises.map((c) => (
                   <option key={c} value={c}>
                     {nombrePais(c, idioma)}
@@ -194,7 +194,7 @@ function Seguridad({ ficha, alGuardar }: { ficha: Ficha; alGuardar: (f: Ficha) =
     alGuardar(r.valor.usuario);
     setActual("");
     setNueva("");
-    setAvisoClave({ ok: true, texto: ficha.tiene_clave ? "Contraseña cambiada." : "Contraseña creada: ya podés entrar también con tu email." });
+    setAvisoClave({ ok: true, texto: ficha.tiene_clave ? "Contraseña cambiada." : "Contraseña creada: ya puedes entrar también con tu email." });
   }
 
   async function cerrarOtras() {
@@ -218,7 +218,7 @@ function Seguridad({ ficha, alGuardar }: { ficha: Ficha; alGuardar: (f: Ficha) =
           )}
         </div>
         {!ficha.verificado && (
-          <p className="mc-nota">Entrá una vez con Google con este email para verificarlo.</p>
+          <p className="mc-nota">Entra una vez con Google con este email para verificarlo.</p>
         )}
       </Tarjeta>
 
@@ -241,7 +241,7 @@ function Seguridad({ ficha, alGuardar }: { ficha: Ficha; alGuardar: (f: Ficha) =
 
       <Tarjeta
         titulo={ficha.tiene_clave ? "Cambiar contraseña" : "Crear contraseña"}
-        bajada={ficha.tiene_clave ? undefined : "Hoy entrás solo con Google. Con una contraseña podés entrar también sin Google."}
+        bajada={ficha.tiene_clave ? undefined : "Hoy entras solo con Google. Con una contraseña puedes entrar también sin Google."}
       >
         <form className="mc-form" onSubmit={guardarClave} onChange={() => setAvisoClave(null)}>
           {/* El email oculto ayuda al gestor de contraseñas del navegador a guardar la clave con su cuenta. */}
@@ -271,7 +271,7 @@ function Seguridad({ ficha, alGuardar }: { ficha: Ficha; alGuardar: (f: Ficha) =
         </form>
       </Tarjeta>
 
-      <Tarjeta titulo="Sesiones" bajada="¿Entraste en una computadora ajena o perdiste el celular? Cerrá todas las demás sesiones; esta sigue abierta.">
+      <Tarjeta titulo="Sesiones" bajada="¿Entraste en una computadora ajena o perdiste el celular? Cierra todas las demás sesiones; esta sigue abierta.">
         <AvisoForm aviso={avisoSesiones} />
         <div className="mc-acciones">
           <button type="button" className="boton boton--secundaria" onClick={cerrarOtras} disabled={ocupado !== null} aria-busy={ocupado === "sesiones"}>
@@ -298,7 +298,7 @@ function Plan({ cuenta }: { cuenta: Cuenta }) {
         {cuenta.cobro.uso && <MedidorUso uso={cuenta.cobro.uso} />}
       </Tarjeta>
 
-      <Tarjeta titulo="Facturación" bajada="Pronto vas a poder elegir un plan y pagar desde aquí.">
+      <Tarjeta titulo="Facturación" bajada="Pronto podrás elegir un plan y pagar desde aquí.">
         <ul className="mc-proximo">
           <li>Planes mensuales y anuales</li>
           <li>Medio de pago (tarjeta o MercadoPago), guardado por el procesador de pagos, nunca por Fidalia</li>
@@ -357,7 +357,7 @@ function Privacidad({ ficha, sesion }: { ficha: Ficha; sesion: SesionApp }) {
 
   return (
     <>
-      <Tarjeta titulo="Tus datos" bajada="Descargá una copia de tu perfil, tus métricas y tus rechazos en un archivo JSON.">
+      <Tarjeta titulo="Tus datos" bajada="Descarga una copia de tu perfil, tus métricas y tus rechazos en un archivo JSON.">
         <div className="mc-acciones">
           <a className="boton boton--secundaria" href={URL_EXPORTAR} download>
             ⬇ Descargar mis datos
@@ -367,12 +367,12 @@ function Privacidad({ ficha, sesion }: { ficha: Ficha; sesion: SesionApp }) {
 
       <Tarjeta
         titulo="Eliminar cuenta"
-        bajada="Se borra todo lo tuyo: tu cuenta, tus carruseles, pósters y videos, tus métricas y lo que subiste. No se puede deshacer: descargá antes lo que quieras guardar."
+        bajada="Se borra todo lo tuyo: tu cuenta, tus carruseles, pósters y videos, tus métricas y lo que subiste. No se puede deshacer: descarga antes lo que quieras guardar."
         peligro
       >
         <form className="mc-form" onSubmit={eliminar} onChange={() => setAviso(null)}>
           <label className="mc-campo">
-            Para confirmar, escribí tu email: <strong>{ficha.email}</strong>
+            Para confirmar, escribe tu email: <strong>{ficha.email}</strong>
             <input value={confirmar} onChange={(e) => setConfirmar(e.currentTarget.value)} autoComplete="off" spellCheck={false} />
           </label>
           <AvisoForm aviso={aviso} />

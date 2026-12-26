@@ -70,8 +70,7 @@ export function PanelAprendizaje({ personal = false, alCrear }: Props) {
         <p className="aprendizaje-bajada">
           {personal ? "De tus carruseles: d" : "D"}ónde se equivocó cada agente,
           qué se repite y cuánto de lo que dicen los carruseles está respaldado
-          por la fuente. Todo sale de lo que pasó en los runs, calculado por
-          código.
+          por la fuente. Son datos reales de cada pieza, sin estimaciones.
         </p>
         {!vacio && <LeyendaGrupos />}
       </header>
@@ -110,7 +109,7 @@ export function PanelAprendizaje({ personal = false, alCrear }: Props) {
           <div className="aprendizaje-estado">
             {hayFiltros ? (
               <>
-                <p>Ningún run coincide con estos filtros.</p>
+                <p>Ninguna pieza coincide con estos filtros.</p>
                 <button
                   type="button"
                   className="boton boton--secundaria"
@@ -127,7 +126,7 @@ export function PanelAprendizaje({ personal = false, alCrear }: Props) {
                 <h3>
                   {personal
                     ? "Tu tablero arranca con tu primer carrusel"
-                    : "Todavía no hay runs guardados"}
+                    : "Todavía no hay piezas guardadas"}
                 </h3>
                 <p>
                   Cada carrusel que termine (aprobado, rechazado o sin decisión)

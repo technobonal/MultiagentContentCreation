@@ -71,7 +71,7 @@ async def pedir_guion_video(
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if contexto is None:
-        return _rechazo(503, ["El Director creativo solo trabaja en modo real: usá el guion automático."])
+        return _rechazo(503, ["El Director creativo solo trabaja en modo real: usa el guion automático."])
     estilo = cuerpo.get("estilo")
     if estilo is not None and estilo not in ESTILOS:
         return _rechazo(422, [f"El estilo tiene que ser uno de {list(ESTILOS)}."])
@@ -324,5 +324,5 @@ async def reintentar_reel_auto(
         estado = reintentar_reel(ejecucion, contexto.cliente if contexto else None,
                                                   partial(registro.lanzar, ejecucion=ejecucion))
     except SinReintentos:
-        return _rechazo(429, ["Ya se reintentó 3 veces. Probá armarlo con el Director."])
+        return _rechazo(429, ["Ya se reintentó 3 veces. Prueba armarlo con el Director."])
     return _respuesta_reel(ejecucion, estado)

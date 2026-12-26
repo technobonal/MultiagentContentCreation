@@ -33,9 +33,9 @@ class LimiteRegistros:
         """Por qué no se puede crear otra cuenta ahora, o None si se puede. 0 = sin ese límite."""
         self._podar()
         if self.max_dia > 0 and len(self._todos) >= self.max_dia:
-            return "Por hoy no se pueden crear más cuentas. Probá mañana o entrá con Google."
+            return "Por hoy no se pueden crear más cuentas. Prueba mañana o entra con Google."
         if self.max_por_ip > 0 and sum(1 for _, i in self._todos if i == ip) >= self.max_por_ip:
-            return "Desde esta conexión ya se crearon varias cuentas hoy. Probá mañana."
+            return "Desde esta conexión ya se crearon varias cuentas hoy. Prueba mañana."
         return None
 
     def anotar(self, ip: str) -> None:

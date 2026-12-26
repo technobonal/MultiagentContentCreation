@@ -71,7 +71,7 @@ describe("sincronía con la música", () => {
       ...base,
       escenas: [
         { tipo: "portada", texto: titulo, segundos: 1.5 },
-        { tipo: "cierre", texto: "Guardalo para después", segundos: 2.5 },
+        { tipo: "cierre", texto: "Guárdalo para después", segundos: 2.5 },
       ],
     };
     expect(cuadrosMinimos("Hola")).toBeLessThanOrEqual(2 * FPS); // un texto corto sigue siendo rápido
@@ -80,7 +80,7 @@ describe("sincronía con la música", () => {
       const vista = [...plan.llegadas.slice(1), plan.total].map((l, i) => l - (plan.llegadas[i] ?? 0));
       // La portada suma la transición de salida, que le tapa los últimos cuadros.
       expect(vista[0]).toBeGreaterThanOrEqual(cuadrosMinimos(titulo) + CUADROS_TRANSICION);
-      expect(vista[1]).toBeGreaterThanOrEqual(cuadrosMinimos("Guardalo para después"));
+      expect(vista[1]).toBeGreaterThanOrEqual(cuadrosMinimos("Guárdalo para después"));
     }
   });
 });

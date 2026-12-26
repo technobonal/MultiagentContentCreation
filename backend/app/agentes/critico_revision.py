@@ -84,7 +84,7 @@ async def revisar_slides(cliente: ClienteAsesor, capturas: Mapping[int, bytes]) 
     resultados = await asyncio.gather(*(_revisar(cliente, n, capturas[n]) for n in numeros))
     revisados = [(n, r) for n, r in zip(numeros, resultados) if r is not None]
     if not revisados:
-        raise AsesorNoDisponible("El crítico visual no pudo revisar ningún slide: probá de nuevo en un rato.")
+        raise AsesorNoDisponible("El crítico visual no pudo revisar ningún slide: prueba de nuevo en un rato.")
     modelos = sorted({modelo for _, (_, modelo) in revisados})
     return {
         "modelo": ", ".join(modelos)[:400],

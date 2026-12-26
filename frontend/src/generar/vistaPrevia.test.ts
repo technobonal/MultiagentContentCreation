@@ -25,7 +25,7 @@ describe("vistaPrevia", () => {
 
   it("pone texto de ejemplo y deja los atributos data-campo intactos", () => {
     const html = prepararPagina(SVG, 1, "es");
-    expect(html).toContain("<div>Tu título va acá</div>");
+    expect(html).toContain("<div>Tu título va aquí</div>");
     expect(html).toContain('data-campo="{{titulo}}"');
     expect(prepararPagina(SVG, 1, "pt-BR")).toContain("Seu título vai aqui");
   });
@@ -40,7 +40,7 @@ describe("vistaPrevia", () => {
     const html = prepararPagina(SVG, 2, "es", { atribucion: "Ana <Docs>", licencia: "CC BY" });
     expect(html).toContain("<div>Ana &lt;Docs&gt;</div><div>CC BY</div>");
     expect(html).toContain("<div></div>");
-    expect(prepararPagina(SVG, 2, "es")).toContain("<div>Autor de la fuente</div>");
+    expect(prepararPagina(SVG, 2, "es")).toContain("<div>Autor del documento</div>");
   });
 
   it("quita los @font-face de la plantilla (la app ya los declara una vez)", () => {

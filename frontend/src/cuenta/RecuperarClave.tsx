@@ -34,12 +34,12 @@ export function PedirEnlace({ emailInicial, alVolver }: { emailInicial: string; 
     <main className="ingreso">
       <section className="ingreso-tarjeta" aria-labelledby="ingreso-titulo">
         <Marca grande />
-        <h1 id="ingreso-titulo">{enviado ? "Revisá tu email" : "Recuperá tu contraseña"}</h1>
+        <h1 id="ingreso-titulo">{enviado ? "Revisa tu email" : "Recupera tu contraseña"}</h1>
         {enviado ? (
           <div className="ingreso-form" role="status">
             <p className="ingreso-bajada">
               Si hay una cuenta con <strong>{email.trim()}</strong>, te llega un enlace para elegir una contraseña nueva. Vale 30
-              minutos. Si no lo ves, mirá en Spam.
+              minutos. Si no lo ves, mira en Spam.
             </p>
             <button type="button" className="boton boton--principal boton--grande ingreso-enviar" onClick={alVolver}>
               Volver a entrar
@@ -50,7 +50,7 @@ export function PedirEnlace({ emailInicial, alVolver }: { emailInicial: string; 
           </div>
         ) : (
           <>
-            <p className="ingreso-bajada">Escribí tu email y te mandamos un enlace para elegir una nueva.</p>
+            <p className="ingreso-bajada">Escribe tu email y te mandamos un enlace para elegir una nueva.</p>
             <form className="ingreso-form" onSubmit={enviar} noValidate>
               <label className="ingreso-campo">
                 Email
@@ -106,8 +106,8 @@ export function ClaveNueva({ codigo, alTerminar }: PropsClaveNueva) {
     <main className="ingreso">
       <section className="ingreso-tarjeta" aria-labelledby="ingreso-titulo">
         <Marca grande />
-        <h1 id="ingreso-titulo">Elegí una contraseña nueva</h1>
-        <p className="ingreso-bajada">Al guardarla entrás directo, y se cierran las sesiones abiertas en otros equipos.</p>
+        <h1 id="ingreso-titulo">Elige una contraseña nueva</h1>
+        <p className="ingreso-bajada">Al guardarla entras directo, y se cierran las sesiones abiertas en otros equipos.</p>
         <form className="ingreso-form" onSubmit={enviar} noValidate>
           <CampoClave etiqueta="Contraseña nueva" valor={clave} alCambiar={setClave} nueva />
           <MensajeError error={error} />

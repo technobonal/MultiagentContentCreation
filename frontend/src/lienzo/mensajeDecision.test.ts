@@ -12,7 +12,7 @@ const informe = (rojos: Record<number, string[]>, extra: Partial<Informe> = {}):
 
 describe("mensajeDecision", () => {
   it("en verde dice que está listo y por qué", () => {
-    expect(mensajeDecision(informe({}), SELLO)).toMatchObject({ listo: true, titulo: "Listo para publicar", detalle: "Sus 9 datos tienen respaldo en tu fuente.", pendientes: [] });
+    expect(mensajeDecision(informe({}), SELLO)).toMatchObject({ listo: true, titulo: "Listo para publicar", detalle: "Sus 9 datos tienen respaldo en tu documento.", pendientes: [] });
     expect(mensajeDecision(informe({}, { nada_que_verificar: true }), { afirmaciones_respaldadas: 0, afirmaciones_totales: 0 }).detalle).toContain("No tiene fechas");
   });
 
@@ -30,11 +30,11 @@ describe("mensajeDecision", () => {
 
 describe("motivoClaro", () => {
   it.each([
-    ["No verificada (sin cita literal de la fuente): «Hay 12 modos»", "No está en tu fuente: «Hay 12 modos»"],
+    ["No verificada (sin cita literal de la fuente): «Hay 12 modos»", "No está en tu documento: «Hay 12 modos»"],
     ["Hallazgo h-3 (mayor): La cifra no coincide.", "La cifra no coincide."],
     ["Alerta del crítico visual (recorte): La cara: queda cortada.", "La cara: queda cortada."],
     ["Alerta del asesor: «X» — No lo dice (sugiere quitarla)", "«X» — No lo dice"],
-    ["Su texto actual no tiene ningún veredicto del revisor.", "Este texto todavía no se comparó con tu fuente."],
+    ["Su texto actual no tiene ningún veredicto del revisor.", "Este texto todavía no se comparó con tu documento."],
     ["Algo nuevo", "Algo nuevo"],
   ])("%s", (crudo, claro) => expect(motivoClaro(crudo)).toBe(claro));
 });

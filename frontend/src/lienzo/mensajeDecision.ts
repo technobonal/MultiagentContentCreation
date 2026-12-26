@@ -22,8 +22,8 @@ export interface MensajeDecision {
 /** El motivo que escribe `semaforo.py`, sin sus términos internos. Uno desconocido sale tal cual. */
 export function motivoClaro(motivo: string): string {
   const sinCita = /^No verificada \([^)]*\): (.+)$/s.exec(motivo);
-  if (sinCita?.[1]) return `No está en tu fuente: ${sinCita[1]}`;
-  if (motivo.startsWith("Su texto actual no tiene ningún veredicto")) return "Este texto todavía no se comparó con tu fuente.";
+  if (sinCita?.[1]) return `No está en tu documento: ${sinCita[1]}`;
+  if (motivo.startsWith("Su texto actual no tiene ningún veredicto")) return "Este texto todavía no se comparó con tu documento.";
   const asesor = /^Alerta del asesor: (.+?) \(sugiere [^)]*\)$/s.exec(motivo);
   if (asesor?.[1]) return asesor[1];
   const conEtiqueta = /^(?:Hallazgo [^:]*|Dibujo \([^)]*\)|Alerta del crítico visual \([^)]*\)): (.+)$/s.exec(motivo);
@@ -40,10 +40,10 @@ export function mensajeDecision(
     .map((s) => ({ slide: s.slide, porque: motivoClaro(s.motivos[0] ?? "Necesita una revisión."), otros: Math.max(0, s.motivos.length - 1) }));
   if (informe.visto_bueno) {
     const detalle = informe.nada_que_verificar
-      ? "No tiene fechas, lugares, ofertas ni cifras que comparar con tu fuente."
+      ? "No tiene fechas, lugares, ofertas ni cifras que comparar con tu documento."
       : total === 0 ? "Pasó todos los controles." : si === total
-        ? total === 1 ? "Su único dato tiene respaldo en tu fuente." : `Sus ${total} datos tienen respaldo en tu fuente.`
-        : `${si} de ${total} datos tienen respaldo en tu fuente.`;
+        ? total === 1 ? "Su único dato tiene respaldo en tu documento." : `Sus ${total} datos tienen respaldo en tu documento.`
+        : `${si} de ${total} datos tienen respaldo en tu documento.`;
     return { listo: true, titulo: "Listo para publicar", detalle, pendientes };
   }
   const n = pendientes.length;

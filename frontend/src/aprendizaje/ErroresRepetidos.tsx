@@ -30,11 +30,11 @@ export function ErroresRepetidos({
       <header className="panel-cabecera">
         <EtiquetaGrupo grupo="llm" />
         <h3 id="titulo-repetidos">Errores que se repiten</h3>
-        <span className="panel-nota">El mismo agente con el mismo error en dos o más runs: lo primero a arreglar</span>
+        <span className="panel-nota">El mismo agente con el mismo error en dos o más piezas: lo primero a arreglar</span>
       </header>
 
       {repetidos.length === 0 ? (
-        <p className="panel-vacio">Ningún error se repitió en dos runs o más. Aparecen acá cuando un patrón vuelve.</p>
+        <p className="panel-vacio">Ningún error se repitió en dos piezas o más. Aparecen aquí cuando un patrón vuelve.</p>
       ) : (
         <ol className="repetidos">
           {visibles.map((r) => {
@@ -48,7 +48,7 @@ export function ErroresRepetidos({
                   {nombreAgente(r.agente)} · {nombreDimension(r.dimension)}
                 </span>
                 <span className="repetido-cifras">
-                  en {plural(r.runs, "run", "runs")} · {plural(r.veces, "vez", "veces")}
+                  en {plural(r.runs, "pieza", "piezas")} · {plural(r.veces, "vez", "veces")}
                   {r.abiertos > 0 && <> · {plural(r.abiertos, "quedó abierto", "quedaron abiertos")}</>}
                 </span>
                 <button

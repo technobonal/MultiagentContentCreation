@@ -13,26 +13,26 @@ export type Grupo = "llm" | "busqueda" | "mixta" | "operacion";
 
 export const GRUPOS: Record<Grupo, { nombre: string; marca: string; ayuda: string }> = {
   llm: {
-    nombre: "Modelo · LLM",
+    nombre: "Escritura",
     marca: "◆",
     ayuda:
-      "LLM metric: mide cómo escriben y juzgan los agentes con lo que recibieron. Se mejora con prompts, lecciones o el modelo.",
+      "Mide cómo escriben y juzgan los agentes con lo que recibieron. Se mejora con lecciones.",
   },
   busqueda: {
-    nombre: "Búsqueda · retrieval",
+    nombre: "Búsqueda",
     marca: "●",
     ayuda:
-      "Retrieval metric: mide si cada slide recibió el fragmento correcto de la fuente. Se mejora con el fragmentado y la búsqueda.",
+      "Mide si cada slide recibió la parte correcta de tu documento.",
   },
   mixta: {
-    nombre: "Búsqueda + modelo",
+    nombre: "Búsqueda y escritura",
     marca: "◐",
-    ayuda: "Mezcla las dos: separa cuánto se debe a la búsqueda (retrieval) y cuánto al modelo (LLM).",
+    ayuda: "Mezcla las dos: separa cuánto se debe a la búsqueda y cuánto a la escritura.",
   },
   operacion: {
     nombre: "Operación",
     marca: "■",
-    ayuda: "Volumen, tiempo y costo de los runs. No mide la calidad del texto.",
+    ayuda: "Volumen, tiempo y costo de tus piezas. No mide la calidad del texto.",
   },
 };
 
@@ -72,10 +72,10 @@ export function estadoCupo(tendencia: readonly PuntoTendencia[]): EstadoCupo | n
   const llamadas = ultimo.llamadas ?? 0;
   const de = `${entero(respaldo)} de ${entero(llamadas)} llamadas`;
   if ((ultimo.cortes_diarios ?? 0) > 0)
-    return { tono: "peligro", icono: "⛔", texto: `Groq cortó por el límite del día (${de} con respaldo): pará hasta mañana` };
+    return { tono: "peligro", icono: "⛔", texto: `Groq cortó por el límite del día (${de} con respaldo): espera hasta mañana` };
   if (respaldo / llamadas > RESPALDO_AVISO)
-    return { tono: "aviso", icono: "⚠", texto: `Modelo de respaldo en el último run: ${de}` };
-  return { tono: "ok", icono: "✓", texto: `Modelo principal en el último run (respaldo: ${de})` };
+    return { tono: "aviso", icono: "⚠", texto: `Modelo de respaldo en la última pieza: ${de}` };
+  return { tono: "ok", icono: "✓", texto: `Modelo principal en la última pieza (respaldo: ${de})` };
 }
 
 /** La cifra que encabeza el tablero (una sola por vista): qué parte de lo afirmado está respaldado por la fuente. */
@@ -84,9 +84,9 @@ export function heroe(r: Resumen): { valor: string; detalle: string; ayuda: stri
     valor: r.afirmaciones_totales > 0 ? porcentaje(r.afirmaciones_respaldadas / r.afirmaciones_totales) : SIN_DATO,
     detalle:
       r.afirmaciones_totales > 0
-        ? `${entero(r.afirmaciones_respaldadas)} de ${entero(r.afirmaciones_totales)} afirmaciones con cita literal de la fuente`
-        : "Todavía no hay afirmaciones factuales verificadas",
-    ayuda: "El sello sumado de todos los runs: afirmaciones factuales con una cita literal que las respalda.",
+        ? `${entero(r.afirmaciones_respaldadas)} de ${entero(r.afirmaciones_totales)} datos con cita textual del documento`
+        : "Todavía no hay datos verificados",
+    ayuda: "La suma de todas las piezas: datos que tienen una cita textual del documento.",
   };
 }
 
@@ -130,7 +130,7 @@ export function tarjetas(r: Resumen): Tarjeta[] {
   // Solo las partes con runs, con su plural: «1 rechazado», no «0 aprobados · 0 con excepción · 1 rechazados».
   const partes = [
     [d.aprobada ?? 0, "aprobado", "aprobados"],
-    [d.excepcion ?? 0, "aprobado con excepción", "aprobados con excepción"],
+    [d.excepcion ?? 0, "aprobado sin arreglar", "aprobados sin arreglar"],
     [d.rechazada ?? 0, "rechazado", "rechazados"],
     [d.sin_decision ?? 0, "sin decisión", "sin decisión"],
   ] as const;
@@ -142,7 +142,7 @@ export function tarjetas(r: Resumen): Tarjeta[] {
     {
       id: "runs",
       grupo: "operacion",
-      titulo: "Runs analizados",
+      titulo: "Piezas analizadas",
       valor: entero(r.runs),
       detalle: conDecision
         ? partes
@@ -150,7 +150,7 @@ export function tarjetas(r: Resumen): Tarjeta[] {
             .map(([n, uno, varios]) => plural(n, uno, varios))
             .join(" · ")
         : "Ninguno tuvo una decisión tuya todavía",
-      ayuda: "Runs que terminaron y guardaron sus métricas, con los filtros aplicados.",
+      ayuda: "Piezas terminadas, con los filtros aplicados.",
     },
     {
       id: "hallazgos",
@@ -183,7 +183,7 @@ export function tarjetas(r: Resumen): Tarjeta[] {
         conCausa > 0
           ? `${entero(causas.recuperacion ?? 0)} por la búsqueda · ${entero(causas.llm ?? 0)} del modelo`
           : r.citas_descartadas > 0
-            ? "Causa no registrada (runs anteriores)"
+            ? "Causa no registrada (piezas anteriores)"
             : "Todas las citas fueron literales",
       ayuda:
         "Frases que quedaron sin verificar porque la cita no era literal. «Por la búsqueda» = estaba en otra parte de la " +
@@ -198,9 +198,9 @@ export function tarjetas(r: Resumen): Tarjeta[] {
       titulo: "Tiempo hasta aprobar",
       valor: medidos && r.seg_promedio_hasta_aprobacion !== null ? `${Math.round(r.seg_promedio_hasta_aprobacion)} s` : SIN_DATO,
       detalle: medidos
-        ? `~${entero(Math.round(r.tokens_promedio ?? 0))} tokens · ${Math.round(r.espera_cupo_promedio_seg ?? 0)} s de espera de cupo`
-        : "Sin medir todavía (llega con los próximos runs)",
-      ayuda: "Promedio por run del trabajo de los agentes, sin contar lo que tarda la persona en decidir.",
+        ? `~${entero(Math.round(r.tokens_promedio ?? 0))} tokens · ${Math.round(r.espera_cupo_promedio_seg ?? 0)} s de espera`
+        : "Sin medir todavía (llega con las próximas piezas)",
+      ayuda: "Promedio por pieza del trabajo de los agentes, sin contar lo que tarda la persona en decidir.",
       serie: "tiempo",
       subirEsBueno: false,
       unidad: "s",

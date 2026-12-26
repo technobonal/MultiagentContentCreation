@@ -17,7 +17,7 @@ Devuelve SOLO este objeto JSON, sin texto antes ni después:
 
 Reglas:
 1. "campos": exactamente los campos pedidos, con su nombre exacto (ni uno más ni uno menos), ninguno vacío y ninguno por encima de su límite.
-2. Escribe en el idioma de salida, con el tono pedido y según el rol del slide.
+2. Escribe en el idioma de salida, con el tono pedido y según el rol del slide. En español, usa el neutro de «tú» («guarda», «descubre»), nunca «vos» («guardá», «descubrí»).
 3. Afirma solo lo que dicen los fragmentos: ningún dato, cifra, nombre ni fecha que no esté en ellos.
 4. "hechos": los trozos en que te apoyas, copiados LITERALMENTE de los fragmentos y en su idioma original: mismas palabras, mayúsculas y puntuación, sin traducir, resumir ni corregir.
 

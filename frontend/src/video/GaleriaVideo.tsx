@@ -203,11 +203,11 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
       )}
       <p id="ayuda-mp4" className="panel-video-ayuda">
         {video.mp4.fase === "listo"
-          ? `Listo: el MP4 (1080×1920, H.264) ya se bajó. Subilo directo a Reels. ${textoVence(video.mp4.vence)}`.trim()
+          ? `Listo: el MP4 (1080×1920, H.264) ya se bajó. Súbelo directo a Reels. ${textoVence(video.mp4.vence)}`.trim()
           : "El MP4 se arma en el servidor con este mismo guion: tarda entre 30 s y 1 min."}
       </p>
       {video.mp4.fase === "listo" && (
-        <AvisosReel avisos={video.mp4.avisos} comoArreglarlo="Probá con otro estilo o con un texto más corto en esa escena." />
+        <AvisosReel avisos={video.mp4.avisos} comoArreglarlo="Prueba con otro estilo o con un texto más corto en esa escena." />
       )}
       {video.mp4.fase === "error" && (
         <p role="alert" className="panel-aprobacion-errores">
@@ -216,7 +216,7 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
       )}
       {director.fase === "error" && (
         <p role="alert" className="panel-aprobacion-errores">
-          {director.motivos[0]} Seguís con el guion automático.
+          {director.motivos[0]} Sigues con el guion automático.
         </p>
       )}
     </div>

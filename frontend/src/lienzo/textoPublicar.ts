@@ -21,7 +21,7 @@ export interface TextoPublicar {
 }
 
 const FRASES: Record<Idioma, { deslizar: string; mirar: string; fuente: string }> = {
-  es: { deslizar: "👉 Desliza para ver el carrusel completo.", mirar: "▶ Miralo hasta el final.", fuente: "Fuente" },
+  es: { deslizar: "👉 Desliza para ver el carrusel completo.", mirar: "▶ Míralo hasta el final.", fuente: "Fuente" },
   "pt-BR": { deslizar: "👉 Deslize para ver o carrossel completo.", mirar: "▶ Assista até o final.", fuente: "Fonte" },
 };
 

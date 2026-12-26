@@ -59,7 +59,7 @@ export function EscenarioReel({
             </span>
             <p className="escenario-reel-titulo">{reel.estado === "vencido" ? "Tu Reel ya no está guardado" : "No se pudo hacer tu Reel"}</p>
             <p className="escenario-reel-nota">{detalleReel(reel)}</p>
-            {!puedeReintentar(reel) && <p className="escenario-reel-nota">Ya se reintentó varias veces: armalo con el Director.</p>}
+            {!puedeReintentar(reel) && <p className="escenario-reel-nota">Ya se reintentó varias veces: ármalo con el Director.</p>}
           </div>
         ) : listo ? (
           <video className="escenario-reel-video" src={reel.url ?? undefined} controls autoPlay muted loop playsInline preload="auto" />
@@ -72,11 +72,11 @@ export function EscenarioReel({
             <span className="destino-progreso escenario-reel-progreso" aria-hidden="true">
               <span style={{ width: `${reel.estado === "render" ? (reel.pct ?? 0) : 4}%` }} />
             </span>
-            <p className="escenario-reel-nota">Se hace solo: podés quedarte acá o seguir con otra cosa.</p>
+            <p className="escenario-reel-nota">Se hace solo: puedes quedarte aquí o seguir con otra cosa.</p>
           </div>
         )}
       </div>
-      {listo && <AvisosReel avisos={reel.avisos} comoArreglarlo="Lo podés cambiar con «✎ Editarlo con el Director»." />}
+      {listo && <AvisosReel avisos={reel.avisos} comoArreglarlo="Lo puedes cambiar con «✎ Editarlo con el Director»." />}
       {listo && reel.vence && <p className="escenario-reel-nota escenario-reel-vence">{textoVence(reel.vence)}</p>}
       <div className="escenario-reel-acciones">
         {fallo && puedeReintentar(reel) && (

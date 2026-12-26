@@ -54,34 +54,6 @@ function recortar(texto: string, max: number): string {
   return texto.length > max ? `${texto.slice(0, max - 1).trimEnd()}…` : texto;
 }
 
-// Id de la afirmación verificada por el último evento ("" si no se encuentra).
-function idVerificacion(estado: Estado): string {
-  // Se busca la entrada del ledger cuya última verificación es este seq.
-  for (const [id, registro] of Object.entries(estado.ledger)) {
-    if (registro.actual.seq === estado.ultimoSeq) return id;
-  }
-  return "";
-}
-
-// Id del hallazgo abierto por el último evento ("" si no se encuentra).
-function idHallazgoAbierto(estado: Estado): string {
-  for (const h of Object.values(estado.hallazgos)) {
-    // El hallazgo abierto en este seq es el de este evento.
-    if (h.abiertoEnSeq === estado.ultimoSeq) return h.hallazgo_id;
-  }
-  return "";
-}
-
-// Id del hallazgo reevaluado por el último evento ("" si no se encuentra).
-function idHallazgoReevaluado(estado: Estado): string {
-  for (const h of Object.values(estado.hallazgos)) {
-    const ultima = h.reevaluaciones[h.reevaluaciones.length - 1];
-    // La última reevaluación con este seq pertenece a este evento.
-    if (ultima !== undefined && ultima.seq === estado.ultimoSeq) return h.hallazgo_id;
-  }
-  return "";
-}
-
 // F4: por qué el director de arte eligió la foto del slide, leído de su texto alternativo (lo arma el backend:
 // «Imagen de la página N de la fuente[, junto al texto que cita este slide]»). Sin página, null.
 export function motivoFoto(estado: Estado, slide: number): { pagina: number; tema: boolean } | null {
@@ -101,8 +73,8 @@ export function burbujaRevisionVisual(estado: Estado, f: (es: string, pt: string
   if (n === 0)
     return f(`Miré ${r.slides_revisados} slides con foto: no vi problemas.`, `Olhei ${r.slides_revisados} slides com foto: não vi problemas.`);
   return f(
-    `Miré ${r.slides_revisados} slides con foto: ${n === 1 ? "1 alerta" : `${n} alertas`} en el semáforo.`,
-    `Olhei ${r.slides_revisados} slides com foto: ${n === 1 ? "1 alerta" : `${n} alertas`} no semáforo.`,
+    `Miré ${r.slides_revisados} slides con foto: ${n === 1 ? "1 alerta" : `${n} alertas`} para mirar.`,
+    `Olhei ${r.slides_revisados} slides com foto: ${n === 1 ? "1 alerta" : `${n} alertas`} para olhar.`,
   );
 }
 
@@ -111,7 +83,7 @@ export function burbujaCritica(estado: Estado, n: number, f: (es: string, pt: st
   const critica = estado.criticas?.[n];
   if (critica === undefined) return f(`Crítico visual: mirando las fotos del slide ${n}…`, `Crítico visual: olhando as fotos do slide ${n}…`);
   const motivo = critica.motivo.length > 90 ? `${critica.motivo.slice(0, 89).trimEnd()}…` : critica.motivo;
-  return f(`Elegí la foto de la página ${critica.pagina}: ${motivo}`, `Escolhi a foto da página ${critica.pagina}: ${motivo}`);
+  return f(`Elige la foto de la página ${critica.pagina}: ${motivo}`, `Escolhi a foto da página ${critica.pagina}: ${motivo}`);
 }
 
 function burbujaFoto(estado: Estado, n: number, f: (es: string, pt: string) => string): string {
@@ -185,13 +157,13 @@ export function actividadDeEstado(
       };
     }
     case "run_iniciada":
-      return { ...base, accion: "procesar", destino: "centro", burbuja: f("Iniciando la ejecución…", "Iniciando a execução…") };
+      return { ...base, accion: "procesar", destino: "centro", burbuja: f("Empezando…", "Iniciando a execução…") };
     case "fuente_indexada":
-      return { ...base, accion: "procesar", destino: "centro", burbuja: f("Indexando la fuente…", "Indexando a fonte…") };
+      return { ...base, accion: "procesar", destino: "centro", burbuja: f("Leyendo tu documento…", "Indexando a fonte…") };
     case "brief_emitido":
       return { ...base, accion: "pensar", destino: "centro", burbuja: f("Planificando el ángulo…", "Planejando o ângulo…") };
     case "plantilla_elegida":
-      return { ...base, accion: "pensar", destino: "centro", burbuja: f("Eligiendo plantilla…", "Escolhendo template…") };
+      return { ...base, accion: "pensar", destino: "centro", burbuja: f("Eligiendo el diseño…", "Escolhendo template…") };
     case "texto_propuesto":
       if (ultimo.agente === "director_creativo")
         return { ...base, accion: "escribir", destino: "campo", herramienta: "redaccion", burbuja: f("Escribiendo el póster…", "Escrevendo o pôster…") };
@@ -205,11 +177,11 @@ export function actividadDeEstado(
     case "escribir_texto":
       return { ...base, accion: "escribir", destino: "campo", burbuja: f(`Tipografía: componiendo ${pieza}…`, `Tipografia: compondo ${pieza}…`) };
     case "verificacion_fidelidad":
-      return { ...base, accion: "revisar", destino: "afirmacion", burbuja: `${f("Verificando", "Verificando")} ${idVerificacion(estado)}…` };
+      return { ...base, accion: "revisar", destino: "afirmacion", burbuja: f("Comparando un dato con tu documento…", "Comparando um dado com o seu documento…") };
     case "hallazgo_abierto":
-      return { ...base, accion: "revisar", destino: "afirmacion", burbuja: `${f("Abriendo hallazgo", "Abrindo achado")} ${idHallazgoAbierto(estado)}…` };
+      return { ...base, accion: "revisar", destino: "afirmacion", burbuja: f("Encontré algo para corregir…", "Encontrei algo para corrigir…") };
     case "hallazgo_corregido":
-      return { ...base, accion: "revisar", destino: "afirmacion", burbuja: `${f("Reevaluando", "Reavaliando")} ${idHallazgoReevaluado(estado)}…` };
+      return { ...base, accion: "revisar", destino: "afirmacion", burbuja: f("Revisando el arreglo…", "Revisando a correção…") };
     case "corregir":
       return { ...base, accion: "escribir", destino: "campo", burbuja: f(`Corrigiendo slide ${n}…`, `Corrigindo slide ${n}…`) };
     case "aprobacion_solicitada":

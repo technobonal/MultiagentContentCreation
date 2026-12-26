@@ -29,8 +29,8 @@ _TEXTOS = {
         "asunto_uno": "Un video tuyo se borra pronto", "asunto": "{n} videos tuyos se borran pronto", "hola": "Hola, {nombre}:",
         "guardamos_uno": "Guardamos los videos {dias} días. Este está por cumplirlos:",
         "guardamos": "Guardamos los videos {dias} días. Estos están por cumplirlos:", "linea": "• {video}: hasta el {dia} de {mes}",
-        "descarga": "Descargá los que quieras conservar. Tus textos y carruseles no se borran.", "boton": "Ver y descargar",
-        "pie": "Te escribimos porque tenés videos guardados en tu cuenta.",
+        "descarga": "Descarga los que quieras conservar. Tus textos y carruseles no se borran.", "boton": "Ver y descargar",
+        "pie": "Te escribimos porque tienes videos guardados en tu cuenta.",
     },
     "pt-BR": {
         "meses": "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro",

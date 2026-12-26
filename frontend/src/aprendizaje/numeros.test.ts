@@ -22,9 +22,9 @@ describe("tarjetas", () => {
     expect([t.correccion?.valor, t.correccion?.detalle]).toEqual(["70 %", "7 de 10 errores"]);
     expect(t.citas?.detalle).toBe("2 por la búsqueda · 3 del modelo");
     expect(heroe(BASE).valor).toBe("75 %");
-    expect(heroe(BASE).detalle).toBe("18 de 24 afirmaciones con cita literal de la fuente");
+    expect(heroe(BASE).detalle).toBe("18 de 24 datos con cita textual del documento");
     expect(t.tiempo?.valor).toBe("118 s");
-    expect(t.tiempo?.detalle).toContain("52 s de espera de cupo");
+    expect(t.tiempo?.detalle).toContain("52 s de espera");
   });
 
   it("sin datos muestra un guion y explica por qué, nunca 0 % ni NaN", () => {
@@ -37,7 +37,7 @@ describe("tarjetas", () => {
     expect(heroe({ ...BASE, afirmaciones_totales: 0 }).valor).toBe("—");
     expect(t.tiempo?.valor).toBe("—");
     expect(t.tiempo?.detalle).toContain("Sin medir todavía");
-    expect(t.citas?.detalle).toBe("Causa no registrada (runs anteriores)");
+    expect(t.citas?.detalle).toBe("Causa no registrada (piezas anteriores)");
     expect(t.runs?.detalle).toBe("Ninguno tuvo una decisión tuya todavía");
     expect(JSON.stringify(tarjetas(BASE))).not.toContain("NaN");
   });
@@ -70,7 +70,7 @@ describe("estadoCupo", () => {
     expect(estadoCupo([punto({ respaldo: 1, llamadas: 20 })])?.tono).toBe("ok");
     const aviso = estadoCupo([punto({ respaldo: 0, llamadas: 20 }), punto({ respaldo: 12, llamadas: 27 })]);
     expect(aviso).toMatchObject({ tono: "aviso", texto: expect.stringContaining("12 de 27") });
-    expect(estadoCupo([punto({ respaldo: 2, llamadas: 20, cortes_diarios: 1 })])?.texto).toMatch(/pará hasta mañana/);
+    expect(estadoCupo([punto({ respaldo: 2, llamadas: 20, cortes_diarios: 1 })])?.texto).toMatch(/espera hasta mañana/);
     // Un run viejo sin medir al final no tapa al último medido.
     expect(estadoCupo([punto({ respaldo: 12, llamadas: 27 }), punto({ respaldo: null })])?.tono).toBe("aviso");
   });

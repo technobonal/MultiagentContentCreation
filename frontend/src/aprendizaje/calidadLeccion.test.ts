@@ -3,7 +3,7 @@ import { avisoLeccion, EJEMPLO_LECCION } from "./calidadLeccion.ts";
 
 describe("avisoLeccion", () => {
   // Textos reales de backend/datos/lecciones.json (2026-12-09).
-  it("marca un hallazgo copiado de un run", () => {
+  it("marca un hallazgo copiado de una pieza", () => {
     expect(avisoLeccion("Problema abierto (bloqueante): Liberdade para moldar seu tempo La fuente no contiene esa frase")).toMatch(/copiado/);
   });
 

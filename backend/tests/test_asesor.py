@@ -268,7 +268,7 @@ def test_si_la_persona_decide_mientras_tanto_el_consejo_no_se_registra(falsos, r
 
 
 @pytest.mark.parametrize("preparar, parte", [
-    (lambda ej: ej.registrar_decision(Decision()), "mientras el run espera"),
+    (lambda ej: ej.registrar_decision(Decision()), "mientras la pieza espera"),
     (lambda ej: setattr(ej, "asesorando", True), "ya está revisando"),
 ])
 def test_no_se_consulta_fuera_de_turno(falsos, registro, preparar, parte):

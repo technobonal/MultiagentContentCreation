@@ -32,9 +32,9 @@ type ClaveFase =
 // Texto de cada fase en cada idioma.
 const TEXTOS: Readonly<Record<ClaveFase, Readonly<Record<IdiomaFase, string>>>> = {
   inicio: { es: "Listo para reproducir", "pt-BR": "Pronto para reproduzir" },
-  leyendo: { es: "Leyendo la fuente…", "pt-BR": "Lendo a fonte…" },
+  leyendo: { es: "Leyendo tu documento…", "pt-BR": "Lendo a fonte…" },
   planificando: { es: "Planificando…", "pt-BR": "Planejando…" },
-  plantilla: { es: "Eligiendo plantilla…", "pt-BR": "Escolhendo template…" },
+  plantilla: { es: "Eligiendo el diseño…", "pt-BR": "Escolhendo template…" },
   redactando: { es: "Redactando…", "pt-BR": "Redigindo…" },
   disenando: { es: "Diseñando…", "pt-BR": "Desenhando…" },
   verificando: { es: "Verificando…", "pt-BR": "Verificando…" },

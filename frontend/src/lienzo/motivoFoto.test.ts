@@ -31,7 +31,7 @@ describe("burbujaCritica", () => {
     ({ criticas: { 2: { pagina: 5, descripcion: "Niños en una piscina", motivo, modelo: "@cf/m" } } }) as unknown as Estado;
 
   it("dice la página y el motivo", () => {
-    expect(burbujaCritica(conCritica("Habla de la piscina"), 2, es)).toBe("Elegí la foto de la página 5: Habla de la piscina");
+    expect(burbujaCritica(conCritica("Habla de la piscina"), 2, es)).toBe("Elige la foto de la página 5: Habla de la piscina");
   });
 
   it("recorta un motivo largo y sin crítica dice que está mirando", () => {

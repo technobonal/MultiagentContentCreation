@@ -339,9 +339,9 @@ class RegistroRuns:
         """Registra una ejecución nueva de `dueno` (SD1c). Lanza LimiteDeRuns si la fila está llena o (con cuentas)
         si ese usuario ya tiene un carrusel en la fila o generándose."""
         if config.CUENTAS and any(r.dueno == dueno for r in self._en_camino()):
-            raise LimiteDeRuns("Ya tenés un carrusel generándose. Cuando llegue a la aprobación podés empezar otro.")
+            raise LimiteDeRuns("Ya tienes un carrusel generándose. Cuando llegue a la aprobación puedes empezar otro.")
         if len(self._fila) >= self.max_en_fila:
-            raise LimiteDeRuns(f"La fila está llena ({self.max_en_fila} carruseles esperando). Probá en un rato.")
+            raise LimiteDeRuns(f"La fila está llena ({self.max_en_fila} carruseles esperando). Prueba en un rato.")
         ejecucion = Ejecucion(self._nuevo_id(), entrada, resolucion, origen)
         ejecucion.dueno = dueno
         if self.almacen is not None:

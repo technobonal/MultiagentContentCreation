@@ -87,7 +87,7 @@ describe("OrigenFotos", () => {
     const div = montar("a.txt", "mias", elegir);
     const radios = div.querySelectorAll<HTMLInputElement>("input[type=radio]");
     expect(radios[0]!.disabled).toBe(true);
-    expect(div.textContent).toContain("Tu fuente no es un PDF");
+    expect(div.textContent).toContain("Tu documento no es un PDF");
     act(() => radios[2]!.click());
     expect(elegir).toHaveBeenCalledWith("ninguna");
   });

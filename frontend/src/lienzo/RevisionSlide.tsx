@@ -275,7 +275,7 @@ export function RevisionSlide({
                 {pendiente.modo === "agente"
                   ? "El redactor reescribe este slide y el revisor lo vuelve a verificar"
                   : "El revisor está verificando tu edición"}
-                … {segundos} s. Si el modelo espera cupo puede tardar hasta un minuto.
+                … {segundos} s. Puede tardar hasta un minuto.
               </p>
             )}
             {resultado !== null && (
@@ -305,7 +305,7 @@ export function RevisionSlide({
                       </ul>
                     )}
                     <p className="revision-ayuda">
-                      Podés editar el texto arriba y tocar «Verificar mi cambio», o decidir el {nombrePieza(estado)} abajo
+                      Puedes editar el texto arriba y tocar «Verificar mi cambio», o decidir el {nombrePieza(estado)} abajo
                       («Aprobar {nombrePieza(estado)} igual» con un motivo, o «Rechazar {nombrePieza(estado)}»).
                     </p>
                   </>
@@ -329,15 +329,15 @@ export function RevisionSlide({
             {tope ? (
               // Sin re-verificaciones no hay salida por acá: se guía a decidir el carrusel en la barra de abajo.
               <p className="revision-tope" role="status">
-                Ya no podés volver a verificar este slide en este run. Para cerrar: en la barra de abajo escribí el
-                motivo y tocá <strong>«Aprobar {nombrePieza(estado)} igual»</strong>, o <strong>«Rechazar {nombrePieza(estado)}»</strong>.
+                Ya no puedes volver a verificar este slide en esta pieza. Para cerrar: en la barra de abajo escribe el
+                motivo y toca <strong>«Aprobar {nombrePieza(estado)} igual»</strong>, o <strong>«Rechazar {nombrePieza(estado)}»</strong>.
               </p>
             ) : (
               <div className="revision-reverificar-botones">
                 {/* Sin cambios el botón primario no hace nada: se dice por qué en vez de dejarlo "muerto". */}
                 {cambios === 0 && !ocupado && !dibujo && (
                   <p id={`ayuda-verificar-${slide}`} className="revision-ayuda">
-                    Editá un texto arriba para verificarlo, o pedile al agente que lo corrija.
+                    Edita un texto arriba para verificarlo, o pídele al agente que lo corrija.
                   </p>
                 )}
                 <button
@@ -353,8 +353,8 @@ export function RevisionSlide({
                 </button>
                 {dibujo ? (
                   <p className="revision-ayuda">
-                    El texto está verificado: lo que falla es cómo quedó dibujado, y eso el agente no lo cambia. Acortá el
-                    texto de ese campo y tocá «Verificar mi cambio».
+                    El texto está verificado: lo que falla es cómo quedó dibujado, y eso el agente no lo cambia. Acorta el
+                    texto de ese campo y toca «Verificar mi cambio».
                   </p>
                 ) : (
                   <>
@@ -371,7 +371,7 @@ export function RevisionSlide({
                     {/* Qué pasa al tocarlo, antes de tocarlo. */}
                     <p id={`ayuda-agente-${slide}`} className="revision-ayuda">
                       Con el agente, el redactor reescribe este slide y el revisor lo vuelve a verificar. El carrusel no se
-                      cierra: después decidís en la barra de abajo.
+                      cierra: después decides en la barra de abajo.
                     </p>
                   </>
                 )}

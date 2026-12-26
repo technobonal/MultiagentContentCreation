@@ -33,7 +33,7 @@ export function AvisoVersion() {
         <span>Hay una versión nueva de la app: actualizando…</span>
       ) : (
         <>
-          <span>Hay una versión nueva de la app. Guardá lo que estás escribiendo y actualizá.</span>
+          <span>Hay una versión nueva de la app. Guarda lo que estás escribiendo y actualiza.</span>
           <button type="button" className="boton boton--principal boton--chico" onClick={() => actualizarPagina()}>
             Actualizar ahora
           </button>

@@ -38,7 +38,7 @@ export function accionReel(estado: Estado): AccionEnMesa | null {
   switch (ultimo.tipo) {
     case "run_iniciada":
     case "fuente_indexada":
-      return { herramienta: "retencion", gesto: "pensar", texto: "Leyendo la fuente…" };
+      return { herramienta: "retencion", gesto: "pensar", texto: "Leyendo tu documento…" };
     case "brief_emitido":
     case "plantilla_elegida":
     case "nota_director": // c5-8a: el Director del Reel anota sus roles
@@ -57,7 +57,7 @@ export function accionReel(estado: Estado): AccionEnMesa | null {
     case "hallazgo_corregido":
       return { herramienta: "guion", gesto: "escribir", texto: "Corrigiendo una escena…" };
     case "aprobacion_solicitada":
-      return { herramienta: "ritmo", gesto: "aprobar", texto: "¡Listo! Miralo y aprobalo" };
+      return { herramienta: "ritmo", gesto: "aprobar", texto: "¡Listo! Míralo y apruébalo" };
     default:
       return { herramienta: "guion", gesto: "escribir", texto: "Trabajando en tu Reel…" };
   }

@@ -29,7 +29,7 @@ def aviso_sin_url_publica() -> str | None:
     arrancar (en local no importa; en el despliegue sí). None si no hay nada que avisar."""
     if configurado() and not config.URL_PUBLICA:
         return ("El correo está configurado pero falta URL_PUBLICA: los enlaces de los emails (recuperar la contraseña) "
-                "abrirían http://localhost:8000. En el despliegue, poné la dirección pública en el .env.")
+                "abrirían http://localhost:8000. En el despliegue, pon la dirección pública en el .env.")
     return None
 
 

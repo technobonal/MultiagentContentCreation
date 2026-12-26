@@ -38,7 +38,7 @@ const MOMENTO_POR_TIPO: Readonly<Record<string, Momento>> = {
 
 const VOZ: Readonly<Record<Momento, { pose: Pose; frases: Frases }>> = {
   leyendo: { pose: "lupa", frases: {
-    es: ["Abro tu fuente. Acá empieza todo.", "Leo la fuente de punta a punta.", "Primero leer, después hablar."],
+    es: ["Abro tu documento. Aquí empieza todo.", "Leo la fuente de punta a punta.", "Primero leer, después hablar."],
     "pt-BR": ["Abro sua fonte. Tudo começa aqui.", "Leio a fonte de ponta a ponta.", "Primeiro ler, depois falar."],
   } },
   planificando: { pose: "piensa", frases: {
@@ -54,11 +54,11 @@ const VOZ: Readonly<Record<Momento, { pose: Pose; frases: Frases }>> = {
     "pt-BR": ["Cores, letras e ritmo. Isso está ficando lindo!", "Que dê para ler bem, até no celular."],
   } },
   verificando: { pose: "lupa", frases: {
-    es: ["Busco la cita exacta en tu fuente.", "Sin fuente, no cuenta. Reviso cada dato."],
+    es: ["Busco la cita exacta en tu documento.", "Sin fuente, no cuenta. Reviso cada dato."],
     "pt-BR": ["Procuro a citação exata na sua fonte.", "Sem fonte, não conta. Reviso cada dado."],
   } },
   hallazgo: { pose: "duda", frases: {
-    es: ["Este dato no está en tu fuente. Lo arreglamos.", "Hmm, eso no lo dice la fuente."],
+    es: ["Este dato no está en tu documento. Lo arreglamos.", "Hmm, eso no lo dice la fuente."],
     "pt-BR": ["Esse dado não está na sua fonte. Vamos corrigir.", "Hmm, isso a fonte não diz."],
   } },
   corrigiendo: { pose: "piensa", frases: {
@@ -70,7 +70,7 @@ const VOZ: Readonly<Record<Momento, { pose: Pose; frases: Frases }>> = {
     "pt-BR": ["Já pode olhar. Você decide se vai ao ar.", "Olhe o resultado: você decide."],
   } },
   aprobada: { pose: "sello", frases: {
-    es: ["Sin fuente, no cuenta. Y acá todo tiene fuente.", "Verificado y aprobado. ¡A publicar!"],
+    es: ["Sin fuente, no cuenta. Y aquí todo tiene fuente.", "Verificado y aprobado. ¡A publicar!"],
     "pt-BR": ["Sem fonte, não conta. E aqui tudo tem fonte.", "Verificado e aprovado. Hora de publicar!"],
   } },
   con_advertencias: { pose: "senala", frases: {
@@ -78,11 +78,11 @@ const VOZ: Readonly<Record<Momento, { pose: Pose; frases: Frases }>> = {
     "pt-BR": ["Aprovado. Marquei alguns detalhes para você olhar.", "Tudo com fonte; há detalhes para ajustar."],
   } },
   requiere_humano: { pose: "duda", frases: {
-    es: ["Acá necesito tus ojos antes de publicar.", "No pude confirmarlo todo. Miralo vos."],
+    es: ["Aquí necesito tus ojos antes de publicar.", "No pude confirmarlo todo. Míralo tú."],
     "pt-BR": ["Aqui preciso dos seus olhos antes de publicar.", "Não consegui confirmar tudo. Dê uma olhada."],
   } },
   sin_visto_bueno: { pose: "duda", frases: {
-    es: ["Aprobado con una excepción. Ojo con ese dato.", "Salió, pero un dato quedó sin respaldo."],
+    es: ["Aprobado sin arreglar. Ojo con ese dato.", "Salió, pero un dato quedó sin respaldo."],
     "pt-BR": ["Aprovado com uma exceção. Atenção a esse dado.", "Saiu, mas um dado ficou sem respaldo."],
   } },
   rechazada: { pose: "piensa", frases: {

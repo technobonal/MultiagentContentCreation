@@ -22,7 +22,7 @@ VERSION = 1
 OLVIDADOS: set[str] = set()
 MOTIVO_INTERRUMPIDO = (
     "El servidor se reinició mientras este carrusel seguía abierto: se ve como quedó, pero ya no se puede aprobar "
-    "ni corregir. Generá uno nuevo para seguir."
+    "ni corregir. Genera uno nuevo para seguir."
 )
 
 

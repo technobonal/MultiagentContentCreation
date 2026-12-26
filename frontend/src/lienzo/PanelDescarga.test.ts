@@ -13,8 +13,8 @@ describe("PanelDescarga", () => {
   });
 
   it("muestra el motivo del servidor o uno claro sin conexión", async () => {
-    const conflicto = vi.fn(async () => ({ ok: false, status: 409, json: async () => ({ detail: "Aprobalo primero." }) }) as Response);
-    expect(await descargar("run_1", "zip", "x.zip", conflicto)).toBe("Aprobalo primero.");
+    const conflicto = vi.fn(async () => ({ ok: false, status: 409, json: async () => ({ detail: "Apruébalo primero." }) }) as Response);
+    expect(await descargar("run_1", "zip", "x.zip", conflicto)).toBe("Apruébalo primero.");
     expect(conflicto).toHaveBeenCalledWith("/api/runs/run_1/exportar?formato=zip");
     const roto = vi.fn(async () => ({ ok: false, status: 502, json: async () => Promise.reject(new Error("x")) }) as unknown as Response);
     expect(await descargar("run_1", "pdf", "x.pdf", roto)).toBe("El servidor respondió 502.");

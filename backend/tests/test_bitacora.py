@@ -85,10 +85,10 @@ def test_subir_el_mismo_archivo_dos_veces_no_duplica(nube, tmp_path):
 
 
 def test_lecciones_en_la_nube_y_un_run_sin_nube_sale_sin_lecciones(nube):
-    leccion = lecc.Leccion("redactor", "Usá cifras.", "r", "f", "aprobada")
+    leccion = lecc.Leccion("redactor", "Usa cifras.", "r", "f", "aprobada")
     lecc.guardar(config.LECCIONES_ARCHIVO, [leccion])
     assert lecc.cargar(config.LECCIONES_ARCHIVO) == [leccion] and not config.LECCIONES_ARCHIVO.exists()
-    assert "Usá cifras." in lecc.bloques_por_agente(config.LECCIONES_ARCHIVO, 5)["redactor"]
+    assert "Usa cifras." in lecc.bloques_por_agente(config.LECCIONES_ARCHIVO, 5)["redactor"]
     nube.caida = True
     assert lecc.bloques_por_agente(config.LECCIONES_ARCHIVO, 5)["redactor"] == ""
     with pytest.raises(AlmacenError):  # decidir con la nube caída falla: guardar encima borraría las demás

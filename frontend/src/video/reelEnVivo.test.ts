@@ -42,7 +42,7 @@ describe("reelEnVivo", () => {
       1: { titulo: "Scrum en 15 segundos" },
       2: { cuerpo: "El Daily dura 15 minutos" },
       3: { cuerpo: "Todo se basa en el empirismo" },
-      4: { cta: "Guardalo para tu equipo" },
+      4: { cta: "Guárdalo para tu equipo" },
     };
     const lienzo = { ...crearEstadoInicial().lienzo, textos };
     const r = reelArmandose(estado({ lienzo } as unknown as Partial<Estado>, { pieza: "reel" }));
@@ -50,7 +50,7 @@ describe("reelEnVivo", () => {
       ["portada", "Scrum en 15 segundos"],
       ["dato", "El Daily dura 15 minutos"],
       ["frase", "Todo se basa en el empirismo"],
-      ["cierre", "Guardalo para tu equipo"],
+      ["cierre", "Guárdalo para tu equipo"],
     ]);
   });
 
@@ -62,7 +62,7 @@ describe("reelEnVivo", () => {
   it("el globo dice qué hace el equipo, y se calla con el run cerrado", () => {
     expect(accionReel(estado(ultimo("verificacion_fidelidad")))?.texto).toMatch(/fuente/);
     expect(accionReel(estado(ultimo("texto_propuesto")))?.texto).toMatch(/Escribiendo/);
-    expect(accionReel(estado(ultimo("aprobacion_solicitada")))?.texto).toMatch(/aprobalo/);
+    expect(accionReel(estado(ultimo("aprobacion_solicitada")))?.texto).toMatch(/apruébalo/);
     expect(accionReel(estado())).toBeNull();
     expect(accionReel(estado({ ...ultimo("run_finalizada"), final: { estado_final: "aprobada" } } as Partial<Estado>))).toBeNull();
   });

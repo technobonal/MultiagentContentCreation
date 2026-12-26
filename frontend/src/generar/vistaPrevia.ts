@@ -38,12 +38,12 @@ export function paginasDe(svg: string): Pagina[] {
 
 const EJEMPLOS: Record<Idioma, Record<string, string>> = {
   es: {
-    titulo: "Tu título va acá",
+    titulo: "Tu título va aquí",
     subtitulo: "Una bajada corta que invita a seguir",
-    cuerpo: "El texto de cada paso sale de tu fuente, verificado frase por frase.",
-    cta: "Guardalo para después",
+    cuerpo: "El texto de cada paso sale de tu documento, verificado frase por frase.",
+    cta: "Guárdalo para después",
     sello_revision: "Texto de ejemplo",
-    fuente_atribucion: "Autor de la fuente",
+    fuente_atribucion: "Autor del documento",
     // PO1-d2: campos del póster (genéricos a propósito: nunca parecen datos reales).
     tipo_evento: "Tipo de evento",
     cuando: "Día y hora del evento",
@@ -71,18 +71,18 @@ const EJEMPLOS: Record<Idioma, Record<string, string>> = {
 /** Textos de ejemplo de los slides especiales: pisan a los de arriba en su página. */
 const EJEMPLOS_MOLDE: Record<Idioma, Record<Molde, Record<string, string>>> = {
   es: {
-    dato: { numero: "15", titulo: "minutos de lectura", cuerpo: "La cifra más fuerte de tu fuente, a toda página." },
+    dato: { numero: "15", titulo: "minutos de lectura", cuerpo: "La cifra más fuerte de tu documento, a toda página." },
     comparacion: {
       titulo: "No son lo mismo", lado_a: "Esto", lado_b: "Aquello",
-      texto_a: "Lo que tu fuente dice de la primera cosa.", texto_b: "Lo que tu fuente dice de la segunda.",
+      texto_a: "Lo que tu documento dice de la primera cosa.", texto_b: "Lo que tu documento dice de la segunda.",
     },
     lista: {
-      titulo: "Lo que no puede faltar", punto_1: "El primer punto de tu fuente", punto_2: "El segundo, igual de corto",
+      titulo: "Lo que no puede faltar", punto_1: "El primer punto de tu documento", punto_2: "El segundo, igual de corto",
       punto_3: "El tercero, para guardar", punto_4: "Y el que falta marcar",
     },
     carta: {
-      titulo: "Tu tema", rasgo_1: "Un rasgo que da tu fuente", rasgo_2: "Otro rasgo, igual de corto",
-      rasgo_3: "Y el tercero para guardar", cuerpo: "Lo que mejor hace, según tu fuente, en una frase.",
+      titulo: "Tu tema", rasgo_1: "Un rasgo que da tu documento", rasgo_2: "Otro rasgo, igual de corto",
+      rasgo_3: "Y el tercero para guardar", cuerpo: "Lo que mejor hace, según tu documento, en una frase.",
     },
   },
   "pt-BR": {

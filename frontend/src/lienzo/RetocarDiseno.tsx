@@ -83,7 +83,7 @@ export function RetocarDiseno({
           </summary>
           <div className="submenu-plantilla" role="group" aria-label="Efecto de las letras">
             <div className="submenu-fila">
-              <p className="submenu-ayuda">¿No te gusta cómo se ven los títulos? Elegí otro efecto: cambia al instante y se descarga así. Los textos y las citas no cambian.</p>
+              <p className="submenu-ayuda">¿No te gusta cómo se ven los títulos? Elige otro efecto: cambia al instante y se descarga así. Los textos y las citas no cambian.</p>
               <div className="segmentos">
                 {efectos.map((o) => (
                   <label key={o.id} className={efecto === o.id ? "segmento segmento-activo" : "segmento"}>

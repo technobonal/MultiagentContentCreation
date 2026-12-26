@@ -45,7 +45,7 @@ export function resumenTodosLosRojos(pedidos: readonly number[], informe: Inform
   const verdes = pedidos.filter((s) => !rojos.has(s)).length;
   const cuenta = `${verdes} de ${pedidos.length} ${varios} en verde`;
   if (verdes === pedidos.length) return `Listo: ${cuenta}.`;
-  return `${verdes === 0 ? "Siguen en rojo" : "Listo"}: ${cuenta}. Lo que sigue en rojo, abrilo en su tarjeta para ver por qué.`;
+  return `${verdes === 0 ? "Siguen en rojo" : "Listo"}: ${cuenta}. Lo que sigue en rojo, ábrelo en su tarjeta para ver por qué.`;
 }
 
 /** Cuerpo de «edición»: solo los campos de ESE slide que la persona cambió (texto recortado). */
@@ -67,7 +67,7 @@ export type ResultadoReverificar =
 
 /** ¿El error es por haber agotado las re-verificaciones del run? (el único motivo que las menciona). */
 export function esTopeReverificacion(motivos: readonly string[]): boolean {
-  return motivos.some((m) => /re-verificaciones/i.test(m));
+  return motivos.some((m) => /ya usaste las \d+ correcciones/i.test(m));
 }
 
 /** Motivos de un error del servidor: «motivos» (422/409) o «detail» (404); si no, un mensaje con el código. */

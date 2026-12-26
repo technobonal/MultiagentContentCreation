@@ -158,10 +158,10 @@ export function PanelDescarga({
       <h2 id="titulo-descarga">Descargar para publicar</h2>
       <p className="panel-descarga-ayuda">
         {reelSolo
-          ? "Tu Reel se hace solo: descargalo y subilo a Instagram, TikTok o YouTube Shorts."
+          ? "Tu Reel se hace solo: descárgalo y súbelo a Instagram, TikTok o YouTube Shorts."
           : poster
-          ? "Elegí qué vas a hacer con el póster: publicarlo, compartirlo o imprimirlo."
-          : "Elegí dónde lo vas a subir: el archivo sale con el formato que pide esa red."}
+          ? "Elige qué vas a hacer con el póster: publicarlo, compartirlo o imprimirlo."
+          : "Elige dónde lo vas a subir: el archivo sale con el formato que pide esa red."}
       </p>
       <div className="destinos">
         {destinos.map((d) => (
@@ -229,7 +229,7 @@ function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: string }) {
       onClick={() => void copiar(texto).then((ok) => setHecho(ok ? "si" : "no"))}
       onBlur={() => setHecho(null)}
     >
-      {hecho === "si" ? "✓ Copiado" : hecho === "no" ? "Seleccioná y copiá" : "📋 Copiar"}
+      {hecho === "si" ? "✓ Copiado" : hecho === "no" ? "Selecciona y copia" : "📋 Copiar"}
     </button>
   );
 }

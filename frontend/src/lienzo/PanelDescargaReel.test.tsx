@@ -22,7 +22,7 @@ const estado = (reel?: "principal" | "extra") =>
   ({
     run: { idioma_salida: "es", reel, fuente: { tipo: "documento", atribucion: "Guía", licencia: "Uso interno" } },
     final: { estado_final: "aprobada" },
-    lienzo: { textos: { 1: { titulo: "Gancho" }, 2: { cuerpo: "Un punto." }, 3: { cta: "Guardalo" } } },
+    lienzo: { textos: { 1: { titulo: "Gancho" }, 2: { cuerpo: "Un punto." }, 3: { cta: "Guárdalo" } } },
   }) as unknown as Estado;
 
 async function montar(e: Estado) {
@@ -41,7 +41,7 @@ describe("PanelDescarga · Reel solo", () => {
     expect(texto).toContain("Reel");
     expect(texto).not.toContain("Carrusel · PNG");
     expect(texto).not.toContain("Documento · PDF");
-    expect(texto).toContain("▶ Miralo hasta el final.");
+    expect(texto).toContain("▶ Míralo hasta el final.");
     expect(texto).not.toContain("Desliza");
     expect(texto).toContain("Sale de los textos verificados del Reel");
   });

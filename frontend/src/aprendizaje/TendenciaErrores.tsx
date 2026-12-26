@@ -39,9 +39,9 @@ export function TendenciaErrores({ tendencia }: { tendencia: PuntoTendencia[] })
       <section className="tarjeta-panel" aria-labelledby="titulo-tendencia">
         <header className="panel-cabecera">
           <EtiquetaGrupo grupo="llm" />
-          <h3 id="titulo-tendencia">Errores por run</h3>
+          <h3 id="titulo-tendencia">Errores por pieza</h3>
         </header>
-        <p className="panel-vacio">La tendencia aparece desde el segundo run guardado.</p>
+        <p className="panel-vacio">La tendencia aparece desde la segunda pieza guardada.</p>
       </section>
     );
   }
@@ -72,15 +72,15 @@ export function TendenciaErrores({ tendencia }: { tendencia: PuntoTendencia[] })
     <section className="tarjeta-panel" aria-labelledby="titulo-tendencia">
       <header className="panel-cabecera">
         <EtiquetaGrupo grupo="llm" />
-        <h3 id="titulo-tendencia">Errores por run</h3>
-        <span className="panel-nota">Cuántos errores abrió el revisor en cada run, del más viejo al más nuevo</span>
+        <h3 id="titulo-tendencia">Errores por pieza</h3>
+        <span className="panel-nota">Cuántos errores abrió el revisor en cada pieza, de la más vieja a la más nueva</span>
       </header>
       <div className="grafico" ref={ref}>
         <svg
           viewBox={`0 0 ${ANCHO} ${ALTO}`}
           className="grafico-svg"
           role="img"
-          aria-label="Errores por run. Usá las flechas izquierda y derecha para recorrer los runs."
+          aria-label="Errores por pieza. Usa las flechas izquierda y derecha para recorrer las piezas."
           tabIndex={0}
           onPointerMove={mover}
           onPointerLeave={() => setActivo(null)}
@@ -141,7 +141,7 @@ export function TendenciaErrores({ tendencia }: { tendencia: PuntoTendencia[] })
           <table>
             <thead>
               <tr>
-                <th scope="col">Run</th>
+                <th scope="col">Pieza</th>
                 <th scope="col">Fecha</th>
                 <th scope="col">Fuente</th>
                 <th scope="col">Errores</th>

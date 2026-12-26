@@ -44,7 +44,7 @@ def test_run_que_no_espera_es_409(falsos, registro):
         return await _post(ej.run_id, json=_EDICION)
 
     r = correr(escenario())
-    assert r.status_code == 409 and "no está esperando" in r.json()["motivos"][0]
+    assert r.status_code == 409 and "ya no espera una decisión" in r.json()["motivos"][0]
 
 
 def test_mientras_reverifica_es_409(falsos, registro):

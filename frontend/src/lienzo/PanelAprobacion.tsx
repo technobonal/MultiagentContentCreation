@@ -263,10 +263,10 @@ export function PanelAprobacion({
         </div>
       )}
 
-      {informe === undefined && <p className="panel-aprobacion-aviso">Cargando el informe de revisión…</p>}
+      {informe === undefined && <p className="panel-aprobacion-aviso">Cargando la revisión…</p>}
       {informe === null && (
         <p className="panel-aprobacion-aviso" role="alert">
-          No se pudo cargar el informe: sin él no se puede aprobar.{" "}
+          No se pudo cargar la revisión: sin ella no se puede aprobar.{" "}
           <button type="button" className="boton boton--secundaria boton--chico" onClick={() => setIntento((n) => n + 1)}>
             Reintentar
           </button>
@@ -301,7 +301,7 @@ export function PanelAprobacion({
                 className="boton boton--principal boton-todos-rojos"
                 disabled={trabajando || informe.reverificando === true}
                 onClick={() => void corregirTodos(cuerpo)}
-                title={`El agente reescribe y vuelve a verificar ${u.los} en rojo de una vez (usa una sola re-verificación).`}
+                title={`El agente reescribe y vuelve a verificar ${u.los} en rojo de una vez (cuenta como una sola corrección).`}
               >
                 ✨ Corregir {unidadDe(estado).los} {cuerpo.slides.length} con el agente
               </button>
@@ -329,7 +329,7 @@ export function PanelAprobacion({
           )}
           {consejo === "confirmando" && (
             <div className="panel-asesor-confirmar" role="alertdialog" aria-label="Confirmar consulta al asesor">
-              <p>Esto envía los textos y los fragmentos de la fuente a Cloudflare, y tarda cerca de un minuto. ¿Seguir?</p>
+              <p>Esto envía los textos y las partes de tu documento que los respaldan a Cloudflare (un servicio externo), y tarda cerca de un minuto. ¿Seguir?</p>
               <div className="panel-asesor-botones">
                 <button type="button" className="boton boton--sutil" disabled={trabajando} onClick={() => setConsejo(null)}>
                   Cancelar

@@ -206,7 +206,7 @@ async def aprobar_run(run_id: str, request: Request, registro: RegistroRuns = De
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision:
-        return _rechazo(409, ["El run no está esperando una aprobación (no la pidió, ya se decidió o venció el tiempo)."])
+        return _rechazo(409, ["Esta pieza ya no espera una decisión: ya se decidió o venció el tiempo."])
     try:
         cuerpo = await request.json()
     except ValueError:  # cuerpo vacío, no JSON o con codificación inválida
@@ -217,7 +217,7 @@ async def aprobar_run(run_id: str, request: Request, registro: RegistroRuns = De
         return _rechazo(422, exc.motivos)
     # Entre la comprobación y aquí no hay ningún await: si otra decisión llegó primero, esta pierde.
     if not ejecucion.registrar_decision(decision):
-        return _rechazo(409, ["El run ya recibió una decisión."])
+        return _rechazo(409, ["Ya decidiste sobre esta pieza."])
     return {"run_id": run_id, "ediciones": len(decision.ediciones)}
 
 
@@ -235,13 +235,13 @@ async def reverificar_run(run_id: str, request: Request, registro: RegistroRuns 
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision or ejecucion.decision_recibida:
-        return _rechazo(409, ["El run no está esperando una decisión (no la pidió, ya se decidió o venció el tiempo)."])
+        return _rechazo(409, ["Esta pieza ya no espera una decisión: ya se decidió o venció el tiempo."])
     if ejecucion.reanudada:
         return _rechazo(409, [MOTIVO_REANUDADA])
     if ejecucion.reverificando:
-        return _rechazo(409, ["Ya hay una re-verificación en curso: esperá a que termine."])
+        return _rechazo(409, ["Ya hay una corrección en curso: espera a que termine."])
     if ejecucion.rondas_reverif >= config.REVERIF_MAX_RONDAS:
-        return _rechazo(409, [f"Ya usaste las {config.REVERIF_MAX_RONDAS} re-verificaciones de este run."])
+        return _rechazo(409, [f"Ya usaste las {config.REVERIF_MAX_RONDAS} correcciones de esta pieza."])
     try:
         cuerpo = await request.json()
     except ValueError:
@@ -252,13 +252,13 @@ async def reverificar_run(run_id: str, request: Request, registro: RegistroRuns 
         return _rechazo(422, exc.motivos)
     # Entre la comprobación y aquí no hay await: si una decisión final llegó primero, este pedido pierde.
     if not ejecucion.registrar_reverificacion(pedido):
-        return _rechazo(409, ["El run ya no acepta re-verificaciones (se decidió o hay otra en curso)."])
+        return _rechazo(409, ["Esta pieza ya no acepta correcciones: ya se decidió o hay otra en curso."])
     return {"run_id": run_id, "slide": pedido.slide, "slides": sorted(pedido.alcance), "modo": pedido.modo}
 
 
 MOTIVO_REANUDADA = (
-    "El servidor se reinició mientras este carrusel esperaba tu decisión: podés aprobarlo, editarlo o rechazarlo, "
-    "pero ya no re-verificarlo ni consultar al asesor."
+    "El servidor se reinició mientras este carrusel esperaba tu decisión: puedes aprobarlo, editarlo o rechazarlo, "
+    "pero ya no corregirlo con el agente ni consultar al asesor."
 )
 
 
@@ -281,13 +281,13 @@ async def pedir_consejo(
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision or ejecucion.decision_recibida:
-        return _rechazo(409, ["El asesor solo opina mientras el run espera tu decisión."])
+        return _rechazo(409, ["El asesor solo opina mientras la pieza espera tu decisión."])
     if ejecucion.reanudada:
         return _rechazo(409, [MOTIVO_REANUDADA])
     if ejecucion.asesorando:
-        return _rechazo(409, ["El asesor ya está revisando: esperá su respuesta."])
+        return _rechazo(409, ["El asesor ya está revisando: espera su respuesta."])
     if sum(e["tipo"] == "asesoria" for e in ejecucion.eventos) >= config.ASESOR_MAX_CONSULTAS:
-        return _rechazo(409, [f"Ya usaste las {config.ASESOR_MAX_CONSULTAS} consultas de este run."])
+        return _rechazo(409, [f"Ya usaste las {config.ASESOR_MAX_CONSULTAS} consultas de esta pieza."])
     del_redactor = {(e["slide"], e["payload"]["campo"]) for e in ejecucion.eventos if e["tipo"] == "texto_propuesto"}
     frases = frases_a_revisar(textos_vigentes(ejecucion.eventos), del_redactor)
     if not frases:
@@ -297,7 +297,7 @@ async def pedir_consejo(
     try:
         payload = await asesorar(cliente, frases, ejecucion.material_asesor)
         if not ejecucion.esperando_decision or ejecucion.decision_recibida:
-            return _rechazo(409, ["El run ya se decidió mientras el asesor revisaba: su consejo no se registró."])
+            return _rechazo(409, ["Ya decidiste sobre esta pieza mientras el asesor revisaba: su consejo no se registró."])
         await ejecucion.emitir(agente="asesor", tipo="asesoria", payload=payload)
     except AsesorNoDisponible as exc:
         return _rechazo(503, [exc.mensaje])
@@ -326,13 +326,13 @@ async def pedir_revision_visual(
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision or ejecucion.decision_recibida:
-        return _rechazo(409, ["El crítico visual solo revisa mientras el run espera tu decisión."])
+        return _rechazo(409, ["El crítico visual solo revisa mientras la pieza espera tu decisión."])
     if ejecucion.reanudada:
         return _rechazo(409, [MOTIVO_REANUDADA])
     if ejecucion.revisando_visual:
-        return _rechazo(409, ["El crítico visual ya está mirando los slides: esperá su respuesta."])
+        return _rechazo(409, ["El crítico visual ya está mirando los slides: espera su respuesta."])
     if sum(e["tipo"] == "revision_visual" for e in ejecucion.eventos) >= config.CRITICO_REVISION_MAX:
-        return _rechazo(409, [f"Ya usaste las {config.CRITICO_REVISION_MAX} revisiones visuales de este run."])
+        return _rechazo(409, [f"Ya usaste las {config.CRITICO_REVISION_MAX} revisiones de fotos de esta pieza."])
     con_foto = sorted({e["slide"] for e in ejecucion.eventos if e["tipo"] == "colocar_imagen"})
     if not con_foto:
         return _rechazo(422, ["Este carrusel no tiene fotos para revisar."])
@@ -347,7 +347,7 @@ async def pedir_revision_visual(
         capturas = {n: pngs[n - 1] for n in con_foto if n <= len(pngs)}
         payload = await revisar_slides(cliente, capturas)
         if not ejecucion.esperando_decision or ejecucion.decision_recibida:
-            return _rechazo(409, ["El run ya se decidió mientras el crítico miraba: su revisión no se registró."])
+            return _rechazo(409, ["Ya decidiste sobre esta pieza mientras el crítico miraba: su revisión no se registró."])
         await ejecucion.emitir(agente="critico_visual", tipo="revision_visual", payload=payload)
     except AsesorNoDisponible as exc:
         return _rechazo(503, [exc.mensaje])
@@ -366,7 +366,7 @@ async def recibir_control_dibujo(run_id: str, request: Request, registro: Regist
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     if not ejecucion.esperando_decision or ejecucion.decision_recibida:
-        return _rechazo(409, ["El control del dibujo solo cuenta mientras el run espera tu decisión."])
+        return _rechazo(409, ["El control del dibujo solo cuenta mientras la pieza espera tu decisión."])
     try:
         cuerpo = await request.json()
     except ValueError:

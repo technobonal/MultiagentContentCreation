@@ -33,7 +33,7 @@ export function FormularioRechazo({
         El {pieza} se cierra como rechazado. Tu motivo queda guardado en esta computadora.
       </p>
       <label className="panel-aprobacion-campo">
-        ¿Por qué lo rechazás? (obligatorio)
+        ¿Por qué lo rechazas? (obligatorio)
         <textarea
           rows={3}
           maxLength={400}
@@ -46,7 +46,7 @@ export function FormularioRechazo({
       {pedirDetalle && (
         <p className="panel-aprobacion-pregunta" role="note">
           Ese motivo es muy general: el agente no puede aprender de él. ¿Qué frase o dato falló, y qué esperabas en su
-          lugar? Completá «qué debería haber hecho» más abajo.
+          lugar? Completa «qué debería haber hecho» más abajo.
         </p>
       )}
       <label className="panel-aprobacion-campo">

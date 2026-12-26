@@ -6,7 +6,7 @@ export function AvisosReel({ avisos, comoArreglarlo }: { avisos: readonly string
   if (!avisos?.length) return null;
   return (
     <div className="avisos-reel" role="status">
-      <p className="avisos-reel-titulo">Mirá esto antes de publicar</p>
+      <p className="avisos-reel-titulo">Mira esto antes de publicar</p>
       <ul>
         {avisos.map((a) => (
           <li key={a}>{a}</li>

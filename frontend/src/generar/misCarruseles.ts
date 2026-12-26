@@ -19,10 +19,10 @@ const ESTADOS: Record<string, { texto: string; tono: Tono }> = {
   en_curso: { texto: "Generándose", tono: "curso" },
   esperando_decision: { texto: "Espera tu decisión", tono: "accion" },
   aprobada: { texto: "Aprobado", tono: "listo" },
-  aprobada_sin_visto_bueno: { texto: "Aprobado con excepción", tono: "listo" },
+  aprobada_sin_visto_bueno: { texto: "Aprobado sin arreglar", tono: "listo" },
   rechazada: { texto: "Rechazado", tono: "error" },
   fallida: { texto: "Falló", tono: "error" },
-  sin_fuente_verificada: { texto: "Sin fuente verificada", tono: "error" },
+  sin_fuente_verificada: { texto: "Sin documento para comparar", tono: "error" },
 };
 
 export function estadoCarrusel(estado: string): { texto: string; tono: Tono } {

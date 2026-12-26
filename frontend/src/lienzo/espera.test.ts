@@ -46,7 +46,7 @@ describe("agenteEnSilencio", () => {
     expect(agenteEnSilencio(cerrado)).toBeNull();
   });
   it("el aviso nombra al revisor", () => {
-    expect(textoEspera(40.2, "revisor")).toBe("Revisor verificando… 40 s (esperando cupo del modelo).");
+    expect(textoEspera(40.2, "revisor")).toBe("El revisor sigue trabajando… 40 s.");
   });
 });
 
@@ -54,7 +54,7 @@ describe("textoFila", () => {
   it("solo habla cuando el run espera turno", () => {
     expect(textoFila(null)).toBeNull();
     expect(textoFila(0)).toBeNull();
-    expect(textoFila(1)).toMatch(/^Estás 1\.º en la fila\. Sos el próximo:/);
+    expect(textoFila(1)).toMatch(/^Estás 1\.º en la fila\. Eres el próximo:/);
     expect(textoFila(2)).toMatch(/Hay 1 carrusel esperando antes/);
     expect(textoFila(4)).toMatch(/Hay 3 carruseles esperando antes/);
   });

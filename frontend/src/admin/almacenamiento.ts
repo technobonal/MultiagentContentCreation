@@ -84,7 +84,7 @@ export type Nivel = "bien" | "planear" | "escalar";
 
 export const TITULO_NIVEL: Record<Nivel, string> = {
   bien: "Hay margen",
-  planear: "Andá planeando",
+  planear: "Ve planeando",
   escalar: "Es momento de escalar",
 };
 
@@ -108,8 +108,8 @@ export function capacidad(d: Informe): Capacidad {
   const nivel = nivelDe(real);
   const consejo = {
     bien: "Hay lugar de sobra.",
-    planear: "Pasaste el 70 %: decidí ahora si ampliás el plan o guardás los videos menos días.",
-    escalar: "Queda poco lugar: ampliá el plan de OCI antes de sumar usuarios.",
+    planear: "Pasaste el 70 %: decide ahora si amplías el plan o guardas los videos menos días.",
+    escalar: "Queda poco lugar: amplía el plan de OCI antes de sumar usuarios.",
   }[nivel];
   return { usado, libre, fraccion: Math.min(1, real), nivel, consejo: consejo + espacio };
 }
@@ -120,7 +120,7 @@ export function consumoPedidos(p: Pedidos): { fraccion: number; nivel: Nivel; co
   const nivel = nivelDe(p.limite > 0 ? Math.max(p.mes, p.proyeccion ?? 0) / p.limite : 1);
   const consejo =
     p.por_dia === null || p.proyeccion === null
-      ? "Con una semana de uso vas a ver acá cómo cerraría el mes."
+      ? "Con una semana de uso vas a ver aquí cómo cerraría el mes."
       : `Al ritmo de esta semana (${numero(p.por_dia)} por día), el mes cerraría en ${numero(p.proyeccion)}.`;
   return { fraccion: Math.min(1, real), nivel, consejo };
 }

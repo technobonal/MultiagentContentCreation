@@ -71,7 +71,7 @@ def conectar() -> tuple[Any, str]:
     except AlmacenError:
         raise
     except Exception as exc:  # noqa: BLE001 - se informa el tipo, no el detalle (podría traer datos de la credencial)
-        raise AlmacenError(f"No se pudo conectar con OCI ({type(exc).__name__}). Revisá las credenciales.") from exc
+        raise AlmacenError(f"No se pudo conectar con OCI ({type(exc).__name__}). Revisa las credenciales.") from exc
 
 
 def _motivo(exc: Exception) -> str:

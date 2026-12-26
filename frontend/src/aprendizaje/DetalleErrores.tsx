@@ -51,7 +51,7 @@ export function DetalleErrores({ hallazgos }: { hallazgos: Hallazgo[] }) {
                 <th scope="col">Tipo</th>
                 <th scope="col">Slide</th>
                 <th scope="col">Qué dijo el revisor</th>
-                <th scope="col">Run</th>
+                <th scope="col">Pieza</th>
               </tr>
             </thead>
             <tbody>

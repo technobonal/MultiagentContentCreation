@@ -53,7 +53,7 @@ export function detalleReel(e: EstadoReel): string {
     case "render":
       return `Paso 2 de 2 · Preparando tu descarga · ${Math.max(0, Math.min(100, e.pct ?? 0))} %`;
     case "listo":
-      return `MP4 · 9:16\n${e.avisos?.length ? `Mirá antes de publicar: ${e.avisos[0]}` : "Instagram, TikTok, Shorts"}${e.vence ? `\n${textoVence(e.vence)}` : ""}`;
+      return `MP4 · 9:16\n${e.avisos?.length ? `Mira antes de publicar: ${e.avisos[0]}` : "Instagram, TikTok, Shorts"}${e.vence ? `\n${textoVence(e.vence)}` : ""}`;
     default:
       return e.motivos?.[0] ?? "No se pudo hacer el Reel.";
   }
@@ -62,7 +62,7 @@ export function detalleReel(e: EstadoReel): string {
 /** Dónde armar el Reel a mano, con lo que la persona TIENE en pantalla: con «Reel» solo no hay pestañas (está el
  * botón del Director); con Pieza + Reel, la pestaña se llama «Video para Reels». */
 export function dondeArmarlo(e: EstadoReel): string {
-  return e.principal ? "Armalo con «✎ Editarlo con el Director»." : "Armalo en la pestaña «Video para Reels».";
+  return e.principal ? "Ármalo con «✎ Editarlo con el Director»." : "Ármalo en la pestaña «Video para Reels».";
 }
 
 /** ¿El Reel no está y se puede volver a hacer? (falló, o se borró al vencer) */
@@ -87,9 +87,9 @@ export async function reintentarReel(runId: string, llamar: Llamar = fetch): Pro
     const r = await llamar(`/api/runs/${encodeURIComponent(runId)}/video/auto/reintentar`, { method: "POST" });
     if (r.ok) return null;
     const cuerpo = (await r.json().catch(() => null)) as { motivos?: string[] } | null;
-    return cuerpo?.motivos?.[0] ?? "No se pudo reintentar. Probá de nuevo en un momento.";
+    return cuerpo?.motivos?.[0] ?? "No se pudo reintentar. Prueba de nuevo en un momento.";
   } catch {
-    return "Sin conexión con el servidor. Probá de nuevo en un momento.";
+    return "Sin conexión con el servidor. Prueba de nuevo en un momento.";
   }
 }
 

@@ -11,11 +11,11 @@ import type { Idioma } from "./api.ts";
 
 const TEXTOS: Record<Idioma, { portada: string; destacar: string; dato: string; frase: string; cierre: string }> = {
   es: {
-    portada: "Tu fuente, contada en un Reel",
+    portada: "Tu documento, contado en un Reel",
     destacar: "un Reel",
     dato: "100 % de las escenas, verificadas contra la fuente",
     frase: "Cada dato sale de tu documento, con su cita",
-    cierre: "Guardalo para después",
+    cierre: "Guárdalo para después",
   },
   "pt-BR": {
     portada: "Sua fonte, contada em um Reel",

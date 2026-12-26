@@ -30,15 +30,15 @@ export function BarraDecision({ slides, respaldadas, totales, slideActivo, onIrS
   return (
     <div className="barra-decision">
       {slides.length > 0 && (
-        <ul className="barra-semaforo" aria-label={`Semáforo por ${unidad.uno.toLowerCase()}`}>
+        <ul className="barra-semaforo" aria-label={`Estado por ${unidad.uno.toLowerCase()}`}>
           {slides.map((s) => (
             <li key={s.slide}>
               <button
                 type="button"
                 className={`barra-punto barra-punto-${s.color}${slideActivo === s.slide ? " barra-punto-activo" : ""}`}
                 // El título sale como tooltip del navegador al pasar el mouse; el aria-label lo lee el lector.
-                title={`${unidad.uno} ${s.slide}: ${s.color === "verde" ? "con visto bueno" : "en rojo"}`}
-                aria-label={`Ir ${unidad.al} ${s.slide}, ${s.color === "verde" ? "con visto bueno" : "en rojo"}`}
+                title={`${unidad.uno} ${s.slide}: ${s.color === "verde" ? "lista" : "en rojo"}`}
+                aria-label={`Ir ${unidad.al} ${s.slide}, ${s.color === "verde" ? "lista" : "en rojo"}`}
                 aria-current={slideActivo === s.slide ? "true" : undefined}
                 onClick={() => onIrSlide(s.slide)}
               >
@@ -51,7 +51,7 @@ export function BarraDecision({ slides, respaldadas, totales, slideActivo, onIrS
         </ul>
       )}
       <span className="barra-recuento">
-        {respaldadas}/{totales} respaldadas
+        {respaldadas}/{totales} datos con respaldo
       </span>
       {campo && <div className="barra-campo">{campo}</div>}
       <div className="barra-botones">{children}</div>

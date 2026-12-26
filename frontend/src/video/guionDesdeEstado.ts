@@ -19,7 +19,7 @@ const MAX_ESCENAS_DESARROLLO = 5;
 // Pieza de un solo slide (póster): el desarrollo sale de sus otros campos, en este orden (lo que cuenta → los datos
 // del evento). Antes solo había portada y cierre: un Reel de ~4 s (run_69c410a8).
 const CAMPOS_PIEZA_UNICA = ["bajada", "subtitulo", "cuerpo", "oferta", "cuando", "donde", "quien"] as const;
-const CIERRE_POR_DEFECTO = "Guardalo para después";
+const CIERRE_POR_DEFECTO = "Guárdalo para después";
 // Duración del Reel por tipo de pieza (la misma regla que `DURACION_POR_PIEZA` del backend, app/video/guion.py).
 export const DURACION_POR_PIEZA = { carrusel: [15, 25], poster: [7, 12] } as const;
 const SEGUNDOS_ESCENA_MAX = 4;

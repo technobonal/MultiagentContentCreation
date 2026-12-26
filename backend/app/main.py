@@ -147,7 +147,7 @@ if config.CORS_ORIGENES:
 async def almacen_caido(_: Request, exc: AlmacenError) -> JSONResponse:
     """La nube (o el disco) no respondió: se dice eso, no «no existe» ni un error técnico."""
     logging.getLogger(__name__).error("Almacén: %s", exc)
-    return JSONResponse({"detail": "No pudimos llegar a tus datos guardados. No se perdió nada: probá de nuevo en un minuto."}, 503)
+    return JSONResponse({"detail": "No pudimos llegar a tus datos guardados. No se perdió nada: prueba de nuevo en un minuto."}, 503)
 
 
 app.include_router(router_sesion)

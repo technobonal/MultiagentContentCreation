@@ -67,7 +67,7 @@ def test_con_cuentas_un_solo_carrusel_por_usuario_en_camino(monkeypatch):
         a = reg.crear({}, None, "real", dueno="u_ana")
         sa = asyncio.Event()
         reg.encolar(a, _generar(a, sa, pedir_aprobacion=True))
-        with pytest.raises(LimiteDeRuns, match="Ya tenés un carrusel"):
+        with pytest.raises(LimiteDeRuns, match="Ya tienes un carrusel"):
             reg.crear({}, None, "real", dueno="u_ana")
         reg.crear({}, None, "real", dueno="u_beto")  # otro usuario sí entra
         sa.set()

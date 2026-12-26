@@ -220,7 +220,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       {/* PO1-c5 · Qué se entrega: cinco tarjetas (radios nativos: teclado y lector de pantalla gratis). El Reel sale
           siempre de una pieza verificada: sus textos son el guion fiel del video. */}
       <fieldset className="selector-entrega">
-        <legend className="solo-lector">¿Qué querés entregar?</legend>
+        <legend className="solo-lector">¿Qué quieres crear?</legend>
         {ENTREGAS.map(({ id, nombre, desc, icono }) => (
           <label key={id} className={entrega === id ? "pieza pieza-elegida" : "pieza"}>
             <input type="radio" name="entrega" checked={entrega === id} onChange={() => elegirEntrega(id)} />
@@ -274,7 +274,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
       <fieldset className="paso paso-publicacion">
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
-          <legend className="paso-titulo">¿Qué querés publicar?</legend>
+          <legend className="paso-titulo">¿Qué quieres publicar?</legend>
           <div className="publicacion-opciones">
             {PUBLICACIONES.map((t) => (
               <label
@@ -297,10 +297,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           </div>
           <p className="paso-ayuda" aria-live="polite">
             {pedido.publicacion
-              ? `${PUBLICACIONES.find((t) => t.id === pedido.publicacion)?.ejemplo ?? ""} · Tocalo de nuevo para quitarlo.`
+              ? `${PUBLICACIONES.find((t) => t.id === pedido.publicacion)?.ejemplo ?? ""} · Tócalo de nuevo para quitarlo.`
               : reelSolo
-                ? "Opcional. Elegí uno: te recomendamos estilos y el Director escribe con ese enfoque."
-                : "Opcional. Elegí uno y te recomendamos los diseños que le van."}
+                ? "Opcional. Elige uno: te recomendamos estilos y el Director escribe con ese enfoque."
+                : "Opcional. Elige uno y te recomendamos los diseños que le van."}
           </p>
         </div>
       </fieldset>
@@ -400,8 +400,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           <legend className="paso-titulo">Diseño</legend>
           <p className="paso-ayuda">
             {pedido.publicacion
-              ? "Los marcados «Recomendado» le van a tu publicación. Tocá uno y miralo arriba."
-              : "Tocá un diseño y miralo arriba. Si no sabés cuál, dejá «Automática»."}
+              ? "Los marcados «Recomendado» le van a tu publicación. Toca uno y míralo arriba."
+              : "Toca un diseño y míralo arriba. Si no sabes cuál, deja «Automática»."}
           </p>
           <VistaPrevia
             plantilla={plantilla}
@@ -416,7 +416,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             fotos={urlsFotos}
           />
           <div className="plantillas plantillas-mosaico">
-            {[{ id: "auto", descripcion: "La elige el estratega según la fuente", fondos: [] as string[] }, ...plantillas].map(
+            {[{ id: "auto", descripcion: "Lo elegimos según tu documento", fondos: [] as string[] }, ...plantillas].map(
               (p) => (
                 <label
                   key={p.id}
@@ -502,10 +502,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
           ) : (
             <>
               {entrega === "reel" // c5-8a: el Reel solo lo escribe UN Director, en segundos
-                ? "Tarda unos segundos. Mirá cómo el Director arma tu Reel, en vivo."
+                ? "Tarda unos segundos. Mira cómo el Director arma tu Reel, en vivo."
                 : esPoster
-                  ? "Tarda menos de un minuto. Mirá cómo lo arma el Director creativo, en vivo."
-                  : "Tarda unos 2 minutos. Mirá cómo lo arman los agentes abajo, en vivo."}
+                  ? "Tarda menos de un minuto. Mira cómo lo arma el Director creativo, en vivo."
+                  : "Tarda unos 2 minutos. Mira cómo lo arman los agentes abajo, en vivo."}
               {cupo && <span className="accion-cupo"> · {cupo}</span>}
             </>
           )}
@@ -651,7 +651,7 @@ function AvisoDiseno({
   const { sugerida, tipo } = aviso;
   return (
     <p className="aviso-diseno" role="status">
-      <span>Este diseño no es el que más le va a una publicación de {tipo}. Podés usarlo igual.</span>
+      <span>Este diseño no es el que más le va a una publicación de {tipo}. Puedes usarlo igual.</span>
       {sugerida && (
         <button type="button" className="aviso-diseno-usar" onClick={() => onUsar(sugerida.id)}>
           Usar {nombrePlantilla(sugerida.id)}

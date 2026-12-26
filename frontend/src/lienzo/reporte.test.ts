@@ -48,10 +48,10 @@ describe("armarReporte", () => {
 
   it("cabecera: estado legible, sello, fuente con licencia y la decisión con su excepción", () => {
     const r = armarReporte(estado())!;
-    expect(r.estado).toBe("Aprobada sin visto bueno (con excepción)");
+    expect(r.estado).toBe("Aprobada sin arreglar");
     expect(r.sello).toBe("3 de 4 afirmaciones respaldadas por la fuente");
     expect(r.fuente).toBe("Informe X (CC BY 4.0)");
-    expect(r.decision).toBe("Aprobada con excepción: La cifra la confirmó el cliente · Comentario: Listo");
+    expect(r.decision).toBe("Aprobada sin arreglar: La cifra la confirmó el cliente · Comentario: Listo");
   });
 
   it("slides en orden, sin el de solo campos calculados; solo afirmaciones vigentes, por seq y con su cita literal", () => {

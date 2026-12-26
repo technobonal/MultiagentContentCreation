@@ -58,8 +58,8 @@ export function PantallaIngreso({ opciones, alEntrar, aviso }: Props) {
     <main className="ingreso">
       <section className="ingreso-tarjeta" aria-labelledby="ingreso-titulo">
         <Marca grande />
-        <h1 id="ingreso-titulo">{modo === "crear" ? "Creá tu cuenta" : "Entrá a tu estudio"}</h1>
-        <p className="ingreso-bajada">De una fuente técnica a un carrusel verificado, con tus métricas y tus fuentes.</p>
+        <h1 id="ingreso-titulo">{modo === "crear" ? "Crea tu cuenta" : "Entra a tu estudio"}</h1>
+        <p className="ingreso-bajada">De tu documento a un carrusel, póster o Reel con cada dato verificado.</p>
 
         {aviso && <p className="ingreso-aviso">{aviso}</p>}
 

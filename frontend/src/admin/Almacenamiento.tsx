@@ -74,7 +74,7 @@ function Tablero({ d }: { d: Informe }) {
           d.lugar === "oci" && (
             <section className="mc-tarjeta">
               <h3>Pedidos del mes</h3>
-              <p className="mc-bajada">Oracle no informó los pedidos ni el espacio de tus otros buckets. Probá con «Actualizar» en unos minutos.</p>
+              <p className="mc-bajada">Oracle no informó los pedidos ni el espacio de tus otros buckets. Prueba con «Actualizar» en unos minutos.</p>
             </section>
           )
         )}

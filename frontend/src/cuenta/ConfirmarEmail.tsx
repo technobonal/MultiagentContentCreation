@@ -27,7 +27,7 @@ export function ConfirmarEmail({ email, alConfirmar, alSalir }: Props) {
 
   async function confirmar(numeros: string) {
     if (enviando) return;
-    if (numeros.length < 6) return setError("Escribí los 6 números del código.");
+    if (numeros.length < 6) return setError("Escribe los 6 números del código.");
     setEnviando(true);
     setError(null);
     setAviso(null);
@@ -60,9 +60,9 @@ export function ConfirmarEmail({ email, alConfirmar, alSalir }: Props) {
     <main className="ingreso">
       <section className="ingreso-tarjeta" aria-labelledby="ingreso-titulo">
         <Marca grande />
-        <h1 id="ingreso-titulo">Confirmá tu email</h1>
+        <h1 id="ingreso-titulo">Confirma tu email</h1>
         <p className="ingreso-bajada">
-          Escribí el código de 6 números que mandamos a <strong>{email}</strong>. Si no lo ves, mirá en Spam.
+          Escribe el código de 6 números que mandamos a <strong>{email}</strong>. Si no lo ves, mira en Spam.
         </p>
         <form
           className="ingreso-form"

@@ -60,7 +60,7 @@ def leer_estado(secreto: str, cookie: str | None, state: str | None, ahora: floa
     except (ValueError, TypeError) as exc:
         raise GoogleError("La cookie del ingreso no es válida.") from exc
     if (ahora if ahora is not None else time.time()) - dato.get("t", 0) > ESTADO_DURACION_SEG:
-        raise GoogleError("El ingreso tardó demasiado; probá de nuevo.")
+        raise GoogleError("El ingreso tardó demasiado; prueba de nuevo.")
     if not state or not hmac.compare_digest(str(dato.get("s", "")), state):
         raise GoogleError("El ingreso no coincide con el que se inició (state).")
     return str(dato["v"])

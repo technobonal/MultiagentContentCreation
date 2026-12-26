@@ -210,7 +210,7 @@ function Pantalla({
         ) : (
           // Con el run terminado, lo primero es la descarga: la pista va debajo y la tarjeta queda a la altura del lienzo.
           // PO1-c4: un póster es una sola página: no hay miniaturas que elegir y la pista sobra.
-          !vista.estado.final && !poster && !reelSolo && <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
+          !vista.estado.final && !poster && !reelSolo && <p className="revision-pista">Toca una miniatura para revisar ese slide.</p>
         )}
         {lateral}
         {aprobado && ajustes && !poster && !reelSolo && vista.estado.plantilla && (
@@ -223,14 +223,14 @@ function Pantalla({
           />
         )}
         {slideManual === null && vista.estado.final && !poster && !reelSolo && (
-          <p className="revision-pista">Tocá una miniatura para revisar ese slide.</p>
+          <p className="revision-pista">Toca una miniatura para revisar ese slide.</p>
         )}
       </div>
       <div className="columna-carrusel">
       {selector}
       {escenario}
-      {!escenario && errorSvg && <p role="alert">No se pudo cargar la plantilla: {errorSvg}</p>}
-      {!escenario && !svg && !errorSvg && <p>Cargando plantilla…</p>}
+      {!escenario && errorSvg && <p role="alert">No se pudo cargar el diseño: {errorSvg}</p>}
+      {!escenario && !svg && !errorSvg && <p>Cargando el diseño…</p>}
       {!escenario && svg && !errorSvg && (
         <Lienzo vista={vistaLienzo} svg={svg} idioma={idioma} runFallido={fallidoVisible} revisando={slideManual !== null} />
       )}
@@ -303,7 +303,7 @@ function Pantalla({
         {/* Seek por índice de evento: 0 = inicio, total = todo aplicado (en vivo, total crece). */}
         <input
           type="range"
-          aria-label="Posición en la secuencia de eventos"
+          aria-label="Avance de la construcción"
           min={0}
           max={vista.total}
           value={vista.aplicados}
@@ -314,7 +314,7 @@ function Pantalla({
           }}
         />
         <p className="estado">
-          Evento {vista.aplicados} de {vista.total} · slide {estadoVista.slideActivo}
+          Paso {vista.aplicados} de {vista.total} · slide {estadoVista.slideActivo}
           {vista.terminado ? " · terminado" : ""}
         </p>
       </div>
@@ -488,19 +488,30 @@ function PantallaServidor({
       onVerSlide={setManual}
       arriba={
         <>
-          {/* Terminado, «Conexión: Finalizada» es ruido técnico: solo se muestra mientras importa. */}
-          {vivo.conexion !== "cerrada" && (
+          {/* UX3: «Conectada» y «Finalizada» son ruido técnico, y el error tiene su propio aviso: solo se avisa la espera. */}
+          {(vivo.conexion === "conectando" || vivo.conexion === "reconectando") && (
             <p className="estado" role="status">
-              Conexión: {ETIQUETA_CONEXION[vivo.conexion]}
+              {ETIQUETA_CONEXION[vivo.conexion]}
             </p>
           )}
           {/* Errores y avisos del canal: visibles, nunca ocultos. */}
           {noExiste ? (
             <p role="alert" className="aviso-run-perdido">
-              Esta pieza ya no está en el servidor. Tocá <strong>«← Crear otro»</strong> para empezar de nuevo.
+              Esta pieza ya no está en el servidor. Toca <strong>«← Crear otro»</strong> para empezar de nuevo.
             </p>
           ) : (
-            vivo.mensaje && !pestanaVieja && <pre role="alert">{vivo.mensaje}</pre>
+            vivo.mensaje && !pestanaVieja && (vivo.conexion === "error" ? (
+              // En palabras de la persona; el texto técnico queda a un toque, para mandarlo a soporte.
+              <div role="alert" className="aviso-run-perdido">
+                Algo falló y esta pieza no pudo continuar. Recarga la página; si sigue igual, toca <strong>«← Crear otro»</strong>.
+                <details>
+                  <summary>Ver el detalle</summary>
+                  <pre>{vivo.mensaje}</pre>
+                </details>
+              </div>
+            ) : (
+              <p role="status" className="estado">{vivo.mensaje}</p>
+            ))
           )}
           {/* Silencio largo con el run abierto (p. ej. espera de cupo de Groq): que no parezca congelado. */}
           <AvisoEspera estado={estado} />
@@ -551,7 +562,7 @@ function PantallaServidor({
           />
           {aprobacionEnEspera ? (
             <p className="panel-video-ayuda aprobacion-en-espera" role="status">
-              Mirá cómo se arma tu Reel: la aprobación aparece cuando se estrena.
+              Mira cómo se arma tu Reel: la aprobación aparece cuando se estrena.
             </p>
           ) : (
             <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
@@ -628,7 +639,7 @@ function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () =
         {/* Acciones del run (hoy «Imprimir reporte»), arriba a la derecha junto al id que certifican. */}
         <span ref={setAccionesRun} className="acciones-run" />
         <span className="run-actual" id="run-en-pantalla">
-          Run <code>{runId}</code>
+          Código <code>{runId}</code>
         </span>
       </div>
       {fuente && <PantallaServidor fuente={fuente} runId={runId} accionesRun={accionesRun} />}
@@ -668,7 +679,7 @@ export function App({ sesion = null }: { sesion?: SesionApp | null }) {
       <div className="pestanas" role="tablist" aria-label="Secciones">
         {(
           [
-            ["lienzo", "Lienzo"],
+            ["lienzo", "Crear"],
             ["aprendizaje", sesion ? "Tus métricas" : "Calidad"],
           ] as const
         ).map(([id, nombre]) => (

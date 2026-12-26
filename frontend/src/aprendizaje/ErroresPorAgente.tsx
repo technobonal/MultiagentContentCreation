@@ -26,7 +26,7 @@ export function ErroresPorAgente({ filas }: { filas: FilaAgente[] }) {
       </header>
 
       {barras.length === 0 ? (
-        <p className="panel-vacio">El revisor no abrió errores en estos runs.</p>
+        <p className="panel-vacio">El revisor no abrió errores en estas piezas.</p>
       ) : (
         <ol className="medidores">
           {barras.map((b) => {

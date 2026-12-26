@@ -36,7 +36,7 @@ export function repartir<T extends { name: string }>(archivos: readonly T[]): { 
 export function textoRechazo(rechazados: readonly string[]): string | null {
   if (rechazados.length === 0) return null;
   const lista = rechazados.length === 1 ? `«${rechazados[0]}»` : `${rechazados.length} archivos`;
-  return `${lista}: solo se aceptan fuentes PDF, TXT o MD y fotos JPG o PNG.`;
+  return `${lista}: solo se aceptan documentos PDF, TXT o MD y fotos JPG o PNG.`;
 }
 
 /** «1200 × 800» y si es vertical, horizontal o cuadrada (ayuda a elegir para la portada 4:5). */

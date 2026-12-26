@@ -100,14 +100,14 @@ export function mensajeIngreso(busqueda: string): string | null {
   const motivo = new URLSearchParams(busqueda).get("ingreso");
   const mensajes: Record<string, string> = {
     cancelado: "Cancelaste el ingreso con Google.",
-    fallo: "Google no pudo confirmar tu cuenta. Probá de nuevo.",
-    no_habilitado: "Ese email no tiene acceso todavía. Pedí una invitación.",
+    fallo: "Google no pudo confirmar tu cuenta. Prueba de nuevo.",
+    no_habilitado: "Ese email no tiene acceso todavía. Pide una invitación.",
   };
   return motivo ? (mensajes[motivo] ?? null) : null;
 }
 
 export const problemaEmail = (email: string): string | null =>
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? null : "Escribí un email válido.";
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? null : "Escribe un email válido.";
 
 export const problemaClaveNueva = (clave: string): string | null =>
   clave.length < CLAVE_MIN ? `La contraseña necesita al menos ${CLAVE_MIN} caracteres.` : null;
@@ -116,7 +116,7 @@ export const problemaClaveNueva = (clave: string): string | null =>
 export function problemaFormulario(modo: "entrar" | "crear", email: string, clave: string): string | null {
   const delEmail = problemaEmail(email);
   if (delEmail) return delEmail;
-  if (!clave) return "Escribí tu contraseña.";
+  if (!clave) return "Escribe tu contraseña.";
   return modo === "crear" ? problemaClaveNueva(clave) : null;
 }
 

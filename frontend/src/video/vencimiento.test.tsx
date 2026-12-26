@@ -10,7 +10,7 @@ const video = (n: number) => ({ run_id: `r${n}`, fuente: `guia-${n}.pdf`, vence:
 
 describe("vencimiento de los videos", () => {
   it("dice la fecha exacta y cuánto falta, por día de calendario", () => {
-    expect(textoVence(el(1, 20, 2027), HOY)).toBe("Guardado hasta el 20 de enero de 2027: descargalo antes.");
+    expect(textoVence(el(1, 20, 2027), HOY)).toBe("Guardado hasta el 20 de enero de 2027: descárgalo antes.");
     expect(textoVence(null)).toBe("");
     expect([el(12, 21), el(12, 22), el(12, 26)].map((f) => cuantoFalta(f, HOY))).toEqual(["hoy", "mañana", "en 5 días"]);
   });

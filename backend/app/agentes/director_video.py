@@ -46,9 +46,12 @@ _MUSICA = re.compile(r'"musica"\s*:\s*"([a-z0-9-]{1,40})"')
 
 # CTA fijos por idioma: invitan a una acción y no afirman nada del tema (no necesitan verificación).
 CATALOGO_CTA: dict[str, tuple[str, ...]] = {
-    "es": ("Guardalo para después", "Compartilo con quien lo necesite", "Seguinos para más contenido"),
+    "es": ("Guárdalo para después", "Compártelo con quien lo necesite", "Síguenos para más contenido"),
     "pt-BR": ("Salve para depois", "Compartilhe com quem precisa", "Siga para mais conteúdo"),
 }
+
+# UX3: los cierres de antes del español neutro. No se ofrecen más, pero un guion ya guardado los sigue pudiendo usar.
+CTA_ANTERIORES = ("Guardalo para después", "Compartilo con quien lo necesite", "Seguinos para más contenido")
 
 # Orden de los campos dentro de un slide (el título antes que el cuerpo).
 _ORDEN_CAMPO = {"titulo": 0, "subtitulo": 1, "cuerpo": 2, "cta": 3}

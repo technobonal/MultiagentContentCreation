@@ -53,13 +53,13 @@ describe("FilaReel · Reintentar", () => {
   it("sin intentos no ofrece el botón y si el servidor lo rechaza muestra el motivo", async () => {
     await montar(vi.fn(async () => respuesta({ estado: "error", motivos: ["x"], reintentos: 0 })));
     expect(contenedor!.querySelector("button")).toBeNull();
-    expect(contenedor!.textContent).toContain("Armalo en la pestaña «Video para Reels».");
+    expect(contenedor!.textContent).toContain("Ármalo en la pestaña «Video para Reels».");
     act(() => raiz?.unmount());
     contenedor?.remove();
 
     const llamar = vi.fn(async (_url: string, init?: RequestInit) =>
       init?.method === "POST"
-        ? respuesta({ motivos: ["Ya se reintentó 3 veces. Probá armarlo con el Director."] }, false)
+        ? respuesta({ motivos: ["Ya se reintentó 3 veces. Prueba armarlo con el Director."] }, false)
         : respuesta({ estado: "error", motivos: ["x"], reintentos: 1 }),
     );
     await montar(llamar);

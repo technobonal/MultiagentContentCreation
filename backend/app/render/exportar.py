@@ -45,7 +45,7 @@ def motivo_no_exportable(eventos: Sequence[Mapping[str, Any]]) -> str | None:
     pieza = "El póster" if es_poster(eventos) else "El carrusel"
     final = estado_final(eventos)
     if final is None:
-        return f"{pieza} todavía no terminó: aprobalo primero."
+        return f"{pieza} todavía no terminó: apruébalo primero."
     if final not in ESTADOS_EXPORTABLES:
         return f"{pieza} terminó como «{final}»: solo se exporta uno aprobado."
     return None

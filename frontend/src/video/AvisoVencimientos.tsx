@@ -29,7 +29,7 @@ export function ListaVencimientos({ videos, todos, verTodos }: { videos: readonl
       <h2 id="titulo-vencimientos">
         {videos.length === 1 ? "Un video se borra pronto" : `${videos.length} videos se borran pronto`}
       </h2>
-      <p>Guardamos los videos 30 días. Descargá los que quieras conservar; tus textos no se borran.</p>
+      <p>Guardamos los videos 30 días. Descarga los que quieras conservar; tus textos no se borran.</p>
       <ul>
         {visibles.map((v) => (
           <li key={v.url}>

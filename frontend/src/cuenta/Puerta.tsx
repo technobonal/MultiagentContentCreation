@@ -40,7 +40,7 @@ export function Puerta({ children }: Props) {
       if (vivo) setEstado(r.ok ? r.valor : { usuario: null, cuentas: false, google: false, registro: false });
     });
     const soltar = vigilarSesion(() => {
-      setAviso("Tu sesión venció. Entrá de nuevo para seguir.");
+      setAviso("Tu sesión venció. Entra de nuevo para seguir.");
       setEstado((e) => (e ? { ...e, usuario: null } : e));
     });
     return () => {

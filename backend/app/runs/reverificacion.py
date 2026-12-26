@@ -79,7 +79,7 @@ def validar_reverificacion(
     if "slides" in cuerpo:
         crudos = cuerpo.get("slides")
         if "slide" in cuerpo:
-            motivos.append("Enviá «slide» o «slides», no los dos.")
+            motivos.append("Envía «slide» o «slides», no los dos.")
         if cuerpo.get("modo") != "agente":
             motivos.append("«slides» (varios a la vez) solo vale en modo «agente».")
         if (not isinstance(crudos, list) or not crudos or len(set(map(repr, crudos))) != len(crudos)

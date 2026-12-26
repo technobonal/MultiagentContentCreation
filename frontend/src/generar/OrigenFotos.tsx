@@ -46,7 +46,7 @@ export function OrigenFotos({ fuente, origen, licencia, singular = false, onEleg
               <input type="radio" name="origen-fotos" checked={origen === id} disabled={apagada} onChange={() => onElegir(id)} />
               <span className="pieza-icono" aria-hidden="true"><span className="pieza-simbolo">{icono}</span></span>
               <span className="pieza-nombre">{nombre}</span>
-              <span className="pieza-desc">{apagada ? "Tu fuente no es un PDF" : desc}</span>
+              <span className="pieza-desc">{apagada ? "Tu documento no es un PDF" : desc}</span>
             </label>
           );
         })}

@@ -189,7 +189,7 @@ export function PasoVideo<E extends EstiloVideo | null>({
         <legend className="paso-titulo">{titulo ?? (principal ? "Estilo y música" : "Video para Reels")}</legend>
         <p className="paso-ayuda">
           {ayuda ?? (principal
-            ? "El Director del Reel lo escribe desde tu fuente en segundos, con cada dato verificado. Lo miras, lo apruebas y se descarga."
+            ? "El Director del Reel lo escribe desde tu documento en segundos, con cada dato verificado. Lo miras, lo apruebas y se descarga."
             : "Cuando apruebes la pieza, el Director arma el Reel solo, con sus textos ya verificados.")}
         </p>
         {children}

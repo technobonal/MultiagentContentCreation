@@ -17,7 +17,7 @@ const LECTURA_MAX_MS = 30000;
 /** Si el disco no entrega el archivo a tiempo: casi siempre es OneDrive/Drive bajándolo de la nube. */
 export const MENSAJE_NUBE =
   "no se pudo leer del disco a tiempo. Si está en OneDrive o Google Drive (ícono de nube o de flechas), " +
-  "abrila una vez en la compu o marcá la carpeta «Mantener siempre en este dispositivo» y probá de nuevo.";
+  "ábrela una vez en la computadora o marca la carpeta «Mantener siempre en este dispositivo» y prueba de nuevo.";
 
 /** La promesa o null si tarda más de `ms` (no la cancela: solo deja de esperarla). */
 export function conTope<T>(promesa: Promise<T>, ms: number): Promise<T | null> {
