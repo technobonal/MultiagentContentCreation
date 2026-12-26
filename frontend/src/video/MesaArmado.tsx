@@ -177,32 +177,44 @@ function TarjetaMusica({ pista }: { pista: string }) {
   );
 }
 
+/** Con `onElegir` (el Reel ya estrenado) cada miniatura es un botón que lleva el video a su escena; `actual` es la que se ve. */
 export function TiraArmado({
-  armando, cerrando, verificadas,
-}: { armando: Guion; cerrando: boolean; verificadas?: ReadonlySet<number> }) {
+  armando, cerrando, verificadas, actual, onElegir,
+}: { armando: Guion; cerrando: boolean; verificadas?: ReadonlySet<number>; actual?: number; onElegir?: (indice: number) => void }) {
   return (
-    <ol className="tira-armado" aria-label="Escenas armadas" data-cierre={cerrando || undefined}>
-      {armando.escenas.map((escena, i) => (
-        // VL2c: en el cierre se iluminan una tras otra (el retraso escalonado lo pone --i).
-        <li key={`${i}-${escena.texto}`} className="escena-armada" style={{ "--i": i } as CSSProperties} data-verificada={verificadas?.has(i + 1) || undefined}>
-          <span className="escena-armada-miniatura">
-            <Thumbnail
-              component={Video}
-              inputProps={{ guion: soloEscena(armando, escena) }}
-              compositionWidth={ANCHO}
-              compositionHeight={ALTO}
-              durationInFrames={duracionTotal(soloEscena(armando, escena))}
-              fps={FPS}
-              frameToDisplay={CUADRO_MINIATURA}
-              style={{ width: "100%", height: "100%" }}
-            />
-          </span>
-          <span className="escena-armada-texto">
-            {i + 1} · {NOMBRE_TIPO[escena.tipo]}
-            {verificadas?.has(i + 1) && <span className="escena-verificada" aria-label="verificada"> ✓</span>}
-          </span>
-        </li>
-      ))}
+    <ol className="tira-armado" aria-label={onElegir ? "Escenas del Reel" : "Escenas armadas"} data-cierre={cerrando || undefined} data-tocable={onElegir ? true : undefined}>
+      {armando.escenas.map((escena, i) => {
+        const contenido = (
+          <>
+            <span className="escena-armada-miniatura">
+              <Thumbnail
+                component={Video}
+                inputProps={{ guion: soloEscena(armando, escena) }}
+                compositionWidth={ANCHO}
+                compositionHeight={ALTO}
+                durationInFrames={duracionTotal(soloEscena(armando, escena))}
+                fps={FPS}
+                frameToDisplay={CUADRO_MINIATURA}
+                style={{ width: "100%", height: "100%" }}
+              />
+            </span>
+            <span className="escena-armada-texto">
+              {i + 1} · {NOMBRE_TIPO[escena.tipo]}
+              {verificadas?.has(i + 1) && <span className="escena-verificada" aria-label="verificada"> ✓</span>}
+            </span>
+          </>
+        );
+        return (
+          // VL2c: en el cierre se iluminan una tras otra (el retraso escalonado lo pone --i).
+          <li key={`${i}-${escena.texto}`} className="escena-armada" style={{ "--i": i } as CSSProperties} data-verificada={verificadas?.has(i + 1) || undefined}>
+            {onElegir ? (
+              <button type="button" className="escena-boton" aria-current={i === actual || undefined} title="Ver esta escena" onClick={() => onElegir(i)}>
+                {contenido}
+              </button>
+            ) : contenido}
+          </li>
+        );
+      })}
       {!cerrando && (
         <li className="escena-hueco" aria-hidden="true">
           <span className="escena-armada-miniatura" />

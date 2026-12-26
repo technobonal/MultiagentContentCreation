@@ -35,8 +35,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.agentes.cliente_llm import ClienteLLM
-from app.agentes.comun import AgenteError, Validador, cargar_prompt, pedir_json
+from app.agentes.comun import AgenteError, Validador, cargar_prompt, largo_permitido, pedir_json
 from app.agentes.estratega import Brief
+from app.agentes.frases import ABREVIATURAS
 from app.agentes.verificar_hechos import HechoUbicado, ubicar_hechos
 from app.fuentes.cargador_fuente import FuenteCargada
 from app.moldes import guia_redactor
@@ -52,10 +53,10 @@ MAX_TOKENS_REDACTOR = 2000
 # en las pruebas con un PDF ni tres intentos evitaban que `cuerpo` saliera con 275 o 344 caracteres de 220.
 REINTENTOS_CONTENIDO_REDACTOR = 1
 
-# Recorte: una oración completa se acepta si deja al menos RECORTE_MIN_ORACION del límite; si no, se prefiere cortar en
-# una coma o un espacio (que conserva más texto), siempre que deje al menos RECORTE_MIN_FRACCION. Con 0.5 para las dos,
-# un `cuerpo` de 273 caracteres quedaba en 110 de 220 por cortar en la primera oración.
-RECORTE_MIN_ORACION = 0.7
+# Recorte: se corta en la última oración completa si deja al menos RECORTE_MIN_ORACION del límite; una idea terminada vale
+# más que una más larga a medias (pedido de Frank, 2026-12-25). Si no hay, en una coma o un espacio con «…», siempre que
+# deje al menos RECORTE_MIN_FRACCION.
+RECORTE_MIN_ORACION = 0.35
 RECORTE_MIN_FRACCION = 0.5
 
 # Caracteres por palabra (con su espacio) para traducir un límite de caracteres a palabras en el pedido al modelo.
@@ -63,6 +64,8 @@ CARACTERES_POR_PALABRA = 7
 
 # Final de oración dentro de un campo: signo de cierre (con comilla o paréntesis opcional) seguido de un blanco o del final.
 _FIN_ORACION = re.compile(r"[.!?…][\"')\]»”]?(?=\s|$)")
+
+_ABREVIATURAS_RECORTE = ABREVIATURAS | {"art", "arts", "etc"}
 
 # Temperatura del primer intento y del reintento tras una respuesta vacía o cortada.
 TEMPERATURA_REDACTOR = 0.2
@@ -157,10 +160,16 @@ def construir_mensajes(
     ]
 
 
+def _es_abreviatura(antes: str) -> bool:
+    """El punto que sigue a `antes` es de una abreviatura («art.», «Dr.»), no el fin de la oración."""
+    palabras = antes.split()
+    return bool(palabras) and palabras[-1].lower().strip("(«\"'") in _ABREVIATURAS_RECORTE
+
+
 def recortar_a_limite(texto: str, maximo: int) -> str:
     """Recorta `texto` para que quepa en `maximo` caracteres sin inventar nada: siempre es un prefijo del original.
 
-    Prefiere cortar al final de una oración; si eso deja menos de la mitad del límite, corta en la última coma,
+    Prefiere cortar al final de una oración; si eso deja muy poco texto, corta en la última coma,
     punto y coma o espacio y cierra con «…». Solo como último recurso corta en seco. Un texto que ya cabe no se toca.
     """
     texto = texto.strip()
@@ -169,7 +178,8 @@ def recortar_a_limite(texto: str, maximo: int) -> str:
     minimo = int(maximo * RECORTE_MIN_FRACCION)
     # 1) Última oración completa que quepa, si conserva buena parte del límite.
     ventana = texto[: maximo + 1]
-    finales = [m.end() for m in _FIN_ORACION.finditer(ventana) if m.end() <= maximo]
+    finales = [m.end() for m in _FIN_ORACION.finditer(ventana)
+               if m.end() <= maximo and not _es_abreviatura(ventana[: m.start()])]
     if finales and finales[-1] >= int(maximo * RECORTE_MIN_ORACION):
         return texto[: finales[-1]].strip()
     # 2) Última coma, punto y coma o espacio, dejando lugar para «…».
@@ -220,7 +230,7 @@ def validar_redaccion(
             if not isinstance(valor, str) or not valor.strip():
                 motivos.append(f"el campo '{nombre}' debe ser un texto no vacío")
             # Sin exigir la longitud (último intento) el exceso no se rechaza: `redactar_slide` recorta el campo.
-            elif len(valor.strip()) > maximo and exigir_longitud:
+            elif len(valor.strip()) > largo_permitido(maximo) and exigir_longitud:
                 motivos.append(
                     f"el campo '{nombre}' supera {maximo} caracteres ({len(valor.strip())}); reescríbelo con unas "
                     f"{palabras_para(maximo)} palabras como máximo, quitando ideas o elementos de la lista en vez de comprimirlos"
@@ -352,7 +362,7 @@ def _texto_slide(numero: int, campos: list[tuple[str, int]], fragmentos: list, d
     textos = {}
     for nombre, maximo in campos:
         original = dato["campos"][nombre].strip()
-        textos[nombre] = recortar_a_limite(original, maximo)
+        textos[nombre] = original if len(original) <= largo_permitido(maximo) else recortar_a_limite(original, maximo)
         if textos[nombre] != original:
             log.warning(
                 "Redactor: slide %s, campo '%s' recortado de %d a %d caracteres (límite %d) tras el reintento",

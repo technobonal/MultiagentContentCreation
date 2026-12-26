@@ -29,18 +29,26 @@ export type PedidoReel = PedidoVideo & { eleccion?: EleccionFotos; fotos?: Fotos
 /** Elegir → armar a la vista → estrenado; «estudio» es editarlo con el Director. */
 export type EtapaReel = "elegir" | "armar" | "estrenado" | "estudio";
 
-export function conPedido(estado: Estado, pedido: PedidoReel | null): Estado {
-  if (!pedido || !estado.run) return estado;
+/** La letra elegida para el Reel (sin `efecto`, la de la pieza). */
+export type LetraReel = Pick<PedidoVideo, "efecto" | "efectoEn">;
+
+/** El estado con esa letra en el Reel, como si se hubiera pedido en el formulario. */
+export function conLetraReel(estado: Estado, letra: LetraReel | null): Estado {
+  if (!letra || !estado.run) return estado;
   const { reel_efecto: _e, reel_efecto_en: _l, ...run } = estado.run;
   return {
     ...estado,
     run: {
       ...run,
-      reel_estilo: pedido.estilo,
-      ...(pedido.efecto ? { reel_efecto: pedido.efecto } : {}),
-      ...(pedido.efectoEn ? { reel_efecto_en: pedido.efectoEn } : {}),
+      ...(letra.efecto ? { reel_efecto: letra.efecto } : {}),
+      ...(letra.efectoEn ? { reel_efecto_en: letra.efectoEn } : {}),
     },
   };
+}
+
+export function conPedido(estado: Estado, pedido: PedidoReel | null): Estado {
+  const conLetra = conLetraReel(estado, pedido);
+  return pedido && conLetra.run ? { ...conLetra, run: { ...conLetra.run, reel_estilo: pedido.estilo } } : estado;
 }
 
 /**

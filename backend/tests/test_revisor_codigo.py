@@ -235,6 +235,13 @@ def test_slide_de_fuentes_no_necesita_texto_del_redactor():
 
 # ---------------------------- longitud ----------------------------
 
+@pytest.mark.parametrize("maximo,largo,marca", [(220, 231, False), (220, 232, True), (60, 63, False), (60, 64, True), (20, 21, True)])
+def test_longitud_perdona_lo_mismo_que_el_redactor(maximo, largo, marca):
+    """Hasta un 5 % de más entra (el lienzo ajusta la letra); en un campo corto no hay margen."""
+    ficha = _res({"numero": 1, "rol": "paso", "campos": [_campo("cuerpo", maximo)]})
+    assert bool(comprobar_longitud(ficha, [_texto(1, cuerpo="x" * largo)])) is marca
+
+
 def test_longitud_correcta_sin_hallazgos():
     assert comprobar_longitud(_res(), _textos_ok()) == []
 

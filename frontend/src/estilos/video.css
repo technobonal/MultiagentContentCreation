@@ -439,7 +439,8 @@
   border: 1px solid rgb(255 255 255 / 0.16);
   pointer-events: none;
 }
-.escena-armada:last-of-type .escena-armada-miniatura {
+.tira-armado:not([data-tocable]) .escena-armada:last-of-type .escena-armada-miniatura,
+.escena-boton[aria-current] .escena-armada-miniatura {
   border-color: transparent;
   box-shadow: 0 0 0 2px #e879f9, 0 0 16px rgb(232 121 249 / 0.5);
 }
@@ -447,6 +448,42 @@
   font-size: var(--letra-chica);
   color: var(--texto-tenue);
   white-space: nowrap;
+}
+/* Con el Reel estrenado las miniaturas se tocan: todas del mismo ancho y repartidas, así ninguna queda cortada. */
+.tira-armado[data-tocable] {
+  padding: 6px 4px;
+}
+.tira-armado[data-tocable] .escena-armada {
+  flex: 0 1 72px;
+  min-width: 52px;
+}
+.escena-boton {
+  display: grid;
+  grid-template-columns: 100%;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.escena-boton .escena-armada-texto {
+  white-space: normal;
+  text-align: center;
+}
+.escena-boton:hover .escena-armada-miniatura {
+  border-color: #22d3ee;
+}
+.escena-boton:hover .escena-armada-texto,
+.escena-boton[aria-current] .escena-armada-texto {
+  color: var(--texto);
+}
+.escena-boton:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 3px;
 }
 .escena-hueco .escena-armada-miniatura {
   border: 2px dashed rgb(232 121 249 / 0.5);

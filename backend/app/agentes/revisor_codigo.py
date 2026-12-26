@@ -32,7 +32,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from app.agentes.comun import AgenteError
+from app.agentes.comun import AgenteError, largo_permitido
 
 # TextoSlide solo se usa en anotaciones: así este módulo no depende de que redactor.py importe.
 if TYPE_CHECKING:
@@ -326,7 +326,7 @@ def comprobar_longitud(resolucion: object, textos: Iterable[TextoSlide]) -> list
                     "longitud", "bloqueante", n, f"Campo «{nombre}» vacío",
                     "El campo es obligatorio en la ficha y no tiene texto.",
                     f"Escribe el campo «{nombre}» del slide {n}.", "redactor"))
-            elif maximo and len(texto) > int(maximo):
+            elif maximo and len(texto) > largo_permitido(int(maximo)):
                 hallazgos.append(crear_hallazgo(
                     "longitud", "mayor", n, f"«{nombre}»: {len(texto)} caracteres (máximo {maximo})",
                     "El texto supera la longitud máxima de la ficha y desbordaría la plantilla.",

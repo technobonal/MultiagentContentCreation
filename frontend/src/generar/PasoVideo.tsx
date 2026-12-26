@@ -92,7 +92,7 @@ const efectosReel = (principal: boolean) =>
     : EFECTOS.map((e) => (e.id === "auto" ? { ...e, nombre: "Como la pieza" } : e));
 
 /** «Como el póster (Neón)»: dice qué letra es, sin tener que ir a mirar la pieza. */
-const efectosDeLaPieza = ({ nombre, efecto }: PiezaDelReel) => {
+const efectosDeLaPieza = ({ nombre, efecto }: LetraDeLaPieza) => {
   const letra = EFECTOS.find((e) => e.id === efecto)?.nombre ?? "sin efecto";
   return EFECTOS.map((e) => (e.id === "auto" ? { ...e, nombre: `Como el ${nombre} (${letra})` } : e));
 };
@@ -116,20 +116,49 @@ interface Props<E extends EstiloVideo | null> {
   pieza?: PiezaDelReel;
 }
 
-export interface PiezaDelReel {
+/** La pieza de la que sale el Reel y la letra que ya tiene. */
+export interface LetraDeLaPieza {
   nombre: "póster" | "carrusel";
   efecto: EfectoTexto | undefined;
+}
+
+export interface PiezaDelReel extends LetraDeLaPieza {
   combinan: readonly string[];
   fotos: ReactNode;
+}
+
+/** Qué efecto lleva la letra del Reel y en qué partes: en el formulario y, con el Reel ya armado, al lado del video. */
+export function LetrasDelReel<E extends EstiloVideo | null>({ video, principal, pieza, abierta, titulo, ayuda, onCambiar }: {
+  video: BorradorVideo<E>; principal: boolean; pieza?: LetraDeLaPieza | undefined; abierta: boolean; titulo?: string; ayuda?: string;
+  onCambiar: (video: BorradorVideo<E>) => void;
+}) {
+  if (video.estilo !== null && !ESTILOS_CON_EFECTO.includes(video.estilo)) return null;
+  // Sin letra que repetir (Reel solo, o una pieza sin efecto): los lugares arrancan apagados.
+  const sinLetraPropia = principal || (pieza !== undefined && !pieza.efecto);
+  return (
+    <LetrasConEfecto
+      nombre="efecto-reel"
+      titulo={titulo}
+      efecto={video.efecto ?? (principal ? "ninguno" : "auto")}
+      opciones={pieza && !principal ? efectosDeLaPieza(pieza) : efectosReel(principal)}
+      abierta={abierta}
+      ayuda={ayuda ?? "El efecto va en el título grande del Reel. Los textos chicos quedan normales para que se lean bien."}
+      onCambiar={({ efecto }) => onCambiar({ ...video, efecto: efecto === "auto" ? undefined : efecto, ...(efecto === "ninguno" ? { efectoEn: undefined } : {}) })}
+    >
+      <LugaresEfecto
+        elegidos={(video.efecto ?? (sinLetraPropia ? "ninguno" : "auto")) === "ninguno" ? [] : (video.efectoEn ?? TODOS)}
+        // «Como la pieza» todavía no se sabe cuál es: la muestra va con Peluche, el favorito de la casa.
+        efecto={video.efecto && video.efecto !== "ninguno" ? video.efecto : sinLetraPropia ? undefined : (pieza?.efecto ?? "peluche")}
+        onCambiar={(lugares) => onCambiar(conLugares(video, lugares, sinLetraPropia))}
+      />
+    </LetrasConEfecto>
+  );
 }
 
 export function PasoVideo<E extends EstiloVideo | null>({
   numero, titulo, ayuda, todos = false, video, principal, onCambiar, publicacion, columna = false, children, pieza,
 }: Props<E>) {
   const elijoYo = video.pista !== null;
-  // Sin letra que repetir (Reel solo, o una pieza sin efecto): los lugares arrancan apagados.
-  const sinLetraPropia = principal || (pieza !== undefined && !pieza.efecto);
-  const opciones = pieza ? efectosDeLaPieza(pieza) : efectosReel(principal);
   const musica = (
     <>
       {numero === undefined && <p className="paso-titulo">Música</p>}
@@ -161,27 +190,7 @@ export function PasoVideo<E extends EstiloVideo | null>({
       )}
     </>
   );
-  const letras = (
-    <>
-      {(video.estilo === null || ESTILOS_CON_EFECTO.includes(video.estilo)) && (
-        <LetrasConEfecto
-          nombre="efecto-reel"
-          efecto={video.efecto ?? (principal ? "ninguno" : "auto")}
-          opciones={opciones}
-          abierta={pieza !== undefined}
-          ayuda="El efecto va en el título grande del Reel. Los textos chicos quedan normales para que se lean bien."
-          onCambiar={({ efecto }) => onCambiar({ ...video, efecto: efecto === "auto" ? undefined : efecto, ...(efecto === "ninguno" ? { efectoEn: undefined } : {}) })}
-        >
-          <LugaresEfecto
-            elegidos={(video.efecto ?? (sinLetraPropia ? "ninguno" : "auto")) === "ninguno" ? [] : (video.efectoEn ?? TODOS)}
-            // «Como la pieza» todavía no se sabe cuál es: la muestra va con Peluche, el favorito de la casa.
-            efecto={video.efecto && video.efecto !== "ninguno" ? video.efecto : sinLetraPropia ? undefined : (pieza?.efecto ?? "peluche")}
-            onCambiar={(lugares) => onCambiar(conLugares(video, lugares, sinLetraPropia))}
-          />
-        </LetrasConEfecto>
-      )}
-    </>
-  );
+  const letras = <LetrasDelReel video={video} principal={principal} pieza={pieza} abierta={pieza !== undefined} onCambiar={onCambiar} />;
   return (
     <fieldset className={columna ? "paso paso-video paso-video--columna" : numero === undefined ? "paso paso-video paso-video--suelto" : "paso paso-video"}>
       {numero !== undefined && <span className="paso-numero" aria-hidden="true">{numero}</span>}

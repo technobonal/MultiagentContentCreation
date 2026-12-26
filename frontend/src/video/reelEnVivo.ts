@@ -88,6 +88,11 @@ export function esperaHastaElPaso(mostradas: number, total: number, completo: bo
   return mostradas === 0 ? PRIMER_PASO_MS : paso;
 }
 
+/** La escena que se ve en ese cuadro del Reel (desde 0), según el cuadro en que llega cada una. */
+export function escenaEnCuadro(llegadas: readonly number[], cuadro: number): number {
+  return Math.max(0, llegadas.findLastIndex((desde) => cuadro >= desde));
+}
+
 /** El Reel con solo las escenas que ya pasaron por la mesa. */
 export function reelHasta(reel: Guion, mostradas: number): Guion {
   return { ...reel, escenas: reel.escenas.slice(0, Math.min(mostradas, reel.escenas.length)) };

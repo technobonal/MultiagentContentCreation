@@ -18,6 +18,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.agentes.comun import largo_permitido
 from app.agentes.redactor import campos_del_redactor
 from app.runs.semaforo import informe
 
@@ -129,7 +130,7 @@ def imagenes_vigentes(eventos: Sequence[Mapping[str, Any]]) -> dict[int, tuple[s
 def _limites(ficha: Mapping[str, Any]) -> dict[tuple[int, str], int]:
     """Límite de caracteres de cada campo que escribe el redactor, según la ficha."""
     return {
-        (s["numero"], nombre): min(maximo, TEXTO_MAX_CONTRATO)
+        (s["numero"], nombre): min(largo_permitido(maximo), TEXTO_MAX_CONTRATO)
         for s in ficha["slides"]
         for nombre, maximo in campos_del_redactor(s)
     }

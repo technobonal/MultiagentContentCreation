@@ -12,14 +12,15 @@
  * RV3i: también arma el Reel pedido después desde un póster o un carrusel (`guion`, con su música); `estrenado` lo
  * muestra directo, sin repetir la construcción, al volver de otra pestaña.
  */
-import { Player } from "@remotion/player";
+import { Player, type PlayerRef } from "@remotion/player";
 import { ALTO, ANCHO, duracionTotal, FPS, type Guion } from "@video/guion";
+import { planDeVideo } from "@video/sonido/sincronia";
 import { Video } from "@video/Video";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { MesaArmado, TiraArmado } from "./MesaArmado.tsx";
 import {
-  accionDelPaso, accionReel, citaDeEscena, escenasVerificadas, esperaHastaElPaso, pasoDeEscena, pasosDelReel, reelArmandose, reelHasta, reelParaAprobar, tituloDelSello,
+  accionDelPaso, accionReel, citaDeEscena, escenaEnCuadro, escenasVerificadas, esperaHastaElPaso, pasoDeEscena, pasosDelReel, reelArmandose, reelHasta, reelParaAprobar, tituloDelSello,
 } from "./reelEnVivo.ts";
 import { problemasDe } from "./useEstudioVideo.ts";
 
@@ -47,6 +48,22 @@ export default function ReelEnVivo({ estado, onEstreno, guion, estrenado = false
   }, [espera, mostradas]);
   const estreno = completo && mostradas >= pasosDelReel(total);
   const enMesa = reelHasta(reel, mostradas);
+  // Tocar una miniatura lleva el video a esa escena (pedido de Frank); la que se está viendo queda marcada.
+  const reproductor = useRef<PlayerRef>(null);
+  const llegadas = useMemo(() => (estreno ? planDeVideo(reel).llegadas : []), [estreno, reel]);
+  const [actual, setActual] = useState(0);
+  useEffect(() => {
+    const p = reproductor.current;
+    if (!estreno || !p) return;
+    const alAvanzar = (e: { detail: { frame: number } }) => setActual(escenaEnCuadro(llegadas, e.detail.frame));
+    p.addEventListener("frameupdate", alAvanzar);
+    return () => p.removeEventListener("frameupdate", alAvanzar);
+  }, [estreno, llegadas]);
+  const verEscena = (i: number) => {
+    reproductor.current?.seekTo(llegadas[i] ?? 0);
+    setActual(i);
+    reproductor.current?.play();
+  };
   // La aprobación espera al estreno (pedido de Frank, run_f9008d9c: salía antes de terminar el Reel).
   useEffect(() => {
     onEstreno?.(estreno);
@@ -57,6 +74,7 @@ export default function ReelEnVivo({ estado, onEstreno, guion, estrenado = false
         <>
           <div className="reproductor-video estreno">
             <Player
+              ref={reproductor}
               component={Video}
               inputProps={{ guion: reel }}
               compositionWidth={ANCHO}
@@ -71,7 +89,7 @@ export default function ReelEnVivo({ estado, onEstreno, guion, estrenado = false
             />
           </div>
           {/* Completo: sin el hueco que espera otra escena, y las escenas se iluminan una tras otra. */}
-          <TiraArmado armando={reel} cerrando verificadas={escenasVerificadas(estado, total, reel)} />
+          <TiraArmado armando={reel} cerrando verificadas={escenasVerificadas(estado, total, reel)} actual={actual} onElegir={verEscena} />
         </>
       ) : (
         <>

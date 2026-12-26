@@ -39,6 +39,17 @@ _VALLA_CODIGO = re.compile(r"^```[a-zA-Z]*\s*\n?(.*?)\n?```\s*$", re.DOTALL)
 Validador = Callable[[Any], list[str]]
 
 
+# Un texto que se pasa por muy poco de su límite entra igual (el lienzo ajusta la letra). Recortarlo dejaba frases a medias
+# por 1 o 2 letras de más (2026-12-25, run_ba39fcce: 222 de 220) y pedirlo de nuevo gastaba otra llamada.
+MARGEN_LARGO = 0.05
+MARGEN_DESDE = 40  # en los campos cortos (la cifra gigante) cada letra cuenta: sin margen
+
+
+def largo_permitido(maximo: int) -> int:
+    """El largo que se acepta de verdad para un campo cuyo límite en la ficha es `maximo`."""
+    return maximo + int(maximo * MARGEN_LARGO) if maximo >= MARGEN_DESDE else maximo
+
+
 class AgenteError(Exception):
     """Fallo de un agente. `codigo` es estable (para pruebas y mensajes); `mensaje` va al usuario."""
 

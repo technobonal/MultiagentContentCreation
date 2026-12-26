@@ -52,7 +52,8 @@ import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
 import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
 import { useEstudioVideo } from "./video/useEstudioVideo.ts";
 import { ReelAPedido } from "./video/ReelAPedido.tsx";
-import { conPedido, type EtapaReel, type PedidoReel } from "./video/reelAPedido.ts";
+import { LetrasDelReel } from "./generar/PasoVideo.tsx";
+import { conLetraReel, conPedido, type EtapaReel, type LetraReel, type PedidoReel } from "./video/reelAPedido.ts";
 
 import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
@@ -213,7 +214,8 @@ function Pantalla({
           !vista.estado.final && !poster && !reelSolo && <p className="revision-pista">Toca una miniatura para revisar ese slide.</p>
         )}
         {lateral}
-        {aprobado && ajustes && !poster && !reelSolo && vista.estado.plantilla && (
+        {/* En la pestaña del Reel no va: cambiaba las letras del carrusel, que ahí no se ve (el Reel tiene las suyas). */}
+        {aprobado && ajustes && !escenario && !poster && !reelSolo && vista.estado.plantilla && (
           <RetocarDiseno
             plantillaId={vista.estado.plantilla.plantilla_id}
             efecto={ajustes.efecto ?? vista.estado.plantilla.efecto ?? "ninguno"}
@@ -222,7 +224,7 @@ function Pantalla({
             onCambiar={(c) => void cambiar(c)}
           />
         )}
-        {slideManual === null && vista.estado.final && !poster && !reelSolo && (
+        {slideManual === null && vista.estado.final && !escenario && !poster && !reelSolo && (
           <p className="revision-pista">Toca una miniatura para revisar ese slide.</p>
         )}
       </div>
@@ -448,7 +450,15 @@ function PantallaServidor({
   useEffect(() => setReelEstrenado(false), [runId]);
   const aprobacionEnEspera = reelSolo && !conVideo && estado.revision !== null && !reelEstrenado;
   const verReel = pieza === "video" && reelSolo && !editarReel;
-  const estadoVideo = useMemo(() => conPedido(estado, pedidoReel), [estado, pedidoReel]);
+  // Las letras del Reel que se cambian mirándolo; con un Reel a pedido viven en su pedido (así «Elegir otro estilo» las recuerda).
+  const [letraReel, setLetraReel] = useState<LetraReel | null>(null);
+  useEffect(() => setLetraReel(null), [runId]);
+  const estadoVideo = useMemo(
+    () => (pedidoReel ? conPedido(estado, pedidoReel) : conLetraReel(estado, letraReel)),
+    [estado, pedidoReel, letraReel],
+  );
+  // Al elegir, el formulario ya trae las letras; mientras se arma o si se mira el MP4 terminado, no hay qué cambiar.
+  const conLetrasReel = pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estrenado" || etapaReel === "estudio");
   const video = useEstudioVideo(estadoVideo, runId, pedidoReel?.fotos);
   const armarReel = (pedido: PedidoReel) => {
     setPedidoReel(pedido);
@@ -547,6 +557,26 @@ function PantallaServidor({
       equipo={pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estudio") ? <EquipoVideo video={video} /> : undefined}
       lateral={
         <>
+          {/* Arriba de todo, al lado del video: más abajo se elegía sin ver el cambio. */}
+          {conLetrasReel && (
+            <LetrasDelReel
+              titulo="Letras del Reel"
+              ayuda="Toca un efecto y lo ves al instante en el video. El MP4 se descarga así. Los textos no cambian."
+              abierta={false}
+              principal={reelSolo}
+              pieza={{ nombre: esPoster(estado) ? "póster" : "carrusel", efecto: estado.plantilla?.efecto }}
+              video={{
+                estilo: video.estilo,
+                pista: null,
+                efecto: estadoVideo.run?.reel_efecto ?? (reelSolo ? estado.plantilla?.efecto : undefined),
+                efectoEn: estadoVideo.run?.reel_efecto_en ? [...estadoVideo.run.reel_efecto_en] : undefined,
+              }}
+              onCambiar={({ efecto, efectoEn }) => {
+                if (pedidoReel) setPedidoReel({ ...pedidoReel, efecto, efectoEn });
+                else setLetraReel({ efecto, efectoEn });
+              }}
+            />
+          )}
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
           <PanelDescarga
             estado={estado}

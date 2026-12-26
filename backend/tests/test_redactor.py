@@ -171,7 +171,7 @@ def test_validar_acepta_cita_con_salto_de_linea_aplanado():
     ({"campos": {"titulo": "x", "cuerpo": "y", "extra": "z"}}, "exactamente estas claves"),
     ({"campos": {"titulo": "   ", "cuerpo": "y"}}, "no vacío"),
     ({"campos": {"titulo": 5, "cuerpo": "y"}}, "no vacío"),
-    ({"campos": {"titulo": "x" * 61, "cuerpo": "y"}}, "supera 60"),
+    ({"campos": {"titulo": "x" * 64, "cuerpo": "y"}}, "supera 60"),
     ({"hechos": "no es lista"}, "lista de textos"),
     ({"hechos": [1]}, "lista de textos"),
     ({"hechos": None}, "lista de textos"),
@@ -345,8 +345,8 @@ def test_campo_que_se_pasa_del_limite_dos_veces_se_recorta_sin_abortar(caplog):
     with caplog.at_level(logging.WARNING, logger="app.agentes.redactor"):
         r = _redactar(c)
     assert len(c.llamadas) == 2
-    # La primera oración (26) deja menos de la mitad del límite (60): se corta en la coma y se conserva más texto.
-    assert r.campos["titulo"] == "Los derechos del paciente. Incluyen trato digno…"
+    # Se publica la oración terminada, no una más larga a medias.
+    assert r.campos["titulo"] == "Los derechos del paciente."
     assert titulo.startswith(r.campos["titulo"].removesuffix("…"))
     assert "recortado" in caplog.text and "titulo" in caplog.text
 
@@ -391,9 +391,27 @@ def test_recorte_nunca_pasa_del_limite_y_siempre_es_prefijo(maximo):
     assert texto.startswith(r.removesuffix("…"))
 
 
-def test_recorte_prefiere_una_coma_a_una_oracion_que_deja_menos_del_setenta_por_ciento():
-    """Caso real: un `cuerpo` de 273 quedaba en 110 de 220 por cortar en la primera oración."""
-    primera = "Los beneficiarios tienen derechos claros."  # 41 caracteres: muy poco para un límite de 100
+def test_recorte_prefiere_una_oracion_terminada_a_una_mas_larga_a_medias():
+    """run_ba39fcce: «… medicamentos necesarios. También debes decidir libremente…» se publicaba sin terminar."""
+    texto = ("Puedes recibir servicios integrales, atención igualitaria, trato digno y medicamentos necesarios. "
+             "También debes decidir libremente, " + "recibir información clara y oportuna " * 4 + "siempre.")
+    assert recortar_a_limite(texto, 220).endswith("trato digno y medicamentos necesarios.")
+
+
+def test_recorte_no_toma_una_abreviatura_por_el_fin_de_la_oracion():
+    texto = "La salud es un derecho de todas las personas según el art. 4 de la Constitución, que obliga al Estado a cumplir"
+    assert not recortar_a_limite(texto, 60).endswith("art.")
+
+
+@pytest.mark.parametrize("largo,entra", [(222, True), (231, True), (232, False)])
+def test_pasarse_por_muy_poco_no_pide_otra_vez_ni_recorta(largo, entra):
+    campos = [("cuerpo", 220)]
+    dato = {"campos": {"cuerpo": "a" * (largo - 1) + "."}, "hechos": []}
+    assert (validar_redaccion(dato, campos, [], exigir_citas=False, exigir_longitud=True) == []) is entra
+
+
+def test_recorte_prefiere_una_coma_a_una_oracion_que_deja_muy_poco():
+    primera = "Los beneficiarios tienen derechos."  # 34 caracteres: muy poco para un límite de 100
     texto = primera + " Incluyen trato digno, información oportuna, medicamentos, quejas y una segunda opinión médica."
     r = recortar_a_limite(texto, 100)
     assert len(r) <= 100 and len(r) > len(primera) and r.endswith("…")
