@@ -352,13 +352,14 @@ def _tramo_de_trozos(cita: str, fragmentos: Sequence[Fragmento]) -> dict | None:
 # UX4 · Cita compuesta: el modelo une puntos de una lista («I. …; III. …»), oraciones separadas o copia un párrafo entero.
 COMPUESTA_MAX_CHARS = 1500
 _CORTE_ELIPSIS = re.compile(r"\.\.\.|…")
-# Dentro de cada parte: punto y coma, salto de línea o fin de oración (el «I.» de una lista no es un fin de oración).
-_CORTE_PARTES = re.compile(r";\s*|\n+|(?<=[^\W\d_]{4}[.!?])\s+")
+# Dentro de cada parte: punto y coma, salto de línea o fin de oración (el «I.» o el «VIII.» de una lista no lo son).
+_CORTE_PARTES = re.compile(r";\s*|\n+|(?<=[^\W\d_]{4}[.!?])(?<![IVXLC]{4}\.)\s+")
 _NEXO = re.compile(r"^(?:y|e|and)\s+", re.IGNORECASE)
 _PRINCIPAL_MIN_CHARS = 15  # el trozo que se muestra tiene que decir algo por sí solo
-# Una negación en la misma frase, antes del trozo («no se cobra…» citado como «cobra…»).
+# Una negación en la misma frase, antes del trozo («no se cobra…» citado como «cobra…»). «No sólo… sino» suma: no niega.
 _NEGACION_ANTES = re.compile(
-    r"\b(?:no|ni|nunca|jam[aá]s|sin|tampoco|not|never|without|nor|n[aã]o|nem|sem)\b[^.;:!?\n]*$", re.IGNORECASE)
+    r"\b(?:no|ni|nunca|jam[aá]s|sin|tampoco|not|never|without|nor|n[aã]o|nem|sem)\b"
+    r"(?!\s+(?:s[oó]lo|solamente|[uú]nicamente|only|just|merely|s[oó]|apenas|somente)\b)[^.;:!?\n]*$", re.IGNORECASE)
 
 
 def _cita_compuesta(cita: str, fragmentos: Sequence[Fragmento]) -> tuple[dict, list[str]] | None:
@@ -379,6 +380,8 @@ def _cita_compuesta(cita: str, fragmentos: Sequence[Fragmento]) -> tuple[dict, l
                 return None
             # La «y» con la que el modelo une dos trozos no es de la fuente: se prueba también sin ella.
             u = ubicar_hecho(trozo, fragmentos) or (ubicar_hecho(_NEXO.sub("", trozo), fragmentos) if ubicados else None)
+            if u is None and trozo[0].islower():  # «la salud…» donde la fuente empieza la oración: «La salud…»
+                u = ubicar_hecho(trozo[0].upper() + trozo[1:], fragmentos)
             if u is None:
                 return None
             frag = next(f for f in fragmentos if f.indice == u.fragmento)

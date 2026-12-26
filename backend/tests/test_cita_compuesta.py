@@ -42,6 +42,20 @@ def test_un_solo_trozo_que_no_sirve_invalida_la_cita_entera(cita):
     assert _localizar_cita_y_resto(cita, [F0]) == (None, [])
 
 
+SALUD = ("VII. Contar con su expediente clínico; VIII. Decidir libremente sobre su atención; XVIII. Ser atendido. "
+         "La salud ha sido definida por la OMS no sólo como la ausencia de enfermedad, sino como un estado de bienestar.")
+
+
+@pytest.mark.parametrize("cita,vale", [
+    ("VII. Contar con su expediente clínico; VIII. Decidir libremente sobre su atención;", True),  # run_f392f26b
+    ("VII. Contar con su expediente clínico... XVIII. Ser atendido", True),
+    ("la salud ha sido definida ... como un estado de bienestar", True),  # «no sólo… sino» no niega
+    ("la salud ha sido definida ... sólo como la ausencia de enfermedad", False),  # acá sí falta el «no»
+])
+def test_numeros_romanos_y_no_solo(cita, vale):
+    assert (_localizar_cita_y_resto(cita, [Fragmento(0, 0, len(SALUD), SALUD)])[0] is not None) is vale
+
+
 def test_un_parrafo_literal_mas_largo_que_el_tope_se_muestra_por_partes():
     cita = LISTA[LISTA.index("I. Recibir"):]
     assert len(cita) > CITA_MAX_CHARS
