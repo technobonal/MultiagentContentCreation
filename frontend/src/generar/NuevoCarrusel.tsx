@@ -7,7 +7,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
-  ENTREGAS, camposDeEntrega, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, elegirOrigen, conFotosVigentes, fotosVigentes, origenDeFotos, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltas, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
+  ENTREGAS, camposDeEntrega, cifraGigante, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, elegirOrigen, conFotosVigentes, fotosVigentes, origenDeFotos, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltas, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
   subirFuente, tieneSubmenu,
   nombreCorto,
   resumenPedido,
@@ -20,7 +20,7 @@ import { HUECOS_POR_DEFECTO, HUECOS_REEL, depurar, tocarFoto, urlsPorHueco } fro
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import type { Molde } from "../timeline/types.ts";
-import { LetrasConEfecto, MOLDES, SlidesEspeciales, efectosDe, moldesFaltantes } from "./SlidesEspeciales.tsx";
+import { LetrasConEfecto, SlidesEspeciales, efectosDe } from "./SlidesEspeciales.tsx";
 import { PUBLICACIONES, avisoDiseno, recomendada } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
@@ -412,6 +412,7 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             licencia={pedido.licencia}
             efecto={pedido.efecto ?? "auto"}
             mascota={pedido.mascota !== false}
+            tamanoLetra={pedido.tamanoLetra}
             ver={ver}
             fotos={urlsFotos}
           />
@@ -461,11 +462,10 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
             onCambiar={cambiar}
           />
           <SlidesEspeciales
-            moldes={pedido.moldes}
+            tamanoLetra={pedido.tamanoLetra}
+            cifra={cifraGigante(pedido)}
             efecto={pedido.efecto}
             mascota={pedido.mascota !== false}
-            faltantes={moldesFaltantes(pedido.moldes ?? MOLDES.map((m) => m.id), plantilla, plantillas)}
-            nombreDiseno={nombrePlantilla}
             onCambiar={cambiar}
             onVer={(molde) => setVer((v) => ({ molde, vez: (v?.vez ?? 0) + 1 }))}
           />

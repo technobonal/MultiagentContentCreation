@@ -5,7 +5,7 @@
  * carrusel de 6; mañana el póster de 1). Nunca inventa contenido de la fuente: el texto es de ejemplo y lo dice.
  */
 import { trozoClave } from "../lienzo/efectos.ts";
-import type { Molde } from "../timeline/types.ts";
+import type { Molde, TamanoLetra } from "../timeline/types.ts";
 import type { Idioma } from "./api.ts";
 
 export interface Pagina {
@@ -102,6 +102,18 @@ const EJEMPLOS_MOLDE: Record<Idioma, Record<Molde, Record<string, string>>> = {
   },
 };
 
+/** TL1 · Ganchos de ejemplo de la portada según el tamaño: cortos en la grande, como en un post que frena el scroll. */
+const GANCHOS: Record<Idioma, Record<Exclude<TamanoLetra, "mediana">, Record<string, string>>> = {
+  es: {
+    pequena: { titulo: "Menos ruido, más ideas", subtitulo: "Una bajada corta que invita a seguir" },
+    grande: { titulo: "Para. Mira esto.", subtitulo: "Tu gancho, en pocas palabras" },
+  },
+  "pt-BR": {
+    pequena: { titulo: "Menos ruído, mais ideias", subtitulo: "Um subtítulo curto que convida a continuar" },
+    grande: { titulo: "Pare. Olha isso.", subtitulo: "Seu gancho, em poucas palavras" },
+  },
+};
+
 const escapar = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
@@ -115,9 +127,11 @@ export function prepararPagina(
   credito: { atribucion?: string; licencia?: string } = {},
   fotos: readonly (string | null)[] = [],
   molde?: Molde,
+  tamano: TamanoLetra = "mediana",
 ): string {
   const ejemplos: Record<string, string> = {
     ...EJEMPLOS[idioma],
+    ...(numero === 1 && tamano !== "mediana" ? GANCHOS[idioma][tamano] : {}),
     ...(molde ? EJEMPLOS_MOLDE[idioma][molde] : {}),
     ...(credito.atribucion?.trim() ? { fuente_atribucion: credito.atribucion.trim() } : {}),
     fuente_licencia: credito.licencia?.trim() ?? "",

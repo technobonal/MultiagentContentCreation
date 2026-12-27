@@ -1,12 +1,12 @@
 /**
- * Más opciones del carrusel: slides extra y estilo del título. Valen con cualquier plantilla, también con «Automática».
+ * Más opciones del carrusel: tamaño de letra, letras con efecto y mascota. Valen con cualquier plantilla, también con
+ * «Automática». Tocar algo lo muestra en la vista previa.
  *
- * Divulgación progresiva: es opcional y viene plegado; el resumen dice qué está elegido sin abrirlo, así quien entra por
- * primera vez no tiene que decidir nada. Los slides son casillas (marcan lo que el agente PUEDE usar, no lo que va a
- * salir; lo decide según la fuente). El estilo del título es uno solo (radios). Tocar algo lo muestra en la vista previa.
+ * TL1 (2026-12-27): «Slides extra» pedía entender cómo está armado un carrusel. Quedó la cifra gigante, como casilla;
+ * los otros moldes (comparación, lista, carta) siguen en el código y en los carruseles viejos, pero ya no se ofrecen.
  */
 import type { ReactNode } from "react";
-import type { EfectoTexto, Molde } from "../timeline/types.ts";
+import type { EfectoTexto, Molde, TamanoLetra } from "../timeline/types.ts";
 import type { Pedido } from "./api.ts";
 
 export const MOLDES: readonly { id: Molde; nombre: string; ayuda: string; icono: string }[] = [
@@ -36,11 +36,16 @@ export const EFECTOS: readonly { id: "auto" | EfectoTexto | "ninguno"; nombre: s
   { id: "ninguno", nombre: "Sin efecto" },
 ];
 
-/** Lo que se ve con la tarjeta plegada: «Dato gigante, Lista» o «Ninguno». */
-export function resumenSlides(moldes: readonly Molde[]): string {
-  const nombres = MOLDES.filter((m) => moldes.includes(m.id)).map((m) => m.nombre);
-  return nombres.length === MOLDES.length ? "Todos" : nombres.length === 0 ? "Ninguno" : nombres.join(", ");
-}
+/** TL1 · Los tres tamaños. Cada «Aa» se dibuja a su tamaño (CSS), así se entiende sin leer. */
+export const TAMANOS: readonly { id: TamanoLetra; nombre: string; ayuda: string }[] = [
+  { id: "pequena", nombre: "Pequeña", ayuda: "Elegante: invita a leer" },
+  { id: "mediana", nombre: "Mediana", ayuda: "Clara: sirve para todo" },
+  { id: "grande", nombre: "Grande", ayuda: "Impacto: frena el scroll" },
+];
+
+/** Lo que se ve con la tarjeta plegada: «Grande + cifra gigante». */
+export const resumenTamano = (tamano: TamanoLetra = "mediana", cifra = true) =>
+  `${TAMANOS.find((t) => t.id === tamano)?.nombre ?? "Mediana"}${cifra ? " + cifra gigante" : ""}`;
 
 const OPCIONES_MASCOTA = [
   { valor: true, nombre: "Con Kira" },
@@ -50,98 +55,69 @@ const OPCIONES_MASCOTA = [
 /** Lo que se ve con la tarjeta plegada: el nombre del efecto elegido. */
 export const resumenEfecto = (efecto: Pedido["efecto"] = "auto") => EFECTOS.find((e) => e.id === efecto)?.nombre ?? "Automático";
 
-/** Los slides elegidos que el diseño actual no dibuja, con los diseños que sí (para avisar en vez de no hacer nada). */
-export function moldesFaltantes(
-  elegidos: readonly Molde[],
-  diseno: { moldes?: { id: Molde }[] } | undefined,
-  disenos: readonly { id: string; moldes?: { id: Molde }[] }[],
-): { molde: Molde; nombre: string; en: string[] }[] {
-  if (!diseno) return [];
-  const tiene = (d: { moldes?: { id: Molde }[] }, m: Molde) => (d.moldes ?? []).some((x) => x.id === m);
-  return MOLDES.filter((m) => elegidos.includes(m.id) && !tiene(diseno, m.id)).map((m) => ({
-    molde: m.id,
-    nombre: m.nombre,
-    en: disenos.filter((d) => tiene(d, m.id)).map((d) => d.id),
-  }));
-}
-
 export function SlidesEspeciales({
-  moldes = MOLDES.map((m) => m.id),
+  tamanoLetra = "mediana",
+  cifra = true,
   efecto = "auto",
   mascota = true,
-  faltantes = [],
-  nombreDiseno = (id: string) => id,
   onCambiar,
   onVer,
 }: {
-  moldes?: readonly Molde[];
+  tamanoLetra?: TamanoLetra | undefined;
+  /** «Destacar una cifra en gigante». */
+  cifra?: boolean;
   efecto?: Pedido["efecto"];
   /** Kira en cada slide (sin valor, sí). */
   mascota?: boolean;
-  /** Slides elegidos que el diseño actual no tiene (`moldesFaltantes`). */
-  faltantes?: readonly { molde: Molde; nombre: string; en: string[] }[];
-  nombreDiseno?: (id: string) => string;
   onCambiar: (p: Partial<Pedido>) => void;
   /** Muestra un slide especial (o la portada, con null) en la vista previa. */
   onVer: (molde: Molde | null) => void;
 }) {
-  const sinDibujo = new Set(faltantes.map((f) => f.molde));
   return (
     <>
-    {/* Dos tarjetas aparte (pedido de Frank): QUÉ slides puede sumar el agente y CÓMO se ven las letras. */}
-    <details className="mas-opciones">
+    {/* TL1 (pedido de Frank): en vez de «Slides extra», lo que cualquiera entiende: de qué tamaño van las letras. */}
+    <details className="mas-opciones" open>
       <summary>
         <span className="mas-opciones-titulo">
-          Slides extra <span className="paso-opcional">(opcional)</span>
+          Tamaño de letra <span className="paso-opcional">(opcional)</span>
         </span>
-        <span className="mas-opciones-resumen">{resumenSlides(moldes)}</span>
+        <span className="mas-opciones-resumen">{resumenTamano(tamanoLetra, cifra)}</span>
       </summary>
-      <div className="submenu-plantilla" role="group" aria-label="Slides extra">
-        <div className="submenu-fila">
-          <p className="submenu-ayuda">Comparación, lista, dato gigante o carta coleccionable: el agente pone uno en el slide 3 o 4 solo si tu documento da para eso.</p>
-          <div className="segmentos">
-            {MOLDES.map((m) => {
-              const activo = moldes.includes(m.id);
-              return (
-                <label key={m.id} className={activo ? "segmento segmento-activo" : "segmento"} title={`${m.nombre}: ${m.ayuda}`}>
-                  <input
-                    type="checkbox"
-                    checked={activo}
-                    onChange={() => {
-                      onCambiar({ moldes: MOLDES.map((x) => x.id).filter((id) => (id === m.id ? !activo : moldes.includes(id))) });
-                      if (!activo) onVer(m.id);
-                    }}
-                  />
-                  <span className="submenu-opcion">
-                    <span className="casilla" aria-hidden="true">{activo ? "✓" : ""}</span>
-                    <span className="molde-icono" aria-hidden="true">{m.icono}</span>
-                    {m.nombre}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-          {moldes.length > 0 && (
-            <p className="submenu-ayuda">
-              Ver ejemplo:
-              {MOLDES.filter((m) => moldes.includes(m.id) && !sinDibujo.has(m.id)).map((m) => (
-                <button key={m.id} type="button" className="submenu-ver" onClick={() => onVer(m.id)}>
-                  {m.nombre}
-                </button>
-              ))}
-            </p>
-          )}
-          {faltantes.map((f) => (
-            <p key={f.molde} className="submenu-ayuda submenu-aviso" role="status">
-              {f.nombre}: este diseño no la tiene{f.en.length ? "; está en " : "."}
-              {f.en.map((id) => (
-                <button key={id} type="button" className="submenu-ver" onClick={() => { onCambiar({ plantilla: id, variante: "auto", composicion: "auto" }); onVer(f.molde); }}>
-                  {nombreDiseno(id)}
-                </button>
-              ))}
-            </p>
+      <div className="submenu-plantilla">
+        <div className="tamanos-letra" role="radiogroup" aria-label="Tamaño de letra">
+          {TAMANOS.map((t) => (
+            <label key={t.id} className={tamanoLetra === t.id ? "tamano-letra segmento segmento-activo" : "tamano-letra segmento"}>
+              <input
+                type="radio"
+                name="tamano-letra"
+                checked={tamanoLetra === t.id}
+                onChange={() => {
+                  onCambiar({ tamanoLetra: t.id });
+                  onVer(null);
+                }}
+              />
+              <span className={`tamano-letra-muestra tamano-letra-muestra--${t.id}`} aria-hidden="true">Aa</span>
+              <span className="tamano-letra-nombre">{t.nombre}</span>
+              <span className="tamano-letra-ayuda">{t.ayuda}</span>
+            </label>
           ))}
         </div>
+        <label className={cifra ? "cifra-gigante segmento segmento-activo" : "cifra-gigante segmento"}>
+          <input
+            type="checkbox"
+            checked={cifra}
+            onChange={() => {
+              onCambiar({ moldes: cifra ? [] : ["dato"] });
+              onVer(cifra ? null : "dato");
+            }}
+          />
+          <span className="casilla" aria-hidden="true">{cifra ? "✓" : ""}</span>
+          <span className="molde-icono" aria-hidden="true">15</span>
+          <span>
+            Destacar una cifra en gigante
+            <span className="cifra-gigante-ayuda">El dato que todos guardan y comparten. Sale si tu documento trae una cifra.</span>
+          </span>
+        </label>
       </div>
     </details>
     <LetrasConEfecto

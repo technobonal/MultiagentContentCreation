@@ -149,6 +149,8 @@ export interface MoldeDeSlide {
 }
 /** Efectos de texto de las letras grandes (efecto_id). */
 export type EfectoTexto = "marcador" | "bloque3d" | "corte" | "trama" | "holografico" | "globo" | "aurora" | "neon" | "purpurina" | "galaxia" | "lava" | "liquido" | "inflado" | "peluche" | "gelatina" | "eclipse";
+/** Tamaño de letra del carrusel (tamano_letra). */
+export type TamanoLetra = "pequena" | "mediana" | "grande";
 export interface PayloadPlantillaElegida {
   /** Slides que usan un molde en este run; ausente si van todos como siempre. */
   readonly moldes?: readonly MoldeDeSlide[];
@@ -156,6 +158,8 @@ export interface PayloadPlantillaElegida {
   readonly efecto?: EfectoTexto;
   /** Solo false: la persona pidió el carrusel sin Kira. Ausente: con Kira. */
   readonly mascota?: false;
+  /** Solo si la persona no dejó la mediana. */
+  readonly tamano_letra?: Exclude<TamanoLetra, "mediana">;
   readonly plantilla_id: string;
   /** Composición (siluetas y adornos), si la plantilla declara composiciones. */
   readonly composicion?: string;

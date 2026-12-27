@@ -348,3 +348,15 @@ def test_real_sin_mascota_la_plantilla_elegida_lo_dice_y_cumple_el_contrato(guio
                 break
 
     asyncio.run(escenario())  # el validador real acepta el campo nuevo
+
+
+def test_real_el_tamano_de_letra_pedido_viaja_en_la_plantilla_y_cumple_el_contrato(guion_real):
+    """TL1: «grande» y «pequena» viajan en plantilla_elegida; «mediana» es la de la plantilla y no se manda."""
+    _, resolucion, entrada = guion_real
+    for pedido, esperado in (("grande", "grande"), ("pequena", "pequena"), ("mediana", None), (None, None)):
+        diseno = {k: v for k, v in {**entrada.get("diseno", {}), "tamano_letra": pedido}.items() if v is not None}
+        con = {**entrada, "diseno": diseno}
+        paso = next(p for p in construir_guion("run_tamano", con, resolucion, "#112233") if p["tipo"] == "plantilla_elegida")
+        assert paso["payload"].get("tamano_letra") == esperado
+        ejecucion = Ejecucion("run_tamano", con, resolucion, ORIGEN_RELLENO)
+        asyncio.run(ejecucion.emitir(paso["agente"], paso["tipo"], paso["payload"]))

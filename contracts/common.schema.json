@@ -50,6 +50,11 @@
       "type": "string",
       "enum": ["marcador", "bloque3d", "corte", "trama", "holografico", "globo", "aurora", "neon", "purpurina", "galaxia", "lava", "liquido", "inflado", "peluche", "gelatina", "eclipse"]
     },
+    "tamano_letra": {
+      "$comment": "Tamaño de letra del carrusel. 'mediana' es la de la plantilla; las otras dos las ajusta el lienzo dentro del espacio de cada diseño.",
+      "type": "string",
+      "enum": ["pequena", "mediana", "grande"]
+    },
     "idioma": {
       "$comment": "Idioma de salida del pack. Nativo, no traducción.",
       "type": "string",

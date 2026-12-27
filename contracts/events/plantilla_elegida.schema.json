@@ -53,6 +53,10 @@
           "$ref": "../common.schema.json#/$defs/efecto_id",
           "description": "Efecto de texto de las letras grandes. Ausente si el run va sin efecto."
         },
+        "tamano_letra": {
+          "$comment": "Tamaño de letra que pidió la persona. Ausente: mediana.",
+          "enum": ["pequena", "grande"]
+        },
         "mascota": {
           "$comment": "Solo false: la persona pidió el carrusel sin Kira y el lienzo no la dibuja. Ausente: con Kira.",
           "const": false

@@ -15,6 +15,7 @@ import { vestirPeluche } from "./peluche.ts";
 import { crearMedidorDOM } from "./medidorDOM.ts";
 import { pintarReloj } from "./moldes.ts";
 import { pintarQr } from "./qr.ts";
+import { aplicarTamanoLetra } from "./tamanoLetra.ts";
 import type { Estado, ImagenColocada } from "../timeline/types.ts";
 
 // Crea el medidor de un campo; en pruebas se inyecta uno falso.
@@ -472,7 +473,10 @@ export function pintarLienzo(
       resultados.push({ slide: numero, campo: nombre, resultado });
     }
     // Solo el slide activo tiene medidas; los demás se acomodan cuando se muestran.
-    if (activo) acercarTextos(slide, resultados, numero);
+    if (activo) {
+      acercarTextos(slide, resultados, numero);
+      aplicarTamanoLetra(slide, numero, estado.plantilla?.tamano_letra, fabrica);
+    }
     // El Peluche con hebras se dibuja con el texto ya en su tamaño y lugar finales (docs/efectos-texto).
     if (activo && opciones.hebras !== false) vestirPeluche(slide);
     pintarReloj(slide);

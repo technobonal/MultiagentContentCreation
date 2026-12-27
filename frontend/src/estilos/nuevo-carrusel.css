@@ -474,6 +474,63 @@
   color: #fff;
 }
 
+/* TL1 · Tamaño de letra: tres tarjetas iguales, con la «Aa» apoyada en la misma línea para comparar de un vistazo. */
+.tamanos-letra {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-2);
+}
+
+.submenu-plantilla .tamano-letra {
+  grid-template-rows: 48px auto auto;
+  justify-items: center;
+  align-items: end;
+  gap: 2px;
+  padding: var(--esp-2) var(--esp-1) var(--esp-3);
+  border-radius: 14px;
+  text-align: center;
+  white-space: normal;
+}
+
+.tamano-letra-muestra {
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tamano-letra-muestra--pequena { font-size: 18px; }
+.tamano-letra-muestra--mediana { font-size: 28px; }
+
+.tamano-letra-muestra--grande {
+  font-size: 46px;
+  background: var(--acento-grad);
+  background-clip: text;
+  color: transparent;
+}
+
+.tamano-letra-nombre { font-weight: 600; }
+
+.tamano-letra-ayuda,
+.cifra-gigante-ayuda {
+  color: var(--texto-tenue);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.cifra-gigante-ayuda { display: block; }
+
+.submenu-plantilla .cifra-gigante {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: 14px;
+  white-space: normal;
+}
+
+.cifra-gigante .casilla,
+.cifra-gigante .molde-icono { flex: none; }
+
 .molde-icono {
   min-width: 22px;
   padding: 1px 4px;

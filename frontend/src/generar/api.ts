@@ -7,7 +7,7 @@
  */
 
 import type { LugarEfecto } from "@video/guion";
-import type { EfectoTexto, Molde } from "../timeline/types.ts";
+import type { EfectoTexto, Molde, TamanoLetra } from "../timeline/types.ts";
 import type { Publicacion } from "./publicacion.ts";
 import { imagenesDe } from "./tiraFotos.ts";
 import type { FotosPorSlide, HuecoImagen } from "./tiraFotos.ts";
@@ -163,13 +163,17 @@ export type PermisoFotos = "pendiente" | "si" | "no";
 /** De dónde salen las fotos: del PDF (con permiso), las de la persona o ninguna. */
 export type OrigenFotos = "pdf" | "mias" | "ninguna";
 
+/** TL1 · «Destacar una cifra en gigante»: encendida mientras la persona no la apague. */
+export const cifraGigante = (p: Pick<Pedido, "moldes">): boolean => p.moldes === undefined || p.moldes.includes("dato");
+
 export interface Pedido {
   fuente: string;
   plantilla: string; // "auto" o el id de una plantilla
   variante: string; // "auto" (la original del diseño) o el id de una paleta de la plantilla
   composicion: string; // "auto" (se sortea) o el id de una forma de la plantilla
   publicacion?: Publicacion; // qué tipo de publicación quiere hacer (decide qué diseños se recomiendan)
-  moldes?: Molde[]; // slides especiales que el agente PUEDE usar; sin valor, todos
+  moldes?: Molde[]; // slides especiales que el agente PUEDE usar; el formulario solo ofrece la cifra gigante
+  tamanoLetra?: TamanoLetra; // sin valor, mediana
   efecto?: "auto" | EfectoTexto | "ninguno"; // efecto de las letras grandes; sin valor o "auto", se sortea
   mascota?: boolean; // Kira en cada slide; sin valor, sí
   idioma: Idioma;
@@ -354,7 +358,8 @@ function armarEntradaPieza(pedido: Pedido): Record<string, unknown> {
   // Cada una con su slide: el director de arte la pone en ese hueco y el PDF llena los que quedan libres.
   if (imagenes.length > 0) entrada.recursos = { imagenes };
   const diseno: Record<string, unknown> = {
-    ...(p.moldes ? { moldes: p.moldes } : {}),
+    moldes: cifraGigante(p) ? ["dato"] : [], // sin el campo, el backend los permitiría todos
+    ...(p.tamanoLetra && p.tamanoLetra !== "mediana" ? { tamano_letra: p.tamanoLetra } : {}),
     ...(p.efecto && p.efecto !== "auto" ? { efecto: p.efecto } : {}),
     ...(p.mascota === false ? { mascota: false } : {}),
   };

@@ -110,6 +110,12 @@ def con_mascota(payload: dict, diseno: dict | None) -> dict:
     return {**payload, "mascota": False} if (diseno or {}).get("mascota") is False else payload
 
 
+def con_tamano_letra(payload: dict, diseno: dict | None) -> dict:
+    """`plantilla_elegida` con el tamaño de letra pedido (ausente = mediana, la de la plantilla). Lo dibuja el lienzo."""
+    tamano = (diseno or {}).get("tamano_letra")
+    return {**payload, "tamano_letra": tamano} if tamano in ("pequena", "grande") else payload
+
+
 def payload_con_variante(
     payload: dict, variante: Variante | None, composicion: Composicion | None = None, efecto: Efecto | None = None
 ) -> dict:

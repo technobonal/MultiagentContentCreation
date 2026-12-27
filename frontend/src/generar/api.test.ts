@@ -50,18 +50,19 @@ describe("armarEntrada", () => {
     expect(armarEntrada(PEDIDO).destino).toEqual({ red: "instagram", formato: "carrusel_1080x1350" });
   });
 
-  it("con plantilla automática no manda diseño y limpia los espacios", () => {
+  it("con plantilla automática solo manda la cifra gigante y limpia los espacios", () => {
     const e = armarEntrada(PEDIDO);
     expect(e).toEqual({
       fuente: { tipo: "documento", referencia: "guia.md", idioma_salida: "es", atribucion: "Equipo Scrum", licencia: "Uso interno" },
       destino: { red: "instagram", formato: "carrusel_1080x1350" },
+      diseno: { moldes: ["dato"] },
     });
     expect(comprobarEntrada(e)).toEqual([]);
   });
 
   it("con plantilla elegida la manda fija y sigue cumpliendo el contrato", () => {
     const e = armarEntrada({ ...PEDIDO, plantilla: "ig_carrusel_pasos_oscuro_6slides", idioma: "pt-BR" });
-    expect(e.diseno).toEqual({ plantilla: { modo: "fijo", valor: "ig_carrusel_pasos_oscuro_6slides" } });
+    expect(e.diseno).toEqual({ moldes: ["dato"], plantilla: { modo: "fijo", valor: "ig_carrusel_pasos_oscuro_6slides" } });
     expect(comprobarEntrada(e)).toEqual([]);
   });
 });
@@ -71,20 +72,27 @@ describe("submenú de la plantilla", () => {
 
   it("manda la paleta y la forma elegidas y cumple el contrato", () => {
     const e = armarEntrada({ ...PEDIDO, plantilla: GEO, variante: "solar", composicion: "b" });
-    expect(e.diseno).toEqual({ plantilla: { modo: "fijo", valor: GEO }, variante: "solar", composicion: "b" });
+    expect(e.diseno).toEqual({ moldes: ["dato"], plantilla: { modo: "fijo", valor: GEO }, variante: "solar", composicion: "b" });
     expect(comprobarEntrada(e)).toEqual([]);
   });
 
   it("«Sin mascota» manda mascota: false y cumple el contrato; «Con Kira» no manda nada", () => {
     const e = armarEntrada({ ...PEDIDO, mascota: false });
-    expect(e.diseno).toEqual({ mascota: false });
+    expect(e.diseno).toEqual({ moldes: ["dato"], mascota: false });
     expect(comprobarEntrada(e)).toEqual([]);
-    expect(armarEntrada({ ...PEDIDO, mascota: true }).diseno).toBeUndefined();
+    expect(armarEntrada({ ...PEDIDO, mascota: true }).diseno).toEqual({ moldes: ["dato"] });
   });
 
   it("«automático» no manda nada, y sin plantilla fija tampoco", () => {
-    expect(armarEntrada({ ...PEDIDO, plantilla: GEO }).diseno).toEqual({ plantilla: { modo: "fijo", valor: GEO } });
-    expect(armarEntrada({ ...PEDIDO, variante: "solar" }).diseno).toBeUndefined();
+    expect(armarEntrada({ ...PEDIDO, plantilla: GEO }).diseno).toEqual({ moldes: ["dato"], plantilla: { modo: "fijo", valor: GEO } });
+    expect(armarEntrada({ ...PEDIDO, variante: "solar" }).diseno).toEqual({ moldes: ["dato"] });
+  });
+
+  it("TL1: el tamaño de letra viaja si no es la mediana, y de los slides especiales solo queda la cifra gigante", () => {
+    const e = armarEntrada({ ...PEDIDO, tamanoLetra: "grande", moldes: ["dato", "lista", "carta"] }); // elección vieja guardada
+    expect(e.diseno).toEqual({ moldes: ["dato"], tamano_letra: "grande" });
+    expect(comprobarEntrada(e)).toEqual([]);
+    expect(armarEntrada({ ...PEDIDO, tamanoLetra: "mediana", moldes: [] }).diseno).toEqual({ moldes: [] });
   });
 
   it("solo hay submenú si hay más de una opción", () => {

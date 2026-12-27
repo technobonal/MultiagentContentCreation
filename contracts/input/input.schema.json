@@ -163,6 +163,10 @@
           "$comment": "Efecto de texto de las letras grandes. Sin valor, se sortea entre los de la plantilla; 'ninguno' lo apaga.",
           "anyOf": [{ "$ref": "../common.schema.json#/$defs/efecto_id" }, { "const": "ninguno" }]
         },
+        "tamano_letra": {
+          "$comment": "Sin valor: mediana.",
+          "$ref": "../common.schema.json#/$defs/tamano_letra"
+        },
         "mascota": {
           "$comment": "Kira, la mascota, acompaña cada slide. Sin valor o true: con Kira; false: sin mascota. Un diseño con Kira propia (Aventura Kira) la conserva igual.",
           "type": "boolean"

@@ -79,7 +79,7 @@ from app.runs.aprobacion import Rechazo
 from app.runs.registro import Ejecucion, EventoInvalido
 from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos, referencia_fact_ledger
 from app.variantes import (
-    Composicion, Efecto, Variante, con_mascota, elegir_composicion, elegir_efecto, elegir_variante, ficha_con_variante, payload_con_variante, pedida,
+    Composicion, Efecto, Variante, con_mascota, con_tamano_letra, elegir_composicion, elegir_efecto, elegir_variante, ficha_con_variante, payload_con_variante, pedida,
 )
 
 log = logging.getLogger(__name__)
@@ -309,7 +309,7 @@ def _payload_plantilla(
 ) -> dict:
     """Payload de plantilla_elegida con lo ya resuelto (el director de arte aún no elige con LLM)."""
     fijo = resolucion.modo_plantilla == "fijo"
-    return con_mascota(payload_con_variante({
+    return con_tamano_letra(con_mascota(payload_con_variante({
         "plantilla_id": resolucion.plantilla_id,
         "modo": resolucion.modo_plantilla,
         "motivo": (
@@ -319,7 +319,7 @@ def _payload_plantilla(
         ),
         "confianza": 1.0,
         **payload_moldes(moldes or {}),
-    }, variante, composicion, efecto), diseno)
+    }, variante, composicion, efecto), diseno), diseno)
 
 
 def _con_slide_original(ficha: dict, plantilla: dict, numero: int) -> dict:
