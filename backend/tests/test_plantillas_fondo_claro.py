@@ -106,3 +106,10 @@ def test_las_figuras_de_arriba_esquivan_el_titulo(diseno):
     """run_2f3d7730: con foto el título sube y caía sobre el «02»; `data-adorno` deja que el lienzo mueva las figuras."""
     for n in (1, 2, 3, 4, 5):
         assert 'data-adorno="titulo"' in grupo(_svg(diseno), n), n
+
+
+def test_las_estrellas_de_manga_esquivan_el_titulo():
+    """La estrella con su número («01», «02») sube y se achica junta cuando la foto levanta el título."""
+    for n in (3, 4):
+        adorno = grupo(_svg("manga"), n).split('<g data-adorno="titulo"', 1)[1].split("</g>", 1)[0]
+        assert "<polygon" in adorno and f">0{n - 2}</text>" in adorno, n
