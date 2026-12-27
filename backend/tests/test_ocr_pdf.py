@@ -4,7 +4,7 @@ import pytest
 
 from app import config
 from app.fuentes.cargador_fuente import FuenteError, _texto_de_pdf
-from app.fuentes.ocr_pdf import _SOSPECHOSO, ordenar_en_filas, separar_palabras
+from app.fuentes.ocr_pdf import _SOSPECHOSO, separar_palabras
 
 
 def caja(x, y, ancho=100, alto=20):
@@ -47,16 +47,6 @@ def test_el_mismo_pdf_no_pasa_dos_veces_por_el_ocr(monkeypatch):
     with pymupdf.open(stream=datos, filetype="pdf") as doc:
         ocr_pdf.leer_paginas(doc, lambda imagen: llamadas.append(1) or [])
     assert len(llamadas) == 3
-
-
-def test_ordenar_en_filas_une_por_altura_y_ordena_de_izquierda_a_derecha():
-    lineas = [(caja(300, 12), "mundo"), (caja(10, 10), "hola"), (caja(10, 100), "segunda fila")]
-    assert ordenar_en_filas(lineas) == ["hola mundo", "segunda fila"]
-
-
-def test_ordenar_en_filas_ignora_textos_vacios_y_sin_lineas():
-    assert ordenar_en_filas([]) == []
-    assert ordenar_en_filas([(caja(0, 0), "   ")]) == []
 
 
 def test_pdf_escaneado_se_lee_con_ocr():

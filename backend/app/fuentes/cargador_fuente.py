@@ -161,7 +161,7 @@ def quitar_marcas_repetidas(bloques: list[str]) -> list[str]:
     return [b for b in _limpiar_marcas(bloques) if b]
 
 
-def _limpiar_marcas(bloques: list[str]) -> list[str]:
+def _limpiar_marcas(bloques: list[str], todos: list[str] | None = None) -> list[str]:
     """Quita los logos que el maquetado (o el OCR) mete entre los párrafos, como «1CTRL+».
 
     En un folleto el logo aparece varias veces y queda pegado al principio o al final de una línea de texto
@@ -169,10 +169,13 @@ def _limpiar_marcas(bloques: list[str]) -> list[str]:
     token con algún dígito o símbolo (no una palabra común, ni un título) que aparece al menos 3 veces y que,
     en la mayoría de las veces, ocupa SOLO su bloque. Se quita cuando está solo o en un borde del bloque; en medio
     de una oración nunca se toca (así «COVID-19» dentro de un texto queda intacto).
+
+    `todos`: los bloques donde se cuenta, si no son los mismos. Un logo que ya se quitó como encabezado en varias
+    páginas puede quedar dos veces en el medio de otras, y ahí solo ya no parecería repetido.
     """
     total: dict[str, int] = {}
     solo: dict[str, int] = {}
-    for b in bloques:
+    for b in bloques if todos is None else todos:
         tokens = b.split()
         for t in tokens:
             total[t] = total.get(t, 0) + 1
@@ -250,7 +253,7 @@ def _texto_y_paginas_de_pdf(
         def armar(bloques_por_pagina: list[list[str]]) -> tuple[str, tuple[tuple[int, int], ...]]:
             con_pagina = [(n, b) for n, pagina in enumerate(quitar_encabezados_y_pies(bloques_por_pagina), start=1)
                           for b in pagina]
-            limpios = _limpiar_marcas([b for _, b in con_pagina])
+            limpios = _limpiar_marcas([b for _, b in con_pagina], [b for pagina in bloques_por_pagina for b in pagina])
             partes, paginas, posicion = [], [], 0
             for (numero, _), bloque in zip(con_pagina, limpios):
                 if not bloque:

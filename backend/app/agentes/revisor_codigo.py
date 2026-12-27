@@ -463,6 +463,7 @@ def _normalizar_titulo(texto: str) -> str:
     return " ".join(_PALABRA.findall("".join(c for c in sin_tildes if not unicodedata.combining(c))))
 
 
+MIN_ARRANQUE_IGUAL = 4  # palabras seguidas desde el principio, y al menos dos con peso («Lo que no te…» no cuenta)
 MIN_PALABRAS_CONTENIDO = 3  # un título de 1-2 palabras dentro de otro suele ser casualidad («La casa»)
 
 
@@ -474,8 +475,12 @@ def _contiene(largo: list[str], corto: list[str]) -> bool:
 
 def _repite(clave: list[str], previa: list[str]) -> bool:
     """Igual, o uno metido entero en el otro con al menos MIN_PALABRAS_CONTENIDO palabras
-    («El ruido se desvanece» ⊂ «El ruido se desvanece, queda tu espacio»)."""
+    («El ruido se desvanece» ⊂ «El ruido se desvanece, queda tu espacio»), o los dos con el mismo arranque
+    (run_c369c033: «El ruido se desvanece: tu espacio, tu diseño» y «El ruido se desvanece, tú decides…»)."""
     if clave == previa:
+        return True
+    comun = next((i for i, (a, b) in enumerate(zip(clave, previa)) if a != b), min(len(clave), len(previa)))
+    if comun >= MIN_ARRANQUE_IGUAL and sum(len(p) >= MIN_LETRAS_PALABRA_CUERPO for p in clave[:comun]) >= 2:
         return True
     corto, largo = sorted((clave, previa), key=len)
     return len(corto) >= MIN_PALABRAS_CONTENIDO and _contiene(largo, corto)

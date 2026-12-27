@@ -35,3 +35,11 @@ def test_un_bloque_repetido_en_pocas_paginas_se_conserva():
     paginas = [["Aviso", "uno"], ["Aviso", "dos"]] + [[f"x{n}", f"y{n}"] for n in range(6)]
     limpias = quitar_encabezados_y_pies(paginas)
     assert limpias[0] == ["Aviso", "uno"]
+
+
+def test_un_logo_contado_en_todo_el_pdf_se_quita_aunque_queden_pocos():
+    from app.fuentes.cargador_fuente import _limpiar_marcas
+
+    quedan = ["Texto útil", "1CTRL+", "Otro texto"]
+    assert _limpiar_marcas(quedan) == quedan
+    assert _limpiar_marcas(quedan, [*quedan, "1CTRL+", "1CTRL+"]) == ["Texto útil", "", "Otro texto"]

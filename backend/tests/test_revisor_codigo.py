@@ -474,3 +474,18 @@ def test_el_redactor_recibe_las_palabras_que_la_marca_evita():
     assert bloque_evitar(terminos_a_evitar(kit)) == (
         "\nLa marca NO usa estas palabras ni giros; no los escribas: «revolucionario», «el mejor».")
     assert bloque_evitar(terminos_a_evitar({})) == ""
+
+
+def test_dos_titulos_que_empiezan_igual_se_repiten():
+    """run_c369c033: el resto de la frase cambia, pero el lector ve dos veces «El ruido se desvanece»."""
+    from app.agentes.revisor_codigo import comprobar_titulos_repetidos
+
+    def slides(a, b):
+        return [TextoSlide(n, {"titulo": t}, (), "m1", False) for n, t in ((2, a), (5, b))]
+
+    halladas = comprobar_titulos_repetidos(slides(
+        "El ruido se desvanece: tu espacio, tu diseño", "El ruido se desvanece, tú decides cada momento"))
+    assert [h.slide for h in halladas] == [5]
+    # Un arranque de palabras chicas, o de solo tres, es casualidad.
+    assert not comprobar_titulos_repetidos(slides("Lo que no te dicen del sol", "Lo que no te cuesta nada"))
+    assert not comprobar_titulos_repetidos(slides("Doce modos para vivir", "Doce modos de moverte"))

@@ -2,7 +2,7 @@
 
 El motor se importa y se crea la primera vez que hace falta (cargarlo tarda y casi nunca se usa) y se puede
 reemplazar en los tests: un «motor» es una función que recibe una imagen (numpy RGB) y devuelve una lista de
-`(caja, texto)`, donde la caja son 4 puntos `(x, y)`. El orden de lectura se arma aquí, en código.
+`(caja, texto)`, donde la caja son 4 puntos `(x, y)`. El orden de lectura lo arma `orden_lectura.py`.
 """
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from statistics import median
 from typing import TYPE_CHECKING
 
 from app import config
+from app.fuentes.orden_lectura import ordenar_en_parrafos
 
 if TYPE_CHECKING:
     from app.fuentes.lecturas_ocr import LecturasOCR
@@ -115,32 +115,6 @@ def motor_por_defecto() -> Motor:
     return _motor_por_defecto
 
 
-def ordenar_en_filas(lineas: list[tuple[Caja, str]]) -> list[str]:
-    """Une los trozos que el OCR devuelve sueltos en filas de lectura: de arriba abajo y, en cada fila, de izquierda a derecha.
-
-    Dos trozos van en la misma fila si sus centros verticales difieren menos de 0,6 veces la altura mediana de las cajas.
-    """
-    items = []
-    for caja, texto in lineas:
-        texto = " ".join(texto.split())
-        if not texto:
-            continue
-        ys = [p[1] for p in caja]
-        xs = [p[0] for p in caja]
-        items.append(((min(ys) + max(ys)) / 2, min(xs), max(ys) - min(ys), texto))
-    if not items:
-        return []
-    tolerancia = 0.6 * median(i[2] for i in items)
-    items.sort(key=lambda i: i[0])
-    filas: list[list[tuple[float, float, float, str]]] = [[items[0]]]
-    for it in items[1:]:
-        if it[0] - filas[-1][-1][0] <= tolerancia:
-            filas[-1].append(it)
-        else:
-            filas.append([it])
-    return [" ".join(i[3] for i in sorted(fila, key=lambda i: i[1])) for fila in filas]
-
-
 @dataclass(frozen=True)
 class PaginaLeida:
     """Resultado crudo del OCR de una página: tamaño de la imagen leída y cada trozo de texto con su caja (en píxeles)."""
@@ -210,5 +184,5 @@ def _leer_pagina(pagina: object, motor: Motor | None) -> PaginaLeida:
 
 
 def ocr_de_paginas(doc: object, motor: Motor | None = None, lecturas: LecturasOCR | None = None) -> list[list[str]]:
-    """Lee con OCR cada página de un documento PyMuPDF abierto: una lista de filas de texto por página."""
-    return [ordenar_en_filas(list(p.lineas)) for p in leer_paginas(doc, motor, lecturas)]
+    """Lee con OCR cada página de un documento PyMuPDF abierto: una lista de párrafos por página, en orden de lectura."""
+    return [ordenar_en_parrafos(p.lineas) for p in leer_paginas(doc, motor, lecturas)]
