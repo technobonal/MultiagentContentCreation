@@ -100,15 +100,17 @@ def informe(eventos: Sequence[Mapping[str, Any]], ediciones: Sequence[Any] = ())
     avisos: dict[int, list[str]] = {n: [] for n in slides}
 
     # Solo valen los veredictos posteriores al último cambio: los de un texto ya reescrito o editado no cuentan.
-    vigentes: dict[int, list[Mapping[str, Any]]] = {}
+    # Y de cada frase manda el ÚLTIMO (UX4-3, como en el sello): si se re-revisó, el veredicto anterior no pesa ni se repite.
+    # La clave es el texto de la frase: la re-revisión vuelve a numerar y `afirmacion_id` no sirve entre rondas.
+    vigentes: dict[int, dict[str, Mapping[str, Any]]] = {}
     for v in verificaciones:
         if v["seq"] > ultimo_cambio.get(v.get("slide"), 0):
-            vigentes.setdefault(v.get("slide"), []).append(v["payload"])
+            vigentes.setdefault(v.get("slide"), {})[v["payload"]["afirmacion"]] = v["payload"]
     for n in sorted(del_redactor):
         motivos.setdefault(n, [])
         if not vigentes.get(n) and not poster:
             motivos[n].append("Su texto actual no tiene ningún veredicto del revisor.")
-        for v in vigentes.get(n, []):
+        for v in vigentes.get(n, {}).values():
             if v["veredicto"] == "no_verificada":
                 motivos[n].append(f"No verificada (sin cita literal de la fuente): «{v['afirmacion']}»")
 

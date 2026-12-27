@@ -123,3 +123,16 @@ def test_poster_con_una_cifra_inventada_sigue_en_rojo():
 def test_el_carrusel_sin_veredictos_sigue_en_rojo():
     r = informe(Run().texto(1).eventos)
     assert not r["visto_bueno"] and not r["nada_que_verificar"]
+
+
+def test_de_cada_frase_manda_el_ultimo_veredicto_sin_repetirla():
+    """UX4-3: el agente re-revisa la misma frase varias veces y el panel arrastraba los avisos viejos."""
+    run = Run().texto(1).verif(1, "no_verificada", "A.").verif(1, "no_verificada", "A.")
+    assert len(informe(run.eventos)["slides"][0]["motivos"]) == 1
+    assert informe(run.verif(1, "respaldada", "A.").eventos)["visto_bueno"]
+    assert not informe(run.verif(1, "no_verificada", "A.").eventos)["visto_bueno"]  # la última manda también en contra
+
+
+def test_que_una_frase_salga_bien_no_tapa_a_otra():
+    r = informe(Run().texto(1).verif(1, "no_verificada", "A.").verif(1, "respaldada", "B.").eventos)
+    assert [m for m in r["slides"][0]["motivos"] if "«A.»" in m] and not r["visto_bueno"]

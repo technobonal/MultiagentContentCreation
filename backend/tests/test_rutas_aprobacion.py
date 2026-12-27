@@ -133,3 +133,19 @@ def test_el_orquestador_recibe_la_decision_del_endpoint_y_cierra_el_run(falsos, 
     assert r.status_code == 202
     assert [e["tipo"] for e in ej.eventos][-4:] == ["aprobacion_solicitada", "editada", "aprobada", "run_finalizada"]
     assert ej.eventos[-1]["payload"]["estado_final"] == "aprobada_sin_visto_bueno"
+
+
+def test_aprobar_en_verde_lo_que_arreglo_el_agente_queda_aprobada_y_se_puede_descargar(falsos, registro):
+    """run_6b3f2657: el cierre se calculó con un hallazgo abierto; el agente lo arregló y el run salía sin descarga."""
+    from app.render.exportar import motivo_no_exportable
+    from app.runs.aprobacion import Decision
+    from app.runs.orquestador_real import _aprobar, _Cierre
+
+    async def escenario():
+        ej = await _run_esperando(registro)
+        cierre = _Cierre("requiere_humano", {"afirmaciones_respaldadas": 0, "afirmaciones_totales": 0})
+        return await _aprobar(ej, Decision(), cierre)
+
+    estado = correr(escenario())
+    assert estado == "aprobada"
+    assert motivo_no_exportable([{"tipo": "run_finalizada", "payload": {"estado_final": estado}}]) is None

@@ -45,7 +45,8 @@ from app.agentes.comun import AgenteError, cargar_prompt, pedir_json
 from app.agentes.estratega import Brief
 from app.agentes.frases import ABREVIATURAS, Frase, frases_del_slide
 from app.agentes.revisor_codigo import (
-    Hallazgo, crear_hallazgo, detectar_idioma, leer_campo, nombre_campo, ordenar_hallazgos, recortar_texto)
+    Hallazgo, crear_hallazgo, detectar_idioma, leer_campo, nombre_campo, oracion_usable, ordenar_hallazgos,
+    recortar_texto)
 from app.agentes.verificar_hechos import HechoUbicado, quitar_bordes, ubicar_hecho
 from app.fuentes.cargador_fuente import Fragmento, FuenteCargada
 
@@ -569,6 +570,8 @@ def _literal_de_la_fuente(slide: int, frase: Frase, fragmentos: Sequence[Fragmen
     if not isinstance(texto_fuente, str) or "?" in frase.texto or len(frase.texto.split()) < LITERAL_MIN_PALABRAS:
         return None
     if "..." in frase.texto or "…" in frase.texto:  # `_localizar_cita` une trozos: ahí la frase no es literal
+        return None
+    if not oracion_usable(frase.texto):  # restos de un mapa o una tabla: son literales, pero no los aprueba el código
         return None
     cita = _localizar_cita(frase.texto, fragmentos)
     if cita is None or not _es_oracion_completa(texto_fuente, cita["inicio"], cita["fin"]):

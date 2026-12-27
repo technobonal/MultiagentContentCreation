@@ -184,3 +184,33 @@ def test_los_extremos_no_vuelven_laxo_el_contenido():
 def test_una_cita_que_ya_es_literal_con_comillas_internas_no_se_toca():
     frags = (_frag(0, 'Dijo "hola" y se fue.', 0),)
     assert ubicar_hecho('Dijo "hola" y se fue.', frags).texto == 'Dijo "hola" y se fue.'
+
+
+# ---------------------------- tildes y marcas (UX4-3) ----------------------------
+
+OCR = "YET INSIDE\n\nYOUR OWN\n\nŠPACE\n\nTHE NOISE FADES AWAY"
+
+
+@pytest.mark.parametrize("cita, en_la_fuente", [
+    ("YOUR OWN SPACE", "YOUR OWN\n\nŠPACE"),
+    ("«YOUR OWN SPACE»", "YOUR OWN\n\nŠPACE"),
+    ("YOUR OWN SPACE THE NOISE FADES AWAY", "YOUR OWN\n\nŠPACE\n\nTHE NOISE FADES AWAY"),
+])
+def test_una_marca_mal_leida_no_rechaza_la_cita_y_se_guarda_la_de_la_fuente(cita, en_la_fuente):
+    h = ubicar_hecho(cita, (_frag(0, "Otro.", 0), _frag(1, OCR, 7)))
+    assert h.texto == en_la_fuente
+    assert ("Otro.\n\n" + OCR)[h.inicio:h.fin] == h.texto
+
+
+@pytest.mark.parametrize("fuente, cita", [
+    (OCR, "YOUR OWN PLACE"),  # otra palabra
+    ("Son 20 minutos.", "Son 25 minutos."),  # otra cifra
+    ("Con a ≠ b siempre.", "Con a = b siempre."),  # la raya no es una tilde: cambia el significado
+    ("これはガスです", "これはカスです"),  # fuera del alfabeto latino la marca es otra letra
+])
+def test_solo_se_perdonan_las_marcas_de_letras_latinas(fuente, cita):
+    assert ubicar_hecho(cita, (_frag(0, fuente, 0),)) is None
+
+
+def test_si_la_cita_exacta_existe_gana_aunque_antes_haya_una_sin_tilde():
+    assert ubicar_hecho("está listo", (_frag(0, "esta listo y está listo", 0),)).inicio == 13

@@ -28,6 +28,7 @@ Se asume de la entrada: atribución y licencia en entrada["fuente"] (o en la ra�
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -381,6 +382,59 @@ def detectar_idioma(texto: str) -> str | None:
     return mejor if puntos[mejor] >= IDIOMA_PISTAS_MIN and puntos[mejor] > segundo else None
 
 
+# ---------------------------------------------------------------- texto que se entiende (run_6b3f2657)
+# Un mapa o una tabla del PDF se leen como palabras sueltas: «MOTOR CITY DUBAI 20 TO DOWNTOWN AND». Es literal de la
+# fuente, así que el control de citas lo da por bueno, pero no dice nada.
+# Palabras que no pueden cerrar un texto. Sin las ambiguas («a», «e», «o», «dos», «da»: «vitamina A», «son dos»).
+_NO_CIERRAN = frozenset("y de del con para por en el la los las and of to the with for com em do das ou".split())
+_NEXOS = frozenset().union(*_PALABRAS_IDIOMA.values(), _NO_CIERRAN,
+                           "a o que se un una uno no si como but so than what when where how me te nos les le to um".split())
+ORACION_MIN_PALABRAS = 6     # sin punto final, menos palabras son un rótulo («DUBAI LAND TO BUSINESS BAY»)
+ORACION_MIN_NEXOS = 0.25     # parte de artículos, preposiciones y pronombres: una lista de nombres casi no tiene
+
+
+def texto_roto(texto: str) -> str | None:
+    """Por qué el texto no se entiende (letras de otro alfabeto o cortado en un nexo), o None si no se nota nada."""
+    ajena = next((c for c in texto if c.isalpha() and not unicodedata.name(c, "").startswith(("LATIN", "GREEK", "MICRO",
+                  "FEMININE", "MASCULINE"))), None)
+    if ajena:
+        return f"Tiene una letra de otro alfabeto («{ajena}»), mal leída del documento."
+    palabras = texto.split()
+    if len(palabras) > 2 and palabras[-1].casefold() in _NO_CIERRAN:
+        return f"Está cortado: termina en «{palabras[-1]}»."
+    return None
+
+
+def oracion_usable(texto: str) -> bool:
+    """La oración de la fuente se puede publicar sola: no está rota y es una frase, no un rótulo ni restos de un mapa."""
+    limpio = texto.strip()
+    # «La planificación familiar; VI.»: el corte se llevó el número del punto siguiente de la lista.
+    if texto_roto(limpio) or re.search(r";\s*[IVXLC]+\.$", limpio) or limpio.endswith((",", ";", ":", "-", "&", "—")):
+        return False
+    palabras = [p.casefold() for p in _PALABRA.findall(limpio)]
+    nexos = sum(p in _NEXOS for p in palabras)
+    if limpio.rstrip("\"'»”)]").endswith((".", "!", "?", "…")):
+        return nexos > 0
+    return len(palabras) >= ORACION_MIN_PALABRAS and nexos / len(palabras) >= ORACION_MIN_NEXOS
+
+
+def comprobar_texto_roto(resolucion: object, textos: Iterable[TextoSlide]) -> list[Hallazgo]:
+    """Campos del redactor que no se entienden, aunque la fuente los tenga escritos así."""
+    por_slide = _textos_por_slide(textos)
+    hallazgos = []
+    for s in _slides_ficha(resolucion):
+        n = _numero(s)
+        for nombre, _regla in _campos_llm(s):
+            valor = (por_slide.get(n) or {}).get(nombre)
+            motivo = texto_roto(valor) if isinstance(valor, str) else None
+            if motivo:
+                hallazgos.append(crear_hallazgo(
+                    "claridad", "mayor", n, valor, f"«{nombre}» no se entiende. {motivo}",
+                    f"Reescribe «{nombre}» como una frase completa con otra idea de los fragmentos; no copies restos de "
+                    "un mapa o una tabla.", "redactor"))
+    return hallazgos
+
+
 def comprobar_idioma(resolucion: object, textos: Iterable[TextoSlide], entrada: object) -> list[Hallazgo]:
     """Campos escritos en otro idioma que el de salida (p. ej. la fuente copiada en inglés en un carrusel en pt-BR)."""
     salida = str(_dato_fuente(entrada, "idioma_salida") or "").split("-")[0].casefold()
@@ -595,6 +649,7 @@ def revisar_codigo(resolucion: object, kit: object, textos: Sequence[TextoSlide]
         *comprobar_longitud(resolucion, textos),
         *comprobar_atribucion_licencia(resolucion, entrada),
         *comprobar_idioma(resolucion, textos, entrada),
+        *comprobar_texto_roto(resolucion, textos),
         *comprobar_titulos_repetidos(textos),
         *comprobar_cuerpos_repetidos(textos),
         *comprobar_cuerpo_repite_titulo(textos),

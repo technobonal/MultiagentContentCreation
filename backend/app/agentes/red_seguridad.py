@@ -8,7 +8,8 @@ módulo lo arregla con CÓDIGO, sin inventar nada:
   2. Si un campo obligatorio queda vacío, lo llena con una oración LITERAL de los fragmentos del slide (cita ubicada
      en la fuente: `fuente.texto[inicio:fin] == cita`). Si la fuente NO está confirmada en el idioma del carrusel, esa
      oración queda «a_traducir»: el corrector la traduce con un pedido mínimo (run_d8f34f81 pegó «MOTOR CITY DUBAI…»
-     en inglés en un carrusel en español). Nunca se copia una frase de otro campo: el slide quedaba repetido.
+     en inglés en un carrusel en español). Solo sirve una oración que se entienda sola (run_6b3f2657 publicó los restos
+     de un mapa): si no hay ninguna, el campo queda como estaba y decide la persona. Nunca se copia una frase de otro campo: el slide quedaba repetido.
 
 Funciones puras: reciben los textos, los hallazgos y los fragmentos; devuelven el `TextoSlide` nuevo y qué se hizo.
 """
@@ -22,6 +23,7 @@ from typing import Any
 
 from app.agentes.frases import separar_campo
 from app.agentes.redactor import TextoSlide, recortar_a_limite
+from app.agentes.revisor_codigo import oracion_usable
 from app.agentes.verificar_hechos import ubicar_hechos
 
 MODELO = "red_de_seguridad"  # queda en TextoSlide.modelo: el slide lo arregló el código, no un LLM
@@ -33,7 +35,7 @@ _LITERAL_MIN = 12  # una oración literal más corta no dice nada útil
 
 @dataclass(frozen=True)
 class Arreglo:
-    """Resultado de la red: el slide nuevo y, por campo, qué se hizo («quitada», «literal» o «a_traducir»).
+    """Resultado de la red: el slide nuevo y, por campo, qué se hizo («quitada», «literal», «a_traducir» o «sin_cambio»).
     `a_traducir`: campo -> oración literal de la fuente (en otro idioma) que el corrector debe traducir."""
 
     texto: TextoSlide
@@ -82,16 +84,26 @@ def _sin_marcadas(texto: str, marcadas: set[str]) -> str:
 
 
 def oracion_literal(fragmentos: Sequence[Any], maximo: int, usadas: set[str]) -> str | None:
-    """La oración más larga de los fragmentos que entra en `maximo`; si ninguna entra, la más corta recortada
+    """La oración más larga que se entienda sola de los fragmentos que entra en `maximo`; si ninguna entra, la más corta recortada
     (siempre un prefijo literal). None si los fragmentos no tienen oraciones."""
     oraciones = [o for f in fragmentos for o in separar_campo(getattr(f, "texto", "")) if _norm(o) not in usadas]
-    oraciones = [o for o in oraciones if sum(c.isalpha() for c in o) >= _LITERAL_MIN]
+    oraciones = [o for o in oraciones if sum(c.isalpha() for c in o) >= _LITERAL_MIN and oracion_usable(o)]
     if not oraciones:
         return None
     caben = [o for o in oraciones if len(o) <= maximo]
     if caben:
         return max(caben, key=len)
     return recortar_a_limite(min(oraciones, key=len), maximo)
+
+
+def _que_tocar(campos: Mapping[str, str], hallazgos: list[Mapping[str, Any]]) -> dict[str, set[str]]:
+    """Las frases marcadas. Si el cuerpo repite el título, la evidencia nombra los dos, pero solo sobra el cuerpo."""
+    marcadas = frases_marcadas(campos, hallazgos)
+    if "titulo" in marcadas and "cuerpo" in marcadas:
+        otros = [h for h in hallazgos if h.get("dimension") != "variedad"]
+        if "titulo" not in frases_marcadas(campos, otros):
+            del marcadas["titulo"]
+    return marcadas
 
 
 def arreglar_slide(
@@ -103,9 +115,10 @@ def arreglar_slide(
     mismo_idioma: bool,
     probadas: Iterable[str] = (),
 ) -> Arreglo | None:
-    """Paso 3 de la escalera. None si no se reconoce ninguna frase marcada (no hay nada seguro que tocar).
+    """Paso 3 de la escalera. None si no hay nada seguro que tocar: ninguna frase marcada
+    reconocible, o ninguna oración de la fuente que sirva de reemplazo.
     `probadas`: oraciones de la fuente que ya se pusieron y el revisor volvió a marcar: se elige OTRA."""
-    marcadas = frases_marcadas(texto.campos, list(hallazgos))
+    marcadas = _que_tocar(texto.campos, list(hallazgos))
     if not marcadas:
         return None
     nuevos = dict(texto.campos)
@@ -120,7 +133,8 @@ def arreglar_slide(
     usadas |= {_norm(o) for o in probadas}
     for nombre in [n for n in marcadas if not nuevos[n] and n in obligatorios]:
         literal = oracion_literal(fragmentos, maximos.get(nombre, 120), usadas)
-        if not literal:
+        if not literal:  # nunca un campo vacío ni un texto que no se entiende: sigue marcado y decide la persona
+            nuevos[nombre], acciones[nombre] = texto.campos.get(nombre, ""), "sin_cambio"
             continue
         usadas.add(_norm(literal))  # dos campos vacíos no reciben la misma oración
         literales.append(literal)
@@ -129,6 +143,8 @@ def arreglar_slide(
             acciones[nombre] = "literal"
         else:
             acciones[nombre], a_traducir[nombre] = "a_traducir", literal
+    if set(acciones.values()) == {"sin_cambio"}:
+        return None
     ubicados, _ = ubicar_hechos(literales, list(fragmentos)) if literales else ([], [])
     nuevo = replace(texto, campos=nuevos, hechos=(*texto.hechos, *ubicados), modelo=MODELO, fallback=False)
     return Arreglo(nuevo, acciones, a_traducir)

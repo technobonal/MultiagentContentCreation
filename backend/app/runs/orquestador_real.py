@@ -889,8 +889,10 @@ async def _aprobar(ejecucion: Ejecucion, decision: Any, cierre: _Cierre) -> str:
     await ejecucion.emitir(agente="humano", tipo="aprobada", payload=payload)
     if "excepcion" in payload:
         return "aprobada_sin_visto_bueno"
-    # El endpoint no deja llegar aquí en rojo sin excepción; si pasara, no se informa como aprobada.
-    return cierre.estado_final if semaforo["visto_bueno"] else "requiere_humano"
+    # El endpoint no deja llegar aquí en rojo sin excepción; si pasara, no se informa como aprobada. En verde el estado
+    # sale de los eventos de AHORA: el del cierre es anterior a lo que se arregló en la espera, y un run aprobado en
+    # verde quedaba «requiere_humano» y sin descarga (run_6b3f2657).
+    return decidir_estado_final(ejecucion.eventos) if semaforo["visto_bueno"] else "requiere_humano"
 
 
 async def _esperar_decision_con_reverificaciones(ejecucion: Ejecucion, cierre: _Cierre, timeout_seg: float) -> str:

@@ -26,7 +26,7 @@ from app.agentes.comun import AgenteError, pedir_json
 from app.agentes.estratega import Brief
 from app.agentes.cliente_llm import LLMError
 from app.agentes.red_seguridad import arreglar_slide
-from app.agentes.revisor_codigo import comprobar_sin_traducir, crear_hallazgo, detectar_idioma
+from app.agentes.revisor_codigo import comprobar_sin_traducir, crear_hallazgo, detectar_idioma, texto_roto
 from app.agentes.redactor import PedidoLote, TextoSlide, campos_del_redactor, redactar_lote, redactar_slide
 from app.agentes.revisor_fidelidad import Afirmacion, aviso_idioma
 
@@ -44,6 +44,13 @@ CORRECCION_ESTRICTA = (
     "fragmentos, como traducción literal si la fuente está en otro idioma: sin cifras, promesas, adjetivos ni "
     "beneficios que no estén escritos ahí. Si los fragmentos no respaldan esa idea, sacá la frase y usá otra que sí "
     "esté en ellos."
+)
+
+# El mismo escalón cuando el texto es fiel y solo se repite: el modo estricto devolvía la misma frase (run_6b3f2657).
+CORRECCION_REPETIDA = (
+    "[SEGUNDO INTENTO] La versión anterior volvió a repetirse. Cambiá SOLO el campo señalado y dejá los demás como están. "
+    "Escribí una frase completa con OTRO dato concreto de los fragmentos (un lugar, un servicio, un nombre), sin usar las "
+    "palabras que se repiten."
 )
 
 # Límites de las correcciones que se le pasan al redactor (para no inflar el prompt).
@@ -256,7 +263,10 @@ class CorrectorCarrusel:
     def _pedido_escalon(self, escalon: int, slide: int, hallazgos: list[HallazgoAbierto]) -> tuple[str, ...]:
         """Correcciones que recibe el redactor en este escalón; igual en lote que de a uno (son la clave del lote)."""
         correcciones = self._correcciones_slide(slide, hallazgos)
-        return (CORRECCION_ESTRICTA, *correcciones) if escalon == 2 else correcciones
+        if escalon != 2:
+            return correcciones
+        solo_repite = all(h.payload.get("dimension") == "variedad" for h in hallazgos)
+        return (CORRECCION_REPETIDA if solo_repite else CORRECCION_ESTRICTA, *correcciones)
 
     def _recordar_rechazadas(self, slide: int, hallazgos: list[HallazgoAbierto]) -> None:
         """Guarda la frase marcada de cada hallazgo (su evidencia), sin repetir y solo las últimas."""
@@ -333,7 +343,7 @@ class CorrectorCarrusel:
             mismo_idioma=self._mismo_idioma(), probadas=self._probadas.get(slide, ()),
         )
         if arreglo is None:
-            log.warning("Red de seguridad: el slide %s no tiene frases reconocibles para quitar", slide)
+            log.warning("Red de seguridad: el slide %s queda como estaba (sin frase reconocible o sin reemplazo que se entienda)", slide)
             return estado
         self._probadas.setdefault(slide, set()).update(
             arreglo.texto.campos[n] for n, a in arreglo.acciones.items() if a == "literal")
@@ -342,10 +352,14 @@ class CorrectorCarrusel:
         maximos = dict(campos)
         for nombre, oracion in arreglo.a_traducir.items():
             traducida = await self._traducir(oracion, maximos.get(nombre, 120))
+            if traducida and texto_roto(traducida):
+                traducida = None
             campos_nuevos[nombre] = traducida if traducida else actual.campos.get(nombre, "")
             arreglo.acciones[nombre] = "traducida" if traducida else "sin_cambio"
         log.info("Red de seguridad: slide %s arreglado (%s)", slide, arreglo.acciones)
         acciones = set(arreglo.acciones.values())
+        if acciones == {"sin_cambio"}:  # el mismo objeto: el ciclo ve que no hubo cambio y lo deja a la persona
+            return estado
         como = "frase_traducida" if "traducida" in acciones else "frase_fuente" if "literal" in acciones else "quito_frase"
         return replace(estado, textos={**estado.textos, slide: replace(arreglo.texto, campos=campos_nuevos, arreglo=como)})
 

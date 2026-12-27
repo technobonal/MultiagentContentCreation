@@ -9,10 +9,14 @@ Tolerancia: la búsqueda es literal (distingue mayúsculas y signos) PERO acepta
 espacios y saltos de línea del original difieran de los que devolvió el modelo (los modelos
 suelen aplanar un salto de línea a un espacio). El hecho que se guarda es siempre el trozo
 real de la fuente, no la versión del modelo.
+Como último recurso ignora las tildes y marcas de las letras latinas (UX4-3): el OCR lee «ŠPACE» y el modelo cita
+«SPACE». Otra letra, otra palabra u otra cifra se sigue rechazando.
 """
 
 import re
-from dataclasses import dataclass
+import unicodedata
+from dataclasses import dataclass, replace
+from functools import lru_cache
 
 from app.fuentes.cargador_fuente import Fragmento
 
@@ -62,6 +66,30 @@ def quitar_bordes(hecho: str) -> str:
     return _BORDE.sub("", hecho)
 
 
+def _letra_base(c: str) -> str:
+    """La letra latina sin su marca («Š» → «S»). Lo demás queda igual: en «≠» o «が» la marca cambia el significado."""
+    if c.isascii() or not c.isalpha() or not unicodedata.name(c, "").startswith("LATIN"):
+        return c
+    return unicodedata.normalize("NFD", c)[0]
+
+
+@lru_cache(maxsize=256)
+def _sin_marcas(texto: str) -> str:
+    """El texto sin marcas, con el MISMO largo: las posiciones siguen valiendo sobre el original."""
+    return "".join(_letra_base(c) for c in texto)
+
+
+def _ubicar_sin_marcas(hecho: str, fragmentos: tuple[Fragmento, ...] | list[Fragmento]) -> HechoUbicado | None:
+    """Busca sin tildes ni marcas y devuelve el trozo como está en la fuente, con las suyas."""
+    planos = [Fragmento(f.indice, f.inicio, f.inicio + len(f.texto), _sin_marcas(f.texto)) for f in fragmentos]
+    plano = _sin_marcas(unicodedata.normalize("NFC", hecho))
+    u = _buscar(_patron(plano), planos) or _buscar(_patron_sin_blancos(plano), planos)
+    if u is None:
+        return None
+    frag = next(f for f in fragmentos if f.indice == u.fragmento)
+    return replace(u, texto=frag.texto[u.inicio - frag.inicio:u.fin - frag.inicio])
+
+
 def _buscar(patron: re.Pattern[str], fragmentos: tuple[Fragmento, ...] | list[Fragmento]) -> HechoUbicado | None:
     """Primera aparición del patrón en los fragmentos, con posiciones absolutas."""
     for f in fragmentos:
@@ -76,7 +104,7 @@ def ubicar_hecho(hecho: str, fragmentos: tuple[Fragmento, ...] | list[Fragmento]
     """Busca el hecho en los fragmentos dados; devuelve su ubicación o None si no aparece.
 
     Primero la búsqueda literal (blancos flexibles entre palabras); si falla, ignora los blancos dentro de las
-    palabras (PDF con espacios falsos). Se recorren los fragmentos en orden y gana la primera aparición.
+    palabras (PDF con espacios falsos); después sin comillas en los bordes y, al final, sin tildes ni marcas. Se recorren los fragmentos en orden y gana la primera aparición.
     """
     patron = _patron(hecho)
     if patron is None:
@@ -84,11 +112,13 @@ def ubicar_hecho(hecho: str, fragmentos: tuple[Fragmento, ...] | list[Fragmento]
     ubicado = _buscar(patron, fragmentos) or _buscar(_patron_sin_blancos(hecho), fragmentos)
     if ubicado is not None:
         return ubicado
-    # Último intento: sin las comillas y los puntos suspensivos de los extremos.
+    # Sin las comillas y los puntos suspensivos de los extremos.
     limpio = quitar_bordes(hecho)
-    if not limpio or limpio == hecho.strip():
+    if not limpio:
         return None
-    return _buscar(_patron(limpio), fragmentos) or _buscar(_patron_sin_blancos(limpio), fragmentos)
+    if limpio != hecho.strip():
+        ubicado = _buscar(_patron(limpio), fragmentos) or _buscar(_patron_sin_blancos(limpio), fragmentos)
+    return ubicado or _ubicar_sin_marcas(limpio, fragmentos)
 
 
 def ubicar_hechos(

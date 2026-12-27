@@ -243,3 +243,51 @@ def test_solo_recuerda_hallazgos_de_fidelidad_y_por_slide():
     corrector._recordar_rechazadas(1, [largo, _hallazgo("Frase mala.")])
     assert corrector._rechazadas == {1: ["Frase mala."]}
     assert corrector._correcciones_slide(2, [_hallazgo()]) == corrector._correcciones([_hallazgo()])
+
+
+# ---------------------------- run_6b3f2657: la red publicó los restos de un mapa ----------------------------
+
+MAPA = ("MOTOR CITY DUBAI 20 TO DOWNTOWN AND\n\nDHABI DUBAI PALM JUMEIRAH 直 ARAB BURJ AL BEACH JUMEIRAH & BURJ DOWNTOWN "
+        "KHALIFA TO SHARJAH & NORTH EMIRATES TECH HIGHWAY THE NEW TECH DISTRICT, JUST ACROSS THE E66\n\n"
+        "picaoso cenamies TOTAL 268\n\nA LIFESTYLE WITH NO")
+FRAG_MAPA = Fragmento(0, 0, len(MAPA), MAPA)
+
+
+def _eco(titulo, cuerpo):
+    return {**_hallazgo().payload, "dimension": "variedad", "evidencia": f"«{titulo}» / «{cuerpo}»",
+            "explicacion": "El cuerpo repite el título en vez de desarrollarlo."}
+
+
+def test_sin_una_oracion_que_se_entienda_el_slide_verificado_queda_como_estaba():
+    texto = _texto("Doce modos para tu ritmo", "Un estilo de vida sin reglas: doce modos para tu ritmo.")
+    hallazgo = _eco(*texto.campos.values())
+    assert arreglar_slide(texto, CAMPOS, {"titulo", "cuerpo"}, [hallazgo], [FRAG_MAPA], mismo_idioma=False) is None
+
+
+def test_si_el_cuerpo_repite_el_titulo_la_red_solo_cambia_el_cuerpo():
+    texto = _texto("Doce modos para tu ritmo", "Un estilo de vida sin reglas: doce modos para tu ritmo.")
+    arreglo = arreglar_slide(texto, CAMPOS, {"titulo", "cuerpo"}, [_eco(*texto.campos.values())], [FRAG_MAPA, FRAG], True)
+    assert arreglo.texto.campos["titulo"] == texto.campos["titulo"]
+    assert arreglo.texto.campos["cuerpo"] in FUENTE_ES
+
+
+def test_una_traduccion_rota_no_entra_y_el_estado_es_el_mismo(monkeypatch):
+    corrector = _corrector(None)
+    corrector._escalones[1] = 2
+    monkeypatch.setattr(corrector, "_mismo_idioma", lambda: False)
+
+    async def rota(oracion, maximo):
+        return "Motor city dubai 20 a downtown y"
+    monkeypatch.setattr(corrector, "_traducir", rota)
+    estado = _estado()
+    estado = EstadoCarrusel({1: _texto(cuerpo="Garantiza un empleo seguro.")}, estado.brief)
+    assert asyncio.run(corrector("redactor", 1, [_hallazgo()], estado)) is estado
+
+
+def test_el_segundo_intento_de_un_texto_repetido_no_usa_el_modo_estricto():
+    from app.agentes.adaptadores_ciclo import CORRECCION_REPETIDA
+
+    corrector = _corrector(None)
+    eco = replace(_hallazgo(), payload=_eco("A", "B"))
+    assert corrector._pedido_escalon(2, 1, [eco])[0] == CORRECCION_REPETIDA
+    assert corrector._pedido_escalon(2, 1, [eco, _hallazgo()])[0] == CORRECCION_ESTRICTA
