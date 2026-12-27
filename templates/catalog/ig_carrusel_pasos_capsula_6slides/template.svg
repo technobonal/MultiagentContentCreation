@@ -134,8 +134,8 @@
     <foreignObject x="80" y="220" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:52px;line-height:62px;height:124px;color:#3B49DF;">{{titulo}}</div>
     </foreignObject>
-    <rect x="92" y="396" width="920" height="226" rx="40" fill="#101828" fill-opacity=".18"/>
-    <rect x="80" y="384" width="920" height="226" rx="40" fill="#3B49DF"/>
+    <rect data-ancla="{{cta}}" x="92" y="396" width="920" height="226" rx="40" fill="#101828" fill-opacity=".18"/>
+    <rect data-ancla="{{cta}}" x="80" y="384" width="920" height="226" rx="40" fill="#3B49DF"/>
     <foreignObject x="132" y="416" width="816" height="162" data-campo="{{cta}}" data-lineas-max="3" data-fuente-min="36">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t sobre-acento" style="display:flex;align-items:center;font-size:40px;line-height:54px;height:162px;color:#FFFFFF;">{{cta}}</div>
     </foreignObject>

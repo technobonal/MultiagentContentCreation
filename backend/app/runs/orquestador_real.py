@@ -79,7 +79,7 @@ from app.runs.aprobacion import Rechazo
 from app.runs.registro import Ejecucion, EventoInvalido
 from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos, referencia_fact_ledger
 from app.variantes import (
-    Composicion, Efecto, Variante, con_mascota, con_tamano_letra, elegir_composicion, elegir_efecto, elegir_variante, ficha_con_variante, payload_con_variante, pedida,
+    Composicion, Efecto, Variante, con_mascota, con_tamano_letra, elegir_composicion, elegir_efecto, elegir_variante, ficha_con_tamano, ficha_con_variante, payload_con_variante, pedida,
 )
 
 log = logging.getLogger(__name__)
@@ -706,6 +706,10 @@ async def _correr(
     lecciones = {**lecciones, "redactor": bloque_evitar(terminos_a_evitar(kit)) + lecciones["redactor"]}
 
     diseno = entrada.get("diseno") or {}
+    efecto = elegir_efecto(resolucion.ficha, ejecucion.run_id, diseno.get("efecto"), config.EFECTO_TEXTO)
+    if diseno.get("tamano_letra") == "grande":  # TL2: todos escriben y revisan contra los límites de la letra grande
+        resolucion = replace(resolucion, ficha=ficha_con_tamano(resolucion.ficha, "grande", efecto.id if efecto else None))
+        ejecucion.resolucion = resolucion
     ficha_plantilla = resolucion.ficha
     # Slides especiales que el estratega puede proponer: los que dejó la persona, menos los lugares con foto suya.
     moldes_posibles = disponibles(ficha_plantilla, diseno.get("moldes"), _slides_con_foto_propia(entrada, ficha_plantilla))
@@ -727,7 +731,6 @@ async def _correr(
     composicion = elegir_composicion(
         resolucion.ficha, ejecucion.run_id,
         pedida(resolucion.ficha, "composiciones", diseno.get("composicion"), config.COMPOSICION_PLANTILLA))
-    efecto = elegir_efecto(resolucion.ficha, ejecucion.run_id, diseno.get("efecto"), config.EFECTO_TEXTO)
     evento_plantilla = await ejecucion.emitir(
         agente="director_arte", tipo="plantilla_elegida",
         payload=_payload_plantilla(resolucion, variante, composicion, efecto, moldes, diseno),

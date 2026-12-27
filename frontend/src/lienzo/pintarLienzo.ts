@@ -473,14 +473,17 @@ export function pintarLienzo(
       resultados.push({ slide: numero, campo: nombre, resultado });
     }
     // Solo el slide activo tiene medidas; los demás se acomodan cuando se muestran.
-    if (activo) {
-      acercarTextos(slide, resultados, numero);
-      aplicarTamanoLetra(slide, numero, estado.plantilla?.tamano_letra, fabrica);
-    }
-    // El Peluche con hebras se dibuja con el texto ya en su tamaño y lugar finales (docs/efectos-texto).
-    if (activo && opciones.hebras !== false) vestirPeluche(slide);
+    if (activo) acercarTextos(slide, resultados, numero);
     pintarReloj(slide);
     mostrarAcompanantes(slide);
+  }
+
+  // Al final, con todos los slides ya escritos y ubicados: el título grande mira a los otros para usar su misma medida.
+  const visible = raiz.querySelector<SVGElement>("g.slide.activo");
+  if (visible) {
+    aplicarTamanoLetra(raiz, visible, Number(visible.id.replace("slide-", "")), estado.plantilla?.tamano_letra, fabrica);
+    // El Peluche con hebras se dibuja con el texto ya en su tamaño y lugar finales (docs/efectos-texto).
+    if (opciones.hebras !== false) vestirPeluche(visible);
   }
 
   return resultados;

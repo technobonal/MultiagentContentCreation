@@ -61,7 +61,7 @@
     </g>
     <path d="M70 1250l30 22l30 -22l30 22l30 -22l30 22l30 -22l30 22l30 -22l30 22l30 -22" fill="none" stroke="#0B0B10" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-3 70 1250)"/>
     <polygon points="760,1215 786,1216 812,1216 838,1220 864,1221 890,1217 916,1213 942,1219 968,1218 994,1221 1020,1226 1046,1223 1072,1220 1098,1222 1122,1246 1114,1272 1126,1298 1124,1324 1125,1350 1124,1376 1098,1378 1072,1379 1046,1374 1020,1382 994,1374 968,1374 942,1376 916,1375 890,1378 864,1374 838,1373 812,1375 786,1374 760,1378 753,1376 765,1350 762,1324 755,1298 757,1272 758,1246" fill="#C9A7FF" transform="rotate(-5 940 1300)"/>
-    <foreignObject x="80" y="230" width="920" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" data-efecto-texto="portada" data-efecto-caja="y:230;alto:330;fuente:124;linea:110;min:76;abajo:1" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+    <foreignObject x="80" y="230" width="920" height="330" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" data-efecto-texto="portada" data-efecto-caja="y:230;alto:330;fuente:124;linea:110;min:76;abajo:1" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FFFFFF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:120px;line-height:110px;height:330px;">{{titulo}}</div>
     </foreignObject>
     <rect x="64" y="644" width="924" height="182" rx="0" fill="#5CC8FF" transform="rotate(-1.6 526 735)" class="caja-subtitulo" data-ancla="{{subtitulo}}"/>
@@ -139,7 +139,7 @@
     <g data-adorno="titulo" data-x="1000" data-arriba="85" data-abajo="215">
       <path d="M865 127L1035 127L1041 135L1035 142L1041 150L1035 158L1041 165L1035 173L865 173L859 165L865 158L859 150L865 142L859 135L865 127Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(35 950 150)"/>
     </g>
-    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FFFFFF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:68px;height:124px;">{{titulo}}</div>
     </foreignObject>
     <rect x="80" y="504" width="920" height="360" rx="0" fill="#FFE14D" transform="rotate(-1.4 540 684)" data-ancla="{{cuerpo}}"/>
@@ -180,7 +180,7 @@
     <g data-adorno="titulo" data-x="1000" data-arriba="85" data-abajo="215">
       <path d="M865 127L1035 127L1041 135L1035 142L1041 150L1035 158L1041 165L1035 173L865 173L859 165L865 158L859 150L865 142L859 135L865 127Z" fill="#FFFFFF" fill-opacity=".62" transform="rotate(35 950 150)"/>
     </g>
-    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FF5FA2">
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FA2;--ef-sobre:#FFFFFF;--ef-corte:#FFFFFF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:72px;line-height:68px;height:124px;">{{titulo}}</div>
     </foreignObject>
     <rect x="80" y="504" width="920" height="360" rx="0" fill="#FFE14D" transform="rotate(-1.4 540 684)" data-ancla="{{cuerpo}}"/>

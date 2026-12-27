@@ -81,7 +81,7 @@
   <g id="slide-2" class="slide" data-rol="segundo_gancho">
     <rect width="1080" height="1350" fill="#FF5FB8"/>
     <rect width="1080" height="1350" fill="url(#grilla-puntos)"/>
-    <foreignObject x="80" y="662" width="920" height="210" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FB8;--ef-sobre:#FFFFFF;--ef-corte:#FF5FB8">
+    <foreignObject x="80" y="662" width="920" height="210" data-campo="{{titulo}}" data-lineas-max="3" data-fuente-min="56" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FB8;--ef-sobre:#FFFFFF;--ef-corte:#FFFFFF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:76px;line-height:72px;height:210px;">{{titulo}}</div>
     </foreignObject>
     <rect x="80" y="884" width="920" height="256" rx="28" fill="#FFE14D" data-ancla="{{cuerpo}}"/>
@@ -156,7 +156,7 @@
     <g data-adorno="titulo" data-x="1000" data-arriba="106" data-abajo="326">
       <rect x="860" y="110" width="140" height="200" fill="url(#rayas)" fill-opacity=".9"/>
     </g>
-    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FB8;--ef-sobre:#FFFFFF;--ef-corte:#FF5FB8">
+    <foreignObject x="80" y="360" width="920" height="124" data-campo="{{titulo}}" data-lineas-max="2" data-fuente-min="48" style="--ef-tinta:#0B0B10;--ef-sombra:#FFFFFF;--ef-acento:#FF5FB8;--ef-sobre:#FFFFFF;--ef-corte:#FFFFFF">
       <div xmlns="http://www.w3.org/1999/xhtml" class="t titulo" style="font-size:68px;line-height:66px;height:124px;">{{titulo}}</div>
     </foreignObject>
     <rect x="80" y="504" width="920" height="360" rx="28" fill="#FFE14D" data-ancla="{{cuerpo}}"/>

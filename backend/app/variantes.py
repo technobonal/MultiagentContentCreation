@@ -7,6 +7,7 @@ Las dos salen del `run_id`, cada una por su lado: el mismo run siempre da lo mis
 Las tres viajan en `plantilla_elegida`.
 """
 
+import copy
 import hashlib
 from dataclasses import dataclass
 
@@ -114,6 +115,41 @@ def con_tamano_letra(payload: dict, diseno: dict | None) -> dict:
     """`plantilla_elegida` con el tamaño de letra pedido (ausente = mediana, la de la plantilla). Lo dibuja el lienzo."""
     tamano = (diseno or {}).get("tamano_letra")
     return {**payload, "tamano_letra": tamano} if tamano in ("pequena", "grande") else payload
+
+
+# TL2 · En «grande» el texto se escribe para la letra: un título corto se ve gigante, uno largo obliga a achicarla.
+# (portada, los demás). Inflado, Peluche y Gelatina usan una letra redonda, mucho más ancha: entran menos caracteres.
+_TITULO_GRANDE = (36, 42)
+_TITULO_GRANDE_ANCHA = (30, 36)
+_EFECTOS_ANCHOS = frozenset({"inflado", "peluche", "gelatina"})
+_TEXTO_GRANDE = {"subtitulo": 70, "cuerpo": 150, "cta": 70}
+_SLIDE_FUENTES = 6
+
+
+def ficha_con_tamano(ficha: dict, tamano: str | None, efecto: str | None = None) -> dict:
+    """Copia de la ficha con límites de texto más cortos si la persona pidió letra grande; si no, la misma ficha.
+
+    Se aplica antes que los moldes y las disposiciones, y también a los límites que cada disposición trae. Solo baja:
+    un límite que ya era más corto (el de una foto alta) queda como está."""
+    if tamano != "grande":
+        return ficha
+    portada, interior = _TITULO_GRANDE_ANCHA if efecto in _EFECTOS_ANCHOS else _TITULO_GRANDE
+
+    def limitar(numero: int, dato: dict, nombre: str) -> None:
+        maximo = (portada if numero == 1 else interior) if nombre == "titulo" else _TEXTO_GRANDE.get(nombre)
+        if maximo is not None and dato.get("longitud_max"):
+            dato["longitud_max"] = min(dato["longitud_max"], maximo)
+
+    nueva = copy.deepcopy(ficha)
+    for slide in nueva["slides"]:
+        if slide["numero"] == _SLIDE_FUENTES:
+            continue
+        for campo in slide.get("campos", []):
+            limitar(slide["numero"], campo, campo["nombre"].strip("{}"))
+            for disposicion in campo.get("disposiciones", []):
+                for elemento in disposicion["elementos"]:
+                    limitar(slide["numero"], elemento, elemento["campo"].strip("{}"))
+    return nueva
 
 
 def payload_con_variante(

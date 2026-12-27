@@ -72,7 +72,7 @@ export function VistaPrevia({ plantilla, variante, composicion, idioma, atribuci
     const vestir = () => {
       const slide = cont.querySelector("g.slide.activo");
       if (!vigente || !slide) return;
-      aplicarTamanoLetra(slide, actual, tamanoLetra); // TL1: el mismo ajuste que usa el carrusel de verdad
+      aplicarTamanoLetra(cont, slide, actual, tamanoLetra); // TL1: el mismo ajuste que usa el carrusel de verdad
       if (peluche) vestirPeluche(slide);
     };
     // Se mide con la letra ya cargada: con la de reemplazo, las líneas serían otras.
