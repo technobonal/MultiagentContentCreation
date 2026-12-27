@@ -77,7 +77,7 @@ from app.runs.rechazos import armar_registro, guardar_rechazo
 from app.runs.semaforo import informe
 from app.runs.aprobacion import Rechazo
 from app.runs.registro import Ejecucion, EventoInvalido
-from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos, referencia_fact_ledger
+from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos, referencia_fact_ledger, verificaciones_vigentes
 from app.variantes import (
     Composicion, Efecto, Variante, con_mascota, con_tamano_letra, elegir_composicion, elegir_efecto, elegir_variante, ficha_con_tamano, ficha_con_variante, payload_con_variante, pedida,
 )
@@ -682,6 +682,15 @@ class _Cierre:
     reverificar: Callable[[Reverificacion], Any] | None = None
 
 
+def _sello_vigente(ejecucion: Ejecucion, cierre: _Cierre) -> dict:
+    """El sello del cierre o, si la persona hizo re-verificar algún slide, el de los textos que quedaron.
+
+    Sin esto, run_1f797106 guardó «9 de 9» cuando el agente ya había reescrito un slide y quedaban 8 frases."""
+    if not ejecucion.rondas_reverif:
+        return cierre.sello
+    return calcular_sello(verificaciones_vigentes(ejecucion.eventos))
+
+
 async def _correr(
     ejecucion: Ejecucion, fuente: FuenteCargada, cliente: ClienteLLM, kit: dict, agentes: Agentes,
     medidor: _Medidor | None = None, esperar_aprobacion: bool = False,
@@ -855,7 +864,7 @@ def _guardar_decision(ejecucion: Ejecucion, motivo: Rechazo, cierre: _Cierre, ti
     """Guarda en disco un rechazo o una excepción. Si el disco falla, la decisión vale igual y queda avisado."""
     registro = {**armar_registro(
         ejecucion.run_id, ejecucion.resolucion.plantilla_id, motivo, ejecucion.eventos,
-        cierre.estado_final, cierre.sello, tipo, semaforo,
+        cierre.estado_final, _sello_vigente(ejecucion, cierre), tipo, semaforo,
     ), "dueno": ejecucion.dueno}  # SD1c-2: cada cliente ve y aprende de sus propios rechazos
     try:
         guardar_rechazo(config.RECHAZOS_ARCHIVO, registro)
@@ -945,7 +954,7 @@ async def _finalizar(
         payload={
             "estado_final": estado_final,
             "fact_ledger_ref": referencia_fact_ledger(ejecucion.run_id),
-            "sello": cierre.sello,
+            "sello": _sello_vigente(ejecucion, cierre),
         },
     )
     await asyncio.to_thread(_guardar_metricas, ejecucion, estado_final, operativa() if operativa else None)

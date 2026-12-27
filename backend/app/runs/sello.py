@@ -70,6 +70,27 @@ def calcular_sello(eventos: Iterable[Evento]) -> dict[str, int]:
     }
 
 
+def verificaciones_vigentes(eventos: Iterable[Evento]) -> list[Evento]:
+    """Las verificaciones que siguen valiendo, leídas del historial de eventos (la misma regla que `reducer.ts`).
+
+    Cada re-revisión numera de nuevo desde a1: si un id aparece en dos slides, el id no alcanza y vale la última pasada
+    de cada slide (sus eventos salen seguidos), una vez por frase. Con ids únicos, `calcular_sello` ya resuelve por id."""
+    verificaciones = [e for e in eventos if e.get("tipo") == "verificacion_fidelidad"]
+    slides_por_id: dict[Any, set] = {}
+    for e in verificaciones:
+        slides_por_id.setdefault(_payload(e).get("afirmacion_id"), set()).add(e.get("slide"))
+    if not any(len(slides) > 1 for slides in slides_por_id.values()):
+        return verificaciones
+    pasadas: dict[Any, list[Evento]] = {}
+    for e in verificaciones:
+        pasada = pasadas.get(e.get("slide"))
+        if pasada and pasada[-1]["seq"] == e["seq"] - 1:
+            pasada.append(e)
+        else:
+            pasadas[e.get("slide")] = [e]
+    return [e for pasada in pasadas.values() for e in {_payload(e).get("afirmacion"): e for e in pasada}.values()]
+
+
 def hallazgos_abiertos(eventos: Iterable[Evento]) -> dict[str, Any]:
     """Devuelve {hallazgo_id: gravedad} de los hallazgos que siguen abiertos.
 

@@ -181,3 +181,6 @@ def test_una_reverificacion_de_edicion_re_emite_la_verificacion_y_el_run_sigue_e
     assert de_tipo(ej, "editada")[-1]["payload"]["texto_despues"] == "Editado a mano"
     from tests.test_orquestador_real import tipos
     assert tipos(ej)[-2:] == ["aprobada", "run_finalizada"]
+    # El sello guardado cuenta lo que quedó después de re-verificar (run_1f797106).
+    from app.runs.sello import calcular_sello, verificaciones_vigentes
+    assert ej.eventos[-1]["payload"]["sello"] == calcular_sello(verificaciones_vigentes(ej.eventos))

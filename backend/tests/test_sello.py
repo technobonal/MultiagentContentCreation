@@ -2,6 +2,7 @@
 
 from app.runs.sello import (
     calcular_sello,
+    verificaciones_vigentes,
     decidir_estado_final,
     hallazgos_abiertos,
     referencia_fact_ledger,
@@ -185,3 +186,22 @@ def test_estado_escalado_manda_aunque_no_haya_hallazgos():
 def test_referencia_fact_ledger_incluye_el_run_id():
     """La referencia sigue la convención del relleno: <run_id>/fact_ledger."""
     assert referencia_fact_ledger("run_abc123") == "run_abc123/fact_ledger"
+
+def _ver_seq(seq, slide, ident, frase, veredicto="respaldada"):
+    return {"tipo": "verificacion_fidelidad", "seq": seq, "slide": slide,
+            "payload": {"afirmacion_id": ident, "afirmacion": frase, "clasificacion": "factual", "veredicto": veredicto}}
+
+
+def test_las_vigentes_son_la_ultima_pasada_de_cada_slide():
+    """run_1f797106: el slide 2 tenía 3 frases y, al reescribirlo el agente, quedaron 2. El sello guardado decía 9 de 9."""
+    eventos = [
+        _ver_seq(1, 1, "a1", "uno"), _ver_seq(2, 2, "a2", "dos"), _ver_seq(3, 2, "a3", "tres"), _ver_seq(4, 2, "a4", "cuatro"),
+        _ver_seq(9, 2, "a1", "nueva"), _ver_seq(10, 2, "a2", "otra"),
+    ]
+    assert calcular_sello(verificaciones_vigentes(eventos)) == {"afirmaciones_respaldadas": 3, "afirmaciones_totales": 3}
+
+
+def test_con_ids_unicos_las_vigentes_no_pierden_frases():
+    """Re-verificar una sola frase con su mismo id no borra a las otras del slide."""
+    eventos = [_ver_seq(1, 2, "a1", "uno", "no_respaldada"), _ver_seq(2, 2, "a2", "dos"), _ver_seq(7, 2, "a1", "uno")]
+    assert calcular_sello(verificaciones_vigentes(eventos)) == {"afirmaciones_respaldadas": 2, "afirmaciones_totales": 2}

@@ -13,7 +13,7 @@ from typing import Any
 
 from app.agentes.revisor_fidelidad import MOTIVO_CITA_FUERA, MOTIVO_CITA_NO_LITERAL
 from app.runs.rechazos import guardar_rechazo, leer_rechazos
-from app.runs.sello import calcular_sello, hallazgos_abiertos
+from app.runs.sello import calcular_sello, hallazgos_abiertos, verificaciones_vigentes
 
 # Versión del formato de la línea: si cambia, el agregador (M2) sabe cómo leer las viejas.
 VERSION = 1
@@ -113,7 +113,7 @@ def armar_metricas(
         "plantilla_id": plantilla_id,
         "estado_final": estado_final,
         "decision": _decision(eventos),
-        "sello": calcular_sello(eventos),
+        "sello": calcular_sello(verificaciones_vigentes(eventos)),
         "hallazgos_total": len(hallazgos),
         "hallazgos_abiertos": sum(1 for h in hallazgos if h["estado"] == "abierto"),
         "por_responsable": contar("responsable"),

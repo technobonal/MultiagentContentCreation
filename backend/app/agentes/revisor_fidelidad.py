@@ -435,6 +435,26 @@ MOTIVO_CITA_FUERA = "La cita está en la fuente, pero fuera de los fragmentos as
 MOTIVO_CITA_NO_LITERAL = "La cita no es literal de la fuente."
 
 
+# Un trayecto dice de dónde sale («15 minutos desde el aeropuerto»): si la cita solo da el destino («15 MIN TO GLOBAL
+# VILLAGE»), el origen lo inventó el redactor y el modelo lo deja pasar (run_1f797106). Salir del propio lugar del que
+# habla la fuente («desde tu casa») no agrega nada.
+_TRAYECTO = re.compile(r"\b(?:min|minutos?|horas?|km|kil[oó]metros?|quil[oô]metros?|metros|tiempo|tempo|distancia|distância"
+                       r"|llegar|chegar)\b", re.IGNORECASE)
+_ORIGEN = re.compile(r"\b(?:desde|a partir d(?:e|el|o|a))\s+(?!\d)"
+                     r"(?!(?:(?:el|la|los|las|tu|tus|su|sus|o|a|seu|sua|este|esta)\s+)?"
+                     r"(?:casa|hogar|lar|vivienda|residencia|residência|apartamento|edificio|edifício|proyecto|projeto"
+                     r"|complejo|complexo|aqu[ií]|puerta|porta)\b)[^.,;:]+", re.IGNORECASE)
+_ORIGEN_EN_CITA = re.compile(r"\b(?:from|desde|a partir d(?:e|el|o|a)|away|del?|d[oa])\b", re.IGNORECASE)
+
+
+def origen_inventado(frase: str, cita: str) -> str | None:
+    """El «desde…» de un trayecto que la cita no dice, o None si no hay nada que objetar."""
+    origen = _ORIGEN.search(frase)
+    if origen is None or not _TRAYECTO.search(frase) or _ORIGEN_EN_CITA.search(cita):
+        return None
+    return origen.group(0).strip()
+
+
 def _normalizar_afirmacion(crudo: Mapping, slide: int, numero: int,
                            fragmentos: Sequence[Fragmento], frase: str,
                            todos: Sequence[Fragmento] = ()) -> Afirmacion:
@@ -468,6 +488,9 @@ def _normalizar_afirmacion(crudo: Mapping, slide: int, numero: int,
     elif veredicto not in VEREDICTOS_FACTUALES:
         veredicto, cita = "no_verificada", None
         motivo = recortar_texto(f"El modelo no dio un veredicto válido. {motivo}")
+    elif veredicto == "respaldada" and cita and (origen := origen_inventado(texto, str(crudo.get("cita")))):
+        veredicto = "parcialmente_respaldada"
+        motivo = recortar_texto(f"La fuente no dice «{origen}»: da el destino, pero no desde dónde se mide.")
     return Afirmacion(ident, slide, texto, "factual", veredicto, cita, motivo)
 
 
