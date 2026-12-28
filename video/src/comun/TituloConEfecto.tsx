@@ -6,7 +6,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { continueRender, delayRender, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { CON_VOLUMEN, CSS_EFECTOS, FILTROS_3D, trozosMarcador } from "../../../frontend/src/lienzo/efectos";
 import { laminaDe, pelajePara, type Lamina } from "../../../frontend/src/lienzo/peluche";
+import { LETRAS } from "../../../frontend/src/lienzo/tamanoLetra";
 import { FREDOKA } from "./fuentes";
+import { conTalla, topeDeTalla, type TextoDeEscena } from "./texto";
 import type { EfectoReel } from "../guion";
 
 /** Ancho medio de una letra en mayúsculas, en «em», para que el título entre en su caja: Bebas (angosta) en casi
@@ -57,10 +59,13 @@ function lineasConEfecto(texto: string, efecto: EfectoReel, ancho: number, taman
 export const altoConEfecto = (texto: string, efecto: EfectoReel, ancho: number, tamano: number): number =>
   Math.round(Math.min(12, lineasConEfecto(texto, efecto, ancho, tamano)) * tamano * 1.05);
 
-/** Letra que entra en el ancho y el alto dados (las mismas cuentas que `tamanoQueEntra`, con la relación del efecto). */
-export function tamanoConEfecto(texto: string, efecto: EfectoReel, ancho: number, alto: number, max: number, min: number): number {
-  for (let t = max; t > min; t -= 2) if (lineasConEfecto(texto, efecto, ancho, t) * t * 1.05 <= alto) return t;
-  return min;
+/** Letra que entra en el ancho y el alto dados (las mismas cuentas que `tamanoQueEntra`, con la relación del efecto).
+ * Con la escena entera, respeta el tamaño que eligió la persona y lo que la achicó la revisión previa al MP4. */
+export function tamanoConEfecto(de: TextoDeEscena, efecto: EfectoReel, ancho: number, alto: number, max: number, min: number): number {
+  const { texto, letra = 1 } = typeof de === "string" ? { texto: de } : de;
+  let t = topeDeTalla(de, max);
+  while (t > min && lineasConEfecto(texto, efecto, ancho, t) * t * 1.05 > alto) t -= 2;
+  return Math.floor(letra * conTalla(de, Math.max(t, min), LETRAS[efecto].pequena));
 }
 
 /**

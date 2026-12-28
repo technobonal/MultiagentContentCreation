@@ -234,7 +234,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
       <Centro arriba={escena.imagen ? 840 : 300} abajo={escena.imagen ? 380 : 500}>
         {efecto ? (
           <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20} alinear="center" fondo={MANDARINA}
-            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - 2 * SEGURA.izq, escena.imagen ? 520 : 900, 210, 60)} />
+            tamano={tamanoConEfecto(escena, efecto, ANCHO - 2 * SEGURA.izq, escena.imagen ? 520 : 900, 210, 60)} />
         ) : (
           <Escritura texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={2} semilla="portada" abreYa />
         )}
@@ -256,7 +256,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
       <Centro arriba={escena.imagen ? 840 : 300} abajo={escena.imagen ? 380 : 500}>
         {efecto ? (
           <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={4} alinear="center" fondo={MANDARINA}
-            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - 2 * SEGURA.izq, escena.imagen ? 520 : 860, 180, 56)} />
+            tamano={tamanoConEfecto(escena, efecto, ANCHO - 2 * SEGURA.izq, escena.imagen ? 520 : 860, 180, 56)} />
         ) : (
           <Escritura texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={4} semilla="frase" />
         )}

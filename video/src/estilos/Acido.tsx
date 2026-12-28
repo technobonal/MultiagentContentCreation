@@ -166,7 +166,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
       {efecto && (
         <div style={{ position: "absolute", top, left: SEGURA.izq, right: SEGURA.der }}>
           <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20}
-            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - SEGURA.izq - SEGURA.der, 1480 - top, 170, 56)} />
+            tamano={tamanoConEfecto(escena, efecto, ANCHO - SEGURA.izq - SEGURA.der, 1480 - top, 170, 56)} />
         </div>
       )}
       {!escena.imagen && <Estrella x={800} y={330} />}
@@ -190,7 +190,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
       <div style={{ position: "absolute", top, left: SEGURA.izq + 10, right: SEGURA.der }}>
         {efectoEn(guion, "titulo") ? (
           <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} retraso={6}
-            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, ANCHO - SEGURA.izq - SEGURA.der - 40, 1460 - top, 130, 56)} />
+            tamano={tamanoConEfecto(escena, efectoEn(guion, "titulo")!, ANCHO - SEGURA.izq - SEGURA.der - 40, 1460 - top, 130, 56)} />
         ) : (
           <Tipeo texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} />
         )}

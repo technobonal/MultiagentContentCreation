@@ -1,7 +1,7 @@
 // Arma el video a partir del guion: una escena por entrada, encadenadas con transiciones.
 // S3: con música, las duraciones salen del plan sincronizado (cada escena llega en un compás), la pista suena desde
 // su primer compás y un golpe suave marca cada corte. El reproductor y el MP4 usan este mismo componente.
-import React from "react";
+import React, { useMemo } from "react";
 import { Audio, interpolate, Sequence, staticFile } from "remotion";
 import { springTiming, TransitionSeries, type TransitionPresentation } from "@remotion/transitions";
 import { slide } from "@remotion/transitions/slide";
@@ -80,10 +80,13 @@ export const Video: React.FC<{ guion: Guion }> = ({ guion }) => {
   const { Escena, transicion } = ESTILOS[guion.estilo];
   const tiempo = springTiming({ config: { damping: 200 }, durationInFrames: CUADROS_TRANSICION });
   const plan = planDeVideo(guion);
+  // TL3: cada escena lleva el tamaño de letra elegido; así lo usan los 10 estilos sin pasarlo de mano en mano.
+  const { escenas, tamano_letra: talla } = guion;
+  const conSuTalla = useMemo(() => (talla ? escenas.map((e) => ({ ...e, talla })) : escenas), [escenas, talla]);
   return (
     <>
       <TransitionSeries>
-        {guion.escenas.flatMap((escena, i) => {
+        {conSuTalla.flatMap((escena, i) => {
           const inicio = plan.inicios[i] ?? 0;
           const cuadros = plan.cuadros[i] ?? 1;
           const golpes = plan.golpes.map((g) => g - inicio).filter((g) => g >= 0 && g < cuadros);

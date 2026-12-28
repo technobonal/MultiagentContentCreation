@@ -210,7 +210,7 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
           texto={escena.texto}
           efecto={efectoEn(guion, "titulo")!}
           retraso={escena.tipo === "portada" ? -30 : 8}
-          tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1500 - 620, 170, 56)}
+          tamano={tamanoConEfecto(escena, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1500 - 620, 170, 56)}
         />
       ) : (
         <PalabrasGolpe
@@ -337,7 +337,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       <div style={{ position: "absolute", top: 1100, left: SEGURA.izq, right: SEGURA.der }}>
         {efectoEn(guion, "cierre") ? (
           <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "cierre")!} retraso={12}
-            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 300, 120, 44)} />
+            tamano={tamanoConEfecto(escena, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 300, 120, 44)} />
         ) : (
         <PalabrasGolpe texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={12} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 250, max: 84, min: 44 })} />
         )}

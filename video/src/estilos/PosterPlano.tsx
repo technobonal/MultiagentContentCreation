@@ -188,7 +188,7 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
             efecto={efectoEn(guion, "titulo")!}
             retraso={18}
             fondo={ROJO}
-            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1700 - 1300, 150, 40)}
+            tamano={tamanoConEfecto(escena, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1700 - 1300, 150, 40)}
           />
         ) : (
           <TituloMascara
@@ -342,7 +342,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       <div style={{ position: "absolute", top: 1220, left: SEGURA.izq, right: SEGURA.der, display: "flex", justifyContent: "center" }}>
         {efectoEn(guion, "cierre") ? (
           <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "cierre")!} alinear="center" fondo={MARINO} retraso={14}
-            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 140, 84, 40)} />
+            tamano={tamanoConEfecto(escena, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 140, 84, 40)} />
         ) : (
           <TituloMascara texto={escena.texto} retraso={14} color={CREMA} colorDestacado={MARINO} fondoDestacado={CREMA} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 150, max: 76, min: 40 })} />
         )}

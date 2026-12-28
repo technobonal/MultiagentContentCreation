@@ -198,7 +198,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
   const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 560, max: 124, min: 64, relacion: 0.62, interlineado: 1.22 });
   const y = escena.imagen ? 900 : 560;
   const efecto = efectoEn(guion, "titulo");
-  const tamEfecto = efecto ? tamanoConEfecto(escena.texto, efecto, ancho - 110, 560, 170, 54) : 0;
+  const tamEfecto = efecto ? tamanoConEfecto(escena, efecto, ancho - 110, 560, 170, 54) : 0;
   const alto = efecto ? altoConEfecto(escena.texto, efecto, ancho - 110, tamEfecto) + 130 : altoPanel(escena.texto, ancho, tamano, 300, 680);
   return (
     <AbsoluteFill>
@@ -221,7 +221,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
   const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 600, max: 112, min: 60, relacion: 0.62, interlineado: 1.22 });
   const y = escena.imagen ? 880 : 520;
   const efecto = efectoEn(guion, "titulo");
-  const tamEfecto = efecto ? tamanoConEfecto(escena.texto, efecto, ancho - 110, 600, 150, 50) : 0;
+  const tamEfecto = efecto ? tamanoConEfecto(escena, efecto, ancho - 110, 600, 150, 50) : 0;
   const alto = efecto ? altoConEfecto(escena.texto, efecto, ancho - 110, tamEfecto) + 130 : altoPanel(escena.texto, ancho, tamano, 300, 720);
   return (
     <AbsoluteFill>

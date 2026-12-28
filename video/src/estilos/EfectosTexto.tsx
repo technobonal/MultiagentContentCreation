@@ -218,7 +218,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
         {efectoEn(guion, "titulo") ? (
           // R2: la letra con efecto (los textos grandes, según `efecto_en`).
           <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} retraso={-20}
-            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1500 - 620 - 60, 170, 56)} />
+            tamano={tamanoConEfecto(escena, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1500 - 620 - 60, 170, 56)} />
         ) : (
           <Revelar texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} abreYa />
         )}
@@ -239,7 +239,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
       <div style={{ position: "absolute", top: 600, left: SEGURA.izq, right: SEGURA.der }}>
         {efectoEn(guion, "titulo") ? (
           <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} retraso={6}
-            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1500 - 600, 140, 52)} />
+            tamano={tamanoConEfecto(escena, efectoEn(guion, "titulo")!, 1080 - SEGURA.izq - SEGURA.der, 1500 - 600, 140, 52)} />
         ) : (
           <Rebote texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} />
         )}
@@ -287,7 +287,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
         {escena.unidad.toUpperCase().slice(0, letras)}
       </div>
       <div style={{ position: "absolute", top: 1000, left: SEGURA.izq, right: SEGURA.der }}>
-        <Revelar texto={escena.texto} destacar={escena.destacar} retraso={18} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 380, max: 76, min: 44 })} />
+        <Revelar texto={escena.texto} destacar={escena.destacar} retraso={18} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 380, max: 76, min: 44, anchoLetra: 0.72 })} />
       </div>
     </AbsoluteFill>
   );
@@ -313,9 +313,9 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       <div style={{ position: "absolute", top: 1000, left: SEGURA.izq, right: SEGURA.der }}>
         {efectoEn(guion, "cierre") ? (
           <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "cierre")!} retraso={14}
-            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 300, 90, 44)} />
+            tamano={tamanoConEfecto(escena, efectoEn(guion, "cierre")!, 1080 - SEGURA.izq - SEGURA.der, 300, 90, 44)} />
         ) : (
-          <Revelar texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={14} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 330, max: 80, min: 48 })} />
+          <Revelar texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={14} tamano={tamanoQueEntra(escena, { ancho: 1080 - SEGURA.izq - SEGURA.der, alto: 330, max: 80, min: 48, anchoLetra: 0.72 })} />
         )}
       </div>
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: TENUE, opacity: pie }}>

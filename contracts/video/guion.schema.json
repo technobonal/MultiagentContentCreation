@@ -32,6 +32,10 @@
       "$comment": "R2 (2026-12-24): efecto de letra del título grande del Reel (los mismos del carrusel, video/src/comun/TituloConEfecto.tsx). Ausente = el título del estilo, sin efecto.",
       "$ref": "https://multiagent.local/contracts/common.schema.json#/$defs/efecto_id"
     },
+    "tamano_letra": {
+      "$comment": "TL3 (2026-12-28): el tamaño de letra de la pieza (`plantilla_elegida.tamano_letra`), también en su Reel. Cambia los textos de las escenas; la cifra gigante y la marca del cierre quedan igual. Ausente = mediana.",
+      "$ref": "https://multiagent.local/contracts/common.schema.json#/$defs/tamano_letra"
+    },
     "efecto_en": {
       "$comment": "R2: dónde va el efecto. 'titulo' = portada y frases; 'cifra' = la cifra gigante del dato; 'cierre' = las palabras gigantes del cierre (marca y frase). Ausente = en los tres. Sin `efecto`, no cambia nada.",
       "type": "array",

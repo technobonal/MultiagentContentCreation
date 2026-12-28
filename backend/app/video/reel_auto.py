@@ -111,21 +111,27 @@ def publicacion_de(entrada: dict | None) -> str | None:
     return ((entrada or {}).get("destino") or {}).get("publicacion")
 
 
+def _plantilla(eventos: list[dict]) -> dict:
+    """La última `plantilla_elegida` del run ({} si no hay)."""
+    return next((e.get("payload") or {} for e in reversed(eventos) if e.get("tipo") == "plantilla_elegida"), {})
+
+
 def efecto_reel(entrada: dict | None, eventos: list[dict]) -> str | None:
     """R2 · Efecto de letra del título del Reel: el pedido en `video.efecto` ('ninguno' lo apaga) o, sin pedido, el
     mismo de la pieza (el de su `plantilla_elegida`). None = título sin efecto."""
     pedido = pedido_video(entrada) or {}
     if "efecto" in pedido:
         return None if pedido["efecto"] == "ninguno" else pedido["efecto"]
-    plantilla = next((e.get("payload") or {} for e in reversed(eventos) if e.get("tipo") == "plantilla_elegida"), {})
-    return plantilla.get("efecto")
+    return _plantilla(eventos).get("efecto")
 
 
 def con_efecto(guion: dict, ejecucion: Any) -> dict:
-    """El guion con el efecto del Reel y dónde va (sin las claves si va sin efecto)."""
+    """El guion con el efecto del Reel y dónde va (sin las claves si va sin efecto) y, TL3, el tamaño de la pieza."""
     entrada = getattr(ejecucion, "entrada", None)
     efecto = efecto_reel(entrada, ejecucion.eventos)
-    limpio = {k: v for k, v in guion.items() if k not in ("efecto", "efecto_en")}
+    limpio = {k: v for k, v in guion.items() if k not in ("efecto", "efecto_en", "tamano_letra")}
+    if tamano := _plantilla(ejecucion.eventos).get("tamano_letra"):
+        limpio["tamano_letra"] = tamano
     if not efecto:
         return limpio
     lugares = (pedido_video(entrada) or {}).get("efecto_en")  # dónde lo quiere la persona; sin pedido, en todos

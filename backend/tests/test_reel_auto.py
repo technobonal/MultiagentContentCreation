@@ -352,3 +352,13 @@ def test_el_director_del_video_recibe_el_tipo_de_publicacion():
     ejecucion.entrada["destino"] = {"publicacion": "promocion"}
     _producir(ejecucion, director, _Render())
     assert director.llamadas[0]["publicacion"] == "promocion"
+
+
+def test_con_efecto_lleva_el_tamano_de_letra_de_la_pieza():
+    """TL3: el Reel sale con el tamaño elegido, con efecto o sin él; sin elección, la mediana del estilo."""
+    paso = _plantilla()
+    paso["payload"]["tamano_letra"] = "grande"
+    ej = SimpleNamespace(entrada={"video": {"estilo": "zine"}}, eventos=[paso])
+    assert reel_auto.con_efecto({"estilo": "zine"}, ej) == {"estilo": "zine", "tamano_letra": "grande"}
+    ej.eventos = [_plantilla("neon")]
+    assert reel_auto.con_efecto({"estilo": "zine", "tamano_letra": "grande"}, ej) == {"estilo": "zine", "efecto": "neon"}

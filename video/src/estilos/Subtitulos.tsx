@@ -143,7 +143,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
       <div style={{ position: "absolute", top: 640, left: SEGURA.izq, right: SEGURA.izq }}>
         {efecto ? (
           <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20} alinear="center" fondo={fondoDe(efecto, escena.imagen)}
-            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - 2 * SEGURA.izq, 760, 190, 60)} />
+            tamano={tamanoConEfecto(escena, efecto, ANCHO - 2 * SEGURA.izq, 760, 190, 60)} />
         ) : (
           <Subtitulos texto={escena.texto} destacar={escena.destacar} retraso={6} tamano={tamano} abreYa />
         )}
@@ -164,7 +164,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
       <div style={{ position: "absolute", top: 640, left: SEGURA.izq, right: SEGURA.izq }}>
         {efecto ? (
           <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={4} alinear="center" fondo={fondoDe(efecto, escena.imagen)}
-            tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - 2 * SEGURA.izq, 760, 160, 56)} />
+            tamano={tamanoConEfecto(escena, efecto, ANCHO - 2 * SEGURA.izq, 760, 160, 56)} />
         ) : (
           <Subtitulos texto={escena.texto} destacar={escena.destacar} retraso={4} tamano={tamano} />
         )}
@@ -221,7 +221,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       <div style={{ position: "absolute", top: 560, left: SEGURA.izq, right: SEGURA.izq }}>
         {cierre ? (
           <TituloConEfecto texto={escena.texto} efecto={cierre} retraso={-20} alinear="center" fondo={fondoDe(cierre)}
-            tamano={tamanoConEfecto(escena.texto, cierre, ANCHO - 2 * SEGURA.izq, 520, 180, 52)} />
+            tamano={tamanoConEfecto(escena, cierre, ANCHO - 2 * SEGURA.izq, 520, 180, 52)} />
         ) : (
           <Subtitulos texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={4} tamano={tamano} abreYa />
         )}

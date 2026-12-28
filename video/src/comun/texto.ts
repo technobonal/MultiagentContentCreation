@@ -17,6 +17,16 @@ export const partirPalabras = (texto: string, destacar?: string): Palabra[] => {
   return palabras;
 };
 
+/** Un texto suelto (la marca, una unidad: siempre a su medida) o una escena, con lo que cambia su letra. */
+export type TextoDeEscena = string | { texto: string; letra?: number; talla?: "pequena" | "mediana" | "grande" };
+
+const MINIMO_PEQUENA = 40; // px en un cuadro de 1080: más chico no se lee en el teléfono
+/** TL3 · «Pequeña» achica la letra ya calculada; «grande» sube el tope y el texto crece solo si entra en su caja. */
+export const topeDeTalla = (de: TextoDeEscena, max: number): number =>
+  typeof de !== "string" && de.talla === "grande" ? Math.round(max * 1.25) : max;
+export const conTalla = (de: TextoDeEscena, tamano: number, pequena = 0.8): number =>
+  typeof de !== "string" && de.talla === "pequena" ? Math.max(Math.min(tamano, MINIMO_PEQUENA), tamano * pequena) : tamano;
+
 /**
  * Tamaño de letra para que `texto` entre en una caja de `ancho` × `alto` (px), sin pasar de `max` ni bajar de `min`.
  * Estimación por área: cada letra ocupa ~`relacion` × tamaño de ancho y cada línea `interlineado` × tamaño de alto
@@ -27,7 +37,7 @@ export const partirPalabras = (texto: string, destacar?: string): Palabra[] => {
  * Recibe la escena (o un texto suelto): si la revisión previa al MP4 tuvo que achicarla (`letra`), el tamaño baja igual.
  */
 export const tamanoQueEntra = (
-  de: string | { texto: string; letra?: number },
+  de: TextoDeEscena,
   { ancho, alto, max, min, relacion = 0.62, interlineado = 1.05, anchoLetra = relacion }: {
     ancho: number; alto: number; max: number; min: number; relacion?: number; interlineado?: number; anchoLetra?: number;
   },
@@ -35,8 +45,9 @@ export const tamanoQueEntra = (
   const { texto, letra = 1 } = typeof de === "string" ? { texto: de } : de;
   const letras = Math.max(1, texto.length);
   const larga = Math.max(1, ...texto.split(/\s+/).map((p) => p.length));
+  const tope = topeDeTalla(de, max);
   const ideal = Math.sqrt((alto * 0.85 * ancho) / (letras * relacion * interlineado));
-  return Math.floor(letra * Math.min(Math.max(min, Math.min(max, ideal)), ancho / (larga * anchoLetra)));
+  return Math.floor(letra * conTalla(de, Math.min(Math.max(min, Math.min(tope, ideal)), ancho / (larga * anchoLetra))));
 };
 
 /** Una cifra tal como está escrita: «12.500» vale 12500, «4,5» vale 4.5. */

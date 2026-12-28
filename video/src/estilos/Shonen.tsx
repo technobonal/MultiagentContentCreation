@@ -215,7 +215,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
         <div style={{ position: "absolute", top, left: SEGURA.izq, right: SEGURA.der }}>
           {efecto ? (
             <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20} fondo={NARANJA}
-              tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - SEGURA.izq - SEGURA.der, 1500 - top, 210, 60)} />
+              tamano={tamanoConEfecto(escena, efecto, ANCHO - SEGURA.izq - SEGURA.der, 1500 - top, 210, 60)} />
           ) : (
             <Golpes texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} abreYa />
           )}
@@ -246,7 +246,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
         <div style={{ position: "relative", background: efecto ? TINTA : AMARILLO, border: `7px solid ${TINTA}`, padding: "44px 46px" }}>
           {efecto ? (
             <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={6}
-              tamano={tamanoConEfecto(escena.texto, efecto, ANCHO - SEGURA.izq - SEGURA.der - 60, 1460 - top - 120, 150, 56)} />
+              tamano={tamanoConEfecto(escena, efecto, ANCHO - SEGURA.izq - SEGURA.der - 60, 1460 - top - 120, 150, 56)} />
           ) : (
             <Golpes texto={escena.texto} destacar={escena.destacar} retraso={8} tamano={tamano} contorno={false} />
           )}

@@ -112,11 +112,13 @@ export function fotoDeSlide(estado: Estado, slide: number): (Imagen & { ref: str
 }
 
 /**
- * R2 · El guion con la letra del Reel: la pedida en el formulario o, sin pedido, la de la pieza. La misma regla que
+ * R2 · El guion con la letra del Reel (y TL3 · el tamaño de letra de la pieza): la pedida en el formulario o, sin pedido, la de la pieza. La misma regla que
  * `efecto_reel` y `con_efecto` del backend (app/video/reel_auto.py): lo que se ve acá es lo que sale en el MP4.
  */
 export function conLetra(guion: Guion, estado: Estado): Guion {
-  const { efecto: _efecto, efecto_en: _lugares, ...limpio } = guion;
+  const { efecto: _efecto, efecto_en: _lugares, tamano_letra: _tamano, ...resto } = guion;
+  const tamano = estado.plantilla?.tamano_letra;
+  const limpio: Guion = tamano ? { ...resto, tamano_letra: tamano } : resto;
   const efecto = estado.run?.reel_efecto ?? estado.plantilla?.efecto;
   if (!efecto || efecto === "ninguno") return limpio;
   const lugares = estado.run?.reel_efecto_en;

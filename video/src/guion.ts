@@ -9,7 +9,11 @@ export type Estilo = "poster_plano" | "tipografia_cinetica" | "efectos_texto" | 
 export type Imagen = { src: string; alt: string };
 
 // Cuánto se achica la letra de una escena cuyo texto no entró (scripts/revisar.mjs). La pone el render, no el contrato.
-type Ajuste = { letra?: number };
+// `talla` es el tamaño que eligió la persona: la copia Video.tsx desde `guion.tamano_letra`.
+type Ajuste = { letra?: number; talla?: TamanoLetra };
+
+/** TL3 · El tamaño de letra de la pieza (contracts/common.schema.json `tamano_letra`). */
+export type TamanoLetra = "pequena" | "mediana" | "grande";
 
 export type EscenaPortada = Ajuste & { tipo: "portada"; texto: string; destacar?: string; imagen?: Imagen; segundos: number };
 // Un slide sin número: se anima como la portada, con su frase destacada.
@@ -49,6 +53,7 @@ export type Guion = {
   estilo: Estilo;
   efecto?: EfectoReel;
   efecto_en?: LugarEfecto[]; // R2: dónde va el efecto (ausente = en todos)
+  tamano_letra?: TamanoLetra; // TL3: el de la pieza (ausente = mediana)
   musica?: Musica;
   formato: "reel_9x16";
   marca: string;

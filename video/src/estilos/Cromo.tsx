@@ -230,7 +230,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
         {efectoEn(guion, "titulo") ? (
           // R2: la letra con efecto en lugar del cromo (los textos grandes, según `efecto_en`).
           <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} alinear="center" retraso={-20}
-            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, ANCHO - 2 * SEGURA.izq, escena.imagen ? 500 : 960, 170, 56)} />
+            tamano={tamanoConEfecto(escena, efectoEn(guion, "titulo")!, ANCHO - 2 * SEGURA.izq, escena.imagen ? 500 : 960, 170, 56)} />
         ) : (
           <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={2} abreYa />
         )}
@@ -249,7 +249,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
       <Centro arriba={escena.imagen ? 840 : 300} abajo={escena.imagen ? 560 : 600}>
         {efectoEn(guion, "titulo") ? (
           <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "titulo")!} alinear="center" retraso={4}
-            tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "titulo")!, ANCHO - 2 * SEGURA.izq, escena.imagen ? 480 : 920, 150, 56)} />
+            tamano={tamanoConEfecto(escena, efectoEn(guion, "titulo")!, ANCHO - 2 * SEGURA.izq, escena.imagen ? 480 : 920, 150, 56)} />
         ) : (
           <Palabras texto={escena.texto} destacar={escena.destacar} tamano={tamano} retraso={4} />
         )}
@@ -309,7 +309,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
             <TituloConEfecto texto={guion.marca} efecto={efectoEn(guion, "cierre")!} alinear="center" retraso={0}
               tamano={tamanoConEfecto(guion.marca, efectoEn(guion, "cierre")!, ANCHO - 2 * SEGURA.izq, 260, 220, 70)} />
             <TituloConEfecto texto={escena.texto} efecto={efectoEn(guion, "cierre")!} alinear="center" retraso={10}
-              tamano={tamanoConEfecto(escena.texto, efectoEn(guion, "cierre")!, ANCHO - 2 * SEGURA.izq, 420, 130, 50)} />
+              tamano={tamanoConEfecto(escena, efectoEn(guion, "cierre")!, ANCHO - 2 * SEGURA.izq, 420, 130, 50)} />
           </>
         ) : (
           <>
