@@ -55,6 +55,7 @@
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  text-align: center; /* centrado sobre su tarjeta */
 }
 
 .columna-revision::before {
@@ -1101,5 +1102,169 @@
   .acceso-fijo button {
     flex: none;
     min-height: 44px;
+  }
+}
+
+/* «Ajusta tu pieza», debajo de los agentes: con la pieza aprobada la columna se ensancha para poder escribir y los
+   agentes, que ya terminaron, se juntan de a dos para que los controles queden a la vista. */
+.retoques {
+  display: grid;
+  gap: var(--esp-3);
+  width: 100%;
+  margin-top: var(--esp-2);
+}
+
+/* Cada control es una tarjeta azul medianoche, como los bloques del formulario: abierta, título y contenido son una
+   sola pieza que se despega del fondo de puntos. */
+.retoques .mas-opciones {
+  border-radius: 12px;
+  border: 1px solid rgb(76 125 255 / 0.3);
+  background: linear-gradient(90deg, #15203c, #141e34); /* azul medianoche elegido por Frank (2026-12-28) */
+}
+
+/* Flotan: sombra difusa debajo y un vaivén lento, a destiempo. Con el mouse encima se levantan; abierta queda quieta
+   (se escribe adentro). `translate` va aparte de la animación, que usa `transform`: no se pisan. */
+.retoques .mas-opciones {
+  box-shadow: 0 14px 28px -12px rgb(3 6 20 / 0.75);
+  transition: translate 0.25s ease, box-shadow 0.25s ease;
+}
+
+.retoques .mas-opciones:not([open]):hover,
+.retoques .mas-opciones:not([open]):focus-within {
+  translate: 0 -4px;
+  box-shadow: 0 24px 36px -14px rgb(3 6 20 / 0.85);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .retoques .mas-opciones:not([open]) {
+    animation: retoque-flota 4.5s ease-in-out infinite;
+  }
+
+  .retoques .mas-opciones:nth-of-type(2) {
+    animation-delay: -1.5s;
+  }
+
+  .retoques .mas-opciones:nth-of-type(3) {
+    animation-delay: -3s;
+  }
+
+  .retoques .mas-opciones:hover,
+  .retoques .mas-opciones:focus-within {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retoques .mas-opciones {
+    transition: none;
+  }
+}
+
+/* Zona invisible debajo: al levantarse, la tarjeta no se escapa del mouse apoyado en su borde (temblaba). */
+.retoques .mas-opciones {
+  position: relative;
+}
+
+.retoques .mas-opciones:not([open])::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 8px;
+}
+
+@keyframes retoque-flota {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.retoques .mas-opciones > summary {
+  border-color: transparent;
+  background: none;
+}
+
+.retoques .mas-opciones[open] > summary {
+  margin-bottom: 0;
+}
+
+.retoques .mas-opciones > summary:hover {
+  border-color: rgb(139 92 246 / 0.6);
+}
+
+.retoques .submenu-plantilla {
+  gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-4) var(--esp-4);
+}
+
+/* Los campos, más oscuros que la tarjeta: se ve dónde se escribe. */
+.retoques .panel-aprobacion-campo {
+  margin-bottom: 0;
+}
+
+.retoques .panel-aprobacion-campo textarea {
+  field-sizing: content; /* crece con el texto: nunca queda una línea cortada */
+  border-color: rgb(76 125 255 / 0.3);
+  background: rgb(5 8 20 / 0.6);
+}
+
+.retoques-titulo {
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+@media (min-width: 1100px) {
+  .pantalla-estudio[data-retocar] {
+    /* Usa parte del margen de la página: columnas al borde y más ancho para el carrusel. */
+    width: calc(100% + 24px);
+    margin-inline: max(-12px, calc((100% - 1680px) / 2));
+    grid-template-columns: minmax(320px, 1fr) auto minmax(280px, 1fr);
+    column-gap: var(--esp-4);
+  }
+
+  .pantalla-estudio[data-retocar] .columna-equipo {
+    width: 280px;
+  }
+
+  .pantalla-estudio[data-retocar] .lienzo-marco,
+  .pantalla-estudio[data-retocar] .tira-miniaturas,
+  .pantalla-estudio[data-retocar] .columna-carrusel .controles {
+    width: min(calc(var(--alto-lienzo, 560px) * 0.8), calc(100vw - 672px));
+  }
+
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) .mesa {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) .agente {
+    min-width: 0;
+    justify-content: flex-start;
+    padding: var(--esp-1) var(--esp-2);
+  }
+
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) .agente .agente-texto {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* En una sola columna, los retoques van justo debajo del carrusel (la descarga tiene su barra fija). */
+@media (max-width: 1099px) {
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) {
+    order: 2;
+  }
+
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) .retoques {
+    order: -1;
+    margin-top: 0;
+  }
+
+  .pantalla-estudio[data-retocar]:has(.retoques) .columna-revision {
+    order: 3;
   }
 }

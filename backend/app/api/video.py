@@ -26,7 +26,8 @@ from app.agentes.director_video import ESTILOS, ROLES, dirigir_video, fotos_cand
 from app.api.rutas import _del_usuario, _mios, _rechazo, obtener_contexto
 from app.render.exportar import es_poster, motivo_no_exportable
 from app.moldes import unir_textos
-from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
+from app.runs.aprobacion import imagenes_vigentes
+from app.runs.ajustes import textos_finales
 from app.cuentas import carpeta_fuentes_de
 from app.runs.fotos_reel_pedido import pdf_del_run, preparar, validar_pedido
 from app.runs.contexto_real import ContextoReal
@@ -82,7 +83,7 @@ async def pedir_guion_video(
         return _rechazo(409, ["El Director ya está armando el guion de este carrusel."])
     if _pedidos.get(run_id, 0) >= config.VIDEO_DIRECTOR_MAX:
         return _rechazo(409, [f"Ya pediste {config.VIDEO_DIRECTOR_MAX} guiones para este carrusel."])
-    textos = unir_textos(textos_vigentes(ejecucion.eventos))  # «15» + «minutos» = una escena con sentido
+    textos = unir_textos(textos_finales(ejecucion))  # «15» + «minutos» = una escena con sentido
     if not textos:
         return _rechazo(422, ["El carrusel no tiene textos aprobados."])
     idioma, atribucion = _datos_run(ejecucion.eventos)
@@ -207,7 +208,7 @@ async def renderizar_mp4(
     if motivo:
         return _rechazo(409, [motivo])
     try:
-        guion = preparar_guion(cuerpo.get("guion"), run_id, unir_textos(textos_vigentes(ejecucion.eventos)), ejecucion.obtener_imagen)
+        guion = preparar_guion(cuerpo.get("guion"), run_id, unir_textos(textos_finales(ejecucion)), ejecucion.obtener_imagen)
     except RenderError as exc:
         return _rechazo(422, exc.motivos)
     nombre = nombre_mp4(run_id, cuerpo["guion"])

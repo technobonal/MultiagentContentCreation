@@ -30,7 +30,8 @@ from app.agentes.comun import AgenteError
 from app.agentes.director_reel import CAMPO_DE_TIPO
 from app.agentes.director_video import corregir_dato, dirigir_video, fotos_candidatas
 from app.render.exportar import es_poster, motivo_no_exportable
-from app.runs.aprobacion import imagenes_vigentes, textos_vigentes
+from app.runs.aprobacion import imagenes_vigentes
+from app.runs.ajustes import textos_finales
 from app.video.guion import validar_guion
 from app.video.archivo import (
     anotar_reel, buscar_mp4, firma_reel, publicar_mp4, reel_anotado, vence, ya_renderizado, ya_vencio,
@@ -153,6 +154,11 @@ def estado_reel(run_id: str) -> EstadoReel | None:
     return _reels.get(run_id)
 
 
+def olvidar_reel(run_id: str) -> None:
+    """Suelta el Reel automático de un run: la próxima consulta lo hace de nuevo, con los textos de ahora."""
+    _reels.pop(run_id, None)
+
+
 def _datos_run(eventos: list[dict]) -> tuple[str, str]:
     inicio = next((e["payload"] for e in eventos if e["tipo"] == "run_iniciada"), {})
     atribucion = ((inicio.get("fuente") or {}).get("atribucion") or "").strip()
@@ -210,7 +216,7 @@ async def producir_reel(
     """Guion del Director → MP4. Cualquier falla queda en `estado` (la persona sigue teniendo la pestaña Video)."""
     run_id, eventos = ejecucion.run_id, ejecucion.eventos
     try:
-        textos = textos_vigentes(eventos)
+        textos = textos_finales(ejecucion)
         idioma, atribucion = _datos_run(eventos)
         fotos = fotos_candidatas(imagenes_vigentes(eventos), lambda ref: f"/api/runs/{run_id}/imagenes/{ref}")
         # c5-8a: con «Reel» solo, el guion ya lo escribió el Director del Reel (con las ediciones de la persona).
@@ -270,7 +276,7 @@ async def producir_reel(
 
 def _guion_final(ejecucion: Any, musica: str | None, textos: dict | None = None) -> dict | None:
     """El guion del Director del Reel tal como se renderiza (textos vigentes y la música pedida), o None."""
-    guion = guion_del_reel(ejecucion, textos if textos is not None else textos_vigentes(ejecucion.eventos))
+    guion = guion_del_reel(ejecucion, textos if textos is not None else textos_finales(ejecucion))
     guion = con_efecto(guion, ejecucion) if guion is not None else None
     return {**guion, "musica": {"pista": musica}} if guion is not None and musica else guion
 

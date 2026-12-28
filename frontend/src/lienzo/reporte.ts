@@ -31,6 +31,8 @@ export interface SlideReporte {
   readonly slide: number;
   readonly textos: readonly string[];
   readonly afirmaciones: readonly AfirmacionReporte[];
+  /** La persona cambió su texto después de aprobar: nadie lo volvió a comprobar. */
+  readonly corregido: boolean;
 }
 
 export interface HallazgoReporte {
@@ -84,6 +86,7 @@ export function armarReporte(estado: Estado): Reporte | null {
     return {
       slide: n,
       textos,
+      corregido: estado.corregidos?.includes(n) ?? false,
       afirmaciones: [...vigentes.values()]
         .map((e) => ({
           afirmacion: e.afirmacion,

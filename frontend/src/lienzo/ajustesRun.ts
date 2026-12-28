@@ -1,12 +1,19 @@
 /**
- * ajustesRun.ts — Retoques de diseño de un carrusel ya terminado: el efecto de las letras grandes y la paleta.
+ * ajustesRun.ts — Retoques de una pieza ya terminada: el efecto de las letras grandes, la paleta y los textos.
  *
  * No son eventos (los de un run cerrado no se tocan): el backend los guarda junto al run (`GET/PUT
  * /api/runs/{id}/ajustes`, `backend/app/runs/ajustes.py`) y acá se aplican sobre lo que eligió el run, igual en el
  * lienzo que en la exportación, así lo que se ve es lo que se descarga.
+ *
+ * Corregir un texto no pasa por el revisor (la persona no espera). A cambio, una afirmación que ya no está en el texto
+ * corregido deja de contar como respaldada: el sello nunca dice que se comprobó algo que nadie comprobó.
  */
 import { useCallback, useEffect, useState } from "react";
-import type { EfectoTexto, Estado } from "../timeline/types.ts";
+import { calcularSello } from "../timeline/reducer.ts";
+import type { EfectoTexto, Estado, RegistroLedger } from "../timeline/types.ts";
+import type { EdicionEnviada } from "./aprobacion.ts";
+import { unirCampos } from "./moldes.ts";
+import { localizarAfirmacion } from "./revisor.ts";
 import type { EleccionPlantilla } from "./usePlantilla.ts";
 
 export type EfectoAjuste = EfectoTexto | "ninguno";
@@ -18,6 +25,8 @@ export interface VarianteAjuste {
 export interface AjustesRun {
   readonly efecto?: EfectoAjuste;
   readonly variante?: VarianteAjuste;
+  /** Textos corregidos después de aprobar (todos los vigentes). */
+  readonly textos?: readonly EdicionEnviada[];
 }
 /** Lo que se pide cambiar (el servidor recibe solo el id de la paleta). */
 export type CambioAjuste = { readonly efecto: EfectoAjuste } | { readonly variante: VarianteAjuste };
@@ -40,7 +49,8 @@ const mayus = (m: Readonly<Record<string, string>>) =>
  * paleta del run: cada color se lleva a su original de la plantilla y de ahí al de la paleta elegida. Un color que
  * no es de la paleta queda igual. Misma referencia si no se cambió la paleta.
  */
-export function estadoConAjustes(estado: Estado, ajustes: AjustesRun | null): Estado {
+export function estadoConAjustes(aprobado: Estado, ajustes: AjustesRun | null): Estado {
+  const estado = estadoConTextos(aprobado, ajustes);
   if (!ajustes?.variante) return estado;
   const delRun = mayus(estado.plantilla?.variante?.reemplazos ?? {});
   const original = new Map([...delRun].map(([de, a]) => [a, de]));
@@ -53,23 +63,50 @@ export function estadoConAjustes(estado: Estado, ajustes: AjustesRun | null): Es
   return { ...estado, lienzo: { ...estado.lienzo, fondos } };
 }
 
+/** El estado con los textos corregidos después de aprobar y el sello al día. Misma referencia si no hay ninguno. */
+export function estadoConTextos(estado: Estado, ajustes: AjustesRun | null): Estado {
+  if (!ajustes?.textos?.length) return estado;
+  const textos: Record<number, Readonly<Record<string, string>>> = { ...estado.lienzo.textos };
+  for (const t of ajustes.textos) textos[t.slide] = { ...textos[t.slide], [t.campo]: t.texto };
+  const corregidos = [...new Set(ajustes.textos.map((t) => t.slide))];
+  const publicado = new Map(corregidos.map((n) => [n, Object.values(unirCampos(textos[n])).join("\n")]));
+  const alDia = (e: RegistroLedger["actual"]): RegistroLedger["actual"] => {
+    const texto = e.slide === null ? undefined : publicado.get(e.slide);
+    return texto === undefined || e.veredicto !== "respaldada" || localizarAfirmacion(texto, e.afirmacion)
+      ? e
+      : { ...e, veredicto: "no_verificada", cita: null };
+  };
+  const ledger = Object.fromEntries(
+    Object.entries(estado.ledger).map(([id, r]) => [id, { actual: alDia(r.actual), historial: r.historial.map(alDia) }]),
+  );
+  return {
+    ...estado,
+    lienzo: { ...estado.lienzo, textos },
+    ledger,
+    final: estado.final && { ...estado.final, sello: calcularSello(ledger) },
+    corregidos,
+  };
+}
+
 const url = (runId: string) => `/api/runs/${encodeURIComponent(runId)}/ajustes`;
 
 /** Los ajustes guardados del run; {} si no tiene o si no se pudieron leer (se ve como lo eligió el run). */
 export async function pedirAjustes(runId: string, llamar: typeof fetch = fetch): Promise<AjustesRun> {
-  try {
-    const r = await llamar(url(runId));
-    return r.ok ? ((await r.json()) as AjustesRun) : {};
-  } catch {
-    return {};
-  }
+  return leerAjustes(runId, llamar).catch(() => ({}));
+}
+
+/** Igual, pero lanza si no se pudieron leer: la descarga no puede salir con un texto que la persona ya corrigió. */
+export async function leerAjustes(runId: string, llamar: typeof fetch = fetch): Promise<AjustesRun> {
+  const r = await llamar(url(runId));
+  if (!r.ok) throw new Error(`Error ${r.status}`);
+  return (await r.json()) as AjustesRun;
 }
 
 /** Guarda el cambio; devuelve los ajustes vigentes o el motivo del rechazo. */
 export async function guardarAjuste(
-  runId: string, cambio: CambioAjuste, llamar: typeof fetch = fetch,
+  runId: string, cambio: CambioAjuste | { readonly textos: readonly EdicionEnviada[] }, llamar: typeof fetch = fetch,
 ): Promise<{ ok: true; ajustes: AjustesRun } | { ok: false; error: string }> {
-  const cuerpo = "efecto" in cambio ? { efecto: cambio.efecto } : { variante: cambio.variante.id };
+  const cuerpo = "textos" in cambio ? cambio : "efecto" in cambio ? { efecto: cambio.efecto } : { variante: cambio.variante.id };
   try {
     const r = await llamar(url(runId), {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),
@@ -108,7 +145,15 @@ export function useAjustesRun(runId: string | undefined, terminado: boolean) {
       setError(r.error);
     }
   }, [runId, ajustes]);
-  return { ajustes, error, cambiar };
+  /** Guarda correcciones de texto (varias de una vez). Devuelve por qué no se pudo, o null si quedaron guardadas. */
+  const corregir = useCallback(async (textos: readonly EdicionEnviada[]): Promise<string | null> => {
+    if (!runId) return null;
+    const r = await guardarAjuste(runId, { textos });
+    if (!r.ok) return r.error.replace(/Edición \d+: /g, ""); // el número es del pedido: a la persona no le dice nada
+    setAjustes(r.ajustes);
+    return null;
+  }, [runId]);
+  return { ajustes, error, cambiar, corregir };
 }
 
 // «fuente» no entra: en Fidalia es el documento de origen, no la tipografía.

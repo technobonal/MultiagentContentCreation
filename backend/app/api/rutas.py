@@ -28,7 +28,7 @@ from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
 from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
 from app.cuentas import carpeta_fuentes, puede_ver
-from app.runs.ajustes import AjusteInvalido, validar_ajustes
+from app.runs.ajustes import AjusteInvalido, plantilla_del_run, validar_ajustes, validar_textos
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.control_dibujo import ControlInvalido, es_repetido, validar_control
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
@@ -41,7 +41,8 @@ from app.runs.semaforo import informe
 from app.runs.contexto_real import ORIGEN_REAL, ContextoReal
 from app.runs.orquestador import ejecutar_run
 from app.runs.orquestador_real import ejecutar_run_real
-from app.video.reel_auto import finalizar_con_reel
+from app.runs.orquestador_reel import es_reel_solo
+from app.video.reel_auto import finalizar_con_reel, olvidar_reel
 from app.runs.registro import EstadoRun, LimiteDeRuns, RegistroRuns, obtener_registro_runs
 from app.runs.relleno import ORIGEN_RELLENO
 from app.version import huella_actual, pagina_actual
@@ -382,7 +383,7 @@ async def recibir_control_dibujo(run_id: str, request: Request, registro: Regist
 
 @router.get("/runs/{run_id}/ajustes")
 async def ajustes_de_run(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
-    """Retoques de diseño del carrusel ya terminado (hoy, `efecto`); {} si no tiene."""
+    """Retoques de la pieza ya terminada (`efecto`, `variante`, `textos`); {} si no tiene."""
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
@@ -391,8 +392,9 @@ async def ajustes_de_run(run_id: str, request: Request, registro: RegistroRuns =
 
 @router.put("/runs/{run_id}/ajustes")
 async def cambiar_ajustes(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
-    """Cambia el efecto de las letras de un carrusel aprobado, sin regenerarlo (`runs/ajustes.py`). Lo respetan el
-    lienzo y la descarga. 404 sin run; 409 si no terminó aprobado; 422 si el efecto no es de su diseño."""
+    """Retoca una pieza aprobada sin regenerarla (`runs/ajustes.py`): efecto de las letras, paleta o, en un pedido
+    aparte, `{"textos": [{"slide", "campo", "texto"}]}`. Lo respetan el lienzo, la descarga y el Reel. 404 sin run;
+    409 si no terminó aprobada; 422 si el pedido no vale."""
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
@@ -401,7 +403,18 @@ async def cambiar_ajustes(run_id: str, request: Request, registro: RegistroRuns 
     except ValueError:
         return _rechazo(422, ["el cuerpo no es un JSON válido"])
     try:
-        ejecucion.ajustes = {**ejecucion.ajustes, **validar_ajustes(cuerpo, ejecucion.eventos, cargar_fichas())}
+        if isinstance(cuerpo, dict) and set(cuerpo) == {"textos"}:
+            if es_reel_solo(ejecucion.entrada):
+                return _rechazo(422, ["Los textos de un Reel no se corrigen desde aquí."])
+            # La ficha del propio run: con letra grande sus límites son más cortos que los del diseño.
+            ficha = getattr(ejecucion.resolucion, "ficha", None) or cargar_fichas().get(plantilla_del_run(ejecucion.eventos))
+            textos = validar_textos(cuerpo["textos"], ejecucion.eventos, ficha or {"slides": []}, ejecucion.ajustes.get("textos") or ())
+            nuevos = {"textos": textos}
+            if textos != (ejecucion.ajustes.get("textos") or []):
+                olvidar_reel(run_id)  # el Reel ya hecho dice lo de antes: se rehace con el texto corregido
+        else:
+            nuevos = validar_ajustes(cuerpo, ejecucion.eventos, cargar_fichas())
+        ejecucion.ajustes = {**ejecucion.ajustes, **nuevos}
     except AjusteInvalido as exc:
         return _rechazo(exc.codigo, exc.motivos)
     ejecucion.avisar_cambio()

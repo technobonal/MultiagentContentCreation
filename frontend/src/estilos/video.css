@@ -47,6 +47,10 @@
     width: min(calc(var(--alto-lienzo, 560px) * 0.8), calc(100vw - 660px));
     max-width: 100%;
   }
+
+  .pantalla-estudio[data-retocar] .escenario-video {
+    width: min(calc(var(--alto-lienzo, 560px) * 0.8), calc(100vw - 672px));
+  }
 }
 .panel-video-ayuda {
   margin: 0;

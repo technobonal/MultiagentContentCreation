@@ -194,7 +194,7 @@ export function PanelDescarga({
             <span className="destino-icono" aria-hidden="true">＋</span>
             <span className="destino-texto">
               <span className="destino-nombre">Hacer un Reel con {poster ? "este póster" : "este carrusel"}</span>
-              <span className="destino-detalle">Con los mismos textos verificados, en segundos</span>
+              <span className="destino-detalle">Con los mismos textos, en segundos</span>
             </span>
           </button>
         )}
@@ -284,7 +284,9 @@ function TextoParaPublicar({ estado, pieza }: { estado: Estado; pieza: string })
         </div>
       </div>
       <p className="panel-descarga-ayuda">
-        Sale de los textos verificados {pieza}: no agrega nada que la fuente no diga.
+        {estado.corregidos?.length
+          ? `Sale de los textos ${pieza}, con tus correcciones.`
+          : `Sale de los textos verificados ${pieza}: no agrega nada que la fuente no diga.`}
       </p>
     </div>
   );

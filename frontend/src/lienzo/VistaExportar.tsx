@@ -7,7 +7,7 @@
  * en `data-export-error`): el backend espera esa marca. Sin animaciones (clase `modo-exportar`).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { conAjustes, estadoConAjustes, pedirAjustes, type AjustesRun } from "./ajustesRun.ts";
+import { conAjustes, estadoConAjustes, leerAjustes, type AjustesRun } from "./ajustesRun.ts";
 import { crearFuenteEnVivo, type FuenteEnVivo } from "../timeline/fuenteEnVivo.ts";
 import type { Estado } from "../timeline/types.ts";
 import { esperarFuentes, parsearPlantilla } from "./cargarPlantilla.ts";
@@ -49,7 +49,7 @@ export function VistaExportar({ runId }: { runId: string }) {
   // Los retoques hechos con el carrusel ya aprobado (efecto de las letras): se descarga igual a como se ve.
   const [ajustes, setAjustes] = useState<AjustesRun | null>(null);
   useEffect(() => {
-    void pedirAjustes(runId).then(setAjustes);
+    leerAjustes(runId).then(setAjustes, () => marcar("error", "No se pudieron leer los cambios que hiciste en la pieza."));
   }, [runId]);
   const { svg, error } = usePlantilla(
     estado.plantilla?.plantilla_id,

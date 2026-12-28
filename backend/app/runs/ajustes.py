@@ -1,9 +1,13 @@
-"""ajustes.py — Ajustes de diseño de un carrusel ya terminado: el efecto de las letras grandes y la paleta de colores.
+"""ajustes.py — Retoques de una pieza ya terminada: el efecto de las letras grandes, la paleta y los textos.
 
 Un carrusel aprobado se puede retocar sin volver a generarlo: cambiar el efecto o la paleta (una de las que el diseño ya
 trae, pensadas para que se lean bien) no toca ningún texto ni cita, así que el semáforo y el sello siguen valiendo.
 El ajuste NO es un evento (los eventos de un run cerrado no se tocan): se guarda aparte, junto al run (`run.json` →
 `ajustes`), y el lienzo y la exportación lo aplican sobre lo que eligió el run.
+
+Corregir un texto (`textos`) tampoco es un evento ni pasa por el revisor (pedido de Frank: el cliente no espera). Para
+que el sello no diga «respaldada» de una frase que nadie comprobó, el lienzo deja de contar como respaldadas las
+afirmaciones que ya no están en el texto corregido (`ajustesRun.ts`).
 """
 from __future__ import annotations
 
@@ -11,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.render.exportar import ESTADOS_EXPORTABLES, estado_final
+from app.runs.aprobacion import textos_vigentes, validar_ediciones
 
 SIN_EFECTO = "ninguno"
 
@@ -24,7 +29,7 @@ class AjusteInvalido(ValueError):
         self.codigo = codigo
 
 
-def _plantilla_del_run(eventos: Sequence[Mapping[str, Any]]) -> str | None:
+def plantilla_del_run(eventos: Sequence[Mapping[str, Any]]) -> str | None:
     for evento in reversed(eventos):
         if evento.get("tipo") == "plantilla_elegida":
             return (evento.get("payload") or {}).get("plantilla_id")
@@ -40,7 +45,7 @@ def validar_ajustes(cuerpo: Any, eventos: Sequence[Mapping[str, Any]], fichas: M
     if (not isinstance(cuerpo, dict) or not cuerpo or not set(cuerpo) <= {"efecto", "variante"}
             or not all(isinstance(v, str) for v in cuerpo.values())):
         raise AjusteInvalido(["El cuerpo tiene que ser {\"efecto\": \"<id>\"} y/o {\"variante\": \"<id>\"}."])
-    ficha = fichas.get(_plantilla_del_run(eventos) or "") or {}
+    ficha = fichas.get(plantilla_del_run(eventos) or "") or {}
     limpio: dict = {}
     if "efecto" in cuerpo:
         efecto = cuerpo["efecto"]
@@ -53,3 +58,30 @@ def validar_ajustes(cuerpo: Any, eventos: Sequence[Mapping[str, Any]], fichas: M
             raise AjusteInvalido([f"El diseño de este carrusel no tiene la paleta «{cuerpo['variante']}»."])
         limpio["variante"] = {"id": variante["id"], "reemplazos": dict(variante.get("reemplazos") or {})}
     return limpio
+
+
+def validar_textos(
+    crudos: Any, eventos: Sequence[Mapping[str, Any]], ficha: Mapping[str, Any], previos: Sequence[Mapping[str, Any]] = (),
+) -> list[dict]:
+    """Las correcciones de texto a guardar: las `previos` con las nuevas encima, ordenadas. Solo los campos que escribió
+    el redactor y con su límite, igual que al aprobar. Volver a escribir el texto original quita la corrección."""
+    if estado_final(eventos) not in ESTADOS_EXPORTABLES:
+        raise AjusteInvalido(["El texto se corrige aquí cuando la pieza ya está aprobada."], 409)
+    if not isinstance(crudos, list) or not crudos:
+        raise AjusteInvalido(["«textos» tiene que ser una lista con al menos una corrección."])
+    motivos: list[str] = []
+    nuevas = validar_ediciones(crudos, eventos, ficha, motivos)
+    if motivos:
+        raise AjusteInvalido(motivos)
+    vigentes = {(t["slide"], t["campo"]): t["texto"] for t in previos}
+    for crudo in crudos:
+        vigentes.pop((crudo["slide"], crudo["campo"]), None)
+    vigentes.update({(e.slide, e.campo): e.texto_despues for e in nuevas})
+    return [{"slide": s, "campo": c, "texto": t} for (s, c), t in sorted(vigentes.items())]
+
+
+def textos_finales(ejecucion: Any) -> dict[tuple[int, str], str]:
+    """Los textos que se publican: los aprobados con las correcciones hechas después encima."""
+    textos = textos_vigentes(ejecucion.eventos)
+    corregidos = (getattr(ejecucion, "ajustes", None) or {}).get("textos") or []
+    return {**textos, **{(t["slide"], t["campo"]): t["texto"] for t in corregidos}}

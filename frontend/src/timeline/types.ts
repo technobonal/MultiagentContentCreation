@@ -461,6 +461,8 @@ export interface Estado {
   // RM1-d4: las especialidades que el Director creativo ya anotó en el póster (un chip por rol). Opcional en estados viejos.
   readonly notasDirector?: Readonly<Partial<Record<RolDirectorPoster | RolDirectorReel, string>>>;
   readonly ediciones: readonly Edicion[];
+  /** Slides con texto corregido después de aprobar (`ajustesRun.ts`; no viene de los eventos). */
+  readonly corregidos?: readonly number[];
   readonly agentes: Readonly<Record<string, { readonly tipo: string; readonly seq: number }>>;
   readonly slideActivo: number;
   readonly anomalias: readonly Anomalia[];

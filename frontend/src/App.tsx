@@ -26,7 +26,8 @@ import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { esPoster, idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
 import { Lienzo } from "./lienzo/Lienzo.tsx";
-import { conAjustes, estadoConAjustes, useAjustesRun } from "./lienzo/ajustesRun.ts";
+import { conAjustes, estadoConAjustes, estadoConTextos, useAjustesRun } from "./lienzo/ajustesRun.ts";
+import { CorregirTexto } from "./lienzo/CorregirTexto.tsx";
 import { RetocarDiseno } from "./lienzo/RetocarDiseno.tsx";
 import { KiraDice } from "./lienzo/KiraDice.tsx";
 import { MesaAgentes } from "./lienzo/MesaAgentes.tsx";
@@ -72,6 +73,9 @@ const ANCHO_ESTUDIO = 1100;
 const ALTO_LIENZO_MIN = 300;
 // Lo que ocupan las columnas laterales (revisión 340 + equipo 220), los dos huecos (2 × 28) y los márgenes; igual que en style.css.
 const RESERVA_LATERALES = 660;
+// Con los retoques a la vista: revisión 320 + equipo 280 (para poder escribir), huecos 2 × 16, bordes 2 × 12 y la barra
+// de scroll. Las columnas van pegadas a los bordes para que el carrusel sea lo más ancho posible.
+const RESERVA_CON_RETOQUES = 672;
 
 // Texto que se muestra para cada estado de la conexión.
 const ETIQUETA_CONEXION: Record<EstadoConexion, string> = {
@@ -100,6 +104,7 @@ function Pantalla({
   selector,
   escenario,
   equipo,
+  retoques,
 }: {
   reproductor: Reproductor;
   idiomaGuia: IdiomaFase;
@@ -119,6 +124,8 @@ function Pantalla({
   selector?: ReactNode;
   escenario?: ReactNode;
   equipo?: ReactNode;
+  // Los retoques de la pieza aprobada (letras, paleta y textos). Viven arriba: la descarga y el Reel también los usan.
+  retoques?: ReturnType<typeof useAjustesRun>;
 }) {
   const vista = useReproductor(reproductor);
   // Silencio largo en vivo tras el director de arte: el que trabaja es el revisor (suele esperar cupo de Groq).
@@ -127,7 +134,7 @@ function Pantalla({
   // La plantilla la decide el run (evento plantilla_elegida); mientras no llega, la de por defecto.
   // Con el carrusel aprobado, la persona puede cambiar el efecto de las letras (ajustes del run, aparte de los eventos).
   const aprobado = vista.estado.final?.estado_final.startsWith("aprobada") ?? false;
-  const { ajustes, error: errorAjustes, cambiar } = useAjustesRun(runId, aprobado);
+  const ajustes = retoques?.ajustes ?? null;
   const { svg, error: errorSvg } = usePlantilla(
     vista.estado.plantilla?.plantilla_id,
     conAjustes(eleccionDelRun(vista.estado.plantilla), ajustes),
@@ -167,6 +174,9 @@ function Pantalla({
   const poster = esPoster(vista.estado);
   // PO1-c5: con «Reel» solo no hay miniaturas ni slides que tocar: solo el Reel.
   const reelSolo = vista.estado.run?.reel === "principal";
+  // La columna se queda ancha también en la pestaña del Reel: al cambiar de pieza nada se corre.
+  const conRetoques = aprobado && ajustes !== null && retoques !== undefined && !reelSolo;
+  const retocar = conRetoques && !escenario;
   useLayoutEffect(() => {
     const el = raiz.current;
     if (!el) return;
@@ -183,7 +193,7 @@ function Pantalla({
       // Y el ancho: el lienzo (4:5) nunca invade la tarjeta de la izquierda ni los agentes.
       // Se mide con innerWidth (igual que el 100vw del CSS): no cambia cuando aparece la barra de scroll,
       // así el lienzo no entra en un vaivén crecer → barra → achicar → sin barra (titileo).
-      const porAncho = Math.floor((window.innerWidth - RESERVA_LATERALES) / 0.8);
+      const porAncho = Math.floor((window.innerWidth - (conRetoques ? RESERVA_CON_RETOQUES : RESERVA_LATERALES)) / 0.8);
       const alto = `${Math.min(porAlto, porAncho)}px`;
       if (el.style.getPropertyValue("--alto-lienzo") !== alto) el.style.setProperty("--alto-lienzo", alto);
     };
@@ -196,13 +206,14 @@ function Pantalla({
       window.removeEventListener("resize", calcular);
       observador.disconnect();
     };
-  }, []);
+  }, [conRetoques]);
 
   return (
     // T3 «estudio»: izquierda «Revisión» (el slide tocado y la aprobación), centro «Carrusel» (lienzo, miniaturas y
     // controles, siempre juntos y sin scroll), derecha «Equipo» (los agentes en vertical, en el orden del proceso).
     // En pantallas angostas se apilan: carrusel, equipo, revisión.
     <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={poster ? "poster" : reelSolo ? "reel" : undefined}
+      data-retocar={conRetoques ? "" : undefined}
       data-fase={vista.estado.final ? "final" : vista.estado.revision ? "decidir" : undefined}>
       {arriba && <div className="estudio-arriba">{arriba}</div>}
       <div className="columna-revision">
@@ -214,16 +225,6 @@ function Pantalla({
           !vista.estado.final && !poster && !reelSolo && <p className="revision-pista">Toca una miniatura para revisar ese slide.</p>
         )}
         {lateral}
-        {/* En la pestaña del Reel no va: cambiaba las letras del carrusel, que ahí no se ve (el Reel tiene las suyas). */}
-        {aprobado && ajustes && !escenario && !poster && !reelSolo && vista.estado.plantilla && (
-          <RetocarDiseno
-            plantillaId={vista.estado.plantilla.plantilla_id}
-            efecto={ajustes.efecto ?? vista.estado.plantilla.efecto ?? "ninguno"}
-            variante={ajustes.variante?.id ?? vista.estado.plantilla.variante?.id ?? null}
-            error={errorAjustes}
-            onCambiar={(c) => void cambiar(c)}
-          />
-        )}
         {slideManual === null && vista.estado.final && !escenario && !poster && !reelSolo && (
           <p className="revision-pista">Toca una miniatura para revisar ese slide.</p>
         )}
@@ -342,6 +343,29 @@ function Pantalla({
       {equipo ?? <MesaAgentes estado={vista.estado} idioma={idioma} relevo={relevo} />}
       <KiraDice estado={vista.estado} idioma={idioma} />
 
+      {/* Retocar la pieza aprobada (idea de Frank): a la izquierda se publica, al centro se mira y acá se ajusta, viendo
+          el cambio al lado. En la pestaña del Reel no va: cambiaría el carrusel, que ahí no se ve. */}
+      {retocar && (
+        <section className="retoques" aria-label="Ajusta tu pieza">
+          <h2 className="retoques-titulo">Ajusta tu pieza</h2>
+          <CorregirTexto
+            aprobado={vista.estado}
+            corregidos={ajustes?.textos ?? []}
+            slide={slideManual}
+            onVerSlide={setManual}
+            onGuardar={retoques.corregir}
+          />
+          {!poster && vista.estado.plantilla && (
+            <RetocarDiseno
+              plantillaId={vista.estado.plantilla.plantilla_id}
+              efecto={ajustes?.efecto ?? vista.estado.plantilla.efecto ?? "ninguno"}
+              variante={ajustes?.variante?.id ?? vista.estado.plantilla.variante?.id ?? null}
+              error={retoques.error}
+              onCambiar={(c) => void retoques.cambiar(c)}
+            />
+          )}
+        </section>
+      )}
       </div>
     </div>
   );
@@ -423,7 +447,10 @@ function PantallaServidor({
 }) {
   const vivo = useEnVivo(fuente);
   // El estado del reductor decide si hay que pedir una aprobación a la persona.
-  const estado = useReproductor(fuente).estado;
+  const recibido = useReproductor(fuente).estado;
+  // Con la pieza aprobada, lo que se descarga, se imprime y va al Reel lleva los textos corregidos después.
+  const retoques = useAjustesRun(runId, recibido.final?.estado_final.startsWith("aprobada") ?? false);
+  const estado = useMemo(() => estadoConTextos(recibido, retoques.ajustes), [recibido, retoques.ajustes]);
   // Con el buffer vacío todavía no hay guía de la cual sacar el idioma.
   const idiomaGuia: IdiomaFase = vivo.eventos.length === 0 ? "es" : idiomaDeGuia(vivo.eventos);
   // UX Paso 2: el slide en revisión vive acá para que la barra de decisión pueda saltar a un slide rojo.
@@ -496,6 +523,7 @@ function PantallaServidor({
       runId={runId}
       slideManual={slideManual}
       onVerSlide={setManual}
+      retoques={retoques}
       arriba={
         <>
           {/* UX3: «Conectada» y «Finalizada» son ruido técnico, y el error tiene su propio aviso: solo se avisa la espera. */}
@@ -579,6 +607,8 @@ function PantallaServidor({
           )}
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
           <PanelDescarga
+            // Al corregir un texto, el Reel automático se rehace: la fila tiene que volver a preguntar cómo va.
+            key={JSON.stringify(retoques.ajustes?.textos ?? [])}
             estado={estado}
             runId={runId}
             alHacerReel={

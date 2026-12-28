@@ -54,6 +54,7 @@ export function ReporteImpresion({ estado, destino }: { estado: Estado; destino:
               {s.textos.map((t) => (
                 <p key={t}>{t}</p>
               ))}
+              {s.corregido && <p><em>✎ Texto corregido por la persona después de aprobar: no se volvió a comprobar con el documento.</em></p>}
               {s.afirmaciones.length > 0 && (
                 <ul>
                   {s.afirmaciones.map((a) => (
