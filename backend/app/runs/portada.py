@@ -16,10 +16,10 @@ from app.almacen import Almacen
 from app.runs import persistencia
 from app.runs.aprobacion import textos_vigentes
 
-TOPE_MEMORIA = 200
+TOPE_MEMORIA = 60  # con sus eventos: así abrir una pieza que se vio en la galería no vuelve a la nube
 _DE_TODA_LA_PIEZA = {"run_iniciada", "plantilla_elegida", "escribir_texto", "corregir", "editada"}
 _DEL_PRIMERO = {"colocar_fondo", "colocar_imagen"}
-_memoria: OrderedDict[str, dict] = OrderedDict()  # run_id -> {"dueno", "portada", "imagenes"}
+_memoria: OrderedDict[str, dict] = OrderedDict()  # run_id -> ficha (`leer_guardada`)
 
 
 def armar(entrada: Mapping[str, Any], eventos: Sequence[Mapping[str, Any]], ajustes: Mapping[str, Any]) -> dict:
@@ -39,7 +39,7 @@ def armar(entrada: Mapping[str, Any], eventos: Sequence[Mapping[str, Any]], ajus
 
 
 def leer_guardada(almacen: Almacen, run_id: str) -> dict | None:
-    """`{"dueno", "portada", "imagenes"}` de un run guardado, o None si no existe o está dañado. No lee las fotos."""
+    """`{"dueno", "portada", "imagenes", "eventos", "terminada"}` de un run guardado, o None si no existe o está dañado. No lee las fotos."""
     if run_id in _memoria:
         _memoria.move_to_end(run_id)
         return _memoria[run_id]
@@ -54,8 +54,10 @@ def leer_guardada(almacen: Almacen, run_id: str) -> dict | None:
         "dueno": datos.get("dueno") or "local",
         "portada": armar(datos.get("entrada") or {}, datos.get("eventos") or [], datos.get("ajustes") or {}),
         "imagenes": dict(datos.get("imagenes") or {}),
+        "eventos": list(datos.get("eventos") or []),
+        "terminada": datos.get("estado") == "terminada",
     }
-    if datos.get("estado") == "terminada":  # uno abierto todavía puede cambiar
+    if ficha["terminada"]:  # uno abierto todavía puede cambiar
         _memoria[run_id] = ficha
         while len(_memoria) > TOPE_MEMORIA:
             _memoria.popitem(last=False)

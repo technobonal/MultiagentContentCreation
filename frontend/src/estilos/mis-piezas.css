@@ -219,3 +219,23 @@
     animation: none;
   }
 }
+
+/* Al abrir una pieza: su portada en el lugar del lienzo hasta que llegan los eventos. */
+.abriendo-pieza {
+  display: grid;
+  justify-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-5) 0;
+  color: var(--texto-tenue);
+  animation: abriendo-entra 0.25s ease 0.15s backwards;
+}
+
+.abriendo-pieza .pieza-portada {
+  width: min(420px, 100%);
+}
+
+@keyframes abriendo-entra {
+  from {
+    opacity: 0;
+  }
+}

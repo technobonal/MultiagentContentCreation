@@ -8,6 +8,7 @@ import asyncio
 import re
 import time
 from functools import partial
+from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -795,8 +796,15 @@ async def eventos_de_run(
     elif desde is not None:
         desde_seq = desde
 
-    # Primero se busca entre las ejecuciones vivas; si no está, entre las grabaciones.
-    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
+    # Una pieza terminada que no está en memoria: los textos salen ya y las fotos se traen mientras tanto (las pide el
+    # lienzo aparte). Esperar todo junto dejaba el lienzo vacío varios instantes.
+    ficha = await _guardado_de(run_id, request, registro)
+    if ficha is not None and ficha["terminada"]:
+        registro.precargar(run_id)
+        ejecucion = SimpleNamespace(eventos=ficha["eventos"], estado=EstadoRun.TERMINADA, fallo=None)
+    else:
+        # Primero se busca entre las ejecuciones vivas; si no está, entre las grabaciones.
+        ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is not None:
         # Reconexión sin nada pendiente: 204 solo si la ejecución TERMINÓ; en curso hay que esperar
         # y una fallida debe volver a entregar su error (no lleva id y pudo perderse).

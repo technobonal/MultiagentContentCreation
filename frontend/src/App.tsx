@@ -13,6 +13,8 @@ import { AvisoVencimientos } from "./video/AvisoVencimientos.tsx";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
+import { AbriendoPieza } from "./generar/AbriendoPieza.tsx";
+import { portadaVista } from "./generar/portada.ts";
 import { MisCarruseles } from "./generar/MisCarruseles.tsx";
 import type { Propuesta } from "./generar/ideas.ts";
 import { HASH_EJEMPLO, hashDeRun, runDeHash, runExiste } from "./generar/navegacion.ts";
@@ -82,7 +84,7 @@ const RESERVA_CON_RETOQUES = 672;
 
 // Texto que se muestra para cada estado de la conexión.
 const ETIQUETA_CONEXION: Record<EstadoConexion, string> = {
-  conectando: "Conectando…",
+  conectando: "Abriendo tu pieza…",
   abierta: "Conectada",
   reconectando: "Reconectando…",
   cerrada: "Finalizada",
@@ -532,6 +534,10 @@ function PantallaServidor({
     setRecienAprobada(true);
   };
   const cerrarEstreno = () => setRecienAprobada(false);
+
+  // Viene de «Mis piezas»: su portada ya está en el navegador, así que se ve algo desde el primer momento.
+  const portada = portadaVista(runId);
+  if (portada && vivo.eventos.length === 0 && vivo.conexion !== "error") return <AbriendoPieza portada={portada} />;
 
   // Aprobación humana (lateral): solo aparece mientras el run espera la decisión (y deja un aviso si se editó algo).
   return (

@@ -19,13 +19,19 @@ export interface Portada {
   readonly ajustes: AjustesRun;
 }
 
+// Las que ya mostró la galería: al abrir una pieza se ve su portada mientras llega el resto (`AbriendoPieza`).
+const vistas = new Map<string, Portada>();
+export const portadaVista = (runId: string): Portada | undefined => vistas.get(runId);
+
 /** null si no se pudo leer: la tarjeta queda con el nombre del documento, sin error en la cara. */
 export async function pedirPortada(runId: string, llamar: typeof fetch = fetch): Promise<Portada | null> {
   try {
     const r = await llamar(`/api/runs/${encodeURIComponent(runId)}/portada`);
     if (!r.ok) return null;
     const p = (await r.json()) as Portada;
-    return Array.isArray(p.eventos) ? p : null;
+    if (!Array.isArray(p.eventos)) return null;
+    vistas.set(runId, p);
+    return p;
   } catch {
     return null;
   }

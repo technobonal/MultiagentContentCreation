@@ -325,6 +325,7 @@ class RegistroRuns:
         # Corutina que retoma la espera de la decisión de un run recuperado (None = ninguno se reanuda).
         self.al_reanudar: Callable[[Ejecucion], Coroutine] | None = None
         self._runs: dict[str, Ejecucion] = {}  # en orden de creación
+        self._cargando: dict[str, asyncio.Task] = {}  # run_id -> lectura en curso del almacén (una sola por run)
         self._tareas: set[asyncio.Task] = set()  # referencia fuerte: si no, el recolector las borra
         self._guardados: set[asyncio.Task] = set()  # escrituras en curso: al apagar se esperan, no se cancelan
 
@@ -371,6 +372,24 @@ class RegistroRuns:
         ejecucion = self._runs.get(run_id)
         if ejecucion is not None or self.almacen is None:
             return ejecucion
+        # Abrir una pieza hace varios pedidos juntos (eventos, informe, ajustes): comparten una sola lectura.
+        tarea = self.precargar(run_id)
+        return await asyncio.shield(tarea)  # si un pedido se corta, los demás siguen esperando la misma
+
+    def precargar(self, run_id: str) -> asyncio.Task:
+        """Empieza a traer el run del almacén (o devuelve la lectura que ya está en curso)."""
+        tarea = self._cargando.get(run_id)
+        if tarea is None:
+            tarea = self._cargando[run_id] = asyncio.create_task(self._cargar(run_id))
+
+            def soltar(t: asyncio.Task) -> None:
+                self._cargando.pop(run_id, None)
+                if not t.cancelled():
+                    t.exception()  # nadie la esperaba: el próximo pedido vuelve a intentar y ahí se informa
+            tarea.add_done_callback(soltar)
+        return tarea
+
+    async def _cargar(self, run_id: str) -> Ejecucion | None:
         try:
             datos = await asyncio.to_thread(persistencia.leer, self.almacen, run_id)
         except AlmacenError:  # almacén caído: la API responde 503 (el run puede existir; decir «no existe» asusta)

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 
 from app.almacen import Almacen, AlmacenError
 
@@ -73,13 +74,16 @@ def leer(almacen: Almacen, run_id: str) -> dict | None:
         return None
     if datos.get("version") != VERSION or datos.get("run_id") != run_id:
         return None
-    imagenes = {}
-    for referencia, mime in (datos.get("imagenes") or {}).items():
+    tipos = datos.get("imagenes") or {}
+
+    def bajar(referencia: str) -> bytes | None:
         try:
-            contenido = almacen.leer(clave_imagen(run_id, referencia))
+            return almacen.leer(clave_imagen(run_id, referencia))
         except (AlmacenError, ValueError):
-            contenido = None
-        if contenido is not None:
-            imagenes[referencia] = (contenido, mime)
-    datos["imagenes_datos"] = imagenes
+            return None
+
+    # Todas a la vez: de a una, abrir una pieza de la nube esperaba la suma de sus fotos.
+    with ThreadPoolExecutor(max_workers=8) as grupo:
+        contenidos = list(grupo.map(bajar, tipos))
+    datos["imagenes_datos"] = {r: (c, tipos[r]) for r, c in zip(tipos, contenidos) if c is not None}
     return datos

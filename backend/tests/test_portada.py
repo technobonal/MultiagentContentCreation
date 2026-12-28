@@ -1,5 +1,6 @@
 """E3 · La portada de una pieza para «Mis piezas»: qué trae, de quién es y que no carga el run entero."""
 import asyncio
+import threading
 
 import pytest
 
@@ -7,7 +8,7 @@ from app.almacen.local import AlmacenLocal
 from app.runs import persistencia, portada
 from tests.test_rutas import ajustes, cliente_http, registro  # noqa: F401
 
-EVENTOS = [
+_CRUDOS = [
     {"tipo": "run_iniciada", "payload": {"pieza": "poster"}},
     {"tipo": "brief_emitido", "payload": {}},
     {"tipo": "plantilla_elegida", "payload": {"plantilla_id": "p"}},
@@ -19,6 +20,7 @@ EVENTOS = [
     {"tipo": "escribir_texto", "slide": 2, "payload": {"campo": "titulo", "texto": "Dos"}},
     {"tipo": "verificacion_fidelidad", "slide": 1, "payload": {}},
 ]
+EVENTOS = [{"seq": i, **e} for i, e in enumerate(_CRUDOS, 1)]
 
 
 @pytest.fixture(autouse=True)
@@ -87,3 +89,47 @@ def test_solo_recuerda_las_terminadas_y_olvida_al_retocar_o_borrar_la_cuenta(tmp
     portada.olvidar("run_cerrada2")
     portada.olvidar_de("ana")
     assert not portada._memoria
+
+
+class _Lento(AlmacenLocal):
+    """Cuenta las lecturas y hace esperar las fotos hasta que se lo digan."""
+
+    def __init__(self, base):
+        super().__init__(base)
+        self.leidas, self.fotos = [], threading.Event()
+
+    def leer(self, clave):
+        self.leidas.append(clave)
+        if "/imagenes/" in clave:
+            self.fotos.wait(5)
+        return super().leer(clave)
+
+
+def test_abrir_una_terminada_manda_los_eventos_sin_esperar_las_fotos(registro, tmp_path):  # noqa: F811
+    registro.almacen = almacen = _Lento(tmp_path)
+    _guardar(almacen)
+
+    async def abrir():
+        async with cliente_http() as c:
+            r = await asyncio.wait_for(c.get("/api/runs/run_abc12345/eventos"), 3)
+            assert registro.en_memoria() == []  # las fotos siguen en camino
+            almacen.fotos.set()
+            await registro.obtener_o_cargar("run_abc12345")
+            return r
+
+    r = asyncio.run(abrir())
+    assert r.status_code == 200 and '"Hola"' in r.text
+    assert registro.obtener("run_abc12345").obtener_imagen("f.png") == (b"foto", "image/png")
+
+
+def test_los_pedidos_juntos_comparten_una_sola_lectura(registro, tmp_path):  # noqa: F811
+    registro.almacen = almacen = _Lento(tmp_path)
+    almacen.fotos.set()
+    _guardar(almacen)
+
+    async def juntos():
+        return await asyncio.gather(*(registro.obtener_o_cargar("run_abc12345") for _ in range(4)))
+
+    uno, *otros = asyncio.run(juntos())
+    assert all(o is uno for o in otros)
+    assert almacen.leidas.count("runs/run_abc12345/run.json") == 1
