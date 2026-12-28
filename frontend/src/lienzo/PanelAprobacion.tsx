@@ -41,12 +41,15 @@ export function PanelAprobacion({
   runId,
   slideActivo,
   onIrSlide,
+  onAprobada,
 }: {
   estado: Estado;
   runId: string;
   // UX Paso 2: para que el semáforo de la barra salte a un slide y lo resalte. Opcional (p. ej. en tests).
   slideActivo?: number | null;
   onIrSlide?: (slide: number) => void;
+  // E2: la persona aprobó aquí y ahora (no es una pieza vieja que se reabre).
+  onAprobada?: () => void;
 }) {
   const [comentario, setComentario] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -171,13 +174,13 @@ export function PanelAprobacion({
   // Sin informe no se sabe si hay visto bueno: no se ofrece aprobar. Sin ediciones aquí, solo el rojo pide excepción.
   const enRojo = informe ? necesitaExcepcion(informe, 0) : false;
 
-  async function decidir(cuerpo: CuerpoDecision | CuerpoRechazo) {
+  async function decidir(cuerpo: CuerpoDecision | CuerpoRechazo, alSalirBien?: () => void) {
     setEnviando(true);
     setMotivos([]);
     const r = await enviarAprobacion(runId, cuerpo);
     setEnviando(false);
     // Si salió bien no hay nada más que hacer: el SSE trae `aprobada` y el panel se reemplaza solo.
-    if (r.ok) return;
+    if (r.ok) return alSalirBien?.();
     setMotivos(r.motivos);
     // El semáforo pudo cambiar desde que se cargó (una re-verificación): se vuelve a pedir para decidir con lo actual.
     const actual = await pedirInforme(runId);
@@ -444,7 +447,7 @@ export function PanelAprobacion({
               className={enRojo ? "boton boton--secundaria boton-sin-arreglar" : "boton boton--decision boton--grande"}
               aria-busy={enviando}
               disabled={trabajando || !informe || (enRojo && excepcion.trim() === "")}
-              onClick={() => void decidir(cuerpoDecision(estado, {}, comentario, enRojo ? excepcion : ""))}
+              onClick={() => void decidir(cuerpoDecision(estado, {}, comentario, enRojo ? excepcion : ""), onAprobada)}
             >
               {enviando ? "Enviando…" : enRojo ? "Aprobar sin arreglar" : aprobar}
             </button>

@@ -1,0 +1,202 @@
+/* E2 · El estreno al aprobar: la pieza en un teléfono, Kira con el sello y las descargas a la vista. */
+.estreno-pieza {
+  width: min(880px, 100vw - 2 * var(--esp-4));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--esp-4));
+  padding: 0;
+  overflow: hidden auto;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(150deg, #1b1440, #0f1a33 55%, #0c2a3a);
+  color: var(--texto);
+}
+
+.estreno-pieza[open] {
+  animation: estreno-entra 520ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+.estreno-pieza::backdrop {
+  background: rgb(5 7 14 / 0.78);
+}
+
+.estreno-hoja {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--esp-6, 32px);
+  padding: 32px;
+}
+
+.estreno-cerrar {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 12px;
+}
+
+.estreno-telefono {
+  justify-self: center;
+  width: min(100%, 340px, (100dvh - 200px) * 0.8);
+  padding: 10px 10px 4px;
+  border-radius: 28px;
+  background: #05070e;
+}
+
+.estreno-pista {
+  display: flex;
+  overflow-x: auto;
+  border-radius: 20px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.estreno-pista .miniatura {
+  flex: 0 0 100%;
+  border: 0;
+  border-radius: 0;
+  scroll-snap-align: start;
+}
+
+.estreno-pista .miniatura:focus-visible {
+  outline-offset: -4px;
+}
+
+.estreno-pista .miniatura-numero {
+  display: none;
+}
+
+.estreno-puntos {
+  display: flex;
+  justify-content: center;
+}
+
+/* El punto se ve chico, pero se toca en un área cómoda para el dedo. */
+.estreno-puntos button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-width: 0;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.estreno-puntos button::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.32);
+  content: "";
+  transition: width 200ms ease, background 200ms ease;
+}
+
+.estreno-puntos button[aria-current]::before {
+  width: 20px;
+  background: linear-gradient(90deg, #ff4d9d, #8b5cf6);
+}
+
+.estreno-texto {
+  display: grid;
+  justify-items: center;
+  gap: var(--esp-3);
+  text-align: center;
+}
+
+.estreno-texto > * {
+  margin: 0;
+}
+
+.estreno-kira {
+  height: 132px;
+  animation: estreno-kira 700ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+
+.estreno-texto h2 {
+  background: linear-gradient(90deg, #ff8abf, #b9a2ff 50%, #6fe3f5);
+  background-clip: text;
+  color: transparent;
+  font-size: 1.9rem;
+  line-height: 1.15;
+}
+
+.estreno-acciones {
+  display: grid;
+  gap: var(--esp-2);
+  width: min(100%, 320px);
+}
+
+.estreno-acciones .boton {
+  min-height: 48px;
+}
+
+.estreno-nota {
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+/* Una sola ráfaga: cada papelito sale con su columna, su color y su demora. */
+.confeti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confeti i {
+  position: absolute;
+  top: -20px;
+  left: calc(var(--i) * 4.6% + 1%);
+  width: 9px;
+  height: 14px;
+  border-radius: 3px;
+  background: #ff4d9d;
+  animation: confeti-cae 2600ms calc(var(--i) * 53ms) cubic-bezier(0.3, 0.2, 0.6, 1) both;
+}
+
+.confeti i:nth-child(4n + 1) { background: #8b5cf6; }
+.confeti i:nth-child(4n + 2) { background: #22d3ee; border-radius: 50%; }
+.confeti i:nth-child(4n + 3) { background: #4c7dff; }
+.confeti i:nth-child(3n) { animation-duration: 3300ms; }
+
+@keyframes confeti-cae {
+  0% { opacity: 0; transform: translateY(0) rotate(0); }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(24px, 620px) rotate(620deg); }
+}
+
+@keyframes estreno-entra {
+  from { opacity: 0; transform: scale(0.9); }
+}
+
+@keyframes estreno-kira {
+  from { opacity: 0; transform: translateY(30px) rotate(-14deg) scale(0.6); }
+}
+
+@media (max-width: 720px) {
+  .estreno-hoja {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--esp-3);
+    padding: 20px 16px;
+  }
+
+  .estreno-telefono {
+    width: min(100%, (100dvh - 420px) * 0.8);
+    min-width: 200px;
+  }
+
+  .estreno-cerrar { background: rgb(10 13 24 / 0.82); }
+  .estreno-kira { height: 64px; }
+  .estreno-texto { gap: var(--esp-2); }
+  .estreno-texto h2 { font-size: 1.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confeti { display: none; }
+  .estreno-pieza[open],
+  .estreno-kira { animation: none; }
+  .estreno-puntos button::before { transition: none; }
+}

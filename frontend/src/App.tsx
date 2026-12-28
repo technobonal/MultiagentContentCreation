@@ -49,6 +49,7 @@ import { crearFuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 import { AvisoVersion } from "./lienzo/AvisoVersion.tsx";
 import { ReporteImpresion } from "./lienzo/ReporteImpresion.tsx";
 import { EscenarioReel } from "./video/EscenarioReel.tsx";
+import { Estreno, mereceEstreno } from "./lienzo/Estreno.tsx";
 import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
 import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
 import { useEstudioVideo } from "./video/useEstudioVideo.ts";
@@ -106,6 +107,8 @@ function Pantalla({
   escenario,
   equipo,
   retoques,
+  estreno = false,
+  onCerrarEstreno,
 }: {
   reproductor: Reproductor;
   idiomaGuia: IdiomaFase;
@@ -127,6 +130,9 @@ function Pantalla({
   equipo?: ReactNode;
   // Los retoques de la pieza aprobada (letras, paleta y textos). Viven arriba: la descarga y el Reel también los usan.
   retoques?: ReturnType<typeof useAjustesRun>;
+  // E2: la persona acaba de aprobar esta pieza.
+  estreno?: boolean;
+  onCerrarEstreno?: () => void;
 }) {
   const vista = useReproductor(reproductor);
   // Silencio largo en vivo tras el director de arte: el que trabaja es el revisor (suele esperar cupo de Groq).
@@ -326,6 +332,9 @@ function Pantalla({
 
       </div>
 
+      {estreno && onCerrarEstreno && runId && svg && !errorSvg && mereceEstreno(vista.estado) && (
+        <Estreno svg={svg} estado={estadoVista} runId={runId} onCerrar={onCerrarEstreno} />
+      )}
       <div className="columna-equipo">
       {/* Selector del idioma de las etiquetas (letrero, agentes y tarjeta del revisor). */}
       <div className="idioma-fila">
@@ -515,6 +524,14 @@ function PantallaServidor({
     };
   }, [sinNada, runId]);
 
+  // E2 · Se estrena una vez, al aprobar; reabrir la pieza no lo repite.
+  const [recienAprobada, setRecienAprobada] = useState(false);
+  const estrenar = () => {
+    setManual(null);
+    setRecienAprobada(true);
+  };
+  const cerrarEstreno = () => setRecienAprobada(false);
+
   // Aprobación humana (lateral): solo aparece mientras el run espera la decisión (y deja un aviso si se editó algo).
   return (
     <Pantalla
@@ -525,6 +542,8 @@ function PantallaServidor({
       slideManual={slideManual}
       onVerSlide={setManual}
       retoques={retoques}
+      estreno={recienAprobada}
+      onCerrarEstreno={cerrarEstreno}
       arriba={
         <>
           {/* UX3: «Conectada» y «Finalizada» son ruido técnico, y el error tiene su propio aviso: solo se avisa la espera. */}
@@ -626,7 +645,7 @@ function PantallaServidor({
               Mira cómo se arma tu Reel: la aprobación aparece cuando se estrena.
             </p>
           ) : (
-            <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} />
+            <PanelAprobacion estado={estado} runId={runId} slideActivo={slideManual} onIrSlide={setManual} onAprobada={estrenar} />
           )}
           {/* Control del slide terminado: mide el dibujo real de cada slide y avisa al semáforo. */}
           <ControlDibujo estado={estado} runId={runId} />
