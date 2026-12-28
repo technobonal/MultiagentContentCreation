@@ -14,7 +14,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
 import { MisCarruseles } from "./generar/MisCarruseles.tsx";
-import { hashDeRun, runDeHash, runExiste } from "./generar/navegacion.ts";
+import { HASH_EJEMPLO, hashDeRun, runDeHash, runExiste } from "./generar/navegacion.ts";
 import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
 import { Marca } from "./cuenta/Marca.tsx";
 import type { SesionApp } from "./cuenta/Puerta.tsx";
@@ -54,6 +54,7 @@ import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza
 import { useEstudioVideo } from "./video/useEstudioVideo.ts";
 import { ReelAPedido } from "./video/ReelAPedido.tsx";
 import { LetrasDelReel } from "./generar/PasoVideo.tsx";
+import { GRABACION_EJEMPLO, TarjetaEjemplo } from "./generar/Ejemplo.tsx";
 import { conLetraReel, conPedido, type EtapaReel, type LetraReel, type PedidoReel } from "./video/reelAPedido.ts";
 
 import { revisarVersion } from "./lib/version.ts";
@@ -637,11 +638,11 @@ function PantallaServidor({
   );
 }
 
-/** El run de la dirección (`#/run/<id>`), siempre al día con el botón «atrás» y con los enlaces guardados. */
-function useRunDeLaDireccion(): [string, (id: string) => void] {
-  const [run, setRun] = useState(() => runDeHash(window.location.hash));
+/** El run de la dirección (`#/run/<id>`), siempre al día con el botón «atrás» y con los enlaces guardados. `ejemplo`: E1. */
+function useRunDeLaDireccion(): [string, (id: string) => void, boolean] {
+  const [direccion, setDireccion] = useState(() => window.location.hash);
   useEffect(() => {
-    const alCambiar = () => setRun(runDeHash(window.location.hash));
+    const alCambiar = () => setDireccion(window.location.hash);
     window.addEventListener("hashchange", alCambiar);
     return () => window.removeEventListener("hashchange", alCambiar);
   }, []);
@@ -650,17 +651,50 @@ function useRunDeLaDireccion(): [string, (id: string) => void] {
     window.location.hash = hashDeRun(id);
     window.scrollTo({ top: 0 });
   };
-  return [run, ir];
+  return [runDeHash(direccion), ir, direccion === HASH_EJEMPLO];
 }
 
 // Modo "Servidor" (T1): dos pantallas. «Crear» = el formulario; «Construcción» = el run en vivo, con su dirección.
 function ModoServidor() {
-  const [runActivo, irARun] = useRunDeLaDireccion();
+  const [runActivo, irARun, ejemplo] = useRunDeLaDireccion();
+  if (ejemplo) return <PantallaEjemplo onCrear={() => irARun("")} />;
   return runActivo === "" ? (
     <PantallaCrear onIniciado={irARun} />
   ) : (
     <PantallaConstruccion key={runActivo} runId={runActivo} onNuevo={() => irARun("")} />
   );
+}
+
+// E1 · El ejemplo de un toque: la misma pantalla de construcción, con una grabación en lugar del servidor.
+function PantallaEjemplo({ onCrear }: { onCrear: () => void }) {
+  const [reproductor, setReproductor] = useState<Reproductor | null>(null);
+  useEffect(() => {
+    const creado = crearReproductor(cargarGrabacion(GRABACION_EJEMPLO).eventos);
+    setReproductor(creado);
+    window.scrollTo({ top: 0 });
+    creado.reproducir(); // ya lo pidió al tocar «Mira un ejemplo»
+    return () => creado.destruir();
+  }, []);
+  return (
+    <>
+      <div className="barra-construccion">
+        <button type="button" className="boton boton--sutil boton-volver" onClick={onCrear}>
+          <span aria-hidden="true">←</span> Volver
+        </button>
+        <span className="run-actual">Ejemplo</span>
+      </div>
+      {reproductor && <Pantalla reproductor={reproductor} idiomaGuia="es" lateral={<RelatoEjemplo reproductor={reproductor} onCrear={onCrear} />} />}
+    </>
+  );
+}
+
+function RelatoEjemplo({ reproductor, onCrear }: { reproductor: Reproductor; onCrear: () => void }) {
+  const { estado } = useReproductor(reproductor);
+  const repetir = () => {
+    reproductor.reiniciar();
+    reproductor.reproducir();
+  };
+  return <TarjetaEjemplo estado={estado} onCrear={onCrear} onRepetir={repetir} />;
 }
 
 // Pantalla «Crear»: elegir fuente, plantilla e idioma y apretar ▶; debajo, «Mis carruseles» para abrir uno anterior.

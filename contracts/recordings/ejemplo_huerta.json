@@ -1,0 +1,802 @@
+{
+  "$comment": "Secuencia grabada (origen 'grabado') del ejemplo de un toque. Generada por gen_grabacion_ejemplo.py; no editar a mano.",
+  "version": "0.1",
+  "descripcion": "Un carrusel completo sobre una huerta de balcón: el redactor inventa una cifra, el revisor la atrapa con la cita y se corrige.",
+  "run_id": "run_ejemplo_huerta",
+  "fuente_ref": "ejemplo_huerta.fuente.txt",
+  "eventos": [
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 1,
+      "timestamp": "2026-12-28T10:00:00-03:00",
+      "origen": "grabado",
+      "agente": "sistema",
+      "tipo": "run_iniciada",
+      "payload": {
+        "entrada_ref": "ejemplo_huerta.fuente.txt",
+        "plataforma": "instagram",
+        "idioma_salida": "es",
+        "num_slides": 6,
+        "verificacion": "verificada",
+        "fuente": {
+          "tipo": "documento",
+          "atribucion": "Texto de ejemplo de Fidalia",
+          "licencia": "Propio"
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 2,
+      "timestamp": "2026-12-28T10:00:00.600000-03:00",
+      "origen": "grabado",
+      "agente": "sistema",
+      "tipo": "fuente_indexada",
+      "payload": {
+        "num_fragmentos": 5,
+        "num_caracteres": 463,
+        "sha256": "f6d908901ceb07e861db343507b37371d472786b622e6cc7d38fec87c84f057b"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 3,
+      "timestamp": "2026-12-28T10:00:01.800000-03:00",
+      "origen": "grabado",
+      "agente": "estratega",
+      "tipo": "brief_emitido",
+      "payload": {
+        "angulo": "Una huerta de balcón que cualquiera puede empezar este fin de semana",
+        "tono": "Cercano y práctico",
+        "num_slides": 6,
+        "tipo_mensaje": "lista_de_pasos",
+        "roles": [
+          "gancho",
+          "segundo_gancho",
+          "desarrollo",
+          "desarrollo",
+          "cierre",
+          "fuentes"
+        ]
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 4,
+      "timestamp": "2026-12-28T10:00:02.800000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "plantilla_elegida",
+      "payload": {
+        "plantilla_id": "ig_carrusel_pasos_kira_6slides",
+        "modo": "auto",
+        "motivo": "Un tema cercano, con una cifra para destacar",
+        "confianza": 0.94,
+        "moldes": [
+          {
+            "slide": 3,
+            "molde": "dato"
+          }
+        ],
+        "efecto": "inflado",
+        "tamano_letra": "grande",
+        "variante": {
+          "id": "cielo",
+          "reemplazos": {}
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 5,
+      "timestamp": "2026-12-28T10:00:03.800000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 1,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Tu primera huerta cabe en el balcón"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 6,
+      "timestamp": "2026-12-28T10:00:04.300000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 1,
+      "payload": {
+        "campo": "subtitulo",
+        "texto": "Tres plantas y un poco de sol"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 7,
+      "timestamp": "2026-12-28T10:00:04.700000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "colocar_fondo",
+      "slide": 1,
+      "payload": {
+        "fondo": {
+          "tipo": "color",
+          "valor": "#3FD3EA"
+        },
+        "disposicion": {
+          "id": "sin_foto",
+          "elementos": [
+            {
+              "campo": "titulo",
+              "y": 300,
+              "alto": 330
+            },
+            {
+              "campo": "subtitulo",
+              "y": 700,
+              "alto": 150
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 8,
+      "timestamp": "2026-12-28T10:00:05.600000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Tu primera huerta cabe en el balcón"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 9,
+      "timestamp": "2026-12-28T10:00:06.500000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 1,
+      "payload": {
+        "campo": "subtitulo",
+        "texto": "Tres plantas y un poco de sol"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 10,
+      "timestamp": "2026-12-28T10:00:07.500000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 2,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Empieza con tres plantas"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 11,
+      "timestamp": "2026-12-28T10:00:08-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 2,
+      "payload": {
+        "campo": "cuerpo",
+        "texto": "Albahaca, menta y tomate cherry: las tres crecen bien en maceta."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 12,
+      "timestamp": "2026-12-28T10:00:08.400000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "colocar_fondo",
+      "slide": 2,
+      "payload": {
+        "fondo": {
+          "tipo": "color",
+          "valor": "#3FD3EA"
+        },
+        "disposicion": {
+          "id": "sin_foto",
+          "elementos": [
+            {
+              "campo": "titulo",
+              "y": 440,
+              "alto": 210
+            },
+            {
+              "campo": "cuerpo",
+              "y": 690,
+              "alto": 200
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 13,
+      "timestamp": "2026-12-28T10:00:09.300000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 2,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Empieza con tres plantas"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 14,
+      "timestamp": "2026-12-28T10:00:10.200000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 2,
+      "payload": {
+        "campo": "cuerpo",
+        "texto": "Albahaca, menta y tomate cherry: las tres crecen bien en maceta."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 15,
+      "timestamp": "2026-12-28T10:00:11.200000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 3,
+      "payload": {
+        "campo": "numero",
+        "texto": "12"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 16,
+      "timestamp": "2026-12-28T10:00:11.700000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 3,
+      "payload": {
+        "campo": "titulo",
+        "texto": "horas de sol al día"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 17,
+      "timestamp": "2026-12-28T10:00:12.200000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 3,
+      "payload": {
+        "campo": "cuerpo",
+        "texto": "La albahaca necesita al menos 12 horas de sol al día."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 18,
+      "timestamp": "2026-12-28T10:00:12.600000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "colocar_fondo",
+      "slide": 3,
+      "payload": {
+        "fondo": {
+          "tipo": "color",
+          "valor": "#3FD3EA"
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 19,
+      "timestamp": "2026-12-28T10:00:13.500000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 3,
+      "payload": {
+        "campo": "numero",
+        "texto": "12"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 20,
+      "timestamp": "2026-12-28T10:00:14.400000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 3,
+      "payload": {
+        "campo": "titulo",
+        "texto": "horas de sol al día"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 21,
+      "timestamp": "2026-12-28T10:00:15.300000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 3,
+      "payload": {
+        "campo": "cuerpo",
+        "texto": "La albahaca necesita al menos 12 horas de sol al día."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 22,
+      "timestamp": "2026-12-28T10:00:16.300000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 4,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Riega por la mañana"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 23,
+      "timestamp": "2026-12-28T10:00:16.800000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 4,
+      "payload": {
+        "campo": "cuerpo",
+        "texto": "A esa hora el agua se evapora menos y llega mejor a la raíz."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 24,
+      "timestamp": "2026-12-28T10:00:17.200000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "colocar_fondo",
+      "slide": 4,
+      "payload": {
+        "fondo": {
+          "tipo": "color",
+          "valor": "#3FD3EA"
+        },
+        "disposicion": {
+          "id": "sin_foto",
+          "elementos": [
+            {
+              "campo": "titulo",
+              "y": 425,
+              "alto": 124
+            },
+            {
+              "campo": "cuerpo",
+              "y": 593,
+              "alto": 312
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 25,
+      "timestamp": "2026-12-28T10:00:18.100000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 4,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Riega por la mañana"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 26,
+      "timestamp": "2026-12-28T10:00:19-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 4,
+      "payload": {
+        "campo": "cuerpo",
+        "texto": "A esa hora el agua se evapora menos y llega mejor a la raíz."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 27,
+      "timestamp": "2026-12-28T10:00:20-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 5,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Elige una maceta con agujeros"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 28,
+      "timestamp": "2026-12-28T10:00:20.500000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 5,
+      "payload": {
+        "campo": "cta",
+        "texto": "Guarda esta guía para el fin de semana"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 29,
+      "timestamp": "2026-12-28T10:00:20.900000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "colocar_fondo",
+      "slide": 5,
+      "payload": {
+        "fondo": {
+          "tipo": "color",
+          "valor": "#3FD3EA"
+        },
+        "disposicion": {
+          "id": "sin_foto",
+          "elementos": [
+            {
+              "campo": "titulo",
+              "y": 450,
+              "alto": 124
+            },
+            {
+              "campo": "cta",
+              "y": 670,
+              "alto": 162
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 30,
+      "timestamp": "2026-12-28T10:00:21.800000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 5,
+      "payload": {
+        "campo": "titulo",
+        "texto": "Elige una maceta con agujeros"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 31,
+      "timestamp": "2026-12-28T10:00:22.700000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "escribir_texto",
+      "slide": 5,
+      "payload": {
+        "campo": "cta",
+        "texto": "Guarda esta guía para el fin de semana"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 32,
+      "timestamp": "2026-12-28T10:00:23.900000-03:00",
+      "origen": "grabado",
+      "agente": "revisor",
+      "tipo": "verificacion_fidelidad",
+      "slide": 2,
+      "payload": {
+        "afirmacion_id": "a1",
+        "afirmacion": "Albahaca, menta y tomate cherry crecen bien en maceta.",
+        "clasificacion": "factual",
+        "veredicto": "respaldada",
+        "cita": {
+          "fragmento": "albahaca, menta y tomate cherry. Las tres crecen bien en maceta.",
+          "inicio": 110,
+          "fin": 174
+        },
+        "motivo": "Coincide con el documento."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 33,
+      "timestamp": "2026-12-28T10:00:25.100000-03:00",
+      "origen": "grabado",
+      "agente": "revisor",
+      "tipo": "verificacion_fidelidad",
+      "slide": 3,
+      "payload": {
+        "afirmacion_id": "a2",
+        "afirmacion": "La albahaca necesita al menos 12 horas de sol al día.",
+        "clasificacion": "factual",
+        "veredicto": "contradice",
+        "cita": {
+          "fragmento": "La albahaca necesita al menos 6 horas de sol al día.",
+          "inicio": 176,
+          "fin": 228
+        },
+        "motivo": "El documento dice 6 horas, no 12."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 34,
+      "timestamp": "2026-12-28T10:00:25.900000-03:00",
+      "origen": "grabado",
+      "agente": "revisor",
+      "tipo": "hallazgo_abierto",
+      "slide": 3,
+      "payload": {
+        "hallazgo_id": "h1",
+        "dimension": "fidelidad",
+        "gravedad": "bloqueante",
+        "evidencia": "El documento dice: «La albahaca necesita al menos 6 horas de sol al día.»",
+        "explicacion": "El slide dice 12 horas y el documento dice 6.",
+        "accion": "Usar la cifra del documento.",
+        "responsable": "redactor"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 35,
+      "timestamp": "2026-12-28T10:00:27.700000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 3,
+      "causa": 34,
+      "payload": {
+        "campo": "numero",
+        "texto": "6"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 36,
+      "timestamp": "2026-12-28T10:00:29.500000-03:00",
+      "origen": "grabado",
+      "agente": "redactor",
+      "tipo": "texto_propuesto",
+      "slide": 3,
+      "causa": 34,
+      "payload": {
+        "campo": "cuerpo",
+        "texto": "La albahaca necesita al menos 6 horas de sol al día."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 37,
+      "timestamp": "2026-12-28T10:00:30.500000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "corregir",
+      "slide": 3,
+      "causa": 19,
+      "payload": {
+        "motivo": "Reemplaza la cifra inventada por la del documento",
+        "operacion_nueva": {
+          "tipo": "escribir_texto",
+          "campo": "numero",
+          "texto": "6"
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 38,
+      "timestamp": "2026-12-28T10:00:31.500000-03:00",
+      "origen": "grabado",
+      "agente": "director_arte",
+      "tipo": "corregir",
+      "slide": 3,
+      "causa": 21,
+      "payload": {
+        "motivo": "Reemplaza la cifra inventada por la del documento",
+        "operacion_nueva": {
+          "tipo": "escribir_texto",
+          "campo": "cuerpo",
+          "texto": "La albahaca necesita al menos 6 horas de sol al día."
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 39,
+      "timestamp": "2026-12-28T10:00:32.700000-03:00",
+      "origen": "grabado",
+      "agente": "revisor",
+      "tipo": "verificacion_fidelidad",
+      "slide": 3,
+      "payload": {
+        "afirmacion_id": "a2",
+        "afirmacion": "La albahaca necesita al menos 6 horas de sol al día.",
+        "clasificacion": "factual",
+        "veredicto": "respaldada",
+        "cita": {
+          "fragmento": "La albahaca necesita al menos 6 horas de sol al día.",
+          "inicio": 176,
+          "fin": 228
+        },
+        "motivo": "Coincide con el documento."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 40,
+      "timestamp": "2026-12-28T10:00:33.500000-03:00",
+      "origen": "grabado",
+      "agente": "revisor",
+      "tipo": "hallazgo_corregido",
+      "slide": 3,
+      "causa": 34,
+      "payload": {
+        "hallazgo_id": "h1",
+        "resultado": "corregido",
+        "reevaluacion": "La cifra ya es la del documento."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 41,
+      "timestamp": "2026-12-28T10:00:34.700000-03:00",
+      "origen": "grabado",
+      "agente": "revisor",
+      "tipo": "verificacion_fidelidad",
+      "slide": 4,
+      "payload": {
+        "afirmacion_id": "a3",
+        "afirmacion": "Por la mañana el agua se evapora menos y llega mejor a la raíz.",
+        "clasificacion": "factual",
+        "veredicto": "respaldada",
+        "cita": {
+          "fragmento": "Conviene regar temprano por la mañana. A esa hora el agua se evapora menos y llega mejor a la raíz.",
+          "inicio": 287,
+          "fin": 386
+        },
+        "motivo": "Coincide con el documento."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 42,
+      "timestamp": "2026-12-28T10:00:35.900000-03:00",
+      "origen": "grabado",
+      "agente": "revisor",
+      "tipo": "verificacion_fidelidad",
+      "slide": 5,
+      "payload": {
+        "afirmacion_id": "a4",
+        "afirmacion": "La maceta debe tener agujeros.",
+        "clasificacion": "factual",
+        "veredicto": "respaldada",
+        "cita": {
+          "fragmento": "La maceta debe tener agujeros en la base para que salga el agua que sobra.",
+          "inicio": 388,
+          "fin": 462
+        },
+        "motivo": "Coincide con el documento."
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 43,
+      "timestamp": "2026-12-28T10:00:36.900000-03:00",
+      "origen": "grabado",
+      "agente": "sistema",
+      "tipo": "aprobacion_solicitada",
+      "payload": {
+        "estado_revision": "aprobada",
+        "hallazgos_abiertos": 0,
+        "sello": {
+          "afirmaciones_respaldadas": 4,
+          "afirmaciones_totales": 4
+        }
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 44,
+      "timestamp": "2026-12-28T10:00:38.400000-03:00",
+      "origen": "grabado",
+      "agente": "humano",
+      "tipo": "aprobada",
+      "payload": {
+        "decision": "aprobada",
+        "comentario": "Listo para publicar"
+      }
+    },
+    {
+      "version": "0.1",
+      "run_id": "run_ejemplo_huerta",
+      "seq": 45,
+      "timestamp": "2026-12-28T10:00:38.900000-03:00",
+      "origen": "grabado",
+      "agente": "sistema",
+      "tipo": "run_finalizada",
+      "payload": {
+        "estado_final": "aprobada",
+        "fact_ledger_ref": "ejemplo_huerta#verificacion_fidelidad",
+        "sello": {
+          "afirmaciones_respaldadas": 4,
+          "afirmaciones_totales": 4
+        }
+      }
+    }
+  ]
+}

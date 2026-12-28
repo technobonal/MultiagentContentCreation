@@ -1,0 +1,83 @@
+/* E1 · El ejemplo de un toque: su acceso en el formulario y la tarjeta que cuenta lo que pasa. */
+.ver-ejemplo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 12px;
+  background: linear-gradient(90deg, #15203c, #141e34);
+  color: var(--texto);
+  text-decoration: none;
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.ver-ejemplo:hover {
+  filter: brightness(1.2);
+}
+
+.ver-ejemplo-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff4d9d, #8b5cf6 55%, #22d3ee);
+  color: #fff;
+}
+
+.ver-ejemplo-ayuda {
+  display: block;
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.ver-ejemplo-grande {
+  padding-block: var(--esp-5);
+}
+
+.tarjeta-ejemplo {
+  display: grid;
+  gap: var(--esp-3);
+  padding: var(--esp-5);
+  border-radius: 16px;
+  background: linear-gradient(160deg, #15203c, #141e34);
+}
+
+/* La tarjeta ya guía: la pista de las miniaturas sobra hasta el final. */
+.columna-revision:has(> .revision-pista + .tarjeta-ejemplo) > .revision-pista {
+  display: none;
+}
+
+.tarjeta-ejemplo h2 {
+  margin: 0 0 var(--esp-2);
+  font-size: 1.25rem;
+}
+
+.tarjeta-ejemplo p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.tarjeta-ejemplo[data-tono="freno"] h2 { color: #ff8abf; }
+.tarjeta-ejemplo[data-tono="bien"] h2 { color: #6fe3f5; }
+
+.tarjeta-ejemplo .tarjeta-ejemplo-nota {
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ver-ejemplo { transition: none; }
+}
+
+/* En el celular se apila: primero lo que está pasando y abajo el carrusel. */
+@media (max-width: 1099px) {
+  .columna-revision:has(> .tarjeta-ejemplo) {
+    order: -1;
+  }
+
+  .tarjeta-ejemplo {
+    padding: var(--esp-4);
+  }
+}

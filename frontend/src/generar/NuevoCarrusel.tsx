@@ -24,6 +24,7 @@ import { LetrasConEfecto, SlidesEspeciales, efectosDe } from "./SlidesEspeciales
 import { PUBLICACIONES, avisoDiseno, recomendada } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
+import { VerEjemplo } from "./Ejemplo.tsx";
 import { Credito } from "./Credito.tsx";
 import { useFijoSiCabe } from "./fijoSiCabe.ts";
 import { autorDe, esNombreDeArchivo, recordarAutor } from "./autores.ts";
@@ -256,6 +257,8 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
               });
             }}
           />
+          {/* Al volver del ejemplo, lo que ya había elegido sigue ahí. */}
+          <VerEjemplo primeraVez={primeraVez} alSalir={() => localStorage.setItem(GUARDADO, JSON.stringify(pedido))} />
           {/* El permiso de sus fotos vive en el paso «Fotos» (OrigenFotos), con la otra mitad de la decisión. */}
           {!primeraVez && (
           <div className="de-esta-fuente">

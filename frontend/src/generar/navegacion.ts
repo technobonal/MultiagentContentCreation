@@ -5,6 +5,8 @@
  */
 
 const PREFIJO = "#/run/";
+/** E1 · El ejemplo de un toque: tiene su dirección, así «atrás» vuelve al formulario y se puede compartir. */
+export const HASH_EJEMPLO = "#/ejemplo";
 // Un id de run del backend («run_3d43eee0»): letras, dígitos, _ y -. Cualquier otra cosa no se usa como run.
 const ID_VALIDO = /^[A-Za-z0-9_-]{1,80}$/;
 
