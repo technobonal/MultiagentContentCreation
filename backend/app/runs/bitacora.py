@@ -23,6 +23,7 @@ from app.almacen import Almacen, AlmacenError, crear_almacen
 
 _log = logging.getLogger(__name__)
 _memoria: dict[str, dict] = {}
+_leyendo = threading.Lock()  # una sola lectura grande a la vez: quien llega en el medio usa lo que trajo la primera
 _candado = threading.Lock()  # el archivo de pendientes lo escriben hilos distintos
 
 
@@ -91,20 +92,33 @@ def leer(ruta: Path) -> list[dict]:
         return leer_lineas(ruta)
     almacen = crear_almacen()
     claves = almacen.listar(_prefijo(ruta))
-    nuevas = [c for c in claves if c not in _memoria]
-    if nuevas:
-        with ThreadPoolExecutor(8) as hilos:
-            for clave, datos in zip(nuevas, hilos.map(almacen.leer, nuevas)):
-                try:
-                    dato = json.loads(datos) if datos else None
-                except ValueError:
-                    dato = None
-                if isinstance(dato, dict):
-                    _memoria[clave] = dato
+    if any(c not in _memoria for c in claves):
+        with _leyendo:
+            nuevas = [c for c in claves if c not in _memoria]
+            with ThreadPoolExecutor(8) as hilos:
+                for clave, datos in zip(nuevas, hilos.map(almacen.leer, nuevas)):
+                    try:
+                        dato = json.loads(datos) if datos else None
+                    except ValueError:
+                        dato = None
+                    if isinstance(dato, dict):
+                        _memoria[clave] = dato
     # Los que esperan en el disco también cuentan: la persona ve lo que acaba de decidir.
     en_nube = set(claves)
     esperan = [r for r in leer_lineas(_pendientes(ruta)) if clave_de(ruta, r) not in en_nube]
     return [_memoria[c] for c in claves if c in _memoria] + esperan
+
+
+def precargar() -> None:
+    """Al arrancar: trae de la nube lo que usan «Mis métricas» y «Mis piezas». Es un archivo por registro y la primera
+    lectura tarda segundos; así la hace el servidor y no la persona que entra primero."""
+    if not en_la_nube():
+        return
+    for ruta in (config.METRICAS_ARCHIVO, config.RECHAZOS_ARCHIVO):
+        try:
+            leer(ruta)
+        except AlmacenError as exc:  # sin nube al arrancar: se leerá cuando alguien lo pida
+            _log.warning("No se pudo adelantar la lectura de %s: %s", ruta.stem, exc)
 
 
 def subir(ruta: Path, registros: list[dict], almacen: Almacen) -> int:

@@ -93,3 +93,33 @@ def test_lecciones_en_la_nube_y_un_run_sin_nube_sale_sin_lecciones(nube):
     assert lecc.bloques_por_agente(config.LECCIONES_ARCHIVO, 5)["redactor"] == ""
     with pytest.raises(AlmacenError):  # decidir con la nube caída falla: guardar encima borraría las demás
         lecc.cargar(config.LECCIONES_ARCHIVO)
+
+
+def test_precargar_deja_todo_leido_y_quien_llega_en_el_medio_no_repite_la_lectura(nube, monkeypatch):
+    import threading
+    import time
+
+    for i in range(3):
+        bitacora.agregar(config.METRICAS_ARCHIVO, _registro(f"run_{i}", 10 + i))
+    bitacora._memoria.clear()
+    leidas, leer_nube = [], nube.leer
+
+    def lenta(clave):
+        leidas.append(clave)
+        time.sleep(0.05)
+        return leer_nube(clave)
+
+    monkeypatch.setattr(nube, "leer", lenta)
+    adelanto = threading.Thread(target=bitacora.precargar)
+    adelanto.start()
+    assert len(bitacora.leer(config.METRICAS_ARCHIVO)) == 3
+    adelanto.join()
+    assert len(leidas) == 3
+
+
+def test_precargar_sin_nube_no_rompe_el_arranque(nube, monkeypatch):
+    def caida(_prefijo):
+        raise bitacora.AlmacenError("sin conexión")
+
+    monkeypatch.setattr(nube, "listar", caida)
+    bitacora.precargar()

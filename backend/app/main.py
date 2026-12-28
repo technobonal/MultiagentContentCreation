@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import config
 from app.almacen import AlmacenError
+from app.runs.bitacora import precargar
 from app.api.rutas import router
 from app.api.video import router_video
 from app.api.admin import router_admin
@@ -70,10 +71,12 @@ async def ciclo_de_vida(app: FastAPI):
     if (aviso := correo.aviso_sin_url_publica()) is not None:
         logging.getLogger(__name__).warning(aviso)
     limpieza = asyncio.create_task(mantenimiento(ademas=(avisar_vencimientos,)))  # videos vencidos y copias temporales (solo con OCI)
+    adelanto = asyncio.create_task(asyncio.to_thread(precargar))  # sin esperarlo: el servidor atiende desde ya
     try:
         yield
     finally:
         limpieza.cancel()
+        adelanto.cancel()
         await RESIDENTE.cerrar()  # R3: el Node residente del render (y su Chrome) no queda huérfano
         # Si una prueba reemplazó el registro con dependency_overrides, se cancela ese y no el real.
         registro = app.dependency_overrides.get(obtener_registro_runs, obtener_registro_runs)()
