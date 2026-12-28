@@ -109,6 +109,8 @@ def test_la_ruta_ofrece_y_prepara(carpeta, monkeypatch):
     runs = {"run_a": _Run(), "run_b": _Run(eventos=APROBADO[:2])}
 
     class _Registro:
+        almacen = None  # solo memoria
+
         async def obtener_o_cargar(self, run_id):
             return runs.get(run_id)
 

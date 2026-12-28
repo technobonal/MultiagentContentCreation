@@ -34,7 +34,9 @@ from app.runs.control_dibujo import ControlInvalido, es_repetido, validar_contro
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
 from app.cuentas.cupo import CupoAgotado, aplica_cupo, es_exento, obtener_cupos
 from app.runs.metricas import leer_metricas
+from app.runs.persistencia import clave_imagen
 from app.runs.mis_carruseles import listar as listar_carruseles
+from app.runs import portada as portadas
 from app.runs.rechazos import leer_rechazos
 from app.runs.reverificacion import validar_reverificacion
 from app.runs.semaforo import informe
@@ -415,6 +417,7 @@ async def cambiar_ajustes(run_id: str, request: Request, registro: RegistroRuns 
         else:
             nuevos = validar_ajustes(cuerpo, ejecucion.eventos, cargar_fichas())
         ejecucion.ajustes = {**ejecucion.ajustes, **nuevos}
+        portadas.olvidar(run_id)
     except AjusteInvalido as exc:
         return _rechazo(exc.codigo, exc.motivos)
     ejecucion.avisar_cambio()
@@ -715,6 +718,26 @@ async def decidir_leccion(request: Request):
     return {"agente": agente, "estado": estado, "aprobadas_del_agente": sum(1 for l in nuevas if l.agente == agente and l.estado == "aprobada")}
 
 
+async def _guardado_de(run_id: str, request: Request, registro: RegistroRuns) -> dict | None:
+    """Un run que no está en memoria, leído sin sus fotos ni traerlo al registro; None si no existe o es de otro."""
+    if registro.almacen is None or registro.obtener(run_id) is not None:
+        return None
+    ficha = await asyncio.to_thread(portadas.leer_guardada, registro.almacen, run_id)
+    return ficha if ficha and puede_ver(ficha["dueno"], request.state.usuario) else None
+
+
+@router.get("/runs/{run_id}/portada")
+async def portada_de_run(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
+    """E3 · Lo mínimo para dibujar el slide 1 de una pieza en «Mis piezas» (`runs/portada.py`)."""
+    ejecucion = _del_usuario(registro.obtener(run_id), request)
+    if ejecucion is not None:
+        return portadas.armar(ejecucion.entrada, ejecucion.eventos, ejecucion.ajustes)
+    ficha = await _guardado_de(run_id, request, registro)
+    if ficha is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    return ficha["portada"]
+
+
 @router.get("/runs/{run_id}/imagenes/{referencia}")
 async def imagen_de_run(run_id: str, referencia: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
     """Sirve una imagen del run (un recorte de la fuente) para que el lienzo la dibuje; 404 si no existe.
@@ -722,10 +745,16 @@ async def imagen_de_run(run_id: str, referencia: str, request: Request, registro
     `nosniff` impide que el navegador reinterprete los bytes, y el caché es privado: la imagen puede venir de una
     fuente con licencia sin confirmar.
     """
-    ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
-    if ejecucion is None:
-        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
-    imagen = ejecucion.obtener_imagen(referencia)
+    ficha = await _guardado_de(run_id, request, registro)
+    if ficha is not None:  # la galería pide una sola foto: no hace falta cargar el run con todas
+        datos = (await asyncio.to_thread(registro.almacen.leer, clave_imagen(run_id, referencia))
+                 if referencia in ficha["imagenes"] else None)
+        imagen = (datos, ficha["imagenes"][referencia]) if datos is not None else None
+    else:
+        ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
+        if ejecucion is None:
+            raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+        imagen = ejecucion.obtener_imagen(referencia)
     if imagen is None:
         raise HTTPException(status_code=404, detail=f"El run {run_id} no tiene la imagen {referencia}")
     datos, mime = imagen

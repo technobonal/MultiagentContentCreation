@@ -1,5 +1,5 @@
 /**
- * SD1f · «Mis carruseles»: cliente de `GET /api/runs` y textos de cada estado (lógica pura, sin React).
+ * SD1f · «Mis piezas»: cliente de `GET /api/runs` y textos de cada estado (lógica pura, sin React).
  */
 
 export interface Carrusel {
@@ -18,9 +18,11 @@ export type Tono = "accion" | "error" | "listo" | "curso";
 const ESTADOS: Record<string, { texto: string; tono: Tono }> = {
   en_curso: { texto: "Generándose", tono: "curso" },
   esperando_decision: { texto: "Espera tu decisión", tono: "accion" },
-  aprobada: { texto: "Aprobado", tono: "listo" },
-  aprobada_sin_visto_bueno: { texto: "Aprobado sin arreglar", tono: "listo" },
-  rechazada: { texto: "Rechazado", tono: "error" },
+  aprobada: { texto: "Aprobada", tono: "listo" },
+  aprobada_sin_visto_bueno: { texto: "Aprobada sin arreglar", tono: "listo" },
+  rechazada: { texto: "Rechazada", tono: "error" },
+  // Se venció el plazo de la decisión: quedó sin aprobar.
+  requiere_humano: { texto: "Quedó sin aprobar", tono: "error" },
   fallida: { texto: "Falló", tono: "error" },
   sin_fuente_verificada: { texto: "Sin documento para comparar", tono: "error" },
 };
@@ -39,8 +41,14 @@ export function nombreFuente(fuente: string): string {
 
 export function textoRespaldo(c: Carrusel): string | null {
   if (c.respaldadas === null || c.totales === null || c.totales === 0) return null;
-  return `${c.respaldadas} de ${c.totales} frases respaldadas`;
+  return `${c.respaldadas} de ${c.totales} respaldadas`;
 }
+
+/** Lo que espera una decisión va primero; el resto queda del más nuevo al más viejo, como llegó. */
+export const ordenar = (lista: readonly Carrusel[]): Carrusel[] => {
+  const pide = (c: Carrusel) => estadoCarrusel(c.estado).tono === "accion";
+  return [...lista.filter(pide), ...lista.filter((c) => !pide(c))];
+};
 
 export async function pedirMisCarruseles(llamar: typeof fetch = fetch): Promise<Carrusel[] | null> {
   try {

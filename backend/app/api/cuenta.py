@@ -26,6 +26,7 @@ from app.cuentas import DUENO_LOCAL, CuentaError, Usuario, es_admin
 from app.cuentas.borrado import borrar_rastro
 from app.cuentas.cupo import aplica_cupo, es_exento, obtener_cupos
 from app.runs.metricas import leer_metricas
+from app.runs.portada import olvidar_de as olvidar_portadas
 from app.runs.registro import RegistroRuns, obtener_registro_runs
 from app.runs.rechazos import leer_rechazos
 
@@ -127,6 +128,7 @@ async def eliminar_cuenta(request: Request, registro: RegistroRuns = Depends(obt
         raise HTTPException(409, "Esta cuenta administra la plataforma: no se puede eliminar desde aquí.")
     # La cuenta se borra al final: si la nube falla antes, sigue existiendo y se puede reintentar.
     abiertos = await registro.olvidar(usuario.id)
+    olvidar_portadas(usuario.id)
     await asyncio.to_thread(borrar_rastro, usuario.id, abiertos)
     async with DECIDIENDO:
         await asyncio.to_thread(lecciones.borrar_de, config.LECCIONES_ARCHIVO, usuario.id)

@@ -20,7 +20,7 @@ describe("misCarruseles", () => {
   });
 
   it("solo muestra el respaldo si se midió", () => {
-    expect(textoRespaldo(base)).toBe("5 de 6 frases respaldadas");
+    expect(textoRespaldo(base)).toBe("5 de 6 respaldadas");
     expect(textoRespaldo({ ...base, respaldadas: null, totales: null })).toBeNull();
     expect(textoRespaldo({ ...base, totales: 0 })).toBeNull();
   });

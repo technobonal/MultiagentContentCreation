@@ -14,6 +14,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
 import { MisCarruseles } from "./generar/MisCarruseles.tsx";
+import type { Propuesta } from "./generar/ideas.ts";
 import { HASH_EJEMPLO, hashDeRun, runDeHash, runExiste } from "./generar/navegacion.ts";
 import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
 import { Marca } from "./cuenta/Marca.tsx";
@@ -716,13 +717,15 @@ function RelatoEjemplo({ reproductor, onCrear }: { reproductor: Reproductor; onC
   return <TarjetaEjemplo estado={estado} onCrear={onCrear} onRepetir={repetir} />;
 }
 
-// Pantalla «Crear»: elegir fuente, plantilla e idioma y apretar ▶; debajo, «Mis carruseles» para abrir uno anterior.
+// Pantalla «Crear»: elegir fuente, plantilla e idioma y apretar ▶; debajo, «Mis piezas» para abrir una anterior o
+// seguir con la idea que propone (vuelve al formulario ya completado).
 function PantallaCrear({ onIniciado }: { onIniciado: (runId: string) => void }) {
+  const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
   return (
     <>
       <AvisoVencimientos />
-      <NuevoCarrusel onIniciado={onIniciado} enCurso={false} />
-      <MisCarruseles onAbrir={onIniciado} />
+      <NuevoCarrusel onIniciado={onIniciado} enCurso={false} propuesta={propuesta} />
+      <MisCarruseles onAbrir={onIniciado} onIdea={(p) => setPropuesta({ ...p })} />
     </>
   );
 }

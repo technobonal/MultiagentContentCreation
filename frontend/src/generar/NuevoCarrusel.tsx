@@ -29,6 +29,7 @@ import { Credito } from "./Credito.tsx";
 import { useFijoSiCabe } from "./fijoSiCabe.ts";
 import { autorDe, esNombreDeArchivo, recordarAutor } from "./autores.ts";
 import { irAlPaso } from "./irAlPaso.ts";
+import type { Propuesta } from "./ideas.ts";
 
 // c5-7a · Remotion pesa: el panel del Reel se baja solo si se elige Reel.
 const VistaReel = lazy(() => import("./VistaReel.tsx"));
@@ -87,7 +88,14 @@ function leerGuardado(): Pedido {
   }
 }
 
-export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: string) => void; enCurso: boolean }) {
+interface Props {
+  onIniciado: (runId: string) => void;
+  enCurso: boolean;
+  /** E3 · «Usar esta idea» en «Mis piezas»: deja el formulario listo y sube hasta él. Nunca genera sola. */
+  propuesta?: Propuesta | null;
+}
+
+export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
   const [pedido, setPedido] = useState<Pedido>(leerGuardado);
   const fijoSiCabe = useFijoSiCabe<HTMLDivElement>(); // columna «Diseño» fija solo si entra (un único scroll)
   const [fuentes, setFuentes] = useState<Fuente[] | null>(null);
@@ -192,13 +200,25 @@ export function NuevoCarrusel({ onIniciado, enCurso }: { onIniciado: (runId: str
   const conReel = pedido.video !== undefined;
   // c5-8e · «Reel» solo: fuente, tipo de publicación, estilo y música con su vista previa, fotos e idioma, sin nada del carrusel.
   const reelSolo = esReelSolo(pedido);
-  const elegirEntrega = (nueva: Entrega) => {
-    const campos = camposDeEntrega(pedido, nueva);
+  const conEntrega = (p: Pedido, nueva: Entrega): Pedido => {
+    const campos = camposDeEntrega(p, nueva);
     const primero = posters[0];
-    cambiar(campos.pieza === "poster" && !pedido.poster && primero
-      ? { ...campos, poster: { plantilla: primero.id, formato: primero.formato ?? "poster_4x5", objetivo: primero.tipo_mensaje ?? "evento" } }
-      : campos);
+    return campos.pieza === "poster" && !p.poster && primero
+      ? { ...p, ...campos, poster: { plantilla: primero.id, formato: primero.formato ?? "poster_4x5", objetivo: primero.tipo_mensaje ?? "evento" } }
+      : { ...p, ...campos };
   };
+  const elegirEntrega = (nueva: Entrega) => setPedido((p) => conEntrega(p, nueva));
+  useEffect(() => {
+    if (!propuesta) return;
+    const { fuente, entrega: nueva, publicacion } = propuesta;
+    setPedido((p) => ({
+      ...conEntrega(p, nueva),
+      fuente,
+      publicacion,
+      ...(fuente === p.fuente ? {} : { atribucion: autorDe(fuente), fotos: permisoDe(fuente) }),
+    }));
+    irAlPaso(".selector-entrega");
+  }, [propuesta]); // eslint-disable-line react-hooks/exhaustive-deps
   const posterElegido = posters.find((p) => p.id === pedido.poster?.plantilla);
   // Un pedido guardado con un póster de estilo propio (ya no se ofrece) pasa al Oscuro de su tipo.
   useEffect(() => {
