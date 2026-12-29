@@ -16,7 +16,7 @@ import secrets
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from app.almacen import Almacen
@@ -52,6 +52,8 @@ class Usuario:
     # La tarjeta y los datos fiscales nunca se guardan aquí: los guarda el procesador.
     plan: str = "beta"
     cliente_cobro: str = ""
+    # E4 · Su marca (`marca.validar_marca`); {} mientras no la guarde.
+    marca: dict = field(default_factory=dict, hash=False)
 
     def publico(self) -> dict:
         """Lo que se puede mostrar o devolver por la API (nunca el hash ni el id de cobro)."""
@@ -63,7 +65,8 @@ class Usuario:
     def perfil(self) -> dict:
         """La ficha completa para «Mi cuenta» (su dueño): `publico` más perfil, ingreso y plan."""
         return {**self.publico(), "idioma": self.idioma, "pais": self.pais, "verificado": self.verificado,
-                "tiene_clave": bool(self.hash_clave), "creado": self.creado, "plan": self.plan}
+                "tiene_clave": bool(self.hash_clave), "creado": self.creado, "plan": self.plan,
+                "marca": self.marca}
 
 
 PREFIJO_RECUPERAR = "cuentas/recuperar/"
@@ -265,6 +268,10 @@ class Cuentas:
                 raise CuentaError("El país va como código de dos letras (AR, BR, UY…).")
             cambios["pais"] = pais
         return self._reemplazar(usuario_id, lambda u: replace(u, **cambios))
+
+    def guardar_marca(self, usuario_id: str, marca: dict) -> Usuario:
+        """E4 · Reemplaza su marca entera (ya validada por `marca.validar_marca`)."""
+        return self._reemplazar(usuario_id, lambda u: replace(u, marca=marca))
 
     def cambiar_clave(self, usuario_id: str, actual: str, nueva: str) -> Usuario:
         """SD1e · Con contraseña, pide la actual. Sin contraseña (entró solo con Google), la crea sin pedir nada:

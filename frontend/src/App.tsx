@@ -25,6 +25,7 @@ import { Almacenamiento } from "./admin/Almacenamiento.tsx";
 import { Usuarios } from "./admin/Usuarios.tsx";
 import { MenuCuenta } from "./cuenta/MenuCuenta.tsx";
 import { MiCuenta, type Seccion } from "./cuenta/MiCuenta.tsx";
+import { ABRIR_MARCA } from "./cuenta/marcaPropia.ts";
 import { cargarGrabacion, listarGrabaciones } from "./lib/grabacion.ts";
 import { esPoster, idiomaDeGuia, leerEleccion } from "./lienzo/fase.ts";
 import type { EleccionIdioma, IdiomaFase } from "./lienzo/fase.ts";
@@ -778,6 +779,15 @@ export function App({ sesion = null }: { sesion?: SesionApp | null }) {
   const [modo, setModo] = useState<ModoFuente>("servidor"); // P3: se entra directo a generar
   const [pestana, setPestana] = useState<Pestana>("lienzo");
   const [seccion, setSeccion] = useState<Seccion>("perfil");
+  useEffect(() => {
+    const abrir = () => {
+      setSeccion("marca");
+      setPestana("cuenta");
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener(ABRIR_MARCA, abrir);
+    return () => window.removeEventListener(ABRIR_MARCA, abrir);
+  }, []);
   return (
     <main className={pestana === "lienzo" ? "app" : "app app-ancha"}>
       <AvisoVersion />
@@ -790,7 +800,7 @@ export function App({ sesion = null }: { sesion?: SesionApp | null }) {
             alIr={(destino) => {
               if (destino === "metricas") return setPestana("aprendizaje");
               if (destino === "almacenamiento" || destino === "usuarios") return setPestana(destino);
-              setSeccion(destino === "plan" ? "plan" : "perfil");
+              setSeccion(destino === "cuenta" ? "perfil" : destino);
               setPestana("cuenta");
             }}
           />
@@ -848,7 +858,8 @@ export function App({ sesion = null }: { sesion?: SesionApp | null }) {
       {sesion && pestana === "cuenta" && (
         <section className="panel-cuenta" aria-labelledby="titulo-cuenta">
           <h2 id="titulo-cuenta">Mi cuenta</h2>
-          <MiCuenta sesion={sesion} seccion={seccion} alCambiarSeccion={setSeccion} />
+          <MiCuenta sesion={sesion} seccion={seccion} alCambiarSeccion={setSeccion}
+            alCrear={() => { setPestana("lienzo"); window.scrollTo({ top: 0 }); }} />
         </section>
       )}
 

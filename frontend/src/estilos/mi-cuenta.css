@@ -344,3 +344,44 @@
 .mc-uso-lleno span {
   background: var(--error);
 }
+
+/* E4 · «Tu marca»: dos tarjetas y un solo botón, siempre al final. */
+.mc-marca {
+  display: grid;
+  gap: var(--esp-4);
+  min-width: 0;
+}
+
+.mc-grupo {
+  display: grid;
+  gap: var(--esp-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mc-grupo legend {
+  margin-bottom: var(--esp-2);
+  padding: 0;
+  color: var(--texto);
+  font-size: var(--letra-detalle);
+  font-weight: 650;
+}
+
+.mc-firma {
+  margin: 0;
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: var(--radio-control);
+  background: linear-gradient(90deg, #15203c, #141e34);
+  overflow-wrap: anywhere;
+}
+
+.mc-marca-guardar {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.mc-grupo > .segmentos {
+  justify-self: start;
+}

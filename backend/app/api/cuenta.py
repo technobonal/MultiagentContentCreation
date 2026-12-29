@@ -2,6 +2,7 @@
 
 - `GET /api/cuenta`: la ficha del usuario (perfil, si tiene contraseña, plan) y qué secciones están disponibles.
 - `PATCH /api/cuenta`: nombre, idioma o país.
+- `PUT /api/cuenta/marca`: su marca (firma y estilo de partida de cada pieza).
 - `POST /api/cuenta/clave`: crear (si entró solo con Google) o cambiar la contraseña (pide la actual).
 - `POST /api/cuenta/cerrar-otras`: cierra la sesión en los otros dispositivos.
 - `GET /api/cuenta/exportar`: descarga sus datos (LGPD / Ley 25.326): perfil, métricas y rechazos.
@@ -25,6 +26,8 @@ from app.api.sesion import obtener_cuentas, usuario_actual
 from app.cuentas import DUENO_LOCAL, CuentaError, Usuario, es_admin
 from app.cuentas.borrado import borrar_rastro
 from app.cuentas.cupo import aplica_cupo, es_exento, obtener_cupos
+from app.cuentas.marca import validar_marca
+from app.resolution import cargar_fichas
 from app.runs.metricas import leer_metricas
 from app.runs.portada import olvidar_de as olvidar_portadas
 from app.runs.registro import RegistroRuns, obtener_registro_runs
@@ -76,6 +79,17 @@ async def editar_cuenta(request: Request) -> dict:
     try:
         nuevo = await asyncio.to_thread(obtener_cuentas().actualizar_perfil, usuario.id, _texto(cuerpo, "nombre"),
                                         _texto(cuerpo, "idioma"), _texto(cuerpo, "pais"))
+    except CuentaError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"usuario": nuevo.perfil()}
+
+
+@router_cuenta.put("/marca")
+async def guardar_marca(request: Request) -> dict:
+    usuario = _editable(request)
+    try:
+        marca = validar_marca(await _cuerpo(request), cargar_fichas())
+        nuevo = await asyncio.to_thread(obtener_cuentas().guardar_marca, usuario.id, marca)
     except CuentaError as exc:
         raise HTTPException(422, str(exc)) from exc
     return {"usuario": nuevo.perfil()}

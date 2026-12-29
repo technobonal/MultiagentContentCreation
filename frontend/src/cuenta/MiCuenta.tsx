@@ -1,9 +1,9 @@
 /**
  * SD1e · Página «Mi cuenta» (estándar SaaS): menú de secciones a la izquierda (chips arriba en el celular) y una
- * sección a la vez: Perfil, Ingreso y seguridad, Plan y facturación (campo abierto) y Privacidad y datos.
+ * sección a la vez: Perfil, Tu marca, Ingreso y seguridad, Plan y facturación (campo abierto) y Privacidad y datos.
  * Cada formulario guarda solo lo suyo y avisa en su lugar (sin saltos de pantalla).
  */
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   cambiarClave,
   cerrarOtrasSesiones,
@@ -20,13 +20,17 @@ import {
   type Uso,
   textoUso,
 } from "./cuentaApi";
+import { fijarMarca } from "./marcaPropia.ts";
+import { AvisoForm, Tarjeta, type Aviso } from "./piezasCuenta.tsx";
 import type { SesionApp } from "./Puerta";
 import { CLAVE_MIN, iniciales } from "./sesion";
+import { TuMarca } from "./TuMarca.tsx";
 
-export type Seccion = "perfil" | "seguridad" | "plan" | "privacidad";
+export type Seccion = "perfil" | "marca" | "seguridad" | "plan" | "privacidad";
 
 const SECCIONES: [Seccion, string, string][] = [
   ["perfil", "👤", "Perfil"],
+  ["marca", "✨", "Tu marca"],
   ["seguridad", "🔐", "Ingreso y seguridad"],
   ["plan", "💳", "Plan y facturación"],
   ["privacidad", "🛡", "Privacidad y datos"],
@@ -36,37 +40,19 @@ interface Props {
   sesion: SesionApp;
   seccion: Seccion;
   alCambiarSeccion: (s: Seccion) => void;
+  alCrear: () => void;
 }
 
-/** Aviso de un formulario: éxito (verde) o error (rojo), anunciado al lector de pantalla. */
-type Aviso = { ok: boolean; texto: string } | null;
-
-function AvisoForm({ aviso }: { aviso: Aviso }) {
-  if (!aviso) return null;
-  return (
-    <p className={aviso.ok ? "mc-aviso mc-aviso-ok" : "mc-aviso mc-aviso-error"} role={aviso.ok ? "status" : "alert"}>
-      {aviso.ok ? "✓ " : ""}
-      {aviso.texto}
-    </p>
-  );
-}
-
-function Tarjeta({ titulo, bajada, children, peligro = false }: { titulo: string; bajada?: string; children: ReactNode; peligro?: boolean }) {
-  return (
-    <section className={peligro ? "mc-tarjeta mc-tarjeta-peligro" : "mc-tarjeta"}>
-      <h3>{titulo}</h3>
-      {bajada && <p className="mc-bajada">{bajada}</p>}
-      {children}
-    </section>
-  );
-}
-
-export function MiCuenta({ sesion, seccion, alCambiarSeccion }: Props) {
+export function MiCuenta({ sesion, seccion, alCambiarSeccion, alCrear }: Props) {
   const [cuenta, setCuenta] = useState<Cuenta | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void verCuenta().then((r) => (r.ok ? setCuenta(r.valor) : setError(r.error)));
+    void verCuenta().then((r) => {
+      if (!r.ok) return setError(r.error);
+      setCuenta(r.valor);
+      fijarMarca(r.valor.usuario.marca);
+    });
   }, []);
 
   function alGuardar(ficha: Ficha) {
@@ -98,6 +84,7 @@ export function MiCuenta({ sesion, seccion, alCambiarSeccion }: Props) {
         )}
         {!cuenta && !error && <p className="mc-cargando">Cargando tu cuenta…</p>}
         {cuenta && seccion === "perfil" && <Perfil ficha={cuenta.usuario} alGuardar={alGuardar} />}
+        {cuenta && seccion === "marca" && <TuMarca ficha={cuenta.usuario} alGuardar={alGuardar} alCrear={alCrear} />}
         {cuenta && seccion === "seguridad" && <Seguridad ficha={cuenta.usuario} alGuardar={alGuardar} />}
         {cuenta && seccion === "plan" && <Plan cuenta={cuenta} />}
         {cuenta && seccion === "privacidad" && <Privacidad ficha={cuenta.usuario} sesion={sesion} />}
@@ -357,7 +344,7 @@ function Privacidad({ ficha, sesion }: { ficha: Ficha; sesion: SesionApp }) {
 
   return (
     <>
-      <Tarjeta titulo="Tus datos" bajada="Descarga una copia de tu perfil, tus métricas y tus rechazos en un archivo JSON.">
+      <Tarjeta titulo="Tus datos" bajada="Descarga una copia de tu perfil, tu marca, tus métricas y tus rechazos en un archivo JSON.">
         <div className="mc-acciones">
           <a className="boton boton--secundaria" href={URL_EXPORTAR} download>
             ⬇ Descargar mis datos

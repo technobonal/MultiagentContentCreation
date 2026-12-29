@@ -1,6 +1,7 @@
 /**
  * SD1e · «Mi cuenta»: hablar con /api/cuenta. Igual que sesion.ts, nada tira: `{ ok: false, error }` para mostrar.
  */
+import type { Marca } from "./marcaPropia.ts";
 import { json, pedir } from "./sesion";
 
 export type Idioma = "es" | "pt-BR";
@@ -15,6 +16,7 @@ export interface Ficha {
   tiene_clave: boolean;
   creado: number; // segundos desde 1970
   plan: string;
+  marca: Marca | Record<string, never>; // E4: {} mientras no la guarde
 }
 
 /** SD3b · Carruseles usados en las últimas 24 h. `cupo` 0 = sin límite; `libera`: cuándo vuelve uno (s). */
@@ -50,6 +52,8 @@ export const verCuenta = () => pedir<Cuenta>("/api/cuenta");
 
 export const editarPerfil = (cambios: Partial<Pick<Ficha, "nombre" | "idioma" | "pais">>) =>
   pedir<{ usuario: Ficha }>("/api/cuenta", json(cambios, "PATCH"));
+
+export const guardarMarca = (marca: Marca) => pedir<{ usuario: Ficha }>("/api/cuenta/marca", json(marca, "PUT"));
 
 export const cambiarClave = (actual: string, nueva: string) =>
   pedir<{ usuario: Ficha }>("/api/cuenta/clave", json({ actual, nueva }));

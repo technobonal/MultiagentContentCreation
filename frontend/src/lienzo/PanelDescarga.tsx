@@ -14,12 +14,14 @@
  * el indicador «trabajando»); una sola descarga a la vez. Sumar un destino es sumar una fila.
  */
 import { AccesoFijo } from "./AccesoFijo.tsx";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { esPoster, piezaVisible } from "./fase.ts";
 import { FilaReel } from "./FilaReel.tsx";
 import { IconoDocumento, IconoImagen, IconoImpresora, IconoInstagram, IconoLinkedin } from "./IconosPlataforma.tsx";
 import { textoParaPublicar } from "./textoPublicar.ts";
+import { verCuenta } from "../cuenta/cuentaApi.ts";
+import { fijarMarca, firmaDe, marcaActual, useMarca } from "../cuenta/marcaPropia.ts";
 
 const EXPORTABLES = new Set(["aprobada", "aprobada_con_advertencias", "aprobada_sin_visto_bueno"]);
 
@@ -241,7 +243,13 @@ function BotonCopiar({ texto, etiqueta }: { texto: string; etiqueta: string }) {
  */
 function TextoParaPublicar({ estado, pieza }: { estado: Estado; pieza: string }) {
   const [red, setRed] = useState<Plataforma>("instagram");
-  const texto = textoParaPublicar(estado, red);
+  const marca = useMarca();
+  useEffect(() => {
+    // Se entró directo a la pieza, sin pasar por el formulario: la marca todavía no se leyó.
+    if (marcaActual() === undefined) void verCuenta().then((r) => r.ok && fijarMarca(r.valor.editable ? r.valor.usuario.marca : null));
+  }, []);
+  const firma = firmaDe(marca, red, estado.run?.idioma_salida ?? "es");
+  const texto = textoParaPublicar(estado, red, firma);
   return (
     <div className="texto-publicar">
       <div className="texto-publicar-cabeza">

@@ -2429,3 +2429,22 @@
 .nuevo-carrusel-vacio .zona-soltar {
   min-height: 120px;
 }
+
+/* E4 · La marca guardada, en una línea debajo de «¿Qué quieres crear?». Azul medianoche, sin borde. */
+.fila-marca {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2) var(--esp-3);
+  padding: var(--esp-2) var(--esp-4);
+  border-radius: 12px;
+  background: linear-gradient(90deg, #15203c, #141e34);
+  color: var(--texto-tenue);
+  font-size: var(--letra-detalle);
+}
+
+.fila-marca strong {
+  color: var(--texto);
+}

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { iniciales, type UsuarioPublico } from "./sesion";
 
-export type Destino = "cuenta" | "metricas" | "plan" | "almacenamiento" | "usuarios";
+export type Destino = "cuenta" | "marca" | "metricas" | "plan" | "almacenamiento" | "usuarios";
 
 interface Props {
   usuario: UsuarioPublico;
@@ -75,6 +75,9 @@ export function MenuCuenta({ usuario, alIr, alSalir }: Props) {
           </div>
           <button type="button" role="menuitem" onClick={() => elegir(() => alIr("cuenta"))}>
             <span aria-hidden="true">👤</span> Mi cuenta
+          </button>
+          <button type="button" role="menuitem" onClick={() => elegir(() => alIr("marca"))}>
+            <span aria-hidden="true">✨</span> Tu marca
           </button>
           <button type="button" role="menuitem" onClick={() => elegir(() => alIr("metricas"))}>
             <span aria-hidden="true">📊</span> Tus métricas

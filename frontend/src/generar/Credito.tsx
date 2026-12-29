@@ -11,10 +11,12 @@ interface Props {
   donde?: string;
   atribucion: string;
   licencia: string;
+  /** E4 · Nombre de su marca: se ofrece con un toque, nunca se pone solo (el documento puede ser de otra persona). */
+  marca?: string;
   onCambiar: (parcial: { atribucion?: string; licencia?: string }) => void;
 }
 
-export function Credito({ donde = "el último slide", atribucion, licencia, onCambiar }: Props) {
+export function Credito({ donde = "el último slide", atribucion, licencia, marca = "", onCambiar }: Props) {
   const valido = creditoValido(atribucion, licencia);
   const [abierto, setAbierto] = useState(!valido);
   // «Otra…» elegida a mano aunque el texto todavía coincida con una de la lista (o esté vacío).
@@ -68,6 +70,11 @@ export function Credito({ donde = "el último slide", atribucion, licencia, onCa
           </select>
         </label>
       </div>
+      {marca.length > 1 && atribucion.trim() !== marca && (
+        <button type="button" className="boton boton--secundaria boton--chico credito-listo" onClick={() => onCambiar({ atribucion: marca })}>
+          Lo escribió mi marca: {marca}
+        </button>
+      )}
       <datalist id="autores-usados">{autoresUsados().map((a) => <option key={a} value={a} />)}</datalist>
       {opcion === OTRA && (
         <label className="credito-otra">

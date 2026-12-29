@@ -5,11 +5,10 @@
  * lo que falta se dice al lado del botón (no un botón muerto sin explicación); la última elección se recuerda
  * para repetir con un toque («▶ Generar otro»).
  */
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ENTREGAS, camposDeEntrega, cifraGigante, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, elegirOrigen, conFotosVigentes, fotosVigentes, origenDeFotos, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltas, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
-  subirFuente, tieneSubmenu,
-  nombreCorto,
+  subirFuente,
   resumenPedido,
 } from "./api.ts";
 import type { Entrega, Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
@@ -23,6 +22,9 @@ import type { Molde } from "../timeline/types.ts";
 import { LetrasConEfecto, SlidesEspeciales, efectosDe } from "./SlidesEspeciales.tsx";
 import { PUBLICACIONES, avisoDiseno, recomendada } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
+import { SubmenuPlantilla } from "./SubmenuPlantilla.tsx";
+import { FilaMarca } from "./FilaMarca.tsx";
+import { esMiMarca, estiloDeMarca, fijarMarca, tieneMarca, useMarca } from "../cuenta/marcaPropia.ts";
 import { FuenteYFotos } from "./FuenteYFotos.tsx";
 import { VerEjemplo } from "./Ejemplo.tsx";
 import { Credito } from "./Credito.tsx";
@@ -35,6 +37,14 @@ import type { Propuesta } from "./ideas.ts";
 const VistaReel = lazy(() => import("./VistaReel.tsx"));
 
 const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
+const BORRADOR = "nuevo-carrusel-borrador"; // sessionStorage: salió a mitad (el ejemplo, versión nueva) y vuelve a lo suyo
+// E4 · Lo que la marca completa. Si ya tocó algo de esto antes de que llegue, manda lo que tocó.
+const DE_MARCA: readonly (keyof Pedido)[] = ["idioma", "plantilla", "variante", "composicion", "tamanoLetra", "efecto", "poster"];
+
+function guardarBorrador(pedido: Pedido) {
+  localStorage.setItem(GUARDADO, JSON.stringify(pedido));
+  sessionStorage.setItem(BORRADOR, "1");
+}
 
 // PO1-c3 · Cómo se presenta cada objetivo del póster (la plantilla del catálogo dice su objetivo en `tipo_mensaje`).
 const OBJETIVOS_POSTER: Record<string, { nombre: string; desc: string }> = {
@@ -115,9 +125,26 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
   const [fotos, setFotos] = useState<Foto[]>([]); // SD1f-6: tus fotos (las suben la zona de Fuente y la tira)
 
   // Sin cuentas /api/cuenta responde 409: no se muestra nada.
-  const leerCupo = () => void verCuenta().then((r) => setCupo(r.ok && r.valor.cobro.uso ? notaCupo(r.valor.cobro.uso) : null));
+  const leerCupo = () => void verCuenta().then((r) => {
+    setCupo(r.ok && r.valor.cobro.uso ? notaCupo(r.valor.cobro.uso) : null);
+    if (r.ok) fijarMarca(r.valor.editable ? r.valor.usuario.marca : null);
+  });
 
-  const cambiar = (parcial: Partial<Pedido>) => setPedido((p) => ({ ...p, ...parcial }));
+  // E4 · Cada pieza nueva arranca con la marca guardada, salvo que ya haya elegido algo o vuelva a un borrador.
+  const marca = useMarca();
+  const [tocado, setTocado] = useState(() => sessionStorage.getItem(BORRADOR) !== null);
+  useEffect(() => sessionStorage.removeItem(BORRADOR), []);
+  const marcaPuesta = useRef<unknown>(null);
+  useEffect(() => {
+    if (!tieneMarca(marca) || catalogo.length === 0 || tocado || marcaPuesta.current === marca) return;
+    marcaPuesta.current = marca;
+    setPedido((p) => ({ ...p, ...estiloDeMarca(p, marca, posters) }));
+  }, [marca, catalogo, tocado, posters]);
+
+  const cambiar = (parcial: Partial<Pedido>) => {
+    if (DE_MARCA.some((c) => c in parcial)) setTocado(true);
+    setPedido((p) => ({ ...p, ...parcial }));
+  };
 
   async function cargarFuentes(elegir?: string) {
     const r = await pedirFuentes();
@@ -180,7 +207,7 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
     setOcupado("iniciando");
     // Pestaña vieja (otra versión de los contratos): se guarda la elección y se recarga antes de lanzar.
     if (await revisarVersion(fetch, undefined, document)) {
-      localStorage.setItem(GUARDADO, JSON.stringify(pedido));
+      guardarBorrador(pedido);
       return setOcupado(null);
     }
     const r = await iniciarRun({ ...pedido, ...conFotosVigentes(pedido, porSlide) }); // solo los huecos de esta plantilla
@@ -203,9 +230,11 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
   const conEntrega = (p: Pedido, nueva: Entrega): Pedido => {
     const campos = camposDeEntrega(p, nueva);
     const primero = posters[0];
-    return campos.pieza === "poster" && !p.poster && primero
+    const q: Pedido = campos.pieza === "poster" && !p.poster && primero
       ? { ...p, ...campos, poster: { plantilla: primero.id, formato: primero.formato ?? "poster_4x5", objetivo: primero.tipo_mensaje ?? "evento" } }
       : { ...p, ...campos };
+    // Pasar de carrusel a póster (o al revés) sin haber tocado el estilo: la otra pieza también sale con su marca.
+    return tieneMarca(marca) && !tocado && posters.length > 0 ? { ...q, ...estiloDeMarca(q, marca, posters) } : q;
   };
   const elegirEntrega = (nueva: Entrega) => setPedido((p) => conEntrega(p, nueva));
   useEffect(() => {
@@ -250,6 +279,13 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
             <span className="pieza-desc">{desc}</span>
           </label>
         ))}
+        {!primeraVez && !reelSolo && (
+          <FilaMarca
+            marca={marca}
+            puesta={tieneMarca(marca) && esMiMarca(pedido, marca, posters)}
+            onUsar={() => tieneMarca(marca) && setPedido((p) => ({ ...p, ...estiloDeMarca(p, marca, posters) }))}
+          />
+        )}
       </fieldset>
 
       {/* 1. Fuente */}
@@ -278,12 +314,12 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
             }}
           />
           {/* Al volver del ejemplo, lo que ya había elegido sigue ahí. */}
-          <VerEjemplo primeraVez={primeraVez} alSalir={() => localStorage.setItem(GUARDADO, JSON.stringify(pedido))} />
+          <VerEjemplo primeraVez={primeraVez} alSalir={() => guardarBorrador(pedido)} />
           {/* El permiso de sus fotos vive en el paso «Fotos» (OrigenFotos), con la otra mitad de la decisión. */}
           {!primeraVez && (
           <div className="de-esta-fuente">
             <p className="de-esta-fuente-titulo">Sobre este documento</p>
-            <Credito donde={dondeVaElCredito(pedido)} atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
+            <Credito marca={tieneMarca(marca) ? marca.nombre : ""} donde={dondeVaElCredito(pedido)} atribucion={pedido.atribucion} licencia={pedido.licencia} onCambiar={cambiar} />
           </div>
           )}
         </div>
@@ -657,11 +693,6 @@ function PasosPoster({
 
 /** «Celeste y azul» → «Celeste», «Aurora (magenta a cian)» → «Aurora»: el nombre completo queda en el tooltip. */
 
-/**
- * Submenú de la plantilla elegida: paleta de color y forma. Se abre debajo de las tarjetas al tocar una plantilla
- * que las tiene (hoy Geométrica y Cápsula). «Automático»: la paleta es la original del diseño (2026-12-24); la forma se sortea en cada run. Radios nativos:
- * teclado y lector de pantalla gratis; cada color se ve como muestra, no solo como nombre.
- */
 /** El diseño elegido no le va al tipo de publicación: se avisa con una salida de un toque, nunca se bloquea. */
 function AvisoDiseno({
   aviso,
@@ -681,74 +712,5 @@ function AvisoDiseno({
         </button>
       )}
     </p>
-  );
-}
-
-function SubmenuPlantilla({
-  plantilla,
-  variante,
-  composicion,
-  onCambiar,
-}: {
-  plantilla: Plantilla | undefined;
-  variante: string;
-  composicion: string;
-  onCambiar: (p: Partial<Pedido>) => void;
-}) {
-  if (!plantilla || !tieneSubmenu(plantilla)) return null;
-  const variantes = plantilla.variantes ?? [];
-  const formas = plantilla.composiciones ?? [];
-  return (
-    <div className="submenu-plantilla" role="group" aria-label={`Opciones de ${nombrePlantilla(plantilla.id)}`}>
-      {variantes.length > 1 && (
-        <div className="submenu-fila">
-          {/* Una fila de puntos de color: el nombre, solo del elegido (al lado de la pregunta) y en el globo. */}
-          <span className="submenu-titulo">
-            ¿Qué colores?{" "}
-            <span className="colores-elegido">
-              {variante === "auto" ? "Automático" : nombreCorto(variantes.find((v) => v.id === variante)?.nombre ?? "")}
-            </span>
-          </span>
-          <div className="colores-puntos">
-            {[{ id: "auto", nombre: "Automático: la original del diseño", colores: [] as string[] }, ...variantes].map((v) => (
-              <label key={v.id} className={variante === v.id ? "color-punto elegido" : "color-punto"} title={v.nombre}>
-                <input
-                  type="radio"
-                  name="variante"
-                  checked={variante === v.id}
-                  onChange={() => onCambiar({ variante: v.id })}
-                />
-                <span
-                  className={v.id === "auto" ? "color-muestra color-auto" : "color-muestra"}
-                  aria-hidden="true"
-                  style={v.colores.length > 0 ? { background: `conic-gradient(${[...v.colores, v.colores[0]].join(", ")})` } : undefined}
-                >
-                  {v.id === "auto" ? "✦" : null}
-                </span>
-                <span className="solo-lector">{v.id === "auto" ? "Automático" : nombreCorto(v.nombre)}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
-      {formas.length > 1 && (
-        <div className="submenu-fila">
-          <span className="submenu-titulo">¿Qué forma?</span>
-          <div className="segmentos">
-            {[{ id: "auto", nombre: "Automática" }, ...formas].map((c) => (
-              <label key={c.id} className={composicion === c.id ? "segmento segmento-activo" : "segmento"}>
-                <input
-                  type="radio"
-                  name="composicion"
-                  checked={composicion === c.id}
-                  onChange={() => onCambiar({ composicion: c.id })}
-                />
-                {c.id === "auto" ? "Automática" : c.nombre.replace("Hexagonos", "Hexágonos")}
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
   );
 }

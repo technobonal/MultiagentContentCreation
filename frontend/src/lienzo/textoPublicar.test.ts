@@ -40,6 +40,11 @@ describe("textoParaPublicar", () => {
     expect(t.descripcion).toContain("Fuente: CTRL Brochure (Uso interno).");
   });
 
+  it("E4: la firma de la marca va justo antes de la fuente", () => {
+    const t = textoParaPublicar(estado("es"), "instagram", "✨ Sigue a @luna para ver más.");
+    expect(t.descripcion).toMatch(/✨ Sigue a @luna para ver más\.\n\nFuente: CTRL Brochure/);
+  });
+
   it("respeta el tope de cada red", () => {
     const largo = estado();
     const textos = { ...largo.lienzo.textos, 1: { titulo: "x".repeat(150), subtitulo: "y".repeat(3000) } };

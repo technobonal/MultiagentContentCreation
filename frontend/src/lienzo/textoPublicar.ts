@@ -79,11 +79,13 @@ function textoReel(estado: Estado, red: Red, mirar: string, credito: string): Te
   return { titulo: null, descripcion: recortar(bloques.join("\n\n"), TOPE_DESCRIPCION[red]) };
 }
 
-export function textoParaPublicar(estado: Estado, red: Red): TextoPublicar {
+/** `firma` (E4): «Sigue a @marca…», de `cuenta/marcaPropia.ts`; va antes de la fuente. Sin marca guardada, no hay. */
+export function textoParaPublicar(estado: Estado, red: Red, firma = ""): TextoPublicar {
   const idioma: Idioma = estado.run?.idioma_salida ?? "es";
   const frases = FRASES[idioma] ?? FRASES.es;
   const fuente = estado.run?.fuente;
-  const credito = fuente ? `${frases.fuente}: ${limpio(fuente.atribucion)} (${limpio(fuente.licencia)}).` : "";
+  const fuenteCitada = fuente ? `${frases.fuente}: ${limpio(fuente.atribucion)} (${limpio(fuente.licencia)}).` : "";
+  const credito = [firma, fuenteCitada].filter(Boolean).join("\n\n");
   if (esPoster(estado)) return textoPoster(estado, red, credito);
   if (piezaVisible(estado) === "reel") return textoReel(estado, red, frases.mirar, credito);
   const textos = estado.lienzo.textos;

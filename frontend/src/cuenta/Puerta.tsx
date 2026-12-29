@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { ConfirmarEmail } from "./ConfirmarEmail";
+import { fijarMarca } from "./marcaPropia.ts";
 import { PantallaIngreso } from "./PantallaIngreso";
 import { ClaveNueva } from "./RecuperarClave";
 import { codigoDeClave, leerSesion, salir, vigilarSesion, type EstadoSesion, type UsuarioPublico } from "./sesion";
@@ -94,6 +95,7 @@ export function Puerta({ children }: Props) {
     salir: (avisoSalida, yaCerrada = false) => {
       void (yaCerrada ? Promise.resolve() : salir()).then(() => {
         setAviso(avisoSalida ?? null);
+        fijarMarca(undefined); // la próxima persona en este navegador no hereda la firma
         setEstado((e) => (e ? { ...e, usuario: null } : e));
       });
     },
