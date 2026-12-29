@@ -291,6 +291,7 @@ def _payload_run_iniciada(ejecucion: Ejecucion) -> dict:
         "verificacion": "verificada",  # la fuente se cargó, se indexó y tiene huella sha256
         "fuente": {"tipo": fuente["tipo"], "atribucion": fuente["atribucion"], "licencia": fuente["licencia"]},
         **marca_reel(entrada),  # PO1-c5: la interfaz nombra la pieza («Reel aprobado», «Aprobar y hacer el Reel»)
+        **({"marca": ejecucion.marca} if ejecucion.marca else {}),
     }
 
 

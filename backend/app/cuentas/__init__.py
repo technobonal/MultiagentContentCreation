@@ -270,8 +270,18 @@ class Cuentas:
         return self._reemplazar(usuario_id, lambda u: replace(u, **cambios))
 
     def guardar_marca(self, usuario_id: str, marca: dict) -> Usuario:
-        """E4 · Reemplaza su marca entera (ya validada por `marca.validar_marca`)."""
-        return self._reemplazar(usuario_id, lambda u: replace(u, marca=marca))
+        """E4 · Reemplaza su marca (ya validada por `marca.validar_marca`); el logo se sube aparte y se conserva."""
+        return self._reemplazar(usuario_id, lambda u: replace(
+            u, marca={**marca, **({"logo": u.marca["logo"]} if u.marca.get("logo") else {})}))
+
+    def marcar_logo(self, usuario_id: str, huella: str | None) -> Usuario:
+        """E4-2 · Anota la huella del logo guardado, o la quita con None."""
+        def cambiar(u: Usuario) -> Usuario:
+            if not u.marca:
+                raise CuentaError("Primero guarda tu marca y después sube el logo.")
+            sin = {c: v for c, v in u.marca.items() if c != "logo"}
+            return replace(u, marca={**sin, "logo": huella} if huella else sin)
+        return self._reemplazar(usuario_id, cambiar)
 
     def cambiar_clave(self, usuario_id: str, actual: str, nueva: str) -> Usuario:
         """SD1e · Con contraseña, pide la actual. Sin contraseña (entró solo con Google), la crea sin pedir nada:

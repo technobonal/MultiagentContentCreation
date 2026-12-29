@@ -6,20 +6,22 @@ import { useEffect, useState, type FormEvent } from "react";
 import { descripcionCorta, esCarrusel, nombrePlantilla, pedirPlantillas, type Plantilla } from "../generar/api.ts";
 import { LetrasConEfecto, TAMANOS, efectosDe } from "../generar/SlidesEspeciales.tsx";
 import { SubmenuPlantilla } from "../generar/SubmenuPlantilla.tsx";
-import { guardarMarca, type Ficha } from "./cuentaApi";
-import { fijarMarca, firmaDe, tieneMarca, type Marca } from "./marcaPropia.ts";
+import { guardarMarca, quitarLogo, subirLogo, type Ficha } from "./cuentaApi";
+import { fijarMarca, firmaDe, tieneMarca, urlLogo, type Marca } from "./marcaPropia.ts";
+import { LogoMarca, type CambioLogo } from "./LogoMarca.tsx";
 import { AvisoForm, Tarjeta, type Aviso } from "./piezasCuenta.tsx";
 
 const IDIOMAS = [["es", "Español"], ["pt-BR", "Português"]] as const;
 
 const inicial = (ficha: Ficha): Marca =>
   tieneMarca(ficha.marca)
-    ? ficha.marca
-    : { nombre: "", usuario: "", plantilla: "auto", variante: "auto", tamano_letra: "mediana", efecto: "auto", idioma: ficha.idioma };
+    ? { en_imagen: "si", ...ficha.marca }
+    : { nombre: "", usuario: "", plantilla: "auto", variante: "auto", tamano_letra: "mediana", efecto: "auto", idioma: ficha.idioma, en_imagen: "si" };
 
 export function TuMarca({ ficha, alGuardar, alCrear }: { ficha: Ficha; alGuardar: (f: Ficha) => void; alCrear: () => void }) {
   const [marca, setMarca] = useState<Marca>(() => inicial(ficha));
   const [disenos, setDisenos] = useState<Plantilla[]>([]);
+  const [logo, setLogo] = useState<CambioLogo>(null); // se sube al guardar, con lo demás: un solo botón
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<Aviso>(null);
 
@@ -33,7 +35,7 @@ export function TuMarca({ ficha, alGuardar, alCrear }: { ficha: Ficha; alGuardar
     setMarca((m) => ({ ...m, ...parcial }));
   };
   const diseno = disenos.find((d) => d.id === marca.plantilla);
-  const cambio = !tieneMarca(ficha.marca) || JSON.stringify(marca) !== JSON.stringify(inicial(ficha));
+  const cambio = logo !== null || !tieneMarca(ficha.marca) || JSON.stringify(marca) !== JSON.stringify(inicial(ficha));
   const firma = firmaDe({ ...marca, usuario: marca.usuario.trim().replace(/^@/, ""), nombre: marca.nombre.trim() }, "instagram", marca.idioma);
 
   function elegirDiseno(id: string) {
@@ -45,20 +47,39 @@ export function TuMarca({ ficha, alGuardar, alCrear }: { ficha: Ficha; alGuardar
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setGuardando(true);
-    const r = await guardarMarca(marca);
+    let r = await guardarMarca(marca);
+    const aplicar = ({ usuario }: { usuario: Ficha }) => {
+      alGuardar(usuario);
+      fijarMarca(usuario.marca);
+      setMarca(inicial(usuario)); // tal como quedó guardada («@Mi.Cuenta» → «mi.cuenta»)
+    };
+    if (r.ok) aplicar(r.valor);
+    if (r.ok && logo !== null) {
+      r = await (logo === "quitar" ? quitarLogo() : subirLogo(logo));
+      if (r.ok) {
+        aplicar(r.valor);
+        setLogo(null);
+      }
+    }
     setGuardando(false);
     if (!r.ok) return setAviso({ ok: false, texto: r.error });
-    const { usuario } = r.valor;
-    alGuardar(usuario);
-    fijarMarca(usuario.marca);
-    setMarca(inicial(usuario)); // tal como quedó guardada («@Mi.Cuenta» → «mi.cuenta»)
     setAviso({ ok: true, texto: "Guardado. Tu próxima pieza ya arranca con tu marca." });
   }
 
   return (
     <form className="mc-marca" onSubmit={guardar}>
-      <Tarjeta titulo="Tu firma" bajada="Va al final del texto para publicar, listo para copiar.">
+      <Tarjeta titulo="Tu firma" bajada="Sale en la imagen (al final del carrusel o al pie del póster) y en el texto para publicar.">
         <div className="mc-form">
+          <LogoMarca
+            guardado={marca.logo ? urlLogo(marca.logo) : null}
+            cambio={logo}
+            nombre={marca.nombre.trim()}
+            usuario={marca.usuario.trim().replace(/^@/, "")}
+            onCambiar={(c) => {
+              setAviso(null);
+              setLogo(c);
+            }}
+          />
           <div className="mc-fila">
             <label className="mc-campo">
               Nombre de tu marca
@@ -71,7 +92,16 @@ export function TuMarca({ ficha, alGuardar, alCrear }: { ficha: Ficha; alGuardar
                 onChange={(e) => cambiar({ usuario: e.currentTarget.value })} />
             </label>
           </div>
-          {firma && <p className="mc-firma" aria-live="polite">{firma}</p>}
+          <label className="mc-casilla">
+            <input type="checkbox" checked={marca.en_imagen !== "no"} onChange={(e) => cambiar({ en_imagen: e.currentTarget.checked ? "si" : "no" })} />
+            <span>Poner mi firma dentro de la imagen</span>
+          </label>
+          {firma && (
+            <div className="mc-firma" aria-live="polite">
+              <small className="mc-nota">En el texto para publicar</small>
+              {firma}
+            </div>
+          )}
         </div>
       </Tarjeta>
 

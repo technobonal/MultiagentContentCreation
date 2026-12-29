@@ -13,7 +13,7 @@ from app.cuentas import IDIOMAS, CuentaError
 NOMBRE_MARCA_MAX = 60
 TAMANOS_LETRA = ("pequena", "mediana", "grande")
 AUTO, SIN_EFECTO = "auto", "ninguno"
-CAMPOS = ("nombre", "usuario", "plantilla", "variante", "tamano_letra", "efecto", "idioma")
+CAMPOS = ("nombre", "usuario", "plantilla", "variante", "tamano_letra", "efecto", "idioma", "en_imagen")
 _USUARIO = re.compile(r"[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?")  # las reglas de Instagram: hasta 30, sin punto en la punta
 _ENLACE = re.compile(r"^(?:https?://)?(?:www\.)?instagram\.com/([^/?#]+).*$", re.IGNORECASE)
 
@@ -28,6 +28,7 @@ def _usuario(valor: str) -> str:
 
 def validar_marca(datos: dict, fichas: dict[str, dict]) -> dict:
     """La marca completa y limpia, o `CuentaError` con el motivo. `fichas`: el catálogo de plantillas."""
+    datos = {c: v for c, v in datos.items() if c != "logo"}  # el logo se sube aparte: su huella la pone el servidor
     sobran = set(datos) - set(CAMPOS)
     if sobran:
         raise CuentaError(f"Tu marca no tiene estos campos: {', '.join(sorted(sobran))}.")
@@ -54,5 +55,8 @@ def validar_marca(datos: dict, fichas: dict[str, dict]) -> dict:
     idioma = datos.get("idioma") or "es"
     if idioma not in IDIOMAS:
         raise CuentaError(f"Idioma no disponible (opciones: {', '.join(IDIOMAS)}).")
+    en_imagen = datos.get("en_imagen") or "si"
+    if en_imagen not in ("si", "no"):
+        raise CuentaError("Firmar la imagen es «si» o «no».")
     return {"nombre": nombre, "usuario": _usuario(datos.get("usuario", "")), "plantilla": plantilla,
-            "variante": variante, "tamano_letra": tamano, "efecto": efecto, "idioma": idioma}
+            "variante": variante, "tamano_letra": tamano, "efecto": efecto, "idioma": idioma, "en_imagen": en_imagen}

@@ -28,12 +28,14 @@ from app.agentes.asesor import asesorar, frases_a_revisar
 from app.agentes.cliente_asesor import AsesorNoDisponible, ClienteAsesor
 from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
+from app.almacen import crear_almacen
 from app.cuentas import carpeta_fuentes, puede_ver
 from app.runs.ajustes import AjusteInvalido, plantilla_del_run, validar_ajustes, validar_textos
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.control_dibujo import ControlInvalido, es_repetido, validar_control
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
 from app.cuentas.cupo import CupoAgotado, aplica_cupo, es_exento, obtener_cupos
+from app.cuentas.logo import REFERENCIA_LOGO, marca_del_run
 from app.runs.metricas import leer_metricas
 from app.runs.persistencia import clave_imagen
 from app.runs.mis_carruseles import listar as listar_carruseles
@@ -156,6 +158,8 @@ async def iniciar_run(
 
     origen = ORIGEN_REAL if contexto is not None else ORIGEN_RELLENO
     usuario = request.state.usuario
+    # E4-2: la firma de la imagen. Antes de reservar el cupo: si la nube falla, no se gasta.
+    firma, logo = await asyncio.to_thread(lambda: marca_del_run(usuario, crear_almacen()))
     # SD3b: el cupo se reserva antes de crear (validación y fuente ya pasaron: un 422 no gasta cupo).
     reserva = None
     if aplica_cupo():
@@ -172,6 +176,9 @@ async def iniciar_run(
         if reserva is not None:  # no entró: el cupo se devuelve
             await asyncio.to_thread(cupos.devolver, usuario.id, reserva)
         return _rechazo(429, [str(exc)], {"Retry-After": "10"})
+    ejecucion.marca = firma
+    if logo is not None:
+        ejecucion.guardar_imagen(REFERENCIA_LOGO, logo, "image/png")
     if reserva is not None:  # si el run falla por un error nuestro, el carrusel no cuenta
         ejecucion.al_fallar = lambda: cupos.devolver(usuario.id, reserva)
 

@@ -47,7 +47,7 @@ def test_su_marca_se_guarda_limpia_y_se_exporta(ana):
     r = ana.put("/api/cuenta/marca", json={"nombre": "  Café   Luna ", "usuario": "https://www.instagram.com/Cafe.Luna/?hl=es",
                                            "plantilla": GEOMETRICA, "efecto": "galaxia", "tamano_letra": "grande", "idioma": "pt-BR"})
     esperada = {"nombre": "Café Luna", "usuario": "cafe.luna", "plantilla": GEOMETRICA, "variante": "auto",
-                "tamano_letra": "grande", "efecto": "galaxia", "idioma": "pt-BR"}
+                "tamano_letra": "grande", "efecto": "galaxia", "idioma": "pt-BR", "en_imagen": "si"}
     assert r.status_code == 200 and r.json()["usuario"]["marca"] == esperada
     assert _entrar().get("/api/cuenta").json()["usuario"]["marca"] == esperada
     assert ana.get("/api/cuenta/exportar").json()["perfil"]["marca"] == esperada
@@ -60,7 +60,7 @@ def test_su_marca_se_guarda_limpia_y_se_exporta(ana):
     {"usuario": "con espacio"}, {"usuario": "ñandú"}, {"usuario": "a" * 31}, {"usuario": ".luna"}, {"usuario": "a..b"},
     {"nombre": "x" * 61}, {"nombre": 3}, {"plantilla": "no_existe"}, {"plantilla": "poster_evento_4x5"},
     {"variante": "neon"}, {"plantilla": GEOMETRICA, "variante": "no_existe"}, {"efecto": "no_existe"},
-    {"tamano_letra": "enorme"}, {"idioma": "fr"}, {"logo": "x"}])
+    {"tamano_letra": "enorme"}, {"idioma": "fr"}, {"en_imagen": "quizas"}, {"color": "x"}])
 def test_una_marca_invalida_no_se_guarda(ana, mala):
     assert ana.put("/api/cuenta/marca", json=mala).status_code == 422
     assert ana.get("/api/cuenta").json()["usuario"]["marca"] == {}

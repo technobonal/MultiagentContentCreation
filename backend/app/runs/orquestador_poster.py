@@ -52,6 +52,7 @@ def payload_run_iniciada(ejecucion: Ejecucion) -> dict:
         "fuente": {"tipo": fuente["tipo"], "atribucion": fuente["atribucion"], "licencia": fuente["licencia"]},
         **({"enlace": enlace} if enlace else {}),
         **marca_reel(entrada),  # PO1-c5: «Póster + Reel»
+        **({"marca": ejecucion.marca} if ejecucion.marca else {}),
     }
 
 

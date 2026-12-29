@@ -18,7 +18,12 @@ export interface Marca {
   tamano_letra: TamanoLetra;
   efecto: NonNullable<Pedido["efecto"]>;
   idioma: Idioma;
+  en_imagen?: "si" | "no"; // firma también dentro de la imagen; sin valor, sí
+  logo?: string; // huella del logo guardado (la pone el servidor); sin valor, no hay
 }
+
+/** La dirección cambia con la huella: un logo nuevo no se confunde con el que guardó el navegador. */
+export const urlLogo = (huella: string) => `/api/cuenta/logo?v=${huella}`;
 
 /** `undefined`: todavía no se leyó. `null`: no hay cuentas. `{}`: tiene cuenta y no la guardó. */
 export type MarcaLeida = Marca | Record<string, never> | null | undefined;

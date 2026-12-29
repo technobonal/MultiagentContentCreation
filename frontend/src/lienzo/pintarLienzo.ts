@@ -13,6 +13,7 @@ import { textoCampoCalculado } from "./camposCalculados.ts";
 import { ponerTexto } from "./efectos.ts";
 import { vestirPeluche } from "./peluche.ts";
 import { crearMedidorDOM } from "./medidorDOM.ts";
+import { firmar } from "./firma.ts";
 import { pintarReloj } from "./moldes.ts";
 import { pintarQr } from "./qr.ts";
 import { aplicarTamanoLetra } from "./tamanoLetra.ts";
@@ -372,6 +373,7 @@ export function pintarLienzo(
     const activo = numero === estado.slideActivo;
     slide.classList.toggle("activo", activo);
     aplicarDisposicion(raiz, slide, numero, estado);
+    if (activo) firmar(raiz, slide, estado); // antes de los textos: en el póster les deja menos ancho
 
     // Un ciclo por campo del slide (textos con div e imagen opcional sin div).
     for (const campoEl of Array.from(slide.querySelectorAll<SVGElement>("[data-campo]"))) {

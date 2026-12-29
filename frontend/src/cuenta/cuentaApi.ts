@@ -55,6 +55,12 @@ export const editarPerfil = (cambios: Partial<Pick<Ficha, "nombre" | "idioma" | 
 
 export const guardarMarca = (marca: Marca) => pedir<{ usuario: Ficha }>("/api/cuenta/marca", json(marca, "PUT"));
 
+/** El servidor lo deja en un círculo con el fondo que lo destaca. Hace falta tener la marca guardada. */
+export const subirLogo = (archivo: File) =>
+  pedir<{ usuario: Ficha }>("/api/cuenta/logo", { method: "PUT", body: archivo, headers: { "Content-Type": "application/octet-stream" } });
+
+export const quitarLogo = () => pedir<{ usuario: Ficha }>("/api/cuenta/logo", { method: "DELETE" });
+
 export const cambiarClave = (actual: string, nueva: string) =>
   pedir<{ usuario: Ficha }>("/api/cuenta/clave", json({ actual, nueva }));
 

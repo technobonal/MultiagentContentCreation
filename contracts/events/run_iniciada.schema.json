@@ -73,6 +73,17 @@
           "maxLength": 500,
           "description": "RM1-d4 · El enlace de recursos.enlace: el lienzo dibuja su QR (campo calculado, nunca el LLM)."
         },
+        "marca": {
+          "$comment": "E4-2 · La firma de la persona en la imagen (su cuenta, «Tu marca»), tal como era al generar: un cambio posterior no toca la pieza. La dibuja el lienzo, nunca el LLM. Sin el campo, la pieza va sin firma.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "nombre": { "type": "string", "minLength": 1, "maxLength": 60 },
+            "usuario": { "type": "string", "pattern": "^[a-z0-9_.]{1,30}$", "description": "Usuario de Instagram, sin arroba." },
+            "logo": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$", "description": "Referencia de su logo entre las imágenes del run." }
+          }
+        },
         "idioma_salida": {
           "$ref": "../common.schema.json#/$defs/idioma"
         },

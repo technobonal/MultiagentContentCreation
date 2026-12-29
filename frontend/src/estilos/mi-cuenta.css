@@ -385,3 +385,91 @@
 .mc-grupo > .segmentos {
   justify-self: start;
 }
+
+.mc-firma small {
+  display: block;
+}
+
+.mc-casilla {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.mc-casilla input {
+  width: 20px;
+  height: 20px;
+  accent-color: #8b5cf6;
+}
+
+/* E4-2 · La firma como se verá: el logo en un círculo y, al lado, el nombre y el @usuario. */
+.logo-marca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+}
+
+.logo-marca-circulo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(90deg, #15203c, #141e34);
+  color: var(--texto);
+  font-size: 2rem;
+  cursor: pointer;
+}
+
+.logo-marca-vacio {
+  background: var(--acento-grad);
+}
+
+.logo-marca-circulo:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+.logo-marca-circulo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Todavía sin procesar: entero dentro del círculo. */
+.logo-marca-circulo .logo-marca-local {
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+}
+
+.logo-marca-datos {
+  min-width: 0;
+}
+
+.logo-marca-datos p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.logo-marca-nombre {
+  font-size: var(--letra-cuerpo);
+  font-weight: 750;
+}
+
+.logo-marca-usuario {
+  color: var(--texto-tenue);
+}
+
+.logo-marca-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  margin: var(--esp-2) 0;
+}

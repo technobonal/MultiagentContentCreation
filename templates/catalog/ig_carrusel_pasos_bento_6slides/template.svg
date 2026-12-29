@@ -229,7 +229,7 @@
     </foreignObject>
     <rect x="80" y="840" width="440" height="290" rx="36" fill="#15152B" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="2"/>
     <rect x="540" y="840" width="460" height="290" rx="36" fill="#15152B" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="2"/>
-    <circle cx="300" cy="985" r="70" fill="none" stroke="url(#aurora)" stroke-width="14"/><circle cx="300" cy="985" r="32" fill="url(#aurora)"/>
+    <g data-cede-a="firma"><circle cx="300" cy="985" r="70" fill="none" stroke="url(#aurora)" stroke-width="14"/><circle cx="300" cy="985" r="32" fill="url(#aurora)"/></g>
     <text x="770" y="1010" text-anchor="middle" font-family="Bebas Neue, Impact" font-size="76" letter-spacing="6" fill="url(#aurora)">FIDALIA</text>
     <g id="progreso-6">
       <rect x="80" y="1176" width="140" height="12" rx="6" fill="#FFFFFF" fill-opacity=".18"/>

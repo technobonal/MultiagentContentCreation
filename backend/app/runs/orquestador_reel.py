@@ -124,6 +124,7 @@ def payload_run_iniciada(ejecucion: Ejecucion) -> dict:
         "verificacion": "verificada",
         "fuente": {"tipo": fuente["tipo"], "atribucion": fuente["atribucion"], "licencia": fuente["licencia"]},
         **marca_reel(ejecucion.entrada),  # reel = principal y el estilo pedido
+        **({"marca": ejecucion.marca} if ejecucion.marca else {}),
     }
 
 

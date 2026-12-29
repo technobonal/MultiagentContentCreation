@@ -105,6 +105,11 @@ export type Fondo =
     };
 
 // --- Payloads (uno por tipo de evento) -------------------------------------
+export interface FirmaMarca {
+  readonly nombre?: string;
+  readonly usuario?: string;
+  readonly logo?: string;
+}
 export interface PayloadRunIniciada {
   readonly entrada_ref: string;
   readonly plataforma: "instagram" | "multiplataforma";
@@ -120,6 +125,8 @@ export interface PayloadRunIniciada {
   readonly reel_efecto_en?: readonly ("titulo" | "cifra" | "cierre")[];
   /** RM1-d4: el lienzo dibuja su QR (campo calculado). */
   readonly enlace?: string;
+  /** E4-2: la firma de la persona en la imagen (`lienzo/firma.ts`); `logo` es una imagen del run. */
+  readonly marca?: FirmaMarca;
   readonly idioma_salida: Idioma;
   readonly num_slides: number;
   readonly verificacion: "verificada" | "sin_fuente_verificada";
