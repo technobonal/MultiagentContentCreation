@@ -4,16 +4,19 @@ Cada ejecución guarda sus eventos ya validados, con seq consecutivo desde 1. El
 ese buffer y se despierta con una Condition cuando llega un evento nuevo o la ejecución termina.
 Los runs viven en la memoria del proceso (la app debe correr con UN solo worker) y, desde P2a, se guardan en el
 almacén (`app/almacen`) al esperar la decisión, al terminar y al apagar: después de un reinicio se recuperan bajo demanda
-(`obtener_o_cargar`), de solo lectura. Excepción: uno que esperaba la aprobación se REANUDA (solo para decidir).
+(`obtener_o_cargar`), de solo lectura. Excepción: uno que esperaba la aprobación se REANUDA, y si es reciente vuelve solo
+al arrancar (`retomar_pendientes`).
 """
 
 import asyncio
+import json
 import logging
 import re
 import secrets
 import time
 from collections import deque
 from collections.abc import Callable, Coroutine
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, is_dataclass
 from datetime import datetime, timedelta, timezone
 from enum import Enum
@@ -32,6 +35,7 @@ log = logging.getLogger(__name__)
 REFERENCIA_IMAGEN = re.compile(r"[a-z0-9_-]{1,40}")
 MIME_IMAGEN = ("image/jpeg", "image/png")
 IMAGEN_MAX_BYTES = 2 * 1024 * 1024
+DIAS_PENDIENTES = 7  # hasta cuándo una pieza sin decidir vuelve sola después de un reinicio
 IMAGENES_MAX_POR_RUN = 14  # las de la pieza (hasta 8) y las del Reel pedido después (hasta 6, RV3k)
 
 
@@ -388,6 +392,36 @@ class RegistroRuns:
                     t.exception()  # nadie la esperaba: el próximo pedido vuelve a intentar y ahí se informa
             tarea.add_done_callback(soltar)
         return tarea
+
+    async def retomar_pendientes(self, cerrados: set[str], ahora: datetime | None = None) -> list[str]:
+        """Al arrancar: vuelve a la memoria lo que esperaba una decisión, para que siga en «Mis piezas» (antes solo
+        volvía si alguien abría su enlace, y parecía un trabajo perdido). `cerrados`: los que ya tienen métricas.
+        Solo lo guardado en los últimos `DIAS_PENDIENTES`: lo más viejo no se toca y se sigue abriendo por su enlace."""
+        if self.almacen is None or self.al_reanudar is None:
+            return []
+        almacen, desde = self.almacen, (ahora or datetime.now(timezone.utc)) - timedelta(days=DIAS_PENDIENTES)
+
+        def espera(run_id: str) -> bool:
+            try:
+                datos = json.loads(almacen.leer(persistencia.clave_run(run_id)) or b"{}")
+            except (AlmacenError, ValueError):
+                return False
+            return (datos.get("estado") == EstadoRun.EN_CURSO.value and bool(datos.get("resolucion"))
+                    and esperaba_aprobacion(datos.get("eventos") or []))
+
+        def buscar() -> list[str]:
+            recientes = [clave.split("/")[1] for clave, fecha in almacen.fechas("runs/").items()
+                         if clave.endswith("/run.json") and fecha >= desde]
+            faltan = [r for r in recientes if r not in cerrados and r not in self._runs]
+            with ThreadPoolExecutor(max_workers=8) as grupo:
+                return [r for r, si in zip(faltan, grupo.map(espera, faltan)) if si]
+
+        pendientes = await asyncio.to_thread(buscar)
+        for run_id in pendientes:
+            await self.obtener_o_cargar(run_id)
+        if pendientes:
+            log.info("Siguen esperando una decisión después del reinicio: %s", ", ".join(pendientes))
+        return pendientes
 
     async def _cargar(self, run_id: str) -> Ejecucion | None:
         try:

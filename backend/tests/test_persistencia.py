@@ -143,3 +143,37 @@ def test_sin_resolucion_guardada_o_sin_quien_reanude_vuelve_como_interrumpido(tm
 
     for recuperado in asyncio.run(escenario()):
         assert recuperado.estado == EstadoRun.FALLIDA and not recuperado.reanudada
+
+
+def test_al_arrancar_vuelve_lo_que_esperaba_decision_y_nada_mas(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from app.runs.mis_carruseles import listar
+    from app.runs.orquestador_real import reanudar_aprobacion
+
+    monkeypatch.setattr("app.runs.registro.comprobar_evento", lambda e: [])
+
+    def reiniciar():
+        registro = RegistroRuns(3, 20, AlmacenLocal(tmp_path))
+        registro.al_reanudar = reanudar_aprobacion
+        return registro
+
+    async def escenario():
+        antes = RegistroRuns(3, 20, AlmacenLocal(tmp_path))
+        espera, con_metricas = await _run_esperando(antes), await _run_esperando(antes)
+        cortado = antes.crear({}, None, "real")  # se estaba generando: no hay nada que decidir
+        cortado.avisar_cambio()
+        await asyncio.gather(*list(antes._guardados))
+
+        reiniciado = reiniciar()
+        vueltos = await reiniciado.retomar_pendientes({con_metricas.run_id})
+        filas = listar([], reiniciado.en_memoria())
+        viejos = await reiniciar().retomar_pendientes(set(), datetime.now(timezone.utc) + timedelta(days=8))
+        for tarea in list(reiniciado._tareas):
+            tarea.cancel()
+        return espera.run_id, vueltos, filas, viejos
+
+    run_id, vueltos, filas, viejos = asyncio.run(escenario())
+    assert vueltos == [run_id]
+    assert [(f["run_id"], f["estado"]) for f in filas] == [(run_id, "esperando_decision")]
+    assert viejos == []

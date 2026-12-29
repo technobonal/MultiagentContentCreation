@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from app import config
 from app.almacen import AlmacenError
 from app.runs.bitacora import precargar
+from app.runs.metricas import leer_metricas
 from app.api.rutas import router
 from app.api.video import router_video
 from app.api.admin import router_admin
@@ -50,6 +51,18 @@ def _configurar_log() -> None:
 _configurar_log()
 
 
+async def _adelantar(app: FastAPI) -> None:
+    """Lo que conviene tener listo antes de que entre alguien: las métricas y las piezas que esperan una decisión."""
+    try:
+        await asyncio.to_thread(precargar)
+        registro = app.dependency_overrides.get(obtener_registro_runs, obtener_registro_runs)()
+        if getattr(registro, "al_reanudar", None) is not None:
+            metricas = await asyncio.to_thread(leer_metricas, config.METRICAS_ARCHIVO)
+            await registro.retomar_pendientes({m.get("run_id") for m in metricas})
+    except Exception as exc:  # es un adelanto: si falla, todo se lee cuando alguien lo pida
+        logging.getLogger(__name__).warning("No se pudo adelantar la lectura del arranque: %s", exc)
+
+
 @asynccontextmanager
 async def ciclo_de_vida(app: FastAPI):
     """Al arrancar prepara el contexto real (si aplica); al apagar cancela las ejecuciones y cierra el cliente."""
@@ -71,7 +84,7 @@ async def ciclo_de_vida(app: FastAPI):
     if (aviso := correo.aviso_sin_url_publica()) is not None:
         logging.getLogger(__name__).warning(aviso)
     limpieza = asyncio.create_task(mantenimiento(ademas=(avisar_vencimientos,)))  # videos vencidos y copias temporales (solo con OCI)
-    adelanto = asyncio.create_task(asyncio.to_thread(precargar))  # sin esperarlo: el servidor atiende desde ya
+    adelanto = asyncio.create_task(_adelantar(app))  # sin esperarlo: el servidor atiende desde ya
     try:
         yield
     finally:
