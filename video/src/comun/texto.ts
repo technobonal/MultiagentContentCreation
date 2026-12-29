@@ -50,6 +50,14 @@ export const tamanoQueEntra = (
   return Math.floor(letra * conTalla(de, Math.min(Math.max(min, Math.min(tope, ideal)), ancho / (larga * anchoLetra))));
 };
 
+const LETRAS_ETIQUETA = 24;
+/** E4-3 · La marca en la etiqueta chica de arriba: un nombre largo queda en sus primeras palabras enteras. */
+export function marcaCorta(marca: string): string {
+  if (marca.length <= LETRAS_ETIQUETA || marca.startsWith("@")) return marca; // un usuario cortado sería de otro
+  const corte = marca.slice(0, LETRAS_ETIQUETA + 1).lastIndexOf(" ");
+  return marca.slice(0, corte > 0 ? corte : LETRAS_ETIQUETA);
+}
+
 /** Una cifra tal como está escrita: «12.500» vale 12500, «4,5» vale 4.5. */
 export type Cifra = { fin: number; valor: number; escrito: string; miles: string; coma: string; decimales: number };
 

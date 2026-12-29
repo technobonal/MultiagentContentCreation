@@ -13,7 +13,7 @@ import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, use
 import { Foto } from "../comun/Foto";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { BEBAS, INTER, MONO } from "../comun/fuentes";
-import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { marcaCorta, contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -97,7 +97,7 @@ const Fondo: React.FC<{ imagen?: Imagen; cy?: number }> = ({ imagen, cy = 900 })
 const Marca: React.FC<{ texto: string }> = ({ texto }) => (
   <div style={{ position: "absolute", top: 110, left: SEGURA.izq, display: "flex", alignItems: "center", gap: 14 }}>
     <span style={{ background: TINTA, color: AMARILLO, fontFamily: BEBAS, fontSize: 40, letterSpacing: "0.12em", padding: "4px 16px 0" }}>
-      {texto.toUpperCase()}
+      {marcaCorta(texto).toUpperCase()}
     </span>
     <span style={{ width: 54, height: 8, background: TINTA }} />
   </div>
@@ -320,22 +320,22 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const cierre = efectoEn(guion, "cierre");
   const tamMarca = cierre
     ? tamanoConEfecto(guion.marca, cierre, ANCHO - 2 * SEGURA.izq, 300, 260, 80)
-    : Math.min(240, Math.round(2000 / Math.max(4, guion.marca.length)));
+    : tamanoQueEntra(guion.marca, { ancho: ANCHO - 2 * SEGURA.izq, alto: 340, max: 240, min: 90, relacion: 0.44, interlineado: 0.94 });
   return (
     <AbsoluteFill>
       <Fondo cy={620} />
       <Concentracion cx={ANCHO / 2} cy={620} opacidad={0.75} />
-      <div style={{ position: "absolute", top: 470, width: "100%", textAlign: "center" }}>
+      <div style={{ position: "absolute", top: 470, left: SEGURA.izq, right: SEGURA.izq, display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
         {cierre ? (
           <TituloConEfecto texto={guion.marca} efecto={cierre} retraso={-20} tamano={tamMarca} alinear="center" fondo={NARANJA} />
         ) : (
           <Golpes texto={guion.marca} retraso={2} tamano={tamMarca} abreYa centrado />
         )}
-      </div>
       {/* Trazo de pincel amarillo bajo la marca: una forma irregular fija que se «pinta» con scaleX. */}
-      <svg aria-hidden="true" width="720" height="60" viewBox="0 0 720 60" style={{ position: "absolute", top: 480 + tamMarca * (cierre ? 1.12 : 0.95), left: (ANCHO - 720) / 2, transform: `scaleX(${pincel})`, transformOrigin: "left" }}>
+      <svg aria-hidden="true" width="720" height="60" viewBox="0 0 720 60" style={{ flexShrink: 0, transform: `scaleX(${pincel})`, transformOrigin: "left" }}>
         <path d="M4 34 C120 10 260 18 380 22 C500 26 610 8 716 18 L706 40 C600 34 470 52 350 46 C230 40 110 54 10 52 Z" fill={AMARILLO} stroke={TINTA} strokeWidth={4} />
       </svg>
+      </div>
       <Globo top={1000} en={18} colaIzq={false}>
         <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: tamanoQueEntra(escena, { ancho: 700, alto: 240, max: 80, min: 44 }), lineHeight: 1.15, color: TINTA }}>
           {escena.texto}

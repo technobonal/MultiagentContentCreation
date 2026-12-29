@@ -67,8 +67,17 @@
     "marca": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 40,
+      "maxLength": 60,
       "description": "Nombre de la marca que firma el video."
+    },
+    "firma": {
+      "$comment": "E4-3 (2026-12-29): la pieza lleva la marca de la persona (`run_iniciada.marca`): `marca` es su nombre y el cierre suma su logo y su @usuario. La pone el backend (`con_firma`), nunca el LLM ni el navegador. Ausente = firma Fidalia.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "usuario": { "type": "string", "pattern": "^[a-z0-9._]{1,30}$", "description": "Usuario de Instagram, sin @. Ausente si no lo cargó o si ya es la `marca`." },
+        "logo": { "$ref": "#/$defs/imagen" }
+      }
     },
     "atribucion": {
       "type": "string",

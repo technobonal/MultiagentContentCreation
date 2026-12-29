@@ -68,7 +68,7 @@ export function TuMarca({ ficha, alGuardar, alCrear }: { ficha: Ficha; alGuardar
 
   return (
     <form className="mc-marca" onSubmit={guardar}>
-      <Tarjeta titulo="Tu firma" bajada="Sale en la imagen (al final del carrusel o al pie del póster) y en el texto para publicar.">
+      <Tarjeta titulo="Tu firma" bajada="Sale al final del carrusel y del Reel, al pie del póster y en el texto para publicar.">
         <div className="mc-form">
           <LogoMarca
             guardado={marca.logo ? urlLogo(marca.logo) : null}
@@ -94,7 +94,7 @@ export function TuMarca({ ficha, alGuardar, alCrear }: { ficha: Ficha; alGuardar
           </div>
           <label className="mc-casilla">
             <input type="checkbox" checked={marca.en_imagen !== "no"} onChange={(e) => cambiar({ en_imagen: e.currentTarget.checked ? "si" : "no" })} />
-            <span>Poner mi firma dentro de la imagen</span>
+            <span>Poner mi firma en mis imágenes y Reels</span>
           </label>
           {firma && (
             <div className="mc-firma" aria-live="polite">

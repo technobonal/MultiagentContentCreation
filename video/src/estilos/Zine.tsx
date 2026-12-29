@@ -15,7 +15,7 @@ import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoCon
 import { Foto } from "../comun/Foto";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { BEBAS, INTER, MONO } from "../comun/fuentes";
-import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { marcaCorta, contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -244,7 +244,8 @@ const Sello: React.FC<{ marca: string; en: number; x: number; y: number; tamano?
   const { fps } = useVideoConfig();
   if (frame < en) return null;
   const s = spring({ frame: frame - en, fps, config: { damping: 14, mass: 0.5 } });
-  const vuelta = `${marca.toUpperCase()} ★ ${marca.toUpperCase()} ★ `;
+  const corta = marcaCorta(marca).toUpperCase();
+  const vuelta = `${corta} ★ ${corta} ★ `;
   return (
     <svg aria-hidden="true" width={tamano} height={tamano} viewBox="0 0 200 200" style={{ position: "absolute", left: x, top: y, transform: `rotate(-14deg) scale(${interpolate(s, [0, 1], [2.2, 1])})`, opacity: Math.min(0.92, s * 2) }}>
       <defs>

@@ -140,6 +140,7 @@ export function medirPanel(panel: Element, escena: Escena, guion: Guion): Fallo[
   };
   falta("texto", escena.texto);
   if (escena.tipo === "cierre") falta("atribución", guion.atribucion);
+  if (escena.tipo === "cierre" && guion.firma?.usuario) falta("usuario", guion.firma.usuario);
   if (escena.tipo === "dato") {
     if (escena.unidad) falta("unidad", escena.unidad);
     const esperado = contarHasta(1, escena);

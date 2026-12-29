@@ -21,6 +21,7 @@ import { fade } from "@remotion/transitions/fade";
 import { efectoPorId } from "./sonido/biblioteca";
 import { ProveedorPulso } from "./sonido/pulso";
 import { planDeVideo, type PlanVideo } from "./sonido/sincronia";
+import { FirmaCierre } from "./comun/FirmaCierre";
 import "./comun/fuentes";
 
 // Cada estilo usa una transición con props distintas; se unifican en un solo tipo.
@@ -94,6 +95,7 @@ export const Video: React.FC<{ guion: Guion }> = ({ guion }) => {
             <TransitionSeries.Sequence key={`e${i}`} name={`${escena.tipo} ${i + 1}`} durationInFrames={cuadros}>
               <ProveedorPulso golpes={golpes}>
                 <Escena escena={escena} guion={guion} />
+                {escena.tipo === "cierre" ? <FirmaCierre guion={guion} /> : null}
               </ProveedorPulso>
             </TransitionSeries.Sequence>
           );

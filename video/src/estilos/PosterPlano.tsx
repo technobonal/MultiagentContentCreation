@@ -8,7 +8,7 @@ import type { Imagen } from "../guion";
 import { efectoEn } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
-import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
+import { marcaCorta, contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
 import { entradasDePalabras } from "../sonido/pulso";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 
@@ -93,7 +93,7 @@ const Etiqueta: React.FC<{ texto: string; color: string }> = ({ texto, color }) 
     <div style={{ position: "absolute", top: SEGURA.arriba, left: SEGURA.izq, display: "flex", alignItems: "center", gap: 20 }}>
       <div style={{ width: 90 * linea, height: 6, background: color }} />
       <span style={{ fontFamily: MONO, fontSize: 30, letterSpacing: "0.3em", color, opacity: linea, textTransform: "uppercase" }}>
-        {texto}
+        {marcaCorta(texto)}
       </span>
     </div>
   );
@@ -303,12 +303,15 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   const marca: React.CSSProperties = {
     position: "absolute",
-    width: "100%",
+    inset: "190px 70px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
     textAlign: "center",
-    top: 300,
+    lineHeight: 1.05,
     fontFamily: INTER,
     fontWeight: 900,
-    fontSize: 150,
+    fontSize: tamanoQueEntra(guion.marca, { ancho: 640, alto: 380, max: 150, min: 48 }),
     letterSpacing: "-0.04em",
   };
   return (

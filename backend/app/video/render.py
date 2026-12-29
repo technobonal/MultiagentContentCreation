@@ -162,7 +162,22 @@ def preparar_guion(
         escenas.append(nueva)
     if motivos:
         raise RenderError(motivos)
-    return {**guion, "escenas": escenas}
+    return {**_logo_incrustado(guion, run_id, obtener_imagen), "escenas": escenas}
+
+
+def _logo_incrustado(guion: dict, run_id: str, obtener_imagen: Callable[[str], tuple[bytes, str] | None]) -> dict:
+    """E4-3 · El logo de la firma como data URL. Si no es de este run o ya no está, el Reel sale sin logo."""
+    logo = (guion.get("firma") or {}).get("logo")
+    if not logo:
+        return guion
+    m = _SRC.match(logo["src"])
+    imagen = obtener_imagen(m["ref"]) if m and m["run"] == run_id else None
+    firma = {k: v for k, v in guion["firma"].items() if k != "logo"}
+    if imagen is None:
+        _log.warning("Run %s: el logo de la firma no está; el Reel sale sin logo", run_id)
+    else:
+        firma["logo"] = {**logo, "src": f"data:{imagen[1]};base64,{base64.b64encode(imagen[0]).decode('ascii')}"}
+    return {**guion, "firma": firma}
 
 
 class _ResidenteCaido(Exception):

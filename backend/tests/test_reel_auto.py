@@ -362,3 +362,26 @@ def test_con_efecto_lleva_el_tamano_de_letra_de_la_pieza():
     assert reel_auto.con_efecto({"estilo": "zine"}, ej) == {"estilo": "zine", "tamano_letra": "grande"}
     ej.eventos = [_plantilla("neon")]
     assert reel_auto.con_efecto({"estilo": "zine", "tamano_letra": "grande"}, ej) == {"estilo": "zine", "efecto": "neon"}
+
+
+# ---------------------------------------------------------------- E4-3 · la marca de la persona en el Reel
+
+LOGO = {"src": "/api/runs/run_a/imagenes/logo-marca"}
+
+
+@pytest.mark.parametrize(("marca", "nombre", "firma"), [
+    ({"nombre": "Café Luna", "usuario": "cafe.luna", "logo": "logo-marca"}, "Café Luna",
+     {"usuario": "cafe.luna", "logo": {**LOGO, "alt": "Logo de Café Luna"}}),
+    ({"nombre": "Café Luna"}, "Café Luna", {}),
+    ({"usuario": "cafe.luna"}, "@cafe.luna", {}),
+    ({"nombre": "Luna", "usuario": "luna"}, "@luna", {}),  # dice lo mismo: una sola vez
+])
+def test_con_firma_pone_la_marca_de_run_iniciada(marca, nombre, firma):
+    ej = SimpleNamespace(run_id="run_a", eventos=[{"tipo": "run_iniciada", "payload": {"marca": marca}}])
+    assert reel_auto.con_firma({"marca": "Fidalia"}, ej) == {"marca": nombre, "firma": firma}
+
+
+@pytest.mark.parametrize("payload", [{}, {"marca": {"logo": "logo-marca"}}])
+def test_sin_nombre_ni_usuario_firma_fidalia_y_no_vale_la_del_navegador(payload):
+    ej = SimpleNamespace(run_id="run_a", eventos=[{"tipo": "run_iniciada", "payload": payload}])
+    assert reel_auto.con_firma({"marca": "Fidalia", "firma": {"usuario": "otro"}}, ej) == {"marca": "Fidalia"}

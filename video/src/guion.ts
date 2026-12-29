@@ -46,6 +46,9 @@ export type EfectoReel =
   | "marcador" | "bloque3d" | "corte" | "trama" | "holografico" | "globo" | "aurora" | "neon"
   | "purpurina" | "galaxia" | "lava" | "liquido" | "inflado" | "peluche" | "gelatina" | "eclipse";
 
+/** E4-3 · Lo que suma la marca de la persona en el cierre: su logo y su @usuario (sin la @). */
+export type Firma = { usuario?: string; logo?: Imagen };
+
 // S3: pista de la biblioteca (video/public/sonido/musica.json). Sin `musica`, el video va callado como antes.
 export type Musica = { pista: string };
 
@@ -57,6 +60,7 @@ export type Guion = {
   musica?: Musica;
   formato: "reel_9x16";
   marca: string;
+  firma?: Firma; // E4-3: la pieza lleva la marca de la persona (ausente = firma Fidalia)
   atribucion: string;
   escenas: Escena[];
 };

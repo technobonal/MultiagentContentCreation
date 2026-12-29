@@ -9,7 +9,7 @@ import type { Estado } from "../timeline/types.ts";
 import { ultimoEvento } from "../lienzo/fase.ts";
 import type { AccionEnMesa } from "./director.ts";
 import { finDeEscritura } from "./laser.ts";
-import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
+import { conFirma, conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
 
 const ESTILO_POR_DEFECTO: Estilo = "tipografia_cinetica";
 
@@ -23,7 +23,7 @@ export function reelArmandose(estado: Estado): Guion {
   const guion = guionDesdeEstado(estado, estilo);
   if (guion) return conLetra(guion, estado); // la letra elegida, igual que en el MP4
   const fuente = estado.run?.fuente.atribucion;
-  return { estilo, formato: "reel_9x16", marca: "Fidalia", atribucion: fuente ? `Fuente: ${fuente}` : "", escenas: [] };
+  return conFirma({ estilo, formato: "reel_9x16", marca: "Fidalia", atribucion: fuente ? `Fuente: ${fuente}` : "", escenas: [] }, estado);
 }
 
 /** ¿Ya está entero para verlo y aprobarlo? (el equipo terminó y pidió la aprobación). */

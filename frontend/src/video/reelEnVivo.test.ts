@@ -82,6 +82,25 @@ describe("conLetra: la letra del Reel, la misma regla que el backend", () => {
   });
 });
 
+describe("conLetra: la marca de la persona (E4-3), la misma regla que `con_firma` del backend", () => {
+  const guion = { estilo: "zine", marca: "Fidalia", escenas: [] } as unknown as Guion;
+  const con = (marca?: PayloadRunIniciada["marca"]) => conLetra(guion, estado({ runId: "run_a" }, marca ? { marca } : {}));
+
+  it("nombre en todo el Reel; logo y @usuario para el cierre", () => {
+    expect(con({ nombre: "Café Luna", usuario: "cafe.luna", logo: "logo-marca" })).toMatchObject({
+      marca: "Café Luna", firma: { usuario: "cafe.luna", logo: { src: "/api/runs/run_a/imagenes/logo-marca", alt: "Logo de Café Luna" } },
+    });
+    expect(con({ usuario: "cafe.luna" })).toMatchObject({ marca: "@cafe.luna", firma: {} });
+    expect(con({ nombre: "Luna", usuario: "luna" })).toMatchObject({ marca: "@luna", firma: {} });
+  });
+  it("sin nombre ni usuario firma Fidalia", () => {
+    for (const g of [con(), con({ logo: "logo-marca" })]) {
+      expect(g.marca).toBe("Fidalia");
+      expect(g).not.toHaveProperty("firma");
+    }
+  });
+});
+
 describe("RV1 · la construcción a ritmo humano", () => {
   it("avanza una escena por paso aunque el equipo ya haya terminado, y después el estreno", () => {
     expect(esperaHastaElPaso(0, 5, true)).toBe(PRIMER_PASO_MS);

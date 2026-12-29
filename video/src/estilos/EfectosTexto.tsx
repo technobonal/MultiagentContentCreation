@@ -10,7 +10,7 @@ import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoCon
 import { Foto } from "../comun/Foto";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { INTER, MONO } from "../comun/fuentes";
-import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
+import { marcaCorta, contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
 import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -50,7 +50,7 @@ const Fondo: React.FC<{ imagen?: Imagen }> = ({ imagen }) => (
 
 const Marca: React.FC<{ texto: string }> = ({ texto }) => (
   <div style={{ position: "absolute", top: 110, left: SEGURA.izq, fontFamily: MONO, fontSize: 26, letterSpacing: "0.3em", color: TENUE }}>
-    <span style={{ color: MAGENTA }}>▍</span> {texto.toUpperCase()}
+    <span style={{ color: MAGENTA }}>▍</span> {marcaCorta(texto).toUpperCase()}
   </div>
 );
 
@@ -298,7 +298,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const relleno = interpolate(frame, [6, 34], [0, 1], { ...limitar, easing: Easing.inOut(Easing.cubic) });
   const pie = interpolate(frame, [40, 56], [0, 1], limitar);
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
-  const marca: React.CSSProperties = { fontFamily: INTER, fontWeight: 900, fontSize: 150, lineHeight: 1, letterSpacing: "-0.04em" };
+  const marca: React.CSSProperties = { fontFamily: INTER, fontWeight: 900, fontSize: tamanoQueEntra(guion.marca, { ancho: 860, alto: 340, max: 150, min: 56 }), lineHeight: 1, letterSpacing: "-0.04em", maxWidth: 900, textAlign: "center" };
   return (
     <AbsoluteFill>
       <Fondo />

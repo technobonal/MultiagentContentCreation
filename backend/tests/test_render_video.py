@@ -224,3 +224,12 @@ def test_rutas_renderizan_una_vez_y_entregan_el_archivo(tmp_path, monkeypatch):
         assert c.get("/api/runs/run_a/video/mp4/video-run_a-zzzzzzzzzzzz.mp4").status_code == 404
     finally:
         app.dependency_overrides.clear()
+
+
+def test_el_logo_de_la_firma_viaja_como_data_url_y_si_falta_el_reel_sale_sin_logo():
+    def firmado(ref, run="run_a"):
+        firma = {"usuario": "cafe.luna", "logo": {"src": f"/api/runs/{run}/imagenes/{ref}", "alt": "Logo"}}
+        return preparar_guion(_guion(marca="Café Luna", firma=firma), "run_a", TEXTOS, _imagen)["firma"]
+
+    assert firmado("foto-1")["logo"]["src"].startswith("data:image/png;base64,")
+    assert firmado("logo-marca") == firmado("foto-1", run="run_otro") == {"usuario": "cafe.luna"}

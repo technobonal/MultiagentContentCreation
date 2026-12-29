@@ -9,7 +9,7 @@ import type { Imagen } from "../guion";
 import { efectoEn } from "../guion";
 import type { Escena, EscenaCierre, EscenaDato, EscenaFrase, EscenaPortada, Guion } from "../guion";
 import { INTER, MONO } from "../comun/fuentes";
-import { contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
+import { marcaCorta, contarHasta, partirPalabras, tamanoNumero, tamanoQueEntra } from "../comun/texto";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 
 const TINTA = "#0A0D18";
@@ -193,7 +193,7 @@ const Marca: React.FC<{ texto: string }> = ({ texto }) => {
   return (
     <div style={{ position: "absolute", top: SEGURA.arriba, left: SEGURA.izq, display: "flex", alignItems: "center", gap: 18, opacity: o }}>
       <div style={{ width: 22, height: 22, borderRadius: 6, backgroundImage: GRADIENTE }} />
-      <span style={{ fontFamily: MONO, fontSize: 30, letterSpacing: "0.3em", color: TENUE, textTransform: "uppercase" }}>{texto}</span>
+      <span style={{ fontFamily: MONO, fontSize: 30, letterSpacing: "0.3em", color: TENUE, textTransform: "uppercase" }}>{marcaCorta(texto)}</span>
     </div>
   );
 };
@@ -312,20 +312,27 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
       />
       {efectoEn(guion, "cierre") ? (
         // R2: la marca gigante del cierre con la letra del Reel.
-        <div style={{ position: "absolute", top: 500, width: "100%", display: "flex", justifyContent: "center" }}>
+        <div style={{ position: "absolute", top: 432, height: 376, left: 310, width: 460, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <TituloConEfecto texto={guion.marca} efecto={efectoEn(guion, "cierre")!} alinear="center" retraso={4}
-            tamano={tamanoConEfecto(guion.marca, efectoEn(guion, "cierre")!, 380, 200, 160, 60)} />
+            tamano={tamanoConEfecto(guion.marca, efectoEn(guion, "cierre")!, 400, 260, 160, 40)} />
         </div>
       ) : (
       <div
         style={{
           position: "absolute",
-          top: 560,
-          width: "100%",
+          // Centrada en el anillo: un nombre de varias palabras baja de renglón sin salirse.
+          top: 432,
+          height: 400,
+          left: 310,
+          width: 460,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
           textAlign: "center",
+          lineHeight: 1.05,
           fontFamily: INTER,
           fontWeight: 900,
-          fontSize: 120,
+          fontSize: tamanoQueEntra(guion.marca, { ancho: 460, alto: 300, max: 120, min: 34, anchoLetra: 0.54 }),
           letterSpacing: "-0.04em",
           color: BLANCO,
           opacity: anillo,

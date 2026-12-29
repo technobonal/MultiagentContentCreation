@@ -6,11 +6,11 @@
 //   · Las palabras entran una a una repartidas en ~60 % de la escena (al compás si hay música) y QUEDAN: se lee la
 //     frase entera mientras la píldora avanza (más legible que cambiar de a 3 palabras en una escena corta).
 import React from "react";
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { Foto } from "../comun/Foto";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { INTER, MONO } from "../comun/fuentes";
-import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
+import { marcaCorta, contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
 import { efectoEn, type Escena, type EscenaCierre, type EscenaDato, type EscenaFrase, type EscenaPortada, type Guion, type Imagen, type EfectoReel } from "../guion";
 import { creditoMusica } from "../sonido/biblioteca";
 import { alGolpe, entradasDePalabras, usePulso } from "../sonido/pulso";
@@ -44,21 +44,28 @@ const Fondo: React.FC<{ imagen?: Imagen }> = ({ imagen }) => (
 );
 
 /** Barra de progreso de la escena (arriba, como en las historias) y el usuario de la marca. */
-const Cabecera: React.FC<{ marca: string }> = ({ marca }) => {
+/** El usuario del perfil: el de la persona o el nombre de su marca (nunca un @ inventado, que podría ser de otro). */
+const usuarioDe = ({ marca, firma }: Guion): string =>
+  firma ? (firma.usuario ? `@${firma.usuario}` : marca) : `@${marca.toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
+
+const Cabecera: React.FC<{ guion: Guion }> = ({ guion }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const avance = interpolate(frame, [0, Math.max(1, durationInFrames - 1)], [0, 1], limitar);
-  const usuario = `@${marca.toLowerCase().replace(/[^a-z0-9]+/g, "")}`;
+  const usuario = usuarioDe(guion);
+  const logo = guion.firma?.logo;
   return (
     <>
       <div style={{ position: "absolute", top: 90, left: SEGURA.izq, right: SEGURA.izq, height: 8, borderRadius: 4, background: "rgba(255,255,255,0.3)" }}>
         <div style={{ width: "100%", height: "100%", borderRadius: 4, background: BLANCO, transformOrigin: "left", transform: `scaleX(${avance})` }} />
       </div>
       <div style={{ position: "absolute", top: 130, left: SEGURA.izq, display: "flex", alignItems: "center", gap: 18 }}>
+        {logo ? <Img src={logo.src} alt={logo.alt} style={{ width: 72, height: 72, borderRadius: "50%" }} /> : (
         <div style={{ width: 64, height: 64, borderRadius: "50%", background: ROSA, border: `4px solid ${BLANCO}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: INTER, fontWeight: 900, fontSize: 32, color: BLANCO }}>
-          {marca.slice(0, 1).toUpperCase()}
+          {guion.marca.replace("@", "").slice(0, 1).toUpperCase()}
         </div>
-        <span style={{ fontFamily: INTER, fontWeight: 800, fontSize: 34, color: BLANCO }}>{usuario}</span>
+        )}
+        <span style={{ fontFamily: INTER, fontWeight: 800, fontSize: 34, color: BLANCO }}>{marcaCorta(usuario)}</span>
       </div>
     </>
   );
@@ -139,7 +146,7 @@ const Portada: React.FC<{ escena: EscenaPortada; guion: Guion }> = ({ escena, gu
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
-      <Cabecera marca={guion.marca} />
+      <Cabecera guion={guion} />
       <div style={{ position: "absolute", top: 640, left: SEGURA.izq, right: SEGURA.izq }}>
         {efecto ? (
           <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={-20} alinear="center" fondo={fondoDe(efecto, escena.imagen)}
@@ -160,7 +167,7 @@ const Frase: React.FC<{ escena: EscenaFrase; guion: Guion }> = ({ escena, guion 
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
-      <Cabecera marca={guion.marca} />
+      <Cabecera guion={guion} />
       <div style={{ position: "absolute", top: 640, left: SEGURA.izq, right: SEGURA.izq }}>
         {efecto ? (
           <TituloConEfecto texto={escena.texto} efecto={efecto} retraso={4} alinear="center" fondo={fondoDe(efecto, escena.imagen)}
@@ -189,7 +196,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   return (
     <AbsoluteFill>
       <Fondo imagen={escena.imagen} />
-      <Cabecera marca={guion.marca} />
+      <Cabecera guion={guion} />
       <div style={{ position: "absolute", top: 380, width: "100%", textAlign: "center", transform: `scale(${escala})` }}>
         {cifra ? (
           <TituloConEfecto texto={cifra === "peluche" ? contarHasta(1, escena) : cuenta} efecto={cifra} retraso={0} numero tamano={tamNumero}
@@ -217,7 +224,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   return (
     <AbsoluteFill>
       <Fondo />
-      <Cabecera marca={guion.marca} />
+      <Cabecera guion={guion} />
       <div style={{ position: "absolute", top: 560, left: SEGURA.izq, right: SEGURA.izq }}>
         {cierre ? (
           <TituloConEfecto texto={escena.texto} efecto={cierre} retraso={-20} alinear="center" fondo={fondoDe(cierre)}
@@ -226,7 +233,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
           <Subtitulos texto={escena.texto} destacar={escena.texto.split(" ").slice(-2).join(" ")} retraso={4} tamano={tamano} abreYa />
         )}
       </div>
-      <Sticker texto={`@${guion.marca.toLowerCase().replace(/[^a-z0-9]+/g, "")}`} en={30} x={SEGURA.izq + 60} y={1140} giro={-4} fondo={BLANCO} />
+      <Sticker texto={usuarioDe(guion)} tamano={tamanoQueEntra(usuarioDe(guion), { ancho: 740, alto: 130, max: 54, min: 34 })} en={30} x={SEGURA.izq + 60} y={1140} giro={-4} fondo={BLANCO} />
       <div style={{ position: "absolute", top: 1440, left: SEGURA.izq, fontFamily: MONO, fontSize: 28, letterSpacing: "0.12em", color: "rgba(255,255,255,0.8)", opacity: pie }}>
         {guion.atribucion}
       </div>

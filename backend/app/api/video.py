@@ -34,7 +34,7 @@ from app.runs.contexto_real import ContextoReal
 from app.runs.metricas import leer_metricas
 from app.runs.mis_carruseles import listar as listar_carruseles
 from app.runs.registro import RegistroRuns, obtener_registro_runs
-from app.video.reel_auto import SinReintentos, lanzar_reel, pedido_video, publicacion_de, reintentar_reel, reintentos_restantes
+from app.video.reel_auto import SinReintentos, con_firma, lanzar_reel, pedido_video, publicacion_de, reintentar_reel, reintentos_restantes
 from app.video.archivo import buscar_mp4, por_vencer, publicar_mp4, vence, ya_renderizado
 from app.video.render import (
     HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
@@ -207,11 +207,13 @@ async def renderizar_mp4(
     motivo = motivo_no_exportable(ejecucion.eventos)
     if motivo:
         return _rechazo(409, [motivo])
+    # E4-3: la firma la pone el servidor (también si el navegador tiene abierta una versión vieja o mandó otra).
+    pedido = con_firma(cuerpo["guion"], ejecucion) if isinstance(cuerpo.get("guion"), dict) else None
     try:
-        guion = preparar_guion(cuerpo.get("guion"), run_id, unir_textos(textos_finales(ejecucion)), ejecucion.obtener_imagen)
+        guion = preparar_guion(pedido, run_id, unir_textos(textos_finales(ejecucion)), ejecucion.obtener_imagen)
     except RenderError as exc:
         return _rechazo(422, exc.motivos)
-    nombre = nombre_mp4(run_id, cuerpo["guion"])
+    nombre = nombre_mp4(run_id, pedido)
     url = url_mp4(run_id, nombre)
     if hecho := await ya_renderizado(run_id, nombre):
         return StreamingResponse(iter([_linea({"tipo": "listo", "url": url, "avisos": leer_avisos(hecho), "vence": await vence(run_id, nombre)})]), media_type="application/x-ndjson")

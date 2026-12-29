@@ -125,11 +125,29 @@ def efecto_reel(entrada: dict | None, eventos: list[dict]) -> str | None:
     return _plantilla(eventos).get("efecto")
 
 
+def con_firma(guion: dict, ejecucion: Any) -> dict:
+    """E4-3 · El guion con la marca de la persona (la de `run_iniciada`, congelada): su nombre en todas las escenas y, en
+    el cierre, su logo y su @usuario. Sin nombre ni usuario firma Fidalia. Nunca vale la firma que mande el navegador."""
+    marca = next((e["payload"].get("marca") for e in ejecucion.eventos if e["tipo"] == "run_iniciada"), None) or {}
+    limpio = {k: v for k, v in guion.items() if k != "firma"}
+    nombre, usuario = marca.get("nombre"), marca.get("usuario")
+    if not (nombre or usuario):
+        return limpio
+    firma: dict[str, Any] = {}
+    if nombre and usuario and "".join(nombre.lower().split()) != usuario:  # «luna» y @luna: alcanza con el @usuario
+        firma["usuario"] = usuario
+    else:
+        nombre = f"@{usuario}" if usuario else nombre
+    if marca.get("logo"):
+        firma["logo"] = {"src": f"/api/runs/{ejecucion.run_id}/imagenes/{marca['logo']}", "alt": f"Logo de {nombre}"}
+    return {**limpio, "marca": nombre, "firma": firma}
+
+
 def con_efecto(guion: dict, ejecucion: Any) -> dict:
-    """El guion con el efecto del Reel y dónde va (sin las claves si va sin efecto) y, TL3, el tamaño de la pieza."""
+    """El guion con el efecto del Reel y dónde va (sin las claves si va sin efecto), TL3 el tamaño de la pieza y E4-3 la firma."""
     entrada = getattr(ejecucion, "entrada", None)
     efecto = efecto_reel(entrada, ejecucion.eventos)
-    limpio = {k: v for k, v in guion.items() if k not in ("efecto", "efecto_en", "tamano_letra")}
+    limpio = con_firma({k: v for k, v in guion.items() if k not in ("efecto", "efecto_en", "tamano_letra")}, ejecucion)
     if tamano := _plantilla(ejecucion.eventos).get("tamano_letra"):
         limpio["tamano_letra"] = tamano
     if not efecto:

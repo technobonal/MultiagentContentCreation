@@ -285,7 +285,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
   const pie = interpolate(frame, [40, 56], [0, 1], limitar);
   const credito = creditoMusica(guion.musica?.pista); // CC BY: la licencia exige el crédito
   const ancho = ANCHO - 2 * SEGURA.izq;
-  const tamMarca = tamanoQueEntra(guion.marca, { ancho: ancho - 120, alto: 160, max: 130, min: 60, relacion: 0.62 });
+  const tamMarca = tamanoQueEntra(guion.marca, { ancho: ancho - 120, alto: 160, max: 130, min: 40, relacion: 0.62 });
   const tamano = tamanoQueEntra(escena, { ancho: ancho - 96, alto: 440, max: 100, min: 56, relacion: 0.62, interlineado: 1.22 });
   const cierre = efectoEn(guion, "cierre");
   // El brillo vuelve a cruzar la marca cada 45 cuadros: el cierre queda vivo mientras se lee.
@@ -299,7 +299,7 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
           <TituloConEfecto texto={guion.marca} efecto={cierre} retraso={-20} alinear="center" fondo={VIDRIO}
             tamano={tamanoConEfecto(guion.marca, cierre, ancho - 150, 190, 180, 60)} />
         ) : (
-          <span style={{ fontFamily: INTER, fontWeight: 900, fontSize: tamMarca, letterSpacing: "-0.04em", color: "#FFFFFF", textShadow: `0 8px 0 ${SOMBRA_TEXTO}`, whiteSpace: "nowrap" }}>
+          <span style={{ fontFamily: INTER, fontWeight: 900, fontSize: tamMarca, letterSpacing: "-0.04em", color: "#FFFFFF", textShadow: `0 8px 0 ${SOMBRA_TEXTO}`, lineHeight: 1.05, textAlign: "center" }}>
             {guion.marca}
           </span>
         )}

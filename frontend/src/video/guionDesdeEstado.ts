@@ -111,11 +111,23 @@ export function fotoDeSlide(estado: Estado, slide: number): (Imagen & { ref: str
   };
 }
 
+/** E4-3 · El guion con la marca de la persona: la misma regla que `con_firma` del backend (app/video/reel_auto.py). */
+export function conFirma(guion: Guion, estado: Estado): Guion {
+  const { firma: _firma, ...resto } = guion;
+  const { nombre, usuario, logo } = estado.run?.marca ?? {};
+  if (!estado.runId || !(nombre || usuario)) return resto;
+  const dos = nombre && usuario && nombre.toLowerCase().replace(/\s/g, "") !== usuario;
+  const marca = dos || !usuario ? nombre! : `@${usuario}`;
+  const src = `/api/runs/${encodeURIComponent(estado.runId)}/imagenes/${encodeURIComponent(logo ?? "")}`;
+  return { ...resto, marca, firma: { ...(dos ? { usuario } : {}), ...(logo ? { logo: { src, alt: `Logo de ${marca}` } } : {}) } };
+}
+
 /**
  * R2 · El guion con la letra del Reel (y TL3 · el tamaño de letra de la pieza): la pedida en el formulario o, sin pedido, la de la pieza. La misma regla que
  * `efecto_reel` y `con_efecto` del backend (app/video/reel_auto.py): lo que se ve acá es lo que sale en el MP4.
  */
-export function conLetra(guion: Guion, estado: Estado): Guion {
+export function conLetra(sinFirma: Guion, estado: Estado): Guion {
+  const guion = conFirma(sinFirma, estado);
   const { efecto: _efecto, efecto_en: _lugares, tamano_letra: _tamano, ...resto } = guion;
   const tamano = estado.plantilla?.tamano_letra;
   const limpio: Guion = tamano ? { ...resto, tamano_letra: tamano } : resto;

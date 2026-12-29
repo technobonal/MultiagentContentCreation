@@ -272,6 +272,11 @@ const Cierre: React.FC<{ escena: EscenaCierre; guion: Guion }> = ({ escena, guio
           <TituloConEfecto texto={guion.marca} efecto={cierre} retraso={2}
             tamano={tamanoConEfecto(guion.marca, cierre, ANCHO - SEGURA.izq - SEGURA.der, 360, 300, 80)} />
         </div>
+      ) : guion.firma ? (
+        // E4-3: el nombre de la persona puede tener varias palabras: crece hacia arriba desde la cinta.
+        <div style={{ position: "absolute", bottom: 1920 - 830, left: SEGURA.izq, width: ANCHO - SEGURA.izq - SEGURA.der, fontFamily: INTER, fontWeight: 900, fontSize: tamanoQueEntra(guion.marca, { ancho: ANCHO - SEGURA.izq - SEGURA.der, alto: 300, max: 240, min: 60, relacion: 0.72, interlineado: 0.9 }), lineHeight: 0.9, letterSpacing: "-0.05em", textTransform: "uppercase", color: BLANCO, transformOrigin: "left bottom", transform: `scaleY(${interpolate(s, [0, 1], [0, ESTIRA])})` }}>
+          {guion.marca}
+        </div>
       ) : (
         <div style={{ position: "absolute", top: 480, left: SEGURA.izq, fontFamily: INTER, fontWeight: 900, fontSize: tamMarca, lineHeight: 0.86, letterSpacing: "-0.05em", textTransform: "uppercase", color: BLANCO, transformOrigin: "left bottom", transform: `scaleY(${interpolate(s, [0, 1], [0, ESTIRA + 0.4])})` }}>
           {guion.marca}
