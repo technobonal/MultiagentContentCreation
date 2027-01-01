@@ -48,10 +48,12 @@ export interface PropsSelectorMusica {
   readonly elegir: (id: string | null) => void;
   /** Se llama antes de una muestra (pausa el reproductor del video). */
   readonly alEscuchar: () => void;
+  /** Dentro de una tarjeta que ya se pliega (RV5): sin la fila «Cambiar música». */
+  readonly siempreAbierto?: boolean;
 }
 
-export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar }: PropsSelectorMusica) {
-  const [abierto, setAbierto] = useState(false);
+export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar, siempreAbierto = false }: PropsSelectorMusica) {
+  const [abierto, setAbierto] = useState(siempreAbierto);
   const [animo, setAnimo] = useState(pista?.animo ?? "energia");
   const { sonando, alternar, parar } = useMuestra(alEscuchar);
   const idPanel = useId();
@@ -70,6 +72,11 @@ export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar }: 
     e.currentTarget.querySelector<HTMLButtonElement>(`[data-pista="${siguiente ?? "ninguna"}"]`)?.focus();
   }
 
+  const alElegir = (id: string | null) => {
+    parar(); // la muestra no se mezcla con el video, que arranca con la nueva
+    elegir(id);
+  };
+
   const fila = (id: string | null, contenido: React.ReactNode, p?: Pista) => {
     const marcada = id === elegida;
     return (
@@ -82,7 +89,7 @@ export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar }: 
           tabIndex={marcada || (!opciones.includes(elegida) && id === null) ? 0 : -1}
           data-pista={id ?? "ninguna"}
           className="pista-musica-elegir"
-          onClick={() => elegir(id)}
+          onClick={() => alElegir(id)}
         >
           {contenido}
         </button>
@@ -103,7 +110,7 @@ export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar }: 
 
   return (
     <section className="selector-musica" aria-label="Música del video">
-      <div className="selector-musica-resumen">
+      {!siempreAbierto && <div className="selector-musica-resumen">
         <span className="selector-musica-titulo" aria-hidden="true">
           ♪
         </span>
@@ -140,7 +147,7 @@ export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar }: 
         >
           {abierto ? "Listo" : "Cambiar música"}
         </button>
-      </div>
+      </div>}
 
       {abierto && (
         <div id={idPanel} className="selector-musica-panel">
@@ -176,7 +183,7 @@ export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar }: 
               ),
             )}
           </ul>
-          <p className="panel-video-ayuda">El video se acomoda solo al compás de la pista que elijas.</p>
+          <p className={siempreAbierto ? "submenu-ayuda" : "panel-video-ayuda"}>El video se acomoda solo al compás de la pista que elijas.</p>
         </div>
       )}
     </section>

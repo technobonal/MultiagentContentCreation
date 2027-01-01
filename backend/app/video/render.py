@@ -129,6 +129,12 @@ class RenderError(Exception):
         self.motivos = motivos
 
 
+def referencia_de_imagen(src: str, run_id: str) -> str | None:
+    """La referencia de una foto de este run a partir de su ruta, o None si no es de este run."""
+    m = _SRC.match(src)
+    return m["ref"] if m and m["run"] == run_id else None
+
+
 def preparar_guion(
     guion: Any,
     run_id: str,

@@ -59,9 +59,11 @@ def validar_pedido(cuerpo: Any, ejecucion: Ejecucion, carpeta: Path) -> list[str
 
 async def preparar(
     ejecucion: Ejecucion, cuerpo: dict, carpeta: Path, del_pdf: Callable[..., Awaitable[dict]] = preparar_fotos,
+    en_uso: frozenset[str] | set[str] = frozenset(),
 ) -> dict[int, dict[str, str]]:
     """{escena: {src, alt}} con las fotos ya recortadas y guardadas en el run. Las propias mandan en su escena y, con
-    «Del PDF», el PDF llena las otras. Un pedido nuevo reemplaza las fotos del anterior."""
+    «Del PDF», el PDF llena las otras. Un pedido nuevo reemplaza las fotos del anterior,
+    menos las `en_uso` (RV5: las del Reel guardado, que sigue a la vista hasta que se arme el nuevo)."""
     imagenes = [{"archivo": p["archivo"], "slide": p["escena"]} for p in cuerpo.get("propias", [])]
     huecos = [Hueco(n, f"foto_{n}", ANCHO_FOTO_REEL, ALTO_FOTO_REEL) for n in range(1, cuerpo["escenas"] + 1)]
     propias = await asyncio.to_thread(preparar_fotos_propias, imagenes, huecos, carpeta_fotos(carpeta)) if imagenes else {}
@@ -84,7 +86,7 @@ async def preparar(
             "src": f"/api/runs/{ejecucion.run_id}/imagenes/{referencia}", "alt": foto.texto_alternativo[:200],
         }
     if nuevas:  # sin fotos útiles no se borra nada: el Reel anterior sigue entero
-        ejecucion.quitar_imagenes(PREFIJO, salvo=set(nuevas))
+        ejecucion.quitar_imagenes(PREFIJO, salvo=set(nuevas) | en_uso)
         for referencia, foto in nuevas.items():
             ejecucion.guardar_imagen(referencia, foto.datos, foto.mime)
         ejecucion.avisar_cambio()

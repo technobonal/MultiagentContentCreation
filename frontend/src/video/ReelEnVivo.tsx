@@ -29,9 +29,11 @@ interface Props {
   onEstreno?: (estrenado: boolean) => void;
   guion?: Guion;
   estrenado?: boolean;
+  /** Cambia cada vez que se escucha una muestra de música: el video se pausa para no mezclarse. */
+  pausa?: number;
 }
 
-export default function ReelEnVivo({ estado, onEstreno, guion, estrenado = false }: Props) {
+export default function ReelEnVivo({ estado, onEstreno, guion, estrenado = false, pausa = 0 }: Props) {
   const reel = guion ?? reelArmandose(estado);
   const cita = (n: number) => citaDeEscena(estado, n, reel.escenas[n - 1]?.texto);
   const total = reel.escenas.length;
@@ -59,6 +61,9 @@ export default function ReelEnVivo({ estado, onEstreno, guion, estrenado = false
     p.addEventListener("frameupdate", alAvanzar);
     return () => p.removeEventListener("frameupdate", alAvanzar);
   }, [estreno, llegadas]);
+  useEffect(() => {
+    if (pausa > 0) reproductor.current?.pause();
+  }, [pausa]);
   const verEscena = (i: number) => {
     reproductor.current?.seekTo(llegadas[i] ?? 0);
     setActual(i);
@@ -74,6 +79,7 @@ export default function ReelEnVivo({ estado, onEstreno, guion, estrenado = false
         <>
           <div className="reproductor-video estreno">
             <Player
+              key={reel.musica?.pista ?? "sin-musica"} // otra música: arranca de nuevo con ella
               ref={reproductor}
               component={Video}
               inputProps={{ guion: reel }}

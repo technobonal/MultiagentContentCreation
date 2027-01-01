@@ -36,7 +36,7 @@ REFERENCIA_IMAGEN = re.compile(r"[a-z0-9_-]{1,40}")
 MIME_IMAGEN = ("image/jpeg", "image/png")
 IMAGEN_MAX_BYTES = 2 * 1024 * 1024
 DIAS_PENDIENTES = 7  # hasta cuándo una pieza sin decidir vuelve sola después de un reinicio
-IMAGENES_MAX_POR_RUN = 15  # las de la pieza (hasta 8), el logo de la marca (E4-2) y las del Reel pedido después (hasta 6, RV3k)
+IMAGENES_MAX_POR_RUN = 21  # las de la pieza (hasta 8), el logo (E4-2), las del Reel que se arma (hasta 6, RV3k) y las del guardado (6, RV5)
 
 
 class EstadoRun(str, Enum):

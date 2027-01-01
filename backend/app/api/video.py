@@ -38,6 +38,7 @@ from app.video.reel_auto import (
     SinReintentos, anotar_hecho, con_firma, es_reel_principal, lanzar_reel, publicacion_de, recuperar_reel, reintentar_reel,
     reintentos_restantes,
 )
+from app.video.reel_guardado import fotos_en_uso
 from app.video.archivo import buscar_mp4, por_vencer, publicar_mp4, vence, ya_renderizado
 from app.video.render import (
     HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
@@ -177,7 +178,7 @@ async def preparar_fotos_del_reel(
         carpeta = await asyncio.to_thread(carpeta_fuentes_de, ejecucion.dueno)
         if motivos := validar_pedido(cuerpo, ejecucion, carpeta):
             return _rechazo(422, motivos)
-        fotos = await preparar(ejecucion, cuerpo, carpeta)
+        fotos = await preparar(ejecucion, cuerpo, carpeta, en_uso=fotos_en_uso(ejecucion))
     except (OSError, ValueError) as exc:  # una foto dañada o un PDF que no se puede abrir
         log.warning("Run %s: no se pudieron preparar las fotos del Reel (%s): %s", run_id, type(exc).__name__, exc)
         return _rechazo(422, ["No se pudieron preparar las fotos. Prueba con otras."])

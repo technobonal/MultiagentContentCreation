@@ -1,0 +1,79 @@
+/**
+ * useReelGuardado.ts — RV5 · El Reel armado se guarda solo con la pieza y vuelve al abrirla (pedido de Frank, 2027-01-01).
+ *
+ * Antes vivía en la pestaña: al recargar había que armarlo de nuevo, y eso gastaba otro guion del Director. Se guarda lo
+ * que se ve (estilo, escenas, música y fotos) cada vez que cambia; la letra ya se guarda aparte (`ajustes.reel`).
+ */
+import { useEffect, useRef, useState } from "react";
+import type { Guion } from "@video/guion";
+import { guardarAjuste, type AjustesRun, type ReelArmado } from "../lienzo/ajustesRun.ts";
+import { letraGuardada, type PedidoReel } from "./reelAPedido.ts";
+import { problemasDe, type EstudioVideo } from "./useEstudioVideo.ts";
+
+export const paraGuardarReel = (guion: Guion, pedido: PedidoReel): ReelArmado => ({
+  guion,
+  pista: pedido.pista,
+  ...(pedido.eleccion ? { eleccion: pedido.eleccion } : {}),
+  ...(pedido.fotos ? { fotos: pedido.fotos } : {}),
+});
+
+/** El Reel guardado, listo para mostrar; null si no hay o si esta versión ya no lo puede mostrar. */
+export function reelGuardado(ajustes: AjustesRun | null): { guion: Guion; pedido: PedidoReel } | null {
+  const r = ajustes?.reel_armado;
+  if (!r || problemasDe(r.guion).length > 0) return null;
+  const { guion, pista, eleccion, fotos } = r;
+  return { guion, pedido: { estilo: guion.estilo, pista, ...letraGuardada(ajustes), ...(eleccion ? { eleccion } : {}), ...(fotos ? { fotos } : {}) } };
+}
+
+/** Lo que distingue a un Reel de otro: si no cambia, no se vuelve a guardar (abrir la pieza no escribe nada). */
+export const claveReel = ({ guion, pista, eleccion, fotos }: ReelArmado): string =>
+  JSON.stringify([guion.estilo, guion.escenas, guion.musica?.pista ?? null, pista, eleccion ?? null, fotos ?? null]);
+
+const ESPERA_MS = 300; // elegir la música o el estilo de a varios toques guarda una sola vez
+
+/** Devuelve por qué no se pudo guardar, o null. `sinTocar`: la persona todavía no empezó otro Reel en esta pestaña. */
+export function useReelGuardado({ runId, ajustes, video, pedido, sinTocar, alRecuperar }: {
+  runId: string;
+  ajustes: AjustesRun | null; // null mientras se leen
+  video: EstudioVideo;
+  pedido: PedidoReel | null; // null = no hay un Reel armado
+  sinTocar: boolean;
+  alRecuperar: (pedido: PedidoReel) => void;
+}): string | null {
+  const [error, setError] = useState<string | null>(null);
+  const clave = useRef<string | null>(null);
+  const textos = ajustes && JSON.stringify(ajustes.textos ?? []);
+  const textosAntes = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (textos === null) return;
+    const primera = textosAntes.current === null;
+    const cambio = !primera && textosAntes.current !== textos;
+    textosAntes.current = textos;
+    if (primera && sinTocar) {
+      const guardado = reelGuardado(ajustes);
+      if (!guardado) return;
+      clave.current = claveReel(ajustes!.reel_armado!);
+      video.recuperar(guardado.guion);
+      alRecuperar(guardado.pedido);
+    } else if (cambio) {
+      // Se corrigió un texto: el guion del Director dice lo de antes. Queda el de la pieza, con el texto nuevo.
+      clave.current = null;
+      video.volverAlAutomatico();
+    }
+    // Solo cuando llegan los ajustes o cambian los textos.
+  }, [textos]);
+
+  const listo = pedido && video.guion && video.director.fase !== "trabajando" && video.problemas.length === 0;
+  const armado = listo ? paraGuardarReel(video.guion!, pedido) : null;
+  const nueva = armado && claveReel(armado);
+  useEffect(() => {
+    if (!armado || nueva === clave.current) return;
+    const t = setTimeout(() => {
+      clave.current = nueva;
+      void guardarAjuste(runId, { reel_armado: armado }).then((r) => setError(r.ok ? null : r.error));
+    }, ESPERA_MS);
+    return () => clearTimeout(t);
+  }, [runId, nueva]);
+  return error;
+}

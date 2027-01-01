@@ -15,6 +15,8 @@ import type { EdicionEnviada } from "./aprobacion.ts";
 import { unirCampos } from "./moldes.ts";
 import { localizarAfirmacion } from "./revisor.ts";
 import type { EleccionPlantilla } from "./usePlantilla.ts";
+import type { Guion } from "@video/guion";
+import type { EleccionFotos, FotosReel } from "../video/reelAPedido.ts";
 
 export type EfectoAjuste = EfectoTexto | "ninguno";
 /** Paleta del diseño: cambios de color «original de la plantilla -> nuevo» (vacío = la original). */
@@ -29,6 +31,14 @@ export interface AjustesRun {
   readonly textos?: readonly EdicionEnviada[];
   /** La letra del Reel elegida mirándolo (sin `efecto`, la de la pieza). */
   readonly reel?: LetraReelGuardada;
+  /** RV5: el Reel que la persona armó, tal como lo dejó (`video/useReelGuardado.ts`). */
+  readonly reel_armado?: ReelArmado;
+}
+export interface ReelArmado {
+  readonly guion: Guion;
+  readonly pista: string | null; // la que pidió la persona (null = la elige el Director)
+  readonly eleccion?: EleccionFotos;
+  readonly fotos?: FotosReel;
 }
 export interface LetraReelGuardada {
   readonly efecto?: EfectoAjuste;
@@ -110,9 +120,9 @@ export async function leerAjustes(runId: string, llamar: typeof fetch = fetch): 
 
 /** Guarda el cambio; devuelve los ajustes vigentes o el motivo del rechazo. */
 export async function guardarAjuste(
-  runId: string, cambio: CambioAjuste | { readonly textos: readonly EdicionEnviada[] }, llamar: typeof fetch = fetch,
+  runId: string, cambio: CambioAjuste | { readonly textos: readonly EdicionEnviada[] } | { readonly reel_armado: ReelArmado }, llamar: typeof fetch = fetch,
 ): Promise<{ ok: true; ajustes: AjustesRun } | { ok: false; error: string }> {
-  const cuerpo = "textos" in cambio || "reel" in cambio ? cambio : "efecto" in cambio ? { efecto: cambio.efecto } : { variante: cambio.variante.id };
+  const cuerpo = "textos" in cambio || "reel" in cambio || "reel_armado" in cambio ? cambio : "efecto" in cambio ? { efecto: cambio.efecto } : { variante: cambio.variante.id };
   try {
     const r = await llamar(url(runId), {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),

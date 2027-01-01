@@ -36,9 +36,10 @@ interface Props {
   etapa: EtapaReel;
   irA: (etapa: EtapaReel) => void;
   onArmar: (pedido: PedidoReel) => void;
+  pausa: number; // ver `ReelEnVivo`
 }
 
-export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, onArmar }: Props) {
+export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, onArmar, pausa }: Props) {
   const alEstrenar = useCallback((estrenado: boolean) => {
     if (estrenado) irA("estrenado");
   }, [irA]);
@@ -91,7 +92,7 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
   return (
     <div className="reel-a-pedido">
       <Suspense fallback={<p className="panel-video-ayuda">Preparando tu Reel…</p>}>
-        <ReelEnVivo estado={estado} guion={video.guion} estrenado={etapa === "estrenado" || video.delDirector} onEstreno={alEstrenar} />
+        <ReelEnVivo estado={estado} guion={video.guion} estrenado={etapa === "estrenado" || video.delDirector} onEstreno={alEstrenar} pausa={pausa} />
       </Suspense>
       {etapa === "estrenado" && (
         <>

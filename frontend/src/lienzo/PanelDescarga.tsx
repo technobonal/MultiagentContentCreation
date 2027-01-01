@@ -134,8 +134,8 @@ export async function descargar(
 }
 
 export function PanelDescarga({
-  estado, runId, alHacerReel, reelPedido = false,
-}: { estado: Estado; runId: string; /** Lleva a elegir y armar el Reel. */ alHacerReel?: () => void; /** Lo pidió en el formulario: le falta armarlo. */ reelPedido?: boolean }) {
+  estado, runId, alHacerReel, reelPedido = false, reelArmado = false,
+}: { estado: Estado; runId: string; /** Lleva a elegir y armar el Reel. */ alHacerReel?: () => void; /** Lo pidió en el formulario: le falta armarlo. */ reelPedido?: boolean; /** Ya lo armó: se vuelve a ver. */ reelArmado?: boolean }) {
   const [bajando, setBajando] = useState<string | null>(null);
   const [listo, setListo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -193,10 +193,10 @@ export function PanelDescarga({
         <FilaReel runId={runId} />
         {alHacerReel && (
           <button type="button" className="destino destino-extra" onClick={alHacerReel}>
-            <span className="destino-icono" aria-hidden="true">＋</span>
+            <span className="destino-icono" aria-hidden="true">{reelArmado ? "▶" : "＋"}</span>
             <span className="destino-texto">
-              <span className="destino-nombre">{reelPedido ? "Armar tu Reel" : `Hacer un Reel con ${poster ? "este póster" : "este carrusel"}`}</span>
-              <span className="destino-detalle">{reelPedido ? "Elige el diseño y mira al Director armarlo" : "Con los mismos textos, en segundos"}</span>
+              <span className="destino-nombre">{reelArmado ? "Ver tu Reel" : reelPedido ? "Armar tu Reel" : `Hacer un Reel con ${poster ? "este póster" : "este carrusel"}`}</span>
+              <span className="destino-detalle">{reelArmado ? "Está como lo dejaste: míralo o cámbialo" : reelPedido ? "Elige el diseño y mira al Director armarlo" : "Con los mismos textos, en segundos"}</span>
             </span>
           </button>
         )}

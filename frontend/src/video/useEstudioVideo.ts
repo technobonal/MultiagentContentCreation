@@ -32,6 +32,8 @@ export interface EstudioVideo {
   /** RV4: fija el diseño y la música, y el Director lo arma a la vista (sin `pista`, la elige él). */
   readonly armarCon: (estilo: Estilo, pista: string | null) => void;
   readonly volverAlAutomatico: () => void;
+  /** RV5: muestra un Reel ya armado (el guardado con la pieza), sin pedirle nada al Director. */
+  readonly recuperar: (guion: Guion) => void;
   /** RM1-e: render del guion que se ve, en el servidor. */
   readonly mp4: EstadoRender;
   readonly descargarMp4: () => void;
@@ -120,6 +122,11 @@ export function useEstudioVideo(estado: Estado, runId: string | null, fotos?: Fo
       void pedirGuionDirector(runId, nuevo, conPista(conRitmo(despachar), pistaPedida));
     },
     volverAlAutomatico: () => despachar({ tipo: "reiniciar" }),
+    recuperar: (g) => {
+      elegirEstilo(g.estilo);
+      elegirMusica(g.musica?.pista ?? null); // sin música guardada = la persona la sacó
+      despachar({ tipo: "guion", guion: g, modelo: "" });
+    },
     mp4,
     descargarMp4,
     pista,

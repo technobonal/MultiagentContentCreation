@@ -58,6 +58,7 @@ import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
 import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
 import { useEstudioVideo } from "./video/useEstudioVideo.ts";
 import { ReelAPedido } from "./video/ReelAPedido.tsx";
+import { useReelGuardado } from "./video/useReelGuardado.ts";
 import { LetrasDelReel } from "./generar/PasoVideo.tsx";
 import { GRABACION_EJEMPLO, TarjetaEjemplo } from "./generar/Ejemplo.tsx";
 import { conLetraReel, conPedido, letraGuardada, paraGuardar, type EtapaReel, type LetraReel, type PedidoReel } from "./video/reelAPedido.ts";
@@ -69,6 +70,7 @@ import { VELOCIDADES, crearReproductor } from "./timeline/reproductor.ts";
 import type { Reproductor, VistaReproductor } from "./timeline/reproductor.ts";
 // PO1-c5 (c5-6a): el Reel en vivo carga Remotion: solo lo baja quien pidió un Reel.
 const ReelEnVivo = lazy(() => import("./video/ReelEnVivo.tsx"));
+const MusicaDelReel = lazy(() => import("./video/MusicaDelReel.tsx"));
 
 // De dónde vienen los eventos.
 type ModoFuente = "grabacion" | "servidor";
@@ -520,6 +522,15 @@ function PantallaServidor({
   // Al elegir, el formulario ya trae las letras; mientras se arma o si se mira el MP4 terminado, no hay qué cambiar.
   const conLetrasReel = pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estrenado" || etapaReel === "estudio");
   const video = useEstudioVideo(estadoVideo, runId, pedidoReel?.fotos);
+  // RV5: el Reel armado se guarda con la pieza; al abrirla de nuevo está como quedó.
+  const errorAlGuardar = useReelGuardado({
+    runId, ajustes: retoques.ajustes, video, pedido: pedidoReel, sinTocar: etapaElegida === null && !reelSolo,
+    alRecuperar: (pedido) => {
+      setPedidoReel(pedido);
+      setEtapaReel("estrenado");
+    },
+  });
+  const [pausaReel, setPausaReel] = useState(0);
   const armarReel = (pedido: PedidoReel) => {
     setPedidoReel(pedido);
     elegirLetraReel(pedido);
@@ -623,7 +634,7 @@ function PantallaServidor({
             }
           />
         ) : etapaReel !== null ? (
-          <ReelAPedido runId={runId} estado={estadoVideo} video={video} poster={esPoster(estado)} pedido={pedidoReel} etapa={etapaReel} irA={setEtapaReel} onArmar={armarReel} />
+          <ReelAPedido runId={runId} estado={estadoVideo} video={video} poster={esPoster(estado)} pedido={pedidoReel} etapa={etapaReel} irA={setEtapaReel} onArmar={armarReel} pausa={pausaReel} />
         ) : (
           <EscenarioVideo video={video} />
         )
@@ -648,7 +659,22 @@ function PantallaServidor({
               elegirLetraReel({ efecto, efectoEn });
             }}
           />
+          {/* En el estudio la música ya está debajo del video. */}
+          {etapaReel === "estrenado" && pedidoReel && (
+            <Suspense fallback={null}>
+              <MusicaDelReel
+                pista={video.pista}
+                sugerida={video.sugerida}
+                elegir={(id) => {
+                  video.elegirMusica(id);
+                  setPedidoReel({ ...pedidoReel, pista: id });
+                }}
+                alEscuchar={() => setPausaReel((n) => n + 1)}
+              />
+            </Suspense>
+          )}
           {retoques.error && <p role="alert" className="panel-aprobacion-errores">No pudimos guardar la letra: {retoques.error}</p>}
+          {errorAlGuardar && <p role="alert" className="panel-aprobacion-errores">No pudimos guardar tu Reel: {errorAlGuardar} Descarga el MP4 para no perderlo.</p>}
         </>
       ) : undefined}
       lateral={
@@ -660,10 +686,12 @@ function PantallaServidor({
             estado={estado}
             runId={runId}
             reelPedido={pidioReel}
+            reelArmado={pedidoReel !== null}
             alHacerReel={
-              conVideo && !reelSolo && !reelAPedido && pieza !== "video"
+              conVideo && !reelSolo && pieza !== "video"
                 ? () => {
-                    setEtapaReel("elegir");
+                    if (pedidoReel === null) setEtapaReel("elegir");
+                    else if (etapaElegida === "elegir") setEtapaReel("estrenado");
                     setPieza("video");
                   }
                 : undefined
