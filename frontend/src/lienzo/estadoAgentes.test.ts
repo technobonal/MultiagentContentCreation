@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { crearEstadoInicial, reducirTodos } from "../timeline/reducer.ts";
 import type { Evento } from "../timeline/types.ts";
-import { ejecucionTerminada, textoEstadoAgente } from "./fase.ts";
+import { ejecucionTerminada, textoEstadoAgente, tocaDecidir } from "./fase.ts";
 
 // Arma un evento mínimo con el sobre común (el reductor solo mira estos campos).
 function ev(seq: number, agente: string, tipo: string, payload: unknown, slide?: number): Evento {
@@ -71,6 +71,20 @@ describe("textoEstadoAgente", () => {
     expect(textoEstadoAgente(estado, "estratega", "es")).toBe("Terminado");
     expect(textoEstadoAgente(estado, "redactor", "es")).toBe("Terminado");
     expect(textoEstadoAgente(estado, "estratega", "pt-BR")).toBe("Concluído");
+  });
+
+  it("mientras la persona decide, el equipo figura como terminado; si se re-verifica, vuelve a trabajar", () => {
+    const pedido = ev(4, "sistema", "aprobacion_solicitada", {
+      estado_revision: "aprobada", hallazgos_abiertos: 0, sello: { afirmaciones_respaldadas: 0, afirmaciones_totales: 0 },
+    });
+    const estado = reducirTodos(crearEstadoInicial(), [...EN_CURSO, pedido]);
+    expect(tocaDecidir(estado)).toBe(true);
+    expect(textoEstadoAgente(estado, "redactor", "es")).toBe("Terminado");
+    expect(textoEstadoAgente(estado, "humano", "es")).toBe("Te toca a ti");
+    expect(textoEstadoAgente(estado, "humano", "pt-BR")).toBe("É a sua vez");
+    const otra = reducirTodos(estado, [ev(5, "redactor", "texto_propuesto", { campo: "titulo", texto: "Otra" }, 1)]);
+    expect(tocaDecidir(otra)).toBe(false);
+    expect(textoEstadoAgente(otra, "redactor", "es")).toBe("Redactando…");
   });
 
   it("con el run terminado, quien nunca actuó ya no figura en espera", () => {

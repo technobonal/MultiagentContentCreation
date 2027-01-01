@@ -46,6 +46,8 @@ interface PropsAvatares {
   readonly velocidad: number;
   // El run falló o se cortó sin run_finalizada (opcional; false por defecto).
   readonly runFallido?: boolean;
+  /** La persona está mirando la pieza para decidir: el equipo se retira. */
+  readonly retirados?: boolean;
 }
 
 // Punto (esquina superior izquierda del avatar) en coordenadas del marco.
@@ -162,6 +164,7 @@ export function AvataresVivos({
   reproduciendo,
   velocidad,
   runFallido = false,
+  retirados = false,
 }: PropsAvatares) {
   // Actividad del último evento (o la de fallo si el run se cortó), tal como la describe la función pura.
   const actividadPura = actividadDeEstado(estado, idioma, runFallido);
@@ -272,7 +275,7 @@ export function AvataresVivos({
 
   return (
     // Terminado bien y vencida la burbuja de cierre: el equipo se retira y el slide queda limpio para mirarlo.
-    <div className={cierre === "exitoso" && ocultarCierre ? "avatares avatares-retirados" : "avatares"} aria-hidden="true">
+    <div className={retirados || (cierre === "exitoso" && ocultarCierre) ? "avatares avatares-retirados" : "avatares"} aria-hidden="true">
       {/* Un avatar por agente; el del último evento va resaltado y con burbuja. */}
       {agentes.map((agente, i) => {
         const propia = actividad !== null && actividad.agente === agente ? actividad : null;

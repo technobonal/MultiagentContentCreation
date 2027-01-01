@@ -283,7 +283,7 @@ export function nombreEspecialidad(especialidad: Especialidad, idioma: IdiomaFas
 // Especialidad a mostrar en la ficha de un agente: la de su último paso, mientras la ejecución sigue abierta.
 export function especialidadDeAgente(estado: Estado, agente: string): Especialidad | null {
   const entrada = estado.agentes[agente];
-  if (agente !== "director_arte" || entrada === undefined || ejecucionTerminada(estado)) return null;
+  if (agente !== "director_arte" || entrada === undefined || ejecucionTerminada(estado) || tocaDecidir(estado)) return null;
   const propia = especialidadDe(entrada.tipo);
   if (propia !== null) return propia;
   // Pintar un fondo no borra el oficio en curso: el arte llega en ráfaga y termina con el fondo del slide de fuentes,
@@ -308,6 +308,11 @@ export function ejecucionTerminada(estado: Estado): boolean {
   return estado.final !== null;
 }
 
+/** La pieza está hecha y nadie trabaja: le toca decidir a la persona. Si re-verifica algo, deja de serlo. */
+export function tocaDecidir(estado: Estado): boolean {
+  return estado.final === null && ultimoEvento(estado)?.tipo === "aprobacion_solicitada";
+}
+
 // Texto de un agente que no llegó a intervenir en una ejecución ya terminada.
 export function textoSinIntervencion(idioma: IdiomaFase): string {
   return idioma === "es" ? "Sin intervención" : "Sem intervenção";
@@ -324,6 +329,12 @@ export function textoEstadoAgente(estado: Estado, agente: string, idioma: Idioma
       return idioma === "es" ? "Nada que verificar" : "Nada a verificar";
     }
     return entrada ? TEXTOS.terminado[idioma] : textoSinIntervencion(idioma);
+  }
+  // Ya terminaron y falta la persona: sin esto seguían «Redactando…» hasta que decidiera.
+  if (tocaDecidir(estado)) {
+    if (agente === "humano") return idioma === "es" ? "Te toca a ti" : "É a sua vez";
+    if (entrada) return TEXTOS.terminado[idioma];
+    if (agente === "revisor" && esPoster(estado)) return idioma === "es" ? "Nada que verificar" : "Nada a verificar";
   }
   // Run en curso: sin intervención todavía = en espera; si no, la frase de su última acción.
   if (!entrada) return textoEspera(idioma);

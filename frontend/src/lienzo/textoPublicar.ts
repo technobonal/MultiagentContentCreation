@@ -84,7 +84,10 @@ export function textoParaPublicar(estado: Estado, red: Red, firma = ""): TextoPu
   const idioma: Idioma = estado.run?.idioma_salida ?? "es";
   const frases = FRASES[idioma] ?? FRASES.es;
   const fuente = estado.run?.fuente;
-  const fuenteCitada = fuente ? `${frases.fuente}: ${limpio(fuente.atribucion)} (${limpio(fuente.licencia)}).` : "";
+  // «Uso interno» no es una licencia para el público: en una publicación se lee como un error.
+  const licencia = limpio(fuente?.licencia);
+  const conLicencia = licencia !== "" && licencia.toLowerCase() !== "uso interno" ? ` (${licencia})` : "";
+  const fuenteCitada = fuente ? `${frases.fuente}: ${limpio(fuente.atribucion)}${conLicencia}.` : "";
   const credito = [firma, fuenteCitada].filter(Boolean).join("\n\n");
   if (esPoster(estado)) return textoPoster(estado, red, credito);
   if (piezaVisible(estado) === "reel") return textoReel(estado, red, frases.mirar, credito);

@@ -28,7 +28,7 @@ describe("textoParaPublicar", () => {
         "Controle como você vive\nUm dia nos seus termos",
         "→ Liberdade para cada momento\n→ 12 modos para ajustar seu ritmo",
         "Salve este post e conheça as residências.\n👉 Deslize para ver o carrossel completo.",
-        "Fonte: CTRL Brochure (Uso interno).",
+        "Fonte: CTRL Brochure.",
       ].join("\n\n"),
     );
   });
@@ -37,7 +37,14 @@ describe("textoParaPublicar", () => {
     const t = textoParaPublicar(estado("es"), "instagram");
     expect(t.titulo).toBeNull();
     expect(t.descripcion).toContain("👉 Desliza para ver el carrusel completo.");
-    expect(t.descripcion).toContain("Fuente: CTRL Brochure (Uso interno).");
+    expect(t.descripcion).toContain("Fuente: CTRL Brochure.");
+  });
+
+  it("una licencia pública sí se cita; «Uso interno», no", () => {
+    const base = estado("es");
+    const conLicencia = { ...base, run: { ...base.run, fuente: { ...base.run?.fuente, licencia: "CC BY 4.0" } } } as Estado;
+    expect(textoParaPublicar(conLicencia, "instagram").descripcion).toContain("Fuente: CTRL Brochure (CC BY 4.0).");
+    expect(textoParaPublicar(base, "instagram").descripcion).not.toContain("Uso interno");
   });
 
   it("E4: la firma de la marca va justo antes de la fuente", () => {
@@ -107,7 +114,7 @@ describe("textoParaPublicar", () => {
       expect(t.titulo).toBeNull();
       expect(t.descripcion).toBe(
         "No controlás todo, pero sí tu vida\n\n→ 12 modos para ajustar tu ritmo.\n→ Un hogar debe darte espacio para tu ritmo\n\n" +
-          "Guarda para tu próximo paso\n▶ Míralo hasta el final.\n\nFuente: CTRL Brochure (Uso interno).",
+          "Guarda para tu próximo paso\n▶ Míralo hasta el final.\n\nFuente: CTRL Brochure.",
       );
     }
   });

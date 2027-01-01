@@ -12,6 +12,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { AvataresVivos } from "./AvataresVivos.tsx";
+import { useLienzoDespejado } from "./useLienzoDespejado.ts";
 import { esperarFuentes, parsearPlantilla } from "./cargarPlantilla.ts";
 import { colocarImagenEnVivo, imagenesColocadas, imagenNueva } from "./colocarImagenEnVivo.ts";
 import { escribirEnVivo, solidificar } from "./escrituraEnVivo.ts";
@@ -350,7 +351,8 @@ export function Lienzo({ vista, svg, idioma, runFallido = false, revisando = fal
   const ultimo = ultimoEvento(vista.estado);
   const agente = ultimo === null ? null : nombreAgente(ultimo.agente, idioma);
   const vacio = lienzoVacio(vista.estado);
-  const tarjeta = tarjetaDeRevisor(vista.estado, idioma);
+  const despejado = useLienzoDespejado(vista.estado);
+  const tarjeta = despejado ? null : tarjetaDeRevisor(vista.estado, idioma);
 
   // Error de carga o de parseo: mensaje visible en vez de un lienzo vacío.
   if (error) {
@@ -362,7 +364,7 @@ export function Lienzo({ vista, svg, idioma, runFallido = false, revisando = fal
       <div ref={contenedor} className="lienzo" role="img" aria-label="Vista previa del carrusel" />
 
       {/* Letrero de fase: grande y centrado con el lienzo vacío, pequeño arriba después. */}
-      <div className={`letrero ${vacio ? "letrero-grande" : "letrero-chico"}`} aria-live="polite">
+      {!despejado && <div className={`letrero ${vacio ? "letrero-grande" : "letrero-chico"}`} aria-live="polite">
         {agente !== null && <span className="letrero-agente">{agente}</span>}
         <p key={fase} className="letrero-titulo">
           {fase}
@@ -372,7 +374,7 @@ export function Lienzo({ vista, svg, idioma, runFallido = false, revisando = fal
             {detalle}
           </p>
         )}
-      </div>
+      </div>}
 
       {/* Etiqueta flotante con el nombre del agente que escribe (se mueve con el cursor). */}
       <div ref={etiquetaCursor} className="cursor-etiqueta" aria-hidden="true" />
@@ -389,6 +391,7 @@ export function Lienzo({ vista, svg, idioma, runFallido = false, revisando = fal
         reproduciendo={vista.reproduciendo}
         velocidad={vista.velocidad}
         runFallido={runFallido}
+        retirados={despejado}
       />
     </div>
   );
