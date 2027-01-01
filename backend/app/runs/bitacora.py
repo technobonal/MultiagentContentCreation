@@ -133,10 +133,10 @@ def subir(ruta: Path, registros: list[dict], almacen: Almacen) -> int:
     return len(faltan)
 
 
-def _reescribir_sin(archivo: Path, dueno: str) -> int:
-    """Quita de un `.jsonl` los registros de ese usuario. Con `_candado` tomado."""
+def _reescribir_sin(archivo: Path, campo: str, valor: str) -> int:
+    """Quita de un `.jsonl` los registros con ese valor (de un usuario o de una pieza). Con `_candado` tomado."""
     registros = leer_lineas(archivo)
-    quedan = [r for r in registros if r.get("dueno") != dueno]
+    quedan = [r for r in registros if r.get(campo) != valor]
     if len(quedan) < len(registros):
         temporal = archivo.with_suffix(".tmp")
         temporal.write_text("".join(_texto(r) + "\n" for r in quedan), encoding="utf-8")
@@ -148,7 +148,7 @@ def borrar_de(ruta: Path, dueno: str) -> int:
     """Borra los registros de un usuario (elimina su cuenta). Devuelve cuántos eran."""
     if not en_la_nube():
         with _candado:
-            return _reescribir_sin(ruta, dueno)
+            return _reescribir_sin(ruta, "dueno", dueno)
     leer(ruta)  # deja en memoria los que falten: ahí se ve de quién es cada uno
     claves = [c for c, r in list(_memoria.items()) if c.startswith(_prefijo(ruta)) and r.get("dueno") == dueno]
     with ThreadPoolExecutor(8) as hilos:
@@ -156,7 +156,21 @@ def borrar_de(ruta: Path, dueno: str) -> int:
     for clave in claves:
         _memoria.pop(clave, None)
     with _candado:
-        return len(claves) + _reescribir_sin(_pendientes(ruta), dueno)
+        return len(claves) + _reescribir_sin(_pendientes(ruta), "dueno", dueno)
+
+
+def borrar_run(ruta: Path, run_id: str) -> int:
+    """UF3 · Borra los registros de una pieza. El nombre de cada objeto trae su run: no hace falta leerlos."""
+    if not en_la_nube():
+        with _candado:
+            return _reescribir_sin(ruta, "run_id", run_id)
+    almacen = crear_almacen()
+    claves = [c for c in almacen.listar(_prefijo(ruta)) if f"_{run_id}_" in c]
+    for clave in claves:
+        almacen.borrar(clave)
+        _memoria.pop(clave, None)
+    with _candado:
+        return len(claves) + _reescribir_sin(_pendientes(ruta), "run_id", run_id)
 
 
 def subir_pendientes() -> int:

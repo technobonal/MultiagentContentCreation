@@ -39,6 +39,21 @@ def _borrar_runs(almacen: Almacen, runs: set[str]) -> int:
     return _borrar(almacen, (c for c in claves if c not in fichas)) + _borrar(almacen, (c for c in claves if c in fichas))
 
 
+def borrar_pieza(run_id: str) -> int:
+    """UF3 · Borra una pieza: sus videos, sus fotos, lo guardado y sus números. Devuelve cuántos archivos eran.
+
+    Las métricas van últimas: si la nube falla antes, la pieza sigue en «Mis piezas» y se puede repetir. El motivo de un
+    rechazo se conserva: es una enseñanza para los agentes, no la pieza. Usa la red: desde la API, en un hilo."""
+    almacen = crear_almacen()
+    for carpeta in (config.VIDEOS_TEMP_DIR, config.VIDEOS_DIR):
+        shutil.rmtree(carpeta / run_id, ignore_errors=True)
+    ficha = persistencia.clave_run(run_id)
+    claves = [*almacen.listar(f"videos/{run_id}/"), *almacen.listar(f"runs/{run_id}/")]
+    archivos = _borrar(almacen, (c for c in claves if c != ficha)) + _borrar(almacen, (c for c in claves if c == ficha))
+    bitacora.borrar_run(config.METRICAS_ARCHIVO, run_id)
+    return archivos
+
+
 def borrar_rastro(usuario_id: str, en_memoria: set[str]) -> dict[str, int]:
     """Borra todo lo del usuario menos la cuenta. `en_memoria`: sus runs que el servidor tenía abiertos (ya cancelados,
     ver `RegistroRuns.olvidar`). Lanza AlmacenError si la nube falla. Usa la red: desde la API, en un hilo."""

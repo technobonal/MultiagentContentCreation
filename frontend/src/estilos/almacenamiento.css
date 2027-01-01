@@ -221,12 +221,6 @@
   font-size: var(--letra-detalle);
 }
 
-.alm-tabla-dias summary {
-  padding: var(--esp-2) 0;
-  color: var(--link);
-  cursor: pointer;
-}
-
 .alm-tabla-dias ul {
   max-height: 220px;
   margin: 0;

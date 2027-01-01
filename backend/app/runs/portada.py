@@ -39,7 +39,7 @@ def armar(entrada: Mapping[str, Any], eventos: Sequence[Mapping[str, Any]], ajus
 
 
 def leer_guardada(almacen: Almacen, run_id: str) -> dict | None:
-    """`{"dueno", "portada", "imagenes", "eventos", "terminada"}` de un run guardado, o None si no existe o está dañado. No lee las fotos."""
+    """`{"dueno", "entrada", "portada", "imagenes", "eventos", "terminada"}` de un run guardado, o None si no existe o está dañado. No lee las fotos."""
     if run_id in _memoria:
         _memoria.move_to_end(run_id)
         return _memoria[run_id]
@@ -52,6 +52,7 @@ def leer_guardada(almacen: Almacen, run_id: str) -> dict | None:
         return None
     ficha = {
         "dueno": datos.get("dueno") or "local",
+        "entrada": datos.get("entrada") or {},
         "portada": armar(datos.get("entrada") or {}, datos.get("eventos") or [], datos.get("ajustes") or {}),
         "imagenes": dict(datos.get("imagenes") or {}),
         "eventos": list(datos.get("eventos") or []),

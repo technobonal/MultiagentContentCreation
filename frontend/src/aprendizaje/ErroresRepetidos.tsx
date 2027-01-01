@@ -83,8 +83,8 @@ export function ErroresRepetidos({
         </ol>
       )}
       {repetidos.length > PRIMEROS && (
-        <button type="button" className="boton boton--secundaria boton--chico boton-mas" onClick={() => setTodos((v) => !v)}>
-          {todos ? "Mostrar menos" : `Mostrar los ${repetidos.length}`}
+        <button type="button" className="boton-mas" aria-expanded={todos} onClick={() => setTodos((v) => !v)}>
+          {todos ? "Mostrar menos" : `Ver los ${repetidos.length}`}
         </button>
       )}
     </section>

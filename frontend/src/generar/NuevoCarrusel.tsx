@@ -11,7 +11,7 @@ import {
   subirFuente,
   resumenPedido,
 } from "./api.ts";
-import type { Entrega, Foto, Fuente, Idioma, Pedido, PermisoFotos, Pieza, Plantilla } from "./api.ts";
+import type { Entrega, Foto, Fuente, Idioma, Pedido, Pieza, Plantilla } from "./api.ts";
 import { PasoVideo } from "./PasoVideo.tsx";
 import { FotosDelCarrusel } from "./FotosDelCarrusel.tsx";
 import { OrigenFotos } from "./OrigenFotos.tsx";
@@ -31,20 +31,15 @@ import { Credito } from "./Credito.tsx";
 import { useFijoSiCabe } from "./fijoSiCabe.ts";
 import { autorDe, esNombreDeArchivo, recordarAutor } from "./autores.ts";
 import { irAlPaso } from "./irAlPaso.ts";
+import { BORRADOR, GUARDADO, guardarBorrador } from "./borrador.ts";
+import { permisoDe, recordarPermiso } from "./permisoFotos.ts";
 import type { Propuesta } from "./ideas.ts";
 
 // c5-7a · Remotion pesa: el panel del Reel se baja solo si se elige Reel.
 const VistaReel = lazy(() => import("./VistaReel.tsx"));
 
-const GUARDADO = "nuevo-carrusel"; // localStorage: la última elección
-const BORRADOR = "nuevo-carrusel-borrador"; // sessionStorage: salió a mitad (el ejemplo, versión nueva) y vuelve a lo suyo
 // E4 · Lo que la marca completa. Si ya tocó algo de esto antes de que llegue, manda lo que tocó.
 const DE_MARCA: readonly (keyof Pedido)[] = ["idioma", "plantilla", "variante", "composicion", "tamanoLetra", "efecto", "poster"];
-
-function guardarBorrador(pedido: Pedido) {
-  localStorage.setItem(GUARDADO, JSON.stringify(pedido));
-  sessionStorage.setItem(BORRADOR, "1");
-}
 
 // PO1-c3 · Cómo se presenta cada objetivo del póster (la plantilla del catálogo dice su objetivo en `tipo_mensaje`).
 const OBJETIVOS_POSTER: Record<string, { nombre: string; desc: string }> = {
@@ -66,34 +61,14 @@ const INICIAL: Pedido = {
   licenciaFotos: "Fotos propias del autor",
 };
 
-// El permiso de fotos se recuerda POR ARCHIVO: cada PDF tiene sus derechos; uno nuevo vuelve a preguntar.
-const PERMISOS = "permisos-fotos";
-
-function permisoDe(nombre: string): PermisoFotos {
-  try {
-    const mapa = JSON.parse(localStorage.getItem(PERMISOS) ?? "{}") as Record<string, PermisoFotos>;
-    return mapa[nombre] ?? "pendiente";
-  } catch {
-    return "pendiente";
-  }
-}
-
-function recordarPermiso(nombre: string, permiso: PermisoFotos) {
-  try {
-    const mapa = JSON.parse(localStorage.getItem(PERMISOS) ?? "{}") as Record<string, PermisoFotos>;
-    localStorage.setItem(PERMISOS, JSON.stringify({ ...mapa, [nombre]: permiso }));
-  } catch {
-    // sin localStorage: se vuelve a preguntar la próxima vez
-  }
-}
-
 function leerGuardado(): Pedido {
   try {
     const crudo = localStorage.getItem(GUARDADO);
     if (!crudo) return INICIAL;
-    const p: Pedido = { ...INICIAL, ...(JSON.parse(crudo) as Partial<Pedido>), fotosSobrePdf: undefined };
+    const p: Pedido = { ...INICIAL, ...(JSON.parse(crudo) as Partial<Pedido>) };
     // UF2 · El tipo de póster depende del documento: no se hereda de la pieza anterior, salvo al volver a un borrador.
-    if (sessionStorage.getItem(BORRADOR) === null) p.poster = undefined;
+    // Tampoco las fotos puestas sobre las del PDF.
+    if (sessionStorage.getItem(BORRADOR) === null) p.poster = p.fotosSobrePdf = undefined;
     return esNombreDeArchivo(p.atribucion, p.fuente) ? { ...p, atribucion: autorDe(p.fuente) } : p;
   } catch {
     return INICIAL;

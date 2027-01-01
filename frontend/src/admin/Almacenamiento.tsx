@@ -262,7 +262,7 @@ function PorDia({ d }: { d: Informe }) {
       </p>
       {conCarga.length > 0 && (
         <details className="alm-tabla-dias">
-          <summary>Ver los días en una lista</summary>
+          <summary className="boton-mas">Ver los días en una lista</summary>
           <ul>
             {[...conCarga].reverse().map((x) => (
               <li key={x.dia}>

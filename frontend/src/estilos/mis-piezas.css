@@ -239,3 +239,87 @@
     opacity: 0;
   }
 }
+
+/* UF3 · Cancelar, repetir y borrar: debajo de cada pieza y en la barra de la pieza abierta. */
+.pieza-acciones,
+.pieza-pregunta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.piezas-galeria .pieza-acciones {
+  gap: var(--esp-1, 4px);
+  margin-top: var(--esp-2);
+}
+
+.piezas-galeria .pieza-acciones .boton {
+  padding-inline: 8px;
+}
+
+/* Sin borde a la vista: alineado con el texto de la tarjeta cuando va solo. */
+.piezas-galeria .pieza-acciones > .boton--sutil:first-child {
+  margin-left: -9px;
+}
+
+.pieza-pregunta,
+.pieza-error {
+  font-size: var(--letra-detalle);
+}
+
+.pieza-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--error);
+}
+
+/* En la barra de la pieza no aparece de golpe: una ya terminada tarda un instante en contar cómo terminó. */
+.barra-construccion .pieza-acciones {
+  animation: abriendo-entra 0.25s ease 0.8s backwards;
+}
+
+.piezas-buscar,
+.piezas-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.piezas-buscar {
+  align-self: stretch;
+  gap: var(--esp-3);
+}
+
+.piezas-buscar-campo {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 380px;
+  min-height: 40px;
+}
+
+.piezas-filtros [aria-pressed="true"] {
+  border-color: #8b5cf6;
+  background: rgb(139 92 246 / 0.28);
+  color: var(--texto);
+}
+
+/* Terminó mientras estaba en el formulario: arriba, sin tapar «Generar». */
+.pieza-lista {
+  position: fixed;
+  top: var(--esp-4);
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  max-width: calc(100vw - 24px);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid rgb(76 125 255 / 0.3);
+  border-radius: 12px;
+  background: linear-gradient(90deg, #15203c, #141e34);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}

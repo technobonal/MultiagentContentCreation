@@ -415,13 +415,6 @@
   color: var(--texto-tenue);
 }
 
-.ver-datos summary {
-  cursor: pointer;
-  min-height: 32px;
-  display: inline-flex;
-  align-items: center;
-}
-
 /* Las tarjetas del tablero no crecen con su contenido: lo ancho (la tabla) se desplaza adentro. */
 .aprendizaje .tarjeta-panel {
   min-width: 0;

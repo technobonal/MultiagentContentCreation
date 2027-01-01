@@ -4,6 +4,8 @@
 /* Mismo lugar en las dos pantallas: arriba a la derecha. En el run, antes del id; en Calidad, en la cabecera. */
 .acciones-run {
   display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-left: auto;
 }

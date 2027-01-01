@@ -84,7 +84,7 @@ function Crecimiento({ semanas }: { semanas: ResumenUsuarios["semanas"] }) {
         <span>esta semana</span>
       </p>
       <details className="alm-tabla-dias">
-        <summary>Ver las semanas en una lista</summary>
+        <summary className="boton-mas">Ver las semanas en una lista</summary>
         <ul>
           {[...semanas].reverse().map((s) => (
             <li key={s.desde}>

@@ -95,6 +95,56 @@
   color: var(--texto);
 }
 
+/* «Ver más» de una lista (Ver las 50, Ver los datos…): igual en toda la plataforma, ancho, centrado y con flecha.
+   Sirve para un <button aria-expanded> y para el <summary> de un <details>. */
+.boton-mas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 360px;
+  min-height: var(--boton-alto-grande);
+  margin: var(--esp-4) auto 0;
+  padding: 0 var(--esp-4);
+  border: 1px solid rgb(76 125 255 / 0.3);
+  border-radius: 12px;
+  background: linear-gradient(90deg, #15203c, #141e34);
+  color: var(--texto);
+  font-size: var(--letra-cuerpo);
+  font-weight: var(--boton-peso);
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  list-style: none;
+  transition: border-color 0.15s, filter 0.15s;
+}
+
+.boton-mas::-webkit-details-marker {
+  display: none;
+}
+
+.boton-mas::after {
+  content: "▾";
+  color: var(--link);
+}
+
+.boton-mas[aria-expanded="true"]::after,
+details[open] > .boton-mas::after {
+  content: "▴";
+}
+
+.boton-mas:hover:not(:disabled) {
+  border-color: var(--link);
+  filter: brightness(1.15);
+}
+
+.boton-mas:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
 /* Trabajando: un giro chico delante del texto; se ve aunque el botón esté deshabilitado. */
 .boton[aria-busy="true"] {
   cursor: progress;

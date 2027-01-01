@@ -135,7 +135,7 @@ export function TendenciaErrores({ tendencia }: { tendencia: PuntoTendencia[] })
         )}
       </div>
       <details className="ver-datos">
-        <summary>Ver los datos</summary>
+        <summary className="boton-mas">Ver los datos</summary>
         {/* Se desplaza dentro de la tarjeta: en el celular la tabla (7 columnas) no ensancha la página. */}
         <div className="tabla-desplazable">
           <table>

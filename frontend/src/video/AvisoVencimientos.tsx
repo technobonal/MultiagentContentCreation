@@ -46,8 +46,8 @@ export function ListaVencimientos({ videos, todos, verTodos }: { videos: readonl
         ))}
       </ul>
       {visibles.length < videos.length && (
-        <button type="button" className="boton boton--sutil boton--chico" onClick={verTodos}>
-          Ver los {videos.length}
+        <button type="button" className="boton-mas" aria-expanded={false} onClick={verTodos}>
+          Ver los {videos.length} videos
         </button>
       )}
     </section>

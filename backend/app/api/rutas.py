@@ -30,6 +30,7 @@ from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
 from app.almacen import crear_almacen
 from app.cuentas import carpeta_fuentes, puede_ver
+from app.cuentas.borrado import borrar_pieza
 from app.runs.ajustes import AjusteInvalido, ficha_de_reel, plantilla_del_run, validar_ajustes, validar_letra_reel, validar_textos
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.control_dibujo import ControlInvalido, es_repetido, validar_control
@@ -755,6 +756,37 @@ async def portada_de_run(run_id: str, request: Request, registro: RegistroRuns =
     if ficha is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
     return ficha["portada"]
+
+
+@router.get("/runs/{run_id}/pedido")
+async def pedido_de_run(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)) -> dict:
+    """UF3 · Con qué se pidió esta pieza, para dejar el formulario igual («Hacer otra igual»)."""
+    ejecucion = _del_usuario(registro.obtener(run_id), request)
+    if ejecucion is not None:
+        return ejecucion.entrada
+    ficha = await _guardado_de(run_id, request, registro)
+    if ficha is None:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    return ficha["entrada"]
+
+
+_RUN_ID = re.compile(r"run_[a-z0-9_]{3,40}")
+
+
+@router.delete("/runs/{run_id}")
+async def borrar_run(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)) -> dict:
+    """UF3 · Cancela la pieza si se está generando y borra lo que tenga. Repetirlo tras un fallo de la nube retoma."""
+    es_mia = _RUN_ID.fullmatch(run_id) is not None and (
+        _del_usuario(registro.obtener(run_id), request) is not None
+        or await _guardado_de(run_id, request, registro) is not None
+        or any(m.get("run_id") == run_id
+               for m in _mios(await asyncio.to_thread(leer_metricas, config.METRICAS_ARCHIVO), request)))
+    if not es_mia:
+        raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    cupo_devuelto = await registro.olvidar_pieza(run_id)
+    await asyncio.to_thread(borrar_pieza, run_id)
+    portadas.olvidar(run_id)
+    return {"borrada": run_id, "cupo_devuelto": cupo_devuelto}
 
 
 @router.get("/runs/{run_id}/imagenes/{referencia}")

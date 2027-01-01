@@ -16,6 +16,10 @@ import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
 import { AbriendoPieza } from "./generar/AbriendoPieza.tsx";
 import { portadaVista } from "./generar/portada.ts";
 import { MisCarruseles } from "./generar/MisCarruseles.tsx";
+import { AccionesPieza, type Momento } from "./generar/AccionesPieza.tsx";
+import { irAlPaso } from "./generar/irAlPaso.ts";
+import { avisarEnPestana } from "./lib/avisoEnPestana.ts";
+import { createPortal } from "react-dom";
 import type { Propuesta } from "./generar/ideas.ts";
 import { HASH_EJEMPLO, hashDeRun, runDeHash, runExiste } from "./generar/navegacion.ts";
 import { PanelAprendizaje } from "./aprendizaje/PanelAprendizaje.tsx";
@@ -466,10 +470,12 @@ function PantallaServidor({
   fuente,
   runId,
   accionesRun,
+  onCrear,
 }: {
   fuente: FuenteEnVivo;
   runId: string;
   accionesRun: HTMLElement | null;
+  onCrear: () => void;
 }) {
   const vivo = useEnVivo(fuente);
   // El estado del reductor decide si hay que pedir una aprobación a la persona.
@@ -560,6 +566,14 @@ function PantallaServidor({
       vigente = false;
     };
   }, [sinNada, runId]);
+
+  // UF3 · En qué momento está, para ofrecer cancelar, repetir o borrar. Al decidir no: ahí manda su tarjeta.
+  const final = recibido.final?.estado_final;
+  const momento: Momento | null = final ? (final.startsWith("aprobada") ? "bien" : "mal")
+    : vivo.conexion === "error" ? (noExiste || pestanaVieja ? null : "mal") : recibido.revision ? null : "curso";
+  // Se fue a otra pestaña mientras se generaba: el título le avisa que ya puede decidir.
+  const porDecidir = recibido.revision !== null && !final;
+  useEffect(() => (porDecidir ? avisarEnPestana("Tu pieza está lista") : undefined), [porDecidir]);
 
   // E2 · Se estrena una vez, al aprobar; reabrir la pieza no lo repite.
   const [recienAprobada, setRecienAprobada] = useState(false);
@@ -717,6 +731,9 @@ function PantallaServidor({
           <ControlDibujo estado={estado} runId={runId} />
           {/* M4: el respaldo de lo publicado; su botón va arriba a la derecha, en la barra del run. */}
           <ReporteImpresion estado={estado} destino={accionesRun} />
+          {momento && accionesRun && createPortal(
+            <AccionesPieza key={momento} runId={runId} momento={momento} onRepetir={onCrear} onBorrada={onCrear} />, accionesRun,
+          )}
         </>
       }
     />
@@ -786,11 +803,19 @@ function RelatoEjemplo({ reproductor, onCrear }: { reproductor: Reproductor; onC
 // seguir con la idea que propone (vuelve al formulario ya completado).
 function PantallaCrear({ onIniciado }: { onIniciado: (runId: string) => void }) {
   const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
+  const [vez, setVez] = useState(0); // UF3: «Hacer otra igual» vuelve a abrir el formulario, que lee lo que quedó preparado
+  useEffect(() => {
+    if (vez > 0) irAlPaso(".selector-entrega");
+  }, [vez]);
   return (
     <>
       <AvisoVencimientos />
-      <NuevoCarrusel onIniciado={onIniciado} enCurso={false} propuesta={propuesta} />
-      <MisCarruseles onAbrir={onIniciado} onIdea={(p) => setPropuesta({ ...p })} />
+      <NuevoCarrusel key={vez} onIniciado={onIniciado} enCurso={false} propuesta={propuesta} />
+      <MisCarruseles onAbrir={onIniciado} onIdea={(p) => setPropuesta({ ...p })}
+        onRepetir={() => {
+          setPropuesta(null);
+          setVez((v) => v + 1);
+        }} />
     </>
   );
 }
@@ -823,7 +848,7 @@ function PantallaConstruccion({ runId, onNuevo }: { runId: string; onNuevo: () =
           Código <code>{runId}</code>
         </span>
       </div>
-      {fuente && <PantallaServidor fuente={fuente} runId={runId} accionesRun={accionesRun} />}
+      {fuente && <PantallaServidor fuente={fuente} runId={runId} accionesRun={accionesRun} onCrear={onNuevo} />}
     </>
   );
 }

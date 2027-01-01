@@ -78,8 +78,8 @@ export function DetalleErrores({ hallazgos }: { hallazgos: Hallazgo[] }) {
         </div>
       )}
       {filas.length > PRIMEROS && (
-        <button type="button" className="boton boton--secundaria boton--chico boton-mas" onClick={() => setTodos((v) => !v)}>
-          {todos ? "Mostrar menos" : `Mostrar los ${filas.length}`}
+        <button type="button" className="boton-mas" aria-expanded={todos} onClick={() => setTodos((v) => !v)}>
+          {todos ? "Mostrar menos" : `Ver los ${filas.length}`}
         </button>
       )}
       </div>

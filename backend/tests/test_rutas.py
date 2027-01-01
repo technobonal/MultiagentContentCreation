@@ -400,7 +400,7 @@ def test_post_con_resolucion_invalida_devuelve_422_con_los_motivos_sin_crear(fal
 
 
 def test_get_runs_lista_y_un_run_suelto_no_existe(falsos, registro, tmp_path, monkeypatch):
-    """SD1f: GET /api/runs es «Mis carruseles» (lista); /api/runs/<id> sin /eventos sigue sin existir (404)."""
+    """SD1f: GET /api/runs es «Mis carruseles» (lista); /api/runs/<id> sin /eventos no se lee (405)."""
     monkeypatch.setattr(config, "METRICAS_ARCHIVO", tmp_path / "metricas.jsonl")
 
     async def escenario():
@@ -409,7 +409,7 @@ def test_get_runs_lista_y_un_run_suelto_no_existe(falsos, registro, tmp_path, mo
 
     lista, uno = correr(escenario())
     assert lista.status_code == 200 and lista.json() == {"carruseles": []}
-    assert uno.status_code == 404
+    assert uno.status_code == 405  # solo se puede borrar (UF3)
 
 
 # --------------------------------------------------------------------------------------

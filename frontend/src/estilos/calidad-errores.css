@@ -126,10 +126,6 @@
   color: var(--viz-3);
 }
 
-.boton-mas {
-  margin-top: var(--esp-3);
-}
-
 .aprendizaje section[tabindex="-1"]:focus {
   outline: none;
 }

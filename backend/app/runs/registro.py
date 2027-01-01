@@ -520,7 +520,23 @@ class RegistroRuns:
     async def olvidar(self, dueno: str) -> set[str]:
         """Corta todo lo que corre para ese usuario y saca sus runs de la memoria (se elimina su cuenta). Devuelve sus
         run_id. Nada de lo cortado se vuelve a guardar."""
-        suyas = [e for e in self._runs.values() if e.dueno == dueno]
+        return await self._cortar([e for e in self._runs.values() if e.dueno == dueno], "La cuenta se eliminó.")
+
+    async def olvidar_pieza(self, run_id: str) -> bool:
+        """UF3 · La persona canceló o borró una pieza: se corta lo que esté haciendo y sale de la memoria. True si estaba
+        en la fila sin haber arrancado (no gastó nada: su cupo se devuelve)."""
+        persistencia.OLVIDADOS.add(run_id)  # también si no estaba en memoria: un video a medio hacer no la revive
+        ejecucion = self._runs.get(run_id)
+        if ejecucion is None:
+            return False
+        sin_arrancar = (self.posicion(run_id) or 0) > 0
+        devolver = ejecucion.al_fallar if sin_arrancar else None
+        await self._cortar([ejecucion], "Cancelaste esta pieza.")
+        if devolver is not None:
+            await asyncio.to_thread(devolver)
+        return sin_arrancar
+
+    async def _cortar(self, suyas: list[Ejecucion], motivo: str) -> set[str]:
         ids = {e.run_id for e in suyas}
         persistencia.OLVIDADOS.update(ids)
         for ejecucion, corutina in [par for par in self._fila if par[0].run_id in ids]:
@@ -528,13 +544,13 @@ class RegistroRuns:
             corutina.close()
         for ejecucion in suyas:
             ejecucion.al_cambiar = ejecucion.al_fallar = ejecucion.al_pedir_aprobacion = None
+            await ejecucion.fallar(motivo)  # suelta a quien la estuviera mirando, con el motivo de verdad
         tareas = [t for e in suyas for t in e.tareas]
         for tarea in tareas:
             tarea.cancel()
         await asyncio.gather(*tareas, return_exceptions=True)
         await asyncio.gather(*(e.ultimo_guardado for e in suyas if e.ultimo_guardado), return_exceptions=True)
         for ejecucion in suyas:
-            await ejecucion.fallar("La cuenta se eliminó.")  # suelta a quien la estuviera mirando
             self._runs.pop(ejecucion.run_id, None)
         return ids
 
