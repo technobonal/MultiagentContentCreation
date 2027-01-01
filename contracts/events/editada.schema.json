@@ -16,7 +16,9 @@
           "$ref": "../common.schema.json#/$defs/nombre_campo"
         },
         "texto_antes": {
-          "$ref": "../common.schema.json#/$defs/texto"
+          "$comment": "Vacío cuando la persona completa un campo que no tenía texto (el póster de un evento sin fecha en la fuente).",
+          "type": "string",
+          "maxLength": 400
         },
         "texto_despues": {
           "$ref": "../common.schema.json#/$defs/texto"

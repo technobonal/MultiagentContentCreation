@@ -46,10 +46,12 @@ export const tieneMarca = (m: MarcaLeida): m is Marca => !!m && "plantilla" in m
 
 const disenoDe = (plantilla: string) => /_pasos_([a-z0-9]+)_/.exec(plantilla)?.[1] ?? null;
 
-/** El póster del diseño de la marca, para el mismo objetivo; sin diseño fijo o sin ese par, el que ya estaba. */
+/** El póster del diseño de la marca, para el mismo objetivo; sin diseño fijo o sin ese par, el que ya estaba. Sin tipo
+ * elegido, ninguno: el tipo depende del documento y lo elige la persona. */
 function posterDeMarca(p: Pedido, m: Marca, posters: readonly Plantilla[]): Plantilla | undefined {
-  const objetivo = p.poster?.objetivo ?? posters[0]?.tipo_mensaje;
-  const elegido = posters.find((x) => x.id === p.poster?.plantilla);
+  if (!p.poster) return undefined;
+  const objetivo = p.poster.objetivo;
+  const elegido = posters.find((x) => x.id === p.poster!.plantilla);
   const diseno = disenoDe(m.plantilla);
   return posters.find((x) => diseno && x.tipo_mensaje === objetivo && disenoDeCarrusel(x) === diseno) ?? elegido;
 }

@@ -187,6 +187,7 @@ export type ResultadoEnvio =
 const NOMBRES_CAMPO: Readonly<Record<string, string>> = {
   titulo: "Título", subtitulo: "Subtítulo", cuerpo: "Texto", cta: "Llamado a la acción", numero: "Cifra",
   lado_a: "Nombre del lado A", texto_a: "Texto del lado A", lado_b: "Nombre del lado B", texto_b: "Texto del lado B",
+  cuando: "Fecha y hora", donde: "Lugar", oferta: "Oferta", quien: "Quién", bajada: "Bajada", tipo_evento: "Tipo de evento",
   punto_1: "Punto 1", punto_2: "Punto 2", punto_3: "Punto 3", punto_4: "Punto 4",
 };
 
@@ -218,14 +219,31 @@ export function camposEditables(estado: Estado): readonly CampoEditable[] {
   return campos;
 }
 
+const SIN_TEXTO = /^Campo «([^»]+)» sin texto$/;
+
+/** El campo que un problema abierto pide completar («Campo «cuando» sin texto», lo escribe el servidor); null si es otro. */
+export const campoQueFalta = (evidencia: string): string | null => SIN_TEXTO.exec(evidencia)?.[1] ?? null;
+
+/** Los campos de un slide que la persona puede escribir: primero los que faltan (un póster sin la fecha) y después los dibujados. */
+export function camposDelSlide(estado: Estado, slide: number): readonly CampoEditable[] {
+  const dibujados = camposEditables(estado).filter((c) => c.slide === slide);
+  const faltan = Object.values(estado.hallazgos)
+    .filter((h) => h.slide === slide && h.estado === "abierto")
+    .map((h) => campoQueFalta(h.evidencia))
+    .filter((campo): campo is string => campo !== null && !dibujados.some((c) => c.campo === campo));
+  return [...[...new Set(faltan)].map((campo) => ({ slide, campo, texto: "" })), ...dibujados];
+}
+
 /** Texto que la persona ve en un campo: su borrador si lo hay, y si no, el dibujado. */
 export function textoActual(borradores: Borradores, campo: CampoEditable): string {
   return borradores[claveCampo(campo.slide, campo.campo)] ?? campo.texto;
 }
 
 /** Campos cuyo borrador (sin espacios en los bordes) difiere de lo dibujado. Un borrador vacío cuenta: el servidor lo rechaza. */
-export function camposModificados(estado: Estado, borradores: Borradores): readonly CampoEditable[] {
-  return camposEditables(estado).filter((c) => {
+export function camposModificados(
+  estado: Estado, borradores: Borradores, campos: readonly CampoEditable[] = camposEditables(estado),
+): readonly CampoEditable[] {
+  return campos.filter((c) => {
     const borrador = borradores[claveCampo(c.slide, c.campo)];
     return borrador !== undefined && borrador.trim() !== c.texto;
   });

@@ -137,12 +137,13 @@ def _limites(ficha: Mapping[str, Any]) -> dict[tuple[int, str], int]:
 
 
 def validar_ediciones(
-    crudas: Any, eventos: Sequence[Mapping[str, Any]], ficha: Mapping[str, Any], motivos: list[str]
+    crudas: Any, eventos: Sequence[Mapping[str, Any]], ficha: Mapping[str, Any], motivos: list[str],
+    con_vacios: bool = False,
 ) -> list[Edicion]:
     """Valida una lista de ediciones (solo campos del redactor, con su límite) y anota los errores en `motivos`.
 
     El «texto_antes» sale de lo dibujado, nunca del cliente. Una edición sin cambio real se descarta. Lo usan tanto
-    la aprobación como la re-verificación (A5).
+    la aprobación como la re-verificación (A5). `con_vacios`: también se puede completar un campo sin texto (póster).
     """
     if not isinstance(crudas, list):
         motivos.append("«ediciones» debe ser una lista.")
@@ -161,7 +162,7 @@ def validar_ediciones(
             motivos.append(f"{pos} necesita «slide» (entero), «campo» (texto) y «texto» (texto).")
             continue
         clave = (slide, campo)
-        if clave not in limites or clave not in vigentes:
+        if clave not in limites or (clave not in vigentes and not con_vacios):
             motivos.append(f"{pos} el slide {slide} no tiene un campo editable «{campo}».")
             continue
         if clave in vistas:
@@ -175,8 +176,8 @@ def validar_ediciones(
             motivos.append(
                 f"{pos} el texto de «{campo}» (slide {slide}) supera {limites[clave]} caracteres ({len(nuevo)})."
             )
-        elif nuevo != vigentes[clave]:  # sin cambio real no hay edición: así no se emite una `editada` sin diferencia
-            ediciones.append(Edicion(slide, campo, vigentes[clave], nuevo))
+        elif nuevo != vigentes.get(clave, ""):  # sin cambio real no hay edición: así no se emite una `editada` sin diferencia
+            ediciones.append(Edicion(slide, campo, vigentes.get(clave, ""), nuevo))
     return ediciones
 
 

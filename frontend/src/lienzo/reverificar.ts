@@ -4,7 +4,7 @@
  * «agente» (el corrector reescribe). El servidor vuelve a validar todo y emite los eventos nuevos por el SSE.
  */
 import type { Estado } from "../timeline/types.ts";
-import { camposModificados, textoActual } from "./aprobacion.ts";
+import { camposDelSlide, camposModificados, textoActual } from "./aprobacion.ts";
 import type { Borradores, Informe } from "./aprobacion.ts";
 
 /** Cuerpo del POST para re-verificar un slide. */
@@ -50,15 +50,14 @@ export function resumenTodosLosRojos(pedidos: readonly number[], informe: Inform
 
 /** Cuerpo de «edición»: solo los campos de ESE slide que la persona cambió (texto recortado). */
 export function cuerpoEdicion(estado: Estado, borradores: Borradores, slide: number): CuerpoReverificar {
-  const ediciones = camposModificados(estado, borradores)
-    .filter((c) => c.slide === slide)
+  const ediciones = camposModificados(estado, borradores, camposDelSlide(estado, slide))
     .map((c) => ({ slide: c.slide, campo: c.campo, texto: textoActual(borradores, c).trim() }));
   return { slide, modo: "edicion", ediciones };
 }
 
 /** Cuántos campos de ese slide cambió la persona (para habilitar «Verificar mi cambio»). */
 export function cambiosDelSlide(estado: Estado, borradores: Borradores, slide: number): number {
-  return camposModificados(estado, borradores).filter((c) => c.slide === slide).length;
+  return camposModificados(estado, borradores, camposDelSlide(estado, slide)).length;
 }
 
 export type ResultadoReverificar =

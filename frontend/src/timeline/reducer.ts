@@ -346,7 +346,7 @@ function aplicarTipo(estado: Estado, evento: Evento): Resultado {
       const anomalias: { codigo: CodigoAnomalia; detalle: string }[] = [];
       const dibujado = estado.lienzo.textos[evento.slide]?.[p.campo];
       // El "antes" declarado debe ser lo que realmente estaba dibujado.
-      if (dibujado !== p.texto_antes) {
+      if ((dibujado ?? "") !== p.texto_antes) { // vacío: la persona completó un campo sin texto
         anomalias.push({
           codigo: "editada_texto_antes_distinto",
           detalle: `Slide ${evento.slide}, campo ${p.campo}: antes declarado no coincide con lo dibujado.`,

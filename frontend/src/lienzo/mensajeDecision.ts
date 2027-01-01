@@ -3,7 +3,13 @@
  * Antes convivían «Sello 9/9» y «Sin visto bueno», que juntos se contradecían. Solo traduce el informe del servidor a
  * palabras de todos los días: el color y los motivos los sigue calculando `semaforo.py`.
  */
-import type { Informe } from "./aprobacion.ts";
+import { campoQueFalta, nombreDeCampoVisible, type Informe } from "./aprobacion.ts";
+
+/** Lo que un póster necesita y el documento no trae. */
+const FALTAS: Readonly<Record<string, string>> = {
+  cuando: "Tu documento no dice la fecha.",
+  donde: "Tu documento no dice el lugar.",
+};
 
 export interface Pendiente {
   readonly slide: number;
@@ -26,6 +32,8 @@ export function motivoClaro(motivo: string): string {
   if (motivo.startsWith("Su texto actual no tiene ningún veredicto")) return "Este texto todavía no se comparó con tu documento.";
   const asesor = /^Alerta del asesor: (.+?) \(sugiere [^)]*\)$/s.exec(motivo);
   if (asesor?.[1]) return asesor[1];
+  const falta = campoQueFalta(motivo.replace(/^Hallazgo [^:]*: /, ""));
+  if (falta) return FALTAS[falta] ?? `Falta un texto: ${nombreDeCampoVisible(falta).toLowerCase()}.`;
   const conEtiqueta = /^(?:Hallazgo [^:]*|Dibujo \([^)]*\)|Alerta del crítico visual \([^)]*\)): (.+)$/s.exec(motivo);
   return conEtiqueta?.[1] ?? motivo;
 }

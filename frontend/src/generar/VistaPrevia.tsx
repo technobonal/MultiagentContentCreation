@@ -24,7 +24,8 @@ const EFECTO_DE_MUESTRA: EfectoTexto = "marcador";
 const SIN_FOTOS: (string | null)[] = [];
 
 interface Props {
-  plantilla: Plantilla | undefined; // undefined = «Automática»
+  plantilla: Plantilla | undefined; // undefined = «Automática» o, en el póster, tipo sin elegir
+  sinElegir?: string; // qué decir mientras no hay plantilla
   variante: string;
   composicion: string;
   idioma: Idioma;
@@ -38,7 +39,7 @@ interface Props {
   fotos?: (string | null)[]; // SD1f-6: URL de tu foto en cada hueco, en orden de la plantilla (null = sin foto tuya)
 }
 
-export function VistaPrevia({ plantilla, variante, composicion, idioma, atribucion, licencia, efecto = "ninguno", mascota = true, tamanoLetra = "mediana", ver, fotos = SIN_FOTOS }: Props) {
+export function VistaPrevia({ plantilla, sinElegir = "Elegimos el diseño según tu documento. Toca uno para verlo aquí.", variante, composicion, idioma, atribucion, licencia, efecto = "ninguno", mascota = true, tamanoLetra = "mediana", ver, fotos = SIN_FOTOS }: Props) {
   const [pagina, setPagina] = useState(1);
   const [abiertaMovil, setAbiertaMovil] = useState(false);
   const reemplazos = plantilla?.variantes?.find((v) => v.id === variante)?.reemplazos;
@@ -112,7 +113,7 @@ export function VistaPrevia({ plantilla, variante, composicion, idioma, atribuci
           {!plantilla ? (
             <p className="vista-previa-aviso">
               <span aria-hidden="true">✦</span>
-              Elegimos el diseño según tu documento. Toca uno para verlo aquí.
+              {sinElegir}
             </p>
           ) : error ? (
             <p className="vista-previa-aviso">No se pudo cargar la vista previa.</p>

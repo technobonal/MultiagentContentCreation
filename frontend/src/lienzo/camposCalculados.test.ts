@@ -28,6 +28,11 @@ describe("textoCampoCalculado", () => {
     expect(textoCampoCalculado(estadoCon(true), "fuente_licencia")).toBe("CC BY-SA 4.0");
   });
 
+  it("«Uso interno» no se dibuja en la pieza", () => {
+    const interno = { ...estadoCon(true), run: { ...run, fuente: { ...run.fuente, licencia: "Uso interno" } } };
+    expect(textoCampoCalculado(interno, "fuente_licencia")).toBeUndefined();
+  });
+
   it("devuelve undefined si la corrida todavía no empezó", () => {
     expect(textoCampoCalculado(estadoCon(false), "fuente_atribucion")).toBeUndefined();
     expect(textoCampoCalculado(estadoCon(false), "fuente_licencia")).toBeUndefined();

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { crearEstadoInicial } from "../timeline/reducer.ts";
 import type { Estado } from "../timeline/types.ts";
-import { claveCampo } from "./aprobacion.ts";
+import { camposDelSlide, claveCampo } from "./aprobacion.ts";
+import { motivoClaro } from "./mensajeDecision.ts";
 import type { Informe } from "./aprobacion.ts";
 import {
   cambiosDelSlide, cuerpoEdicion, esTopeReverificacion, pedirReverificacion, resultadoRevision, textosDelSlide,
@@ -113,5 +114,22 @@ describe("corregir todos los rojos", async () => {
     expect(resumenTodosLosRojos([1, 3], informe("verde", "verde", "verde"))).toBe("Listo: 2 de 2 slides en verde.");
     expect(resumenTodosLosRojos([1, 3], informe("verde", "verde", "rojo"))).toMatch(/^Listo: 1 de 2 slides en verde\. Lo que sigue/);
     expect(resumenTodosLosRojos([1, 3], informe("rojo", "verde", "rojo"), "escenas")).toMatch(/^Siguen en rojo: 0 de 2 escenas/);
+  });
+});
+
+describe("UF2: un póster al que le falta un dato", () => {
+  const sinFecha = { ...estado(), hallazgos: { h1: { hallazgo_id: "h1", estado: "abierto", slide: 1, evidencia: "Campo «cuando» sin texto" } } } as unknown as Estado;
+
+  it("el campo que falta se puede escribir, va primero y se envía", () => {
+    expect(camposDelSlide(sinFecha, 1).map((c) => c.campo)).toEqual(["cuando", "titulo", "subtitulo"]);
+    expect(camposDelSlide(sinFecha, 2).map((c) => c.campo)).toEqual(["cuerpo"]);
+    const borradores = { [claveCampo(1, "cuando")]: "Jueves 12, 18:00" };
+    expect(cambiosDelSlide(sinFecha, borradores, 1)).toBe(1);
+    expect(cuerpoEdicion(sinFecha, borradores, 1)).toMatchObject({ ediciones: [{ slide: 1, campo: "cuando", texto: "Jueves 12, 18:00" }] });
+  });
+
+  it("el motivo se lee en palabras de todos los días", () => {
+    expect(motivoClaro("Hallazgo h1 (bloqueante): Campo «cuando» sin texto")).toBe("Tu documento no dice la fecha.");
+    expect(motivoClaro("Campo «oferta» sin texto")).toBe("Falta un texto: oferta.");
   });
 });

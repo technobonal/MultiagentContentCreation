@@ -16,11 +16,11 @@ const ficha = (id: string) => ({
 });
 
 let raiz: Root | null = null;
-async function abrir(cuenta: unknown) {
+async function abrir(cuenta: unknown, otras: unknown[] = []) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url === "/api/cuenta") return cuenta ? Response.json(cuenta) : Response.json({ detail: "sin cuentas" }, { status: 409 });
     if (url === "/api/fuentes") return Response.json({ fuentes: [{ nombre: "guia.txt", tipo: "txt", bytes: 9, modificada: "2026-12-29T10:00:00Z" }] });
-    if (url === "/api/plantillas") return Response.json({ plantillas: [ficha(OSCURO), ficha(KIRA)] });
+    if (url === "/api/plantillas") return Response.json({ plantillas: [ficha(OSCURO), ficha(KIRA), ...otras] });
     if (url === "/api/fotos") return Response.json({ fotos: [] });
     return new Response("", { status: 404 });
   }));
@@ -75,4 +75,21 @@ it("sin marca guardada invita a crearla y no cambia nada; sin cuentas no aparece
   await act(async () => raiz?.unmount());
   fijarMarca(undefined);
   expect((await abrir(null)).querySelector(".fila-marca")).toBeNull();
+});
+
+it("UF2: el póster no arranca con un tipo puesto; al elegirlo toma el diseño de la marca y al cambiarlo lo conserva", async () => {
+  const poster = (tipo: string, diseno: string) => ({ ...ficha(`poster_${tipo}_${diseno}`), formato: "poster_4x5", tipo_mensaje: tipo, etiquetas: [diseno] });
+  localStorage.setItem("nuevo-carrusel", JSON.stringify({
+    fuente: "guia.txt", pieza: "poster", poster: { plantilla: "poster_evento_oscuro", formato: "poster_4x5", objetivo: "evento" }, atribucion: "Ana", // el de la última pieza
+  }));
+  const caja = await abrir(cuentaCon(MARCA), [poster("evento", "oscuro"), poster("evento", "kira"), poster("mensaje_central", "oscuro"), poster("mensaje_central", "kira")]);
+  const marcado = (nombre: string) => caja.querySelector<HTMLInputElement>(`input[name="${nombre}"]:checked`)?.value;
+  const tocar = (nombre: string, valor: string) => act(async () => caja.querySelector<HTMLInputElement>(`input[name="${nombre}"][value="${valor}"]`)!.click());
+  expect(marcado("tipo-poster")).toBeUndefined();
+  expect(caja.querySelector(".accion-nota")?.textContent).toBe("Elige el tipo de póster.");
+  await tocar("tipo-poster", "mensaje_central");
+  expect(marcado("diseno-poster")).toBe("poster_mensaje_central_kira");
+  await tocar("diseno-poster", "poster_mensaje_central_oscuro");
+  await tocar("tipo-poster", "evento");
+  expect(marcado("diseno-poster")).toBe("poster_evento_oscuro");
 });

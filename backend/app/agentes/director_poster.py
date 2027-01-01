@@ -161,10 +161,15 @@ def _cifras(texto: str) -> set[str]:
     return {re.sub(r"[.,:]", "", c) for c in _CIFRA.findall(texto)}
 
 
+def cifras_sueltas(texto: str, en: str) -> list[str]:
+    """Las cifras de `texto` que no están en `en`."""
+    return sorted(_cifras(texto) - _cifras(en))
+
+
 def respaldo_del_dato(campo: str, texto: str, cita: str) -> list[str]:
     """Lo que el texto dice y la cita no respalda: cifras siempre; en datos críticos, también palabras."""
     motivos = []
-    faltan = sorted(_cifras(texto) - _cifras(cita))
+    faltan = cifras_sueltas(texto, cita)
     if faltan:
         motivos.append(f"la cifra {', '.join(faltan)} no está en la cita")
     if campo in CAMPOS_CRITICOS:
@@ -181,12 +186,11 @@ def revisar(dato: dict, fuente: FuenteCargada) -> tuple[dict[str, str], dict[str
     textos: dict[str, str] = {}
     citas: dict[str, HechoUbicado] = {}
     hallazgos: list[Hallazgo] = []
-    cifras_fuente = _cifras(fuente.texto)
     for e in dato["campos"]:
         campo, texto = e["campo"], e["texto"].strip()
         textos[campo] = texto
         if campo not in CAMPOS_CRITICOS:
-            faltan = sorted(_cifras(texto) - cifras_fuente)
+            faltan = cifras_sueltas(texto, fuente.texto)
             if faltan:
                 hallazgos.append(Hallazgo(campo, f"la cifra {', '.join(faltan)} no está en la fuente", "cifra_sin_fuente"))
             continue

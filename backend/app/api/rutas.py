@@ -250,6 +250,8 @@ async def reverificar_run(run_id: str, request: Request, registro: RegistroRuns 
         return _rechazo(409, ["Esta pieza ya no espera una decisión: ya se decidió o venció el tiempo."])
     if ejecucion.reanudada:
         return _rechazo(409, [MOTIVO_REANUDADA])
+    if es_reel_solo(ejecucion.entrada):  # no tiene re-verificación: aceptarlo gastaba un intento sin cambiar nada
+        return _rechazo(409, ["En un Reel el texto se cambia después de aprobarlo, en «Corregir texto»."])
     if ejecucion.reverificando:
         return _rechazo(409, ["Ya hay una corrección en curso: espera a que termine."])
     if ejecucion.rondas_reverif >= config.REVERIF_MAX_RONDAS:

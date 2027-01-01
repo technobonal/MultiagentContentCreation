@@ -5,6 +5,7 @@
  * carrusel de 6; mañana el póster de 1). Nunca inventa contenido de la fuente: el texto es de ejemplo y lo dice.
  */
 import { trozoClave } from "../lienzo/efectos.ts";
+import { licenciaPublica } from "../lienzo/licencia.ts";
 import type { Molde, TamanoLetra } from "../timeline/types.ts";
 import type { Idioma } from "./api.ts";
 
@@ -134,7 +135,7 @@ export function prepararPagina(
     ...(numero === 1 && tamano !== "mediana" ? GANCHOS[idioma][tamano] : {}),
     ...(molde ? EJEMPLOS_MOLDE[idioma][molde] : {}),
     ...(credito.atribucion?.trim() ? { fuente_atribucion: credito.atribucion.trim() } : {}),
-    fuente_licencia: credito.licencia?.trim() ?? "",
+    fuente_licencia: licenciaPublica(credito.licencia),
   };
   // Solo el texto visible (`>{{campo}}`): los atributos `data-campo="{{campo}}"` quedan intactos.
   const conTexto = sinComentarios(svg).replace(/>(\s*)\{\{([a-z_0-9]+)\}\}/g, (_, espacio: string, campo: string) =>

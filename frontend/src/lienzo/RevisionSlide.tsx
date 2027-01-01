@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { Arreglo, Estado } from "../timeline/types.ts";
-import { alertaVigente, camposEditables, claveCampo, esperaAprobacion, motivosSinHallazgo, nombreDeCampoVisible, pedirInforme, textoActual } from "./aprobacion.ts";
+import { alertaVigente, campoQueFalta, camposDelSlide, claveCampo, esperaAprobacion, motivosSinHallazgo, nombreDeCampoVisible, pedirInforme, textoActual } from "./aprobacion.ts";
 import type { Borradores, Informe } from "./aprobacion.ts";
 import {
   cambiosDelSlide, cuerpoEdicion, esTopeReverificacion, pedirReverificacion, resultadoRevision, textosDelSlide,
@@ -19,7 +19,8 @@ const SONDEO_MS = 1500;
 /** Con el resultado en verde la tarjeta se pliega sola tras este tiempo (para leerlo) y deja a la vista la decisión. */
 const PLEGAR_VERDE_MS = 4000;
 import { problemasDelSlide } from "./slideManual.ts";
-import { nombrePieza, nombreUnidad } from "./fase.ts";
+import { esPoster, nombrePieza, nombreUnidad } from "./fase.ts";
+import { motivoClaro } from "./mensajeDecision.ts";
 
 /** Escalera, tanda 2: cómo se arregló el slide, en palabras de la persona. */
 export const COMO_SE_ARREGLO: Record<Arreglo, string> = {
@@ -29,6 +30,8 @@ export const COMO_SE_ARREGLO: Record<Arreglo, string> = {
   frase_fuente: "Se puso una frase copiada tal cual de la fuente.",
   frase_traducida: "Se puso una frase de la fuente, traducida.",
 };
+
+const EJEMPLOS: Readonly<Record<string, string>> = { cuando: "Ej.: Jueves 12 de marzo, 18:00", donde: "Ej.: Auditorio Central" };
 
 export function RevisionSlide({
   estado,
@@ -134,7 +137,9 @@ export function RevisionSlide({
   // Re-verificación (A5): solo con servidor y mientras el run espera la decisión.
   const dibujo = soloDibujo(informe, slide);
   const puedeReverificar = runId !== undefined && esperaAprobacion(estado) && !informe?.reanudada;
-  const campos = camposEditables(estado).filter((c) => c.slide === slide);
+  const campos = camposDelSlide(estado, slide);
+  const faltan = campos.some((c) => c.texto === "");
+  const poster = esPoster(estado);
   const cambios = cambiosDelSlide(estado, borradores, slide);
 
   async function reverificar(cuerpo: Parameters<typeof pedirReverificacion>[1]) {
@@ -224,10 +229,19 @@ export function RevisionSlide({
             ))}
             {abiertos.map((h) => (
               <li key={h.hallazgo_id} className="revision-problema">
-                <strong>
-                  Problema abierto ({h.gravedad}): {h.evidencia}
-                </strong>
-                <span>{h.explicacion}</span>
+                {campoQueFalta(h.evidencia) ? (
+                  <>
+                    <strong>{motivoClaro(h.evidencia)}</strong>
+                    <span>Escríbelo tú en «Campos».</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>
+                      Problema abierto ({h.gravedad}): {h.evidencia}
+                    </strong>
+                    <span>{h.explicacion}</span>
+                  </>
+                )}
               </li>
             ))}
             {otros.map((m) => (
@@ -250,12 +264,18 @@ export function RevisionSlide({
           {/* ② Campos: qué se puede tocar. */}
           <div className="revision-zona">
             <h3 className="revision-zona-titulo">Campos</h3>
+            {faltan && (
+              <p className="revision-ayuda" style={{ marginBottom: 10 }}>
+                Tu documento no trae estos datos: escríbelos tú. Si no anuncias un evento, crea otro póster de tipo «Mensaje central».
+              </p>
+            )}
             {campos.map((c) => (
               <label key={claveCampo(c.slide, c.campo)} className="panel-aprobacion-campo">
                 {nombreDeCampoVisible(c.campo)}
                 <textarea
                   rows={c.texto.length > 80 ? 3 : 1}
                   maxLength={400}
+                  placeholder={c.texto === "" ? EJEMPLOS[c.campo] : undefined}
                   value={textoActual(borradores, c)}
                   disabled={ocupado}
                   onChange={(e) => {
@@ -337,7 +357,7 @@ export function RevisionSlide({
                 {/* Sin cambios el botón primario no hace nada: se dice por qué en vez de dejarlo "muerto". */}
                 {cambios === 0 && !ocupado && !dibujo && (
                   <p id={`ayuda-verificar-${slide}`} className="revision-ayuda">
-                    Edita un texto arriba para verificarlo, o pídele al agente que lo corrija.
+                    {poster ? "Edita un texto arriba y toca «Verificar mi cambio»." : "Edita un texto arriba para verificarlo, o pídele al agente que lo corrija."}
                   </p>
                 )}
                 <button
@@ -356,7 +376,7 @@ export function RevisionSlide({
                     El texto está verificado: lo que falla es cómo quedó dibujado, y eso el agente no lo cambia. Acorta el
                     texto de ese campo y toca «Verificar mi cambio».
                   </p>
-                ) : (
+                ) : poster ? null : (
                   <>
                     <button
                       type="button"

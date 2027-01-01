@@ -48,7 +48,7 @@ function guardarBorrador(pedido: Pedido) {
 
 // PO1-c3 · Cómo se presenta cada objetivo del póster (la plantilla del catálogo dice su objetivo en `tipo_mensaje`).
 const OBJETIVOS_POSTER: Record<string, { nombre: string; desc: string }> = {
-  evento: { nombre: "Evento", desc: "Charla, taller o webinar: cuándo, dónde y cómo inscribirse" },
+  evento: { nombre: "Evento", desc: "Tu documento tiene que decir cuándo y dónde es" },
   promocion: { nombre: "Promoción", desc: "Una oferta clara y cómo conseguirla" },
   mensaje_central: { nombre: "Mensaje central", desc: "Una idea fuerza o un dato clave, con foto" },
 };
@@ -92,6 +92,8 @@ function leerGuardado(): Pedido {
     const crudo = localStorage.getItem(GUARDADO);
     if (!crudo) return INICIAL;
     const p: Pedido = { ...INICIAL, ...(JSON.parse(crudo) as Partial<Pedido>), fotosSobrePdf: undefined };
+    // UF2 · El tipo de póster depende del documento: no se hereda de la pieza anterior, salvo al volver a un borrador.
+    if (sessionStorage.getItem(BORRADOR) === null) p.poster = undefined;
     return esNombreDeArchivo(p.atribucion, p.fuente) ? { ...p, atribucion: autorDe(p.fuente) } : p;
   } catch {
     return INICIAL;
@@ -182,7 +184,7 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
   const plantilla = plantillas.find((p) => p.id === pedido.plantilla);
   // PF1: en el póster, los huecos del diseño elegido (Clásico y «Foto con título» tienen uno; los demás, ninguno).
   const huecos = pedido.pieza === "poster"
-    ? (posters.find((p) => p.id === pedido.poster?.plantilla)?.huecos ?? [])
+    ? ((pedido.poster ? posters.find((p) => p.id === pedido.poster?.plantilla) : posters[0])?.huecos ?? [])
     : esReelSolo(pedido) ? HUECOS_REEL // c5-8f: portada y escenas 2 y 3
     : plantilla?.huecos?.length ? plantilla.huecos : HUECOS_POR_DEFECTO;
   const porSlide = useMemo(() => depurar(fotosVigentes(pedido), huecos), [pedido, huecos]);
@@ -221,21 +223,26 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
 
   const pieza: Pieza = pedido.pieza ?? "carrusel";
   const esPoster = pieza === "poster";
-  // PO1-c5: qué se entrega (pieza + Reel). Al pasar a póster sin tipo elegido, queda el primero (Evento): el ▶
-  // nunca arranca muerto.
+  // PO1-c5: qué se entrega (pieza + Reel). El tipo de póster lo elige la persona (UF2): con «Evento» ya puesto, un
+  // documento sin fecha ni lugar terminaba en rojo. Si falta, el ▶ lleva a ese paso.
   const entrega = entregaDe(pedido);
   const conReel = pedido.video !== undefined;
   // c5-8e · «Reel» solo: fuente, tipo de publicación, estilo y música con su vista previa, fotos e idioma, sin nada del carrusel.
   const reelSolo = esReelSolo(pedido);
   const conEntrega = (p: Pedido, nueva: Entrega): Pedido => {
-    const campos = camposDeEntrega(p, nueva);
-    const primero = posters[0];
-    const q: Pedido = campos.pieza === "poster" && !p.poster && primero
-      ? { ...p, ...campos, poster: { plantilla: primero.id, formato: primero.formato ?? "poster_4x5", objetivo: primero.tipo_mensaje ?? "evento" } }
-      : { ...p, ...campos };
+    const q: Pedido = { ...p, ...camposDeEntrega(p, nueva) };
     // Pasar de carrusel a póster (o al revés) sin haber tocado el estilo: la otra pieza también sale con su marca.
     return tieneMarca(marca) && !tocado && posters.length > 0 ? { ...q, ...estiloDeMarca(q, marca, posters) } : q;
   };
+  /** El tipo no es parte del estilo: conserva el diseño que ya tenía o, la primera vez, toma el de su marca. */
+  const elegirTipo = (tipo: string) => setPedido((p) => {
+    const delTipo = posters.filter((x) => x.tipo_mensaje === tipo);
+    const anterior = posters.find((x) => x.id === p.poster?.plantilla);
+    const nuevo = delTipo.find((x) => anterior && disenoDeCarrusel(x) === disenoDeCarrusel(anterior)) ?? delTipo[0];
+    if (!nuevo) return p;
+    const q = { ...p, ...conPoster(nuevo, p.efecto) };
+    return tieneMarca(marca) && !tocado ? { ...q, ...estiloDeMarca(q, marca, posters) } : q;
+  });
   const elegirEntrega = (nueva: Entrega) => setPedido((p) => conEntrega(p, nueva));
   useEffect(() => {
     if (!propuesta) return;
@@ -372,6 +379,7 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
           elegido={posterElegido}
           pedido={pedido}
           onCambiar={cambiar}
+          onTipo={elegirTipo}
           fotos={urlsFotos}
         />
       )}
@@ -576,38 +584,40 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
   );
 }
 
+/** El póster elegido. Un diseño sin el efecto elegido (los claros no llevan neón ni galaxia) vuelve a «Automático». */
+const conPoster = (p: Plantilla, efecto: Pedido["efecto"]): Partial<Pedido> => ({
+  poster: { plantilla: p.id, formato: p.formato ?? "poster_4x5", objetivo: p.tipo_mensaje ?? "" },
+  ...(efectosDe(p).some((e) => e.id === (efecto ?? "auto")) ? {} : { efecto: "auto" as const }),
+});
+
 /**
  * PO1-c3 · Pasos del póster: el tipo (tarjetas con la plantilla real, una por objetivo) y el enlace opcional del QR.
  * El tipo decide qué datos se verifican contra la fuente (en un evento: fecha, hora y lugar).
  */
 function PasosPoster({
-  posters, elegido, pedido, onCambiar, fotos,
+  posters, elegido, pedido, onCambiar, onTipo, fotos,
 }: {
   posters: Plantilla[];
   elegido: Plantilla | undefined;
   pedido: Pedido;
   onCambiar: (p: Partial<Pedido>) => void;
+  onTipo: (tipo: string) => void;
   fotos: (string | null)[];
 }) {
   const enlaceMal = !enlaceValido(pedido.enlace);
-  // Un diseño que no tiene el efecto elegido (los claros no llevan neón ni galaxia) vuelve a «Automático».
-  const elegir = (p: Plantilla) =>
-    onCambiar({
-      poster: { plantilla: p.id, formato: p.formato ?? "poster_4x5", objetivo: p.tipo_mensaje ?? "" },
-      ...(efectosDe(p).some((e) => e.id === (pedido.efecto ?? "auto")) ? {} : { efecto: "auto" as const }),
-    });
+  const elegir = (p: Plantilla) => onCambiar(conPoster(p, pedido.efecto));
   // PO1-d2: una tarjeta por TIPO (objetivo); su muestra es el estilo elegido si es de ese tipo, o el primero.
   const tipos = [...new Set(posters.map((p) => p.tipo_mensaje ?? ""))];
   const muestraDe = (tipo: string) =>
     elegido?.tipo_mensaje === tipo ? elegido : posters.find((p) => p.tipo_mensaje === tipo);
-  const estilos = posters.filter((p) => p.tipo_mensaje === elegido?.tipo_mensaje);
+  const estilos = elegido ? posters.filter((p) => p.tipo_mensaje === elegido.tipo_mensaje) : [];
   return (
     <>
       <fieldset className="paso paso-plantilla">
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">Tipo de póster</legend>
-          <VistaPrevia plantilla={elegido} variante="auto" composicion="auto" idioma={pedido.idioma}
+          <VistaPrevia plantilla={elegido} sinElegir="Elige el tipo de póster y lo ves aquí." variante="auto" composicion="auto" idioma={pedido.idioma}
             atribucion={pedido.atribucion} licencia={pedido.licencia} efecto={pedido.efecto ?? "auto"} fotos={fotos} />
           <div className="plantillas">
             {tipos.map((tipo) => {
@@ -618,7 +628,7 @@ function PasosPoster({
               return (
                 <label key={tipo} className={activo ? "plantilla plantilla-elegida" : "plantilla"}>
                   <input type="radio" name="tipo-poster" value={tipo} checked={activo}
-                    onChange={() => elegir(p)} />
+                    onChange={() => onTipo(tipo)} />
                   <span className="plantilla-muestra plantilla-muestra-poster" aria-hidden="true">
                     <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
                   </span>

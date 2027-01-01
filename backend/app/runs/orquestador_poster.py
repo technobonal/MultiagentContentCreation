@@ -26,6 +26,7 @@ from app.agentes.verificar_hechos import HechoUbicado
 from app import config
 from app.fuentes.cargador_fuente import FuenteCargada
 from app.runs.registro import Ejecucion
+from app.runs.reverificar_poster import reverificador_poster
 from app.runs.sello import calcular_sello, decidir_estado_final, hallazgos_abiertos
 from app.variantes import elegir_efecto
 from app.video.reel_auto import marca_reel
@@ -187,4 +188,4 @@ async def correr_poster(
     )
     if esperar_aprobacion:
         ejecucion.avisar_cambio()
-    return _Cierre(estado_final, sello, None)
+    return _Cierre(estado_final, sello, reverificador_poster(ejecucion, fuente) if esperar_aprobacion else None)

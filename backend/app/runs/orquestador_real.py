@@ -44,6 +44,7 @@ from app import config
 from app.agentes.adaptadores_ciclo import CorrectorCarrusel, EstadoCarrusel, RevisorCarrusel
 from app.agentes.ciclo_correccion import ejecutar_ciclo as _ejecutar_ciclo
 from app.runs.reverificacion import Reverificacion, reconstruir_abiertos
+from app.runs.reverificar_poster import reverificador_poster
 from app.agentes.cliente_llm import ClienteLLM, LLMError
 from app.agentes.comun import AgenteError
 from app.agentes.director_arte import componer_carrusel as _componer_carrusel
@@ -966,6 +967,24 @@ async def _finalizar(
     await ejecucion.cerrar()
 
 
+async def _fuente_de_antes(
+    ejecucion: Ejecucion, cargar: Callable[[str, Any], FuenteCargada] | None = None,
+) -> FuenteCargada | None:
+    """La fuente de un run reanudado; None si ya no está o cambió (las citas apuntarían a otro texto)."""
+    referencia = (ejecucion.entrada.get("fuente") or {}).get("referencia")
+    if not referencia:
+        return None
+    try:
+        fuente = await asyncio.to_thread(cargar or cargar_fuente, referencia, carpeta_fuentes_de(ejecucion.dueno))
+    except FuenteError as exc:
+        log.info("Run %s reanudado sin re-verificación: la fuente no se pudo cargar (%s)", ejecucion.run_id, exc.mensaje)
+        return None
+    if fuente.sha256 != huella_indexada(ejecucion.eventos):
+        log.warning("Run %s reanudado sin re-verificación: la fuente cambió desde que se escribió", ejecucion.run_id)
+        return None
+    return fuente
+
+
 async def restaurar_reverificacion(
     ejecucion: Ejecucion, cliente: ClienteLLM, kit: dict, agentes: Agentes | None = None,
     cargar: Callable[[str, Any], FuenteCargada] | None = None,
@@ -976,16 +995,10 @@ async def restaurar_reverificacion(
     agentes = agentes or Agentes()
     brief = brief_desde(ejecucion.material)
     entrada, resolucion = ejecucion.entrada, ejecucion.resolucion
-    referencia = (entrada.get("fuente") or {}).get("referencia")
-    if brief is None or resolucion is None or not referencia:
+    if brief is None or resolucion is None:
         return None
-    try:
-        fuente = await asyncio.to_thread(cargar or cargar_fuente, referencia, carpeta_fuentes_de(ejecucion.dueno))
-    except FuenteError as exc:
-        log.info("Run %s reanudado sin re-verificación: la fuente no se pudo cargar (%s)", ejecucion.run_id, exc.mensaje)
-        return None
-    if fuente.sha256 != huella_indexada(ejecucion.eventos):
-        log.warning("Run %s reanudado sin re-verificación: la fuente cambió desde que se escribió", ejecucion.run_id)
+    fuente = await _fuente_de_antes(ejecucion, cargar)
+    if fuente is None:
         return None
     lecciones = await asyncio.to_thread(bloques_por_agente, config.LECCIONES_ARCHIVO, config.LECCIONES_MAX_POR_AGENTE,
                                         visible_para(ejecucion.dueno))
@@ -1023,11 +1036,17 @@ async def reanudar_aprobacion(
     consultando al asesor como antes del reinicio. Si no se puede (ver `restaurar_reverificacion`), queda como antes:
     solo aprobar, editar o rechazar, y las rutas responden 409 con el motivo.
     """
+    from app.runs.orquestador_reel import es_reel_solo
+
     pedido = next(e for e in reversed(ejecucion.eventos) if e["tipo"] == "aprobacion_solicitada")["payload"]
     reverificar = None
-    if contexto is not None and not _es_otra_pieza(ejecucion):
+    if contexto is not None:
         try:
-            reverificar = await restaurar_reverificacion(ejecucion, contexto.cliente, contexto.kit_para_run(), agentes)
+            if not _es_otra_pieza(ejecucion):
+                reverificar = await restaurar_reverificacion(ejecucion, contexto.cliente, contexto.kit_para_run(), agentes)
+            elif not es_reel_solo(ejecucion.entrada):  # póster: corrige el código, solo hace falta su fuente
+                fuente = await _fuente_de_antes(ejecucion)
+                reverificar = None if fuente is None else reverificador_poster(ejecucion, fuente)
         except Exception:  # rearmar es un extra: si falla, el run sigue esperando la decisión como antes
             log.exception("No se pudo rearmar la re-verificación de %s", ejecucion.run_id)
     if reverificar is not None:

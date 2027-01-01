@@ -5,6 +5,7 @@
  *  - fuente_atribucion y fuente_licencia: desde run_iniciada (estado.run.fuente).
  * Un evento de texto con el mismo nombre tiene prioridad (lo resuelve el llamador).
  */
+import { licenciaPublica } from "./licencia.ts";
 import { textoDelSello } from "./sello.ts";
 import type { Estado } from "../timeline/types.ts";
 
@@ -15,7 +16,7 @@ export function textoCampoCalculado(estado: Estado, nombre: string): string | un
 
   // Atribución y licencia de la fuente: salen de la corrida, no del redactor.
   if (nombre === "fuente_atribucion") return estado.run?.fuente.atribucion;
-  if (nombre === "fuente_licencia") return estado.run?.fuente.licencia;
+  if (nombre === "fuente_licencia") return licenciaPublica(estado.run?.fuente.licencia) || undefined;
 
   // Cualquier otro campo no es calculado.
   return undefined;

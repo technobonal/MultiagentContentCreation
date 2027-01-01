@@ -94,15 +94,19 @@ def validar_reverificacion(
             motivos.append(f"«slide» debe ser uno de: {', '.join(map(str, numeros))}.")
 
     modo = cuerpo.get("modo")
+    formato = str(ficha.get("formato", ""))
+    poster = formato.startswith("poster")
     if modo not in MODOS:
         motivos.append(f"«modo» debe ser uno de: {', '.join(MODOS)}.")
 
     ediciones: tuple[Edicion, ...] = ()
-    if modo == "agente":
+    if modo == "agente" and poster:
+        motivos.append("En un póster el texto lo corriges tú: escríbelo y toca «Verificar mi cambio».")
+    elif modo == "agente":
         if cuerpo.get("ediciones"):
             motivos.append("En modo «agente» no se envían ediciones: las escribe el corrector.")
     elif modo == "edicion":
-        lista = validar_ediciones(cuerpo.get("ediciones", []), eventos, ficha, motivos)
+        lista = validar_ediciones(cuerpo.get("ediciones", []), eventos, ficha, motivos, con_vacios=poster)
         if isinstance(slide, int) and any(ed.slide != slide for ed in lista):
             motivos.append(f"Todas las ediciones deben ser del slide {slide}.")
         if not lista and not motivos:
