@@ -29,7 +29,7 @@ it("tocar un efecto lo avisa, y dice cuál tiene la pieza", () => {
   document.body.append(caja);
   const raiz = createRoot(caja);
   act(() => raiz.render(
-    <LetrasDelReel titulo="Letras del Reel" abierta={false} principal={false} pieza={{ nombre: "carrusel", efecto: "peluche" }}
+    <LetrasDelReel titulo="Letras del Reel" principal={false} pieza={{ nombre: "carrusel", efecto: "peluche" }}
       video={{ estilo: "zine", pista: null }} onCambiar={alCambiar} />,
   ));
   expect(caja.querySelector("summary")!.textContent).toBe("Letras del ReelComo el carrusel (Peluche)");

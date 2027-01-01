@@ -17,15 +17,9 @@ interface Props {
   catalogo?: readonly FichaEstilo[];
   /** R3: con un tipo de publicación, los estilos que le van se marcan ★ y van primero. */
   publicacion?: Publicacion | undefined;
-  /** RV3i: todas las tarjetas a la vista (hay lugar y es la decisión principal), sin «Más estilos». */
-  todos?: boolean;
-  /** RV3j: los que combinan con la pieza van primero y lo dicen (`textoIdeal`). */
-  combinan?: readonly string[];
-  textoIdeal?: string;
 }
 
-function Tarjeta({ ficha, elegida, nombre, ideal, textoIdeal = "Recomendado", onElegir }: {
-  textoIdeal?: string | undefined;
+function Tarjeta({ ficha, elegida, nombre, ideal, onElegir }: {
   ficha: FichaEstilo; elegida: boolean; nombre: string; ideal: boolean; onElegir: () => void;
 }) {
   return (
@@ -33,29 +27,26 @@ function Tarjeta({ ficha, elegida, nombre, ideal, textoIdeal = "Recomendado", on
       <input type="radio" name={nombre} checked={elegida} onChange={onElegir} />
       <span className={`estilo-reel-muestra estilo-reel-muestra--${ficha.id}`} aria-hidden="true" />
       <span className="estilo-reel-nombre">{ficha.nombre}</span>
-      {ideal && <span className="estilo-reel-ideal">★ {textoIdeal}</span>}
+      {ideal && <span className="estilo-reel-ideal">★ Recomendado</span>}
       <span className="estilo-reel-desc">{ficha.descripcion}</span>
     </label>
   );
 }
 
-const NINGUNO: readonly string[] = [];
-
-export function GaleriaEstilos({ elegido, onElegir, catalogo: completo = CATALOGO_ESTILOS, publicacion, todos = false, combinan = NINGUNO, textoIdeal }: Props) {
-  const ideal = (f: FichaEstilo) => combinan.includes(f.id) || recomendada(f, publicacion);
-  const puesto = (f: FichaEstilo) => (combinan.includes(f.id) ? combinan.indexOf(f.id) : combinan.length);
-  const catalogo = [...ordenarPorPublicacion(completo, publicacion)].sort((a, b) => puesto(a) - puesto(b));
+export function GaleriaEstilos({ elegido, onElegir, catalogo: completo = CATALOGO_ESTILOS, publicacion }: Props) {
+  const ideal = (f: FichaEstilo) => recomendada(f, publicacion);
+  const catalogo = ordenarPorPublicacion(completo, publicacion);
   const dialogo = useRef<HTMLDialogElement>(null);
   const [tono, setTono] = useState<Tono | null>(null);
   const tonos = tonosDisponibles(catalogo);
-  const conGaleria = !todos && hayMasEstilos(catalogo);
+  const conGaleria = hayMasEstilos(catalogo);
   const cerrar = () => dialogo.current?.close();
 
   return (
     <>
       <div className="estilos-reel" role="radiogroup" aria-label="Estilo del video">
-        {(todos ? catalogo : estilosDestacados(catalogo, elegido)).map((f) => (
-          <Tarjeta key={f.id} ficha={f} elegida={f.id === elegido} ideal={ideal(f)} textoIdeal={textoIdeal} nombre="estilo-reel" onElegir={() => onElegir(f.id)} />
+        {estilosDestacados(catalogo, elegido).map((f) => (
+          <Tarjeta key={f.id} ficha={f} elegida={f.id === elegido} ideal={ideal(f)} nombre="estilo-reel" onElegir={() => onElegir(f.id)} />
         ))}
       </div>
       {conGaleria && (
@@ -102,7 +93,6 @@ export function GaleriaEstilos({ elegido, onElegir, catalogo: completo = CATALOG
                   ficha={f}
                   elegida={f.id === elegido}
                   ideal={ideal(f)}
-                  textoIdeal={textoIdeal}
                   nombre="estilo-galeria"
                   onElegir={() => {
                     onElegir(f.id);

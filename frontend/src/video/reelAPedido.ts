@@ -108,6 +108,15 @@ export function conFotos(guion: Guion, fotos: FotosReel | undefined): Guion {
   };
 }
 
+/** Las fotos de la elección, para verlas en los diseños antes de armar (sin definir = las de la pieza). Las del PDF recién
+ * se saben al prepararlas: si no cambió nada, son las del Reel anterior. */
+export function fotosALaVista(e: EleccionFotos, anterior: PedidoReel | null, ruta: (archivo: string) => string): FotosReel | undefined {
+  if (e.origen === "pieza") return undefined;
+  if (e.origen === "ninguna") return {};
+  if (anterior?.fotos && mismaEleccion(anterior.eleccion, e)) return anterior.fotos;
+  return Object.fromEntries(Object.entries(tiraDe(e)).map(([n, archivo]) => [n, { src: ruta(archivo), alt: "" }]));
+}
+
 /** Los lugares de foto del Reel de esta pieza: una por escena, menos el cierre. */
 export function huecosDelReel(estado: Estado): HuecoImagen[] {
   const escenas = guionDesdeEstado(estado, "tipografia_cinetica")?.escenas.length ?? 0;

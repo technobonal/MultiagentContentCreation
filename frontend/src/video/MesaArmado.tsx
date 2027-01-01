@@ -12,7 +12,7 @@
  * VL2c: cuando llega el guion, el cierre: el Director festeja, la tira se ilumina y luego entra el reproductor.
  */
 import { Player, Thumbnail, type PlayerRef } from "@remotion/player";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ALTO, ANCHO, duracionTotal, FPS, type Escena, type Guion } from "@video/guion";
 import { Video } from "@video/Video";
 import { Avatar } from "../lienzo/avatares.tsx";
@@ -38,6 +38,7 @@ export function MesaArmado({
   musica = null,
   sello = null,
   tituloSello = "Verificado en la fuente",
+  encima = null,
 }: {
   armando: Guion;
   accion: AccionEnMesa | null;
@@ -48,6 +49,8 @@ export function MesaArmado({
   sello?: string | null;
   /** El título del sello en el idioma del Reel. */
   tituloSello?: string;
+  /** DR1: lo que tapa la mesa al empezar (la vista del diseño elegido, que se desvanece). */
+  encima?: ReactNode;
 }) {
   const { escenas } = armando;
   const n = escenas.length;
@@ -102,6 +105,7 @@ export function MesaArmado({
       ) : (
         <div className="mesa-vacia" aria-hidden="true" />
       )}
+      {encima}
       {sello && ultima && (
         // Primero se escribe y después se sella: antes, el Director y su globo tapaban la cita mientras escribían.
         <SelloEscena key={`sello-${clave}`} mesaRef={mesa} titulo={tituloSello} cita={sello} desdeMs={finDeEscritura(hayFoto)} />

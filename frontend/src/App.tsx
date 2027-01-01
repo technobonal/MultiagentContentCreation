@@ -645,7 +645,6 @@ function PantallaServidor({
           <LetrasDelReel
             titulo="Letras del Reel"
             ayuda="Toca un efecto y lo ves al instante en el video. El MP4 se descarga así. Los textos no cambian."
-            abierta={false}
             principal={reelSolo}
             pieza={{ nombre: esPoster(estado) ? "póster" : "carrusel", efecto: estado.plantilla?.efecto }}
             video={{

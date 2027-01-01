@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import { crearEstadoInicial } from "../timeline/reducer.ts";
 import type { Estado } from "../timeline/types.ts";
-import { conPedido, conFotos, estilosQueCombinan, faltaDeFotos, fotosDeLaPieza, huecosDelReel, letraGuardada, paraGuardar, prepararFotos } from "./reelAPedido.ts";
+import { conPedido, conFotos, estilosQueCombinan, faltaDeFotos, fotosALaVista, fotosDeLaPieza, huecosDelReel, letraGuardada, paraGuardar, prepararFotos, type PedidoReel } from "./reelAPedido.ts";
 import { ElegirReel } from "./ReelAPedido.tsx";
 import { citaDeEscena } from "./reelEnVivo.ts";
 import { estiloInicial } from "./useEstudioVideo.ts";
@@ -30,18 +30,18 @@ describe("conPedido (RV3i)", () => {
 });
 
 describe("ElegirReel (RV3i)", () => {
-  it("muestra todos los estilos, sin ninguno elegido, y no deja armar todavía", () => {
+  it("muestra los diez diseños, con el que combina ya a la vista y listo para armar", () => {
     const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} poster inicial={null} onArmar={() => undefined} />);
     for (const f of CATALOGO_ESTILOS) expect(html).toContain(`estilo-reel-muestra--${f.id}`);
-    expect(html).not.toContain("estilo-reel-elegido");
-    expect(html).toMatch(/boton-play" disabled=""/);
-    expect(html).toContain("Elige un estilo para empezar");
+    expect(html.match(/diseno-reel--elegido/g)).toHaveLength(1);
+    expect(html).not.toMatch(/boton-play" disabled=""/);
+    expect(html).toContain("Armar mi Reel");
   });
 
   it("al volver, recuerda lo elegido", () => {
     const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} poster inicial={{ estilo: "zine", pista: null }} onArmar={() => undefined} />);
-    expect(html).toContain("estilo-reel-elegido");
-    expect(html).toContain("Armar mi Reel");
+    expect(html).toContain("Collage punk"); // la descripción, solo la del elegido
+    expect(html).not.toContain("Manga de acción");
   });
 });
 
@@ -71,10 +71,11 @@ describe("el Reel arranca como la pieza (RV3j)", () => {
   const imagenes = { 1: { foto: { referencia: "foto-1", texto_alternativo: "Sala" } } };
   const conFoto = poster({ runId: "run_1", lienzo: { fondos: {}, textos: {}, imagenes }, plantilla: { plantilla_id: "poster_evento_collage_4x5", efecto: "neon" } });
 
-  it("marca lo que combina, la letra y la foto del póster", () => {
+  it("marca lo que combina y la foto del póster; la letra y la música quedan para después", () => {
     const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={conFoto} poster inicial={null} onArmar={() => undefined} />);
     expect(html).toContain("Combina con tu póster");
-    expect(html).toContain("Como el póster (Neón)");
+    expect(html).not.toContain("Letras con efecto");
+    expect(html).toContain("Las letras y la música las cambias después");
     expect(html).toContain("/api/runs/run_1/imagenes/foto-1");
     expect(html.indexOf("muestra--zine")).toBeLessThan(html.indexOf("muestra--tipografia_cinetica"));
   });
@@ -105,6 +106,17 @@ describe("fotos del PDF o propias (RV3k)", () => {
     const textos = { 1: { titulo: "Noche de jazz", cuando: "Sábado 20 h", donde: "Sala Roja" } };
     const e = poster({ lienzo: { fondos: {}, textos, imagenes: {} } });
     expect(huecosDelReel(e).map((h) => h.slide)).toEqual([1, 2, 3]);
+  });
+
+  it("los diseños muestran las fotos de la elección antes de armar", () => {
+    const e = { origen: "pieza" as const, porSlide: { 2: "sala.jpg" }, sobrePdf: {}, licencia: "" };
+    const ver = (x: object, anterior: PedidoReel | null = null) => fotosALaVista({ ...e, ...x }, anterior, (a) => `/f/${a}`);
+    expect(ver({})).toBeUndefined();
+    expect(ver({ origen: "ninguna" })).toEqual({});
+    expect(ver({ origen: "mias" })).toEqual({ 2: { src: "/f/sala.jpg", alt: "" } });
+    const pdf = { ...e, origen: "pdf" as const };
+    expect(ver(pdf)).toEqual({});
+    expect(ver(pdf, { estilo: "zine", pista: null, eleccion: pdf, fotos: { 1: foto } })).toEqual({ 1: foto });
   });
 
   it("dice qué falta antes de armar", () => {
@@ -152,8 +164,8 @@ describe("RV4: Carrusel + Reel, se elige antes de armarlo", () => {
 
   it("viene marcado lo del formulario y ya se puede armar", () => {
     const h = html({ reel: "extra", reel_estilo: "zine" });
-    expect(h).toContain("Ya marcamos lo que elegiste al crear la pieza");
-    expect(h.match(/estilo-reel-elegido/g)).toHaveLength(1);
+    expect(h.match(/diseno-reel--elegido/g)).toHaveLength(1);
+    expect(h).toContain("Collage punk");
     expect(h).toContain("Armar mi Reel");
     expect(h).not.toContain("Volver a mi Reel"); // todavía no hay ninguno
   });

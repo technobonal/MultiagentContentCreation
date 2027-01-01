@@ -2,23 +2,26 @@
  * ReelAPedido.tsx — RV3i · «＋ Hacer un Reel con este póster / carrusel» (pedido de Frank: antes aparecía un Reel
  * ya hecho, en un estilo que nadie había elegido).
  *
- * Tres momentos, uno por pantalla: elegir (el mismo paso del formulario, sin nada marcado), ver al Director armarlo
+ * Tres momentos, uno por pantalla: elegir (DR1: el diseño en grande y los diez a la vista, con los textos de la pieza), ver al Director armarlo
  * escena por escena y, al estrenarse, descargarlo, cambiar el estilo o editarlo con él.
  * RV4 (2027-01-01, pedido de Frank en run_b87af99e): «Carrusel + Reel» y «Póster + Reel» usan este mismo camino, con lo
  * elegido en el formulario ya marcado (antes el Reel aparecía hecho). Si el Director no puede, se arma con los textos de
  * la pieza, sin él.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { pedirFotos, type EstiloVideo, type Foto } from "../generar/api.ts";
+import { pedirFotos, type Foto } from "../generar/api.ts";
+import { urlFoto } from "../generar/tiraFotos.ts";
 import { FotosDelCarrusel } from "../generar/FotosDelCarrusel.tsx";
 import type { HuecoImagen } from "../generar/tiraFotos.ts";
-import { PasoVideo, type BorradorVideo } from "../generar/PasoVideo.tsx";
 import type { Estado } from "../timeline/types.ts";
 import { AvisosReel } from "./AvisosReel.tsx";
+import type { Despegue } from "./DirectorArmando.tsx";
+import { DisenosReel } from "./DisenosReel.tsx";
+import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { enCurso, textoBoton } from "./mp4.ts";
 import { EscenarioVideo } from "./PanelVideo.tsx";
 import {
-  estilosQueCombinan, faltaDeFotos, fotosDeLaPieza, huecosDelReel, mismaEleccion, pedirOpcionesFotos, prepararFotos, tiraDe,
+  conFotos, estilosQueCombinan, faltaDeFotos, fotosALaVista, fotosDeLaPieza, huecosDelReel, mismaEleccion, pedirOpcionesFotos, prepararFotos, tiraDe,
   type EleccionFotos, type EtapaReel, type OpcionesFotos, type OrigenReel, type PedidoReel,
 } from "./reelAPedido.ts";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
@@ -51,12 +54,20 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
     anterior.current = etapa;
     if (conArriba) document.querySelector(".reel-a-pedido")?.scrollIntoView({ block: "start" });
   }, [conArriba, etapa]);
+  // DR1: de dónde despega la vista grande al empezar a armar (se mide antes de que la pantalla cambie).
+  const despegue = useRef<Despegue | null>(null);
+  const armar = (nuevo: PedidoReel) => {
+    const vista = document.querySelector(".disenos-reel-vista");
+    const guion = guionDesdeEstado(estado, nuevo.estilo);
+    despegue.current = vista && { caja: vista.getBoundingClientRect(), guion: guion && conLetra(conFotos(guion, nuevo.fotos), estado) };
+    onArmar(nuevo);
+  };
   const trabajando = video.director.fase === "trabajando";
   if (etapa === "elegir") {
     // Con un Reel ya armado, se puede volver a él sin cambiar nada (pedido de Frank en run_41653ab0).
     const hayReel = pedido !== null && video.guion !== null && video.problemas.length === 0 && !trabajando;
     return (
-      <ElegirReel runId={runId} estado={estado} poster={poster} inicial={pedido} onArmar={onArmar} onVolver={hayReel ? () => irA("estrenado") : undefined} />
+      <ElegirReel runId={runId} estado={estado} poster={poster} inicial={pedido} onArmar={armar} onVolver={hayReel ? () => irA("estrenado") : undefined} />
     );
   }
   if (etapa === "estudio") {
@@ -74,7 +85,7 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
     return (
       <div className="reel-a-pedido">
         <Suspense fallback={<p className="panel-video-ayuda">Preparando tu Reel…</p>}>
-          <DirectorArmando estado={estado} video={video} />
+          <DirectorArmando estado={estado} video={video} despegue={despegue.current} />
         </Suspense>
       </div>
     );
@@ -125,8 +136,7 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
   );
 }
 
-type Borrador = BorradorVideo & { eleccion: EleccionFotos };
-const conEstilo = (b: Borrador): b is Borrador & { estilo: EstiloVideo } => b.estilo !== null;
+type Borrador = PedidoReel & { eleccion: EleccionFotos };
 
 export function ElegirReel({ runId, estado, poster, inicial, onArmar, onVolver }: {
   runId: string; estado: Estado; poster: boolean; inicial: PedidoReel | null; onArmar: (pedido: PedidoReel) => void;
@@ -135,8 +145,10 @@ export function ElegirReel({ runId, estado, poster, inicial, onArmar, onVolver }
   const nombre = poster ? "póster" : "carrusel";
   const deLaPieza = useMemo(() => fotosDeLaPieza(estado), [estado]);
   const huecos = useMemo(() => huecosDelReel(estado), [estado]);
+  const combinan = useMemo(() => estilosQueCombinan(estado.plantilla?.plantilla_id), [estado.plantilla?.plantilla_id]);
   const [borrador, setBorrador] = useState<Borrador>(() => ({
-    estilo: estado.run?.reel_estilo ?? null,
+    // El del formulario; si no pidió Reel, el que mejor combina con su pieza (se ve en grande y se cambia con un toque).
+    estilo: estado.run?.reel_estilo ?? combinan[0] ?? "tipografia_cinetica",
     pista: estado.run?.reel_pista ?? null,
     // Sin un pedido anterior (se recargó la página), la letra es la que quedó guardada con la pieza.
     ...(inicial ?? { efecto: estado.run?.reel_efecto, efectoEn: estado.run?.reel_efecto_en && [...estado.run.reel_efecto_en] }),
@@ -151,8 +163,8 @@ export function ElegirReel({ runId, estado, poster, inicial, onArmar, onVolver }
   }, []);
 
   async function armar() {
-    if (!conEstilo(borrador) || preparando) return;
-    const { fotos: _anteriores, ...pedido } = borrador as PedidoReel;
+    if (preparando) return;
+    const { fotos: _anteriores, ...pedido } = borrador;
     if (eleccion.origen === "pieza") return onArmar(pedido);
     if (eleccion.origen === "ninguna") return onArmar({ ...pedido, fotos: {} });
     // Solo cambió el estilo, la letra o la música: las fotos ya están listas (las de un PDF grande tardan).
@@ -165,25 +177,20 @@ export function ElegirReel({ runId, estado, poster, inicial, onArmar, onVolver }
     else setError(r.error);
   }
 
-  const falta = conEstilo(borrador) ? faltaDeFotos(eleccion) : "Elige un estilo para empezar";
+  const falta = faltaDeFotos(eleccion);
+  const aLaVista = useMemo(() => fotosALaVista(eleccion, inicial, (archivo) => urlFoto(archivo, 320)), [eleccion, inicial]);
   return (
-    <section className="reel-a-pedido" aria-label="Elegir cómo será tu Reel">
-      <PasoVideo<EstiloVideo | null>
-        titulo="¿Cómo quieres tu Reel?"
-        ayuda={`${estado.run?.reel_estilo ? "Ya marcamos lo que elegiste al crear la pieza: déjalo así o toca otro estilo. Lo" : "Toca un estilo y listo: lo"} demás ya viene como tu ${nombre}, y lo puedes cambiar. Los textos son los ya verificados.`}
-        video={borrador}
-        principal={false}
-        todos
-        onCambiar={(v) => setBorrador((b) => ({ ...b, ...v }))}
-        pieza={{
-          nombre,
-          efecto: estado.plantilla?.efecto,
-          combinan: estilosQueCombinan(estado.plantilla?.plantilla_id),
-          fotos: (
-            <FotosDelReel runId={runId} nombre={nombre} deLaPieza={deLaPieza} huecos={huecos} eleccion={eleccion} onCambiar={cambiarFotos} ocupado={preparando} />
-          ),
-        }}
+    <section className="reel-a-pedido elegir-reel" aria-label="Elegir cómo será tu Reel">
+      <h2 className="disenos-reel-titulo">¿Cómo quieres tu Reel?</h2>
+      <DisenosReel
+        estado={estado}
+        nombre={nombre}
+        combinan={combinan}
+        elegido={borrador.estilo}
+        fotos={aLaVista}
+        onElegir={(estilo) => setBorrador((b) => ({ ...b, estilo }))}
       />
+      <FotosDelReel runId={runId} nombre={nombre} deLaPieza={deLaPieza} huecos={huecos} eleccion={eleccion} onCambiar={cambiarFotos} ocupado={preparando} />
       {preparando && eleccion.origen === "pdf" && (
         <p role="status" className="panel-video-ayuda">Buscamos las mejores fotos de tu PDF. Si tiene muchas páginas, puede tardar más de un minuto.</p>
       )}
@@ -198,6 +205,7 @@ export function ElegirReel({ runId, estado, poster, inicial, onArmar, onVolver }
           <span aria-hidden="true">▶</span> {preparando ? "Preparando tus fotos…" : (falta ?? (onVolver ? "Armar otro Reel" : "Armar mi Reel"))}
         </button>
       </div>
+      <p className="disenos-reel-nota">Las letras y la música las cambias después, mirándolo.</p>
     </section>
   );
 }

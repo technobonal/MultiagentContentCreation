@@ -175,9 +175,7 @@ export function LetrasConEfecto({
   nombre = "efecto",
   titulo,
   children,
-  abierta = false,
 }: {
-  abierta?: boolean; // RV3j: a la vista, sin plegar
   titulo?: string | undefined; // con el Reel ya armado: «Letras del Reel»
   children?: ReactNode; // R2: debajo de las letras (en el Reel, dónde va el efecto)
   nombre?: string; // grupo de radios: el del Reel convive con el de la pieza en el mismo formulario
@@ -187,16 +185,14 @@ export function LetrasConEfecto({
   onCambiar: (p: Partial<Pedido>) => void;
   onVer?: () => void;
 }) {
-  const Caja = abierta ? "div" : "details";
-  const Cabecera = abierta ? "p" : "summary";
   return (
-    <Caja className={abierta ? "letras-abiertas" : "mas-opciones"}>
-      <Cabecera className={abierta ? "paso-titulo" : undefined}>
-        <span className={abierta ? undefined : "mas-opciones-titulo"}>
+    <details className="mas-opciones">
+      <summary>
+        <span className="mas-opciones-titulo">
           {titulo ?? <>Letras con efecto <span className="paso-opcional">(opcional)</span></>}
         </span>
-        {!abierta && <span className="mas-opciones-resumen">{opciones.find((e) => e.id === efecto)?.nombre ?? resumenEfecto(efecto)}</span>}
-      </Cabecera>
+        <span className="mas-opciones-resumen">{opciones.find((e) => e.id === efecto)?.nombre ?? resumenEfecto(efecto)}</span>
+      </summary>
       <div className="submenu-plantilla" role="group" aria-label={titulo ?? "Letras con efecto"}>
         <div className="submenu-fila">
           <p className="submenu-ayuda">{ayuda}</p>
@@ -224,6 +220,6 @@ export function LetrasConEfecto({
         </div>
         {children}
       </div>
-    </Caja>
+    </details>
   );
 }
