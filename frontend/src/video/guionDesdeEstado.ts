@@ -19,7 +19,7 @@ const MAX_ESCENAS_DESARROLLO = 5;
 // Pieza de un solo slide (póster): el desarrollo sale de sus otros campos, en este orden (lo que cuenta → los datos
 // del evento). Antes solo había portada y cierre: un Reel de ~4 s (run_69c410a8).
 const CAMPOS_PIEZA_UNICA = ["bajada", "subtitulo", "cuerpo", "oferta", "cuando", "donde", "quien"] as const;
-const CIERRE_POR_DEFECTO = "Guárdalo para después";
+export const CIERRE_POR_DEFECTO = "Guárdalo para después";
 // Duración del Reel por tipo de pieza (la misma regla que `DURACION_POR_PIEZA` del backend, app/video/guion.py).
 export const DURACION_POR_PIEZA = { carrusel: [15, 25], poster: [7, 12] } as const;
 const SEGUNDOS_ESCENA_MAX = 4;
@@ -42,7 +42,7 @@ export function ajustarDuracion(escenas: Escena[], minimo: number, maximo: numbe
 }
 // Largo máximo del texto de un cierre (contracts/video/guion.schema.json). Un CTA de carrusel más largo («Guarda este
 // carrusel y descubre…») rompía el guion entero: entonces va el cierre fijo, que es del catálogo y siempre entra.
-const MAX_CIERRE = 80;
+export const MAX_CIERRE = 80;
 
 // Unidad que puede seguir al número: «15 minutos», «45 min», «30 %», «3 veces».
 // La unidad tiene que ser palabra entera: en «15 hace» la «h» no es «horas».

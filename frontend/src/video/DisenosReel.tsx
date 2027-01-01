@@ -6,7 +6,7 @@
  * tocarlo lo pone en grande y en movimiento. El nombre y la descripción salen solo del elegido: diez a la vez cansaban.
  * La letra y la música no están acá: se cambian después, con el Reel armado al lado.
  */
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useMemo, type ReactNode } from "react";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { Estilo, Guion } from "@video/guion";
 import type { Estado } from "../timeline/types.ts";
@@ -27,13 +27,14 @@ function Vista({ estilo, guion, quieto }: { estilo: Estilo; guion: Guion | null 
   return guion ? <Suspense fallback={muestra}><VistaDiseno guion={guion} quieto={quieto} /></Suspense> : muestra;
 }
 
-export function DisenosReel({ estado, nombre, combinan, elegido, fotos, onElegir }: {
+export function DisenosReel({ estado, nombre, combinan, elegido, fotos, onElegir, children }: {
   estado: Estado;
   nombre: "póster" | "carrusel";
   combinan: readonly Estilo[];
   elegido: Estilo;
   fotos: FotosReel | undefined; // las de la elección actual (sin definir = las de la pieza)
   onElegir: (estilo: Estilo) => void;
+  children?: ReactNode; // DR2: lo que sigue a la elección (las fotos y el botón), en la misma columna
 }) {
   const fichas = useMemo(() => enOrden(combinan), [combinan]);
   const guiones = useMemo(
@@ -47,9 +48,13 @@ export function DisenosReel({ estado, nombre, combinan, elegido, fotos, onElegir
   return (
     <div className="disenos-reel">
       {/* La clave lo arranca desde la portada al cambiar de diseño. */}
-      <div key={elegido} className="disenos-reel-vista" aria-hidden="true">
-        <Vista estilo={elegido} guion={guiones.get(elegido)} />
+      <div className="disenos-reel-marco">
+        <div key={elegido} className="disenos-reel-vista" aria-hidden="true">
+          <Vista estilo={elegido} guion={guiones.get(elegido)} />
+        </div>
+        <p className="disenos-reel-pie">Así se verá tu Reel</p>
       </div>
+      <div className="disenos-reel-columna">
       <div className="disenos-reel-eleccion">
         <p className="disenos-reel-pista" id="disenos-reel-pista">Toca un diseño</p>
         <div className="disenos-reel-grilla" role="radiogroup" aria-labelledby="disenos-reel-pista">
@@ -68,6 +73,8 @@ export function DisenosReel({ estado, nombre, combinan, elegido, fotos, onElegir
           {ficha.nombre} {combinan.includes(elegido) && <span>★ Combina con tu {nombre}</span>}
         </p>
         <p className="disenos-reel-desc">{ficha.descripcion}</p>
+      </div>
+      {children}
       </div>
     </div>
   );

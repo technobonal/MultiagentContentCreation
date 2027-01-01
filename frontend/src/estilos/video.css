@@ -991,9 +991,6 @@
 }
 
 /* DR1 · Elegir el diseño: el elegido en grande y los diez a la vista. En el celular, la vista va chica con su nombre al lado. */
-.elegir-reel > .paso-titulo {
-  margin: 0 0 calc(var(--esp-2) * -1);
-}
 .disenos-reel-titulo {
   margin: 0;
   font-size: 1.4rem;
@@ -1001,21 +998,32 @@
 .disenos-reel {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
-  grid-template-areas: "vista eleccion" "vista ficha";
-  grid-template-rows: auto 1fr;
   gap: var(--esp-4) 28px;
   width: min(700px, 100%);
 }
-.disenos-reel-vista {
-  grid-area: vista;
+.disenos-reel-columna {
+  display: grid;
+  align-content: start;
+  gap: var(--esp-4);
+  min-width: 0;
+}
+.disenos-reel-marco {
+  position: sticky; /* con las fotos abiertas, el Reel sigue a la vista */
+  top: var(--esp-4);
   align-self: start;
+}
+.disenos-reel-pie {
+  margin: var(--esp-3) 0 0;
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+  text-align: center;
+}
+.disenos-reel-vista {
   aspect-ratio: 9 / 16;
   overflow: hidden;
   border-radius: 20px;
   box-shadow: 0 24px 50px -18px rgb(139 92 246 / 0.55);
 }
-.disenos-reel-eleccion { grid-area: eleccion; }
-.disenos-reel-ficha { grid-area: ficha; }
 .disenos-reel-pista {
   margin: 0 0 var(--esp-2);
   font-weight: 700;
@@ -1076,6 +1084,70 @@
   font-size: var(--letra-chica);
   text-align: center;
 }
+.destino-nota {
+  margin: 0;
+  padding: 0 var(--esp-3) var(--esp-3);
+}
+.destino-nota > p { margin: 0; }
+/* DR2 · Las fotos en una línea; abierta, las opciones en dos columnas. */
+.fotos-reel {
+  display: grid;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+.fotos-reel-linea {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--esp-2) var(--esp-3);
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #15203c, #141e34);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fotos-reel-linea:disabled { cursor: default; opacity: 1; } /* dice qué falta: tiene que leerse */
+.fotos-reel-linea:hover:not(:disabled) { filter: brightness(1.15); }
+.fotos-reel-linea:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+.fotos-reel-muestra {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgb(139 92 246 / 0.25);
+}
+.fotos-reel-muestra img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fotos-reel-texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.fotos-reel-texto > span {
+  color: var(--texto-tenue);
+  font-size: var(--letra-chica);
+}
+.fotos-reel-accion {
+  flex: none;
+  color: #b79bff;
+  font-weight: 700;
+}
+.fotos-reel .origen-fotos.origen-fotos--reel {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 /* Mientras se elige, los agentes ya terminaron: se atenúan para que la vista vaya al Reel. */
 .pantalla-estudio .columna-equipo { transition: opacity 0.3s ease; }
 .pantalla-estudio:has(.elegir-reel) .columna-equipo:not(:hover, :focus-within) { opacity: 0.35; }
@@ -1092,10 +1164,21 @@
 @media (max-width: 700px) {
   .disenos-reel {
     grid-template-columns: 132px minmax(0, 1fr);
-    grid-template-areas: "vista ficha" "eleccion eleccion";
-    grid-template-rows: auto;
     column-gap: var(--esp-4);
   }
+  .disenos-reel-columna { display: contents; }
+  .disenos-reel-columna > * { grid-column: 1 / -1; }
+  .disenos-reel-columna > .disenos-reel-ficha { grid-area: 1 / 2; }
+  /* El botón, siempre al alcance del pulgar y sobre su propio fondo: no tapa lo que se está eligiendo. */
+  .elegir-reel { padding-bottom: 84px; }
+  .elegir-reel .reel-a-pedido-barra {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    padding: var(--esp-3) var(--esp-4) calc(var(--esp-3) + env(safe-area-inset-bottom));
+    background: #12101f;
+  }
+  .disenos-reel-marco { position: static; grid-area: 1 / 1; }
   .disenos-reel-vista { border-radius: 14px; }
   .disenos-reel-ficha { align-self: center; }
   .disenos-reel-nombre span { display: block; }

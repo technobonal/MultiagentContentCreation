@@ -134,8 +134,8 @@ export async function descargar(
 }
 
 export function PanelDescarga({
-  estado, runId, alHacerReel, reelPedido = false, reelArmado = false,
-}: { estado: Estado; runId: string; /** Lleva a elegir y armar el Reel. */ alHacerReel?: () => void; /** Lo pidió en el formulario: le falta armarlo. */ reelPedido?: boolean; /** Ya lo armó: se vuelve a ver. */ reelArmado?: boolean }) {
+  estado, runId, alHacerReel, reelPedido = false, reelArmado = false, reelALaVista,
+}: { /** La descarga del Reel que se está mirando: va primera. */ reelALaVista?: ReactNode; estado: Estado; runId: string; /** Lleva a elegir y armar el Reel. */ alHacerReel?: () => void; /** Lo pidió en el formulario: le falta armarlo. */ reelPedido?: boolean; /** Ya lo armó: se vuelve a ver. */ reelArmado?: boolean }) {
   const [bajando, setBajando] = useState<string | null>(null);
   const [listo, setListo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -166,6 +166,7 @@ export function PanelDescarga({
           : "Elige dónde lo vas a subir: el archivo sale con el formato que pide esa red."}
       </p>
       <div className="destinos">
+        {reelALaVista}
         {destinos.map((d) => (
           <button
             key={d.id}
@@ -190,7 +191,7 @@ export function PanelDescarga({
           </button>
         ))}
         {/* PO1-c5: el Reel pedido en el formulario (no aparece si no se pidió). */}
-        <FilaReel runId={runId} />
+        {!reelALaVista && <FilaReel runId={runId} />}
         {alHacerReel && (
           <button type="button" className="destino destino-extra" onClick={alHacerReel}>
             <span className="destino-icono" aria-hidden="true">{reelArmado ? "▶" : "＋"}</span>

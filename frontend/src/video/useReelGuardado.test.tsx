@@ -45,9 +45,9 @@ describe("useReelGuardado", () => {
   const caja = document.createElement("div");
   let raiz = createRoot(caja);
   const estudio = (guion: Guion | null, fase = "listo") =>
-    ({ guion, problemas: [], director: { fase }, recuperar, volverAlAutomatico }) as unknown as EstudioVideo;
-  function Prueba(p: { ajustes: AjustesRun | null; video: EstudioVideo; pedido: PedidoReel | null; sinTocar?: boolean }) {
-    return <p>{useReelGuardado({ runId: "run_1", sinTocar: false, alRecuperar, ...p })}</p>;
+    ({ guion, delDirector: guion !== null, problemas: [], director: { fase }, recuperar, volverAlAutomatico }) as unknown as EstudioVideo;
+  function Prueba(p: { ajustes: AjustesRun | null; video: EstudioVideo; pedido: PedidoReel | null; sinTocar?: boolean; titulo?: string }) {
+    return <p>{useReelGuardado({ runId: "run_1", sinTocar: false, alRecuperar, textosPieza: { 1: { titulo: p.titulo ?? "Eventos de Scrum" } }, ...p })}</p>;
   }
   const mostrar = (p: Parameters<typeof Prueba>[0]) => act(async () => raiz.render(<Prueba {...p} />));
   const pasar = () => act(async () => void (await vi.advanceTimersByTimeAsync(400)));
@@ -86,9 +86,22 @@ describe("useReelGuardado", () => {
     expect(JSON.parse(String(llamar.mock.calls[0]![1]!.body))).toEqual({ reel_armado: GUARDADO.reel_armado });
   });
 
-  it("al corregir un texto deja el guion del Director, que dice lo de antes", async () => {
+  const corregir = async (titulo: string) => {
     await mostrar({ ajustes: GUARDADO, video: estudio(GUION), pedido: PEDIDO });
-    await mostrar({ ajustes: { textos: [{ slide: 1, campo: "titulo", texto: "Otro" }] as never }, video: estudio(GUION), pedido: PEDIDO });
+    await mostrar({ ajustes: { textos: [{ slide: 1, campo: "titulo", texto: titulo }] as never }, titulo, video: estudio(GUION), pedido: PEDIDO });
+  };
+  it("al corregir un texto, el guion del Director sigue con la frase nueva y se guarda otra vez", async () => {
+    await corregir("Los eventos de Scrum");
+    expect(volverAlAutomatico).not.toHaveBeenCalled();
+    const guion = recuperar.mock.calls[0]![0] as Guion;
+    expect(guion.escenas.map((e) => e.texto)).toEqual(["Los eventos de Scrum", ...GUION.escenas.slice(1).map((e) => e.texto)]);
+    await mostrar({ ajustes: { textos: [{ slide: 1, campo: "titulo", texto: "Los eventos de Scrum" }] as never }, titulo: "Los eventos de Scrum", video: estudio(guion), pedido: PEDIDO });
+    await pasar();
+    expect(JSON.parse(String(llamar.mock.calls.at(-1)![1]!.body)).reel_armado.guion.escenas[0].texto).toBe("Los eventos de Scrum");
+  });
+
+  it("si con la frase nueva el guion no vale, queda el automático", async () => {
+    await corregir("x".repeat(390));
     expect(volverAlAutomatico).toHaveBeenCalledTimes(1);
   });
 

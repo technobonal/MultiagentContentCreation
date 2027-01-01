@@ -13,6 +13,7 @@ import { pedirFotos, type Foto } from "../generar/api.ts";
 import { urlFoto } from "../generar/tiraFotos.ts";
 import { FotosDelCarrusel } from "../generar/FotosDelCarrusel.tsx";
 import type { HuecoImagen } from "../generar/tiraFotos.ts";
+import { IconoReel } from "../lienzo/FilaReel.tsx";
 import type { Estado } from "../timeline/types.ts";
 import { AvisosReel } from "./AvisosReel.tsx";
 import type { Despegue } from "./DirectorArmando.tsx";
@@ -21,7 +22,7 @@ import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { enCurso, textoBoton } from "./mp4.ts";
 import { EscenarioVideo } from "./PanelVideo.tsx";
 import {
-  conFotos, estilosQueCombinan, faltaDeFotos, fotosALaVista, fotosDeLaPieza, huecosDelReel, mismaEleccion, pedirOpcionesFotos, prepararFotos, tiraDe,
+  conFotos, estilosQueCombinan, faltaDeFotos, fotosALaVista, fotosDeLaPieza, huecosDelReel, mismaEleccion, pedirOpcionesFotos, prepararFotos, resumenFotos, tiraDe,
   type EleccionFotos, type EtapaReel, type OpcionesFotos, type OrigenReel, type PedidoReel,
 } from "./reelAPedido.ts";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
@@ -106,33 +107,48 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
         <ReelEnVivo estado={estado} guion={video.guion} estrenado={etapa === "estrenado" || video.delDirector} onEstreno={alEstrenar} pausa={pausa} />
       </Suspense>
       {etapa === "estrenado" && (
-        <>
-          <div className="escenario-reel-acciones">
-            <button type="button" className="boton boton--decision boton--grande" onClick={video.descargarMp4} disabled={enCurso(video.mp4)}>
-              <span aria-hidden="true">⬇</span> {textoBoton(video.mp4)}
-            </button>
-            <button type="button" className="boton boton--secundaria" onClick={() => irA("elegir")}>
-              Elegir otro estilo
-            </button>
-            <button type="button" className="boton boton--secundaria" onClick={() => irA("estudio")}>
-              ✎ Editarlo con el Director
-            </button>
-          </div>
-          {enCurso(video.mp4) && (
-            <progress className="progreso-mp4" max={100} value={video.mp4.fase === "progreso" ? video.mp4.pct : undefined} aria-label="Avance del video" />
-          )}
-          {video.mp4.fase === "listo" && (
-            <>
-              <p className="panel-video-ayuda" role="status">
-                {`Listo: tu video ya se descargó. ${textoVence(video.mp4.vence)}`.trim()}
-              </p>
-              <AvisosReel avisos={video.mp4.avisos} comoArreglarlo="Prueba con otro estilo o edítalo con el Director." />
-            </>
-          )}
-          {video.mp4.fase === "error" && <p role="alert" className="panel-aprobacion-errores">{video.mp4.motivos[0]}</p>}
-        </>
+        <div className="escenario-reel-acciones">
+          <button type="button" className="boton boton--secundaria" onClick={() => irA("elegir")}>
+            Elegir otro estilo
+          </button>
+          <button type="button" className="boton boton--secundaria" onClick={() => irA("estudio")}>
+            ✎ Editarlo con el Director
+          </button>
+        </div>
       )}
     </div>
+  );
+}
+
+/** La descarga del Reel armado: la primera fila de «Descargar para publicar», con las demás (pedido de Frank, 2027-01-01). */
+export function DescargaDelReel({ video }: { video: Pick<EstudioVideo, "mp4" | "descargarMp4"> }) {
+  const { mp4 } = video;
+  const haciendo = enCurso(mp4);
+  return (
+    <>
+      <button type="button" className="destino destino--reel" aria-busy={haciendo} disabled={haciendo} onClick={video.descargarMp4} aria-label="Descargar el Reel (MP4)" aria-describedby="destino-reel">
+        <span className="destino-icono"><IconoReel /></span>
+        <span className="destino-texto">
+          <span className="destino-nombre">Reel</span>
+          <span className="destino-detalle" id="destino-reel">{haciendo ? textoBoton(mp4) : "Video · MP4\n1080×1920 px"}</span>
+          {haciendo && (
+            <span className="destino-progreso" aria-hidden="true"><span style={{ width: `${mp4.fase === "progreso" ? mp4.pct : 0}%` }} /></span>
+          )}
+        </span>
+        <span className={haciendo ? "destino-accion destino-accion--espera" : "destino-accion"}>
+          {haciendo ? "Preparando…" : mp4.fase === "listo" ? "✓ Descargado" : "⬇ Descargar"}
+        </span>
+      </button>
+      {mp4.fase === "listo" && (
+        <div className="destino-nota">
+          <p className="panel-video-ayuda" role="status">
+            {`Listo: tu video ya se descargó. ${textoVence(mp4.vence)}`.trim()}
+          </p>
+          <AvisosReel avisos={mp4.avisos} comoArreglarlo="Prueba con otro estilo o edítalo con el Director." />
+        </div>
+      )}
+      {mp4.fase === "error" && <p role="alert" className="panel-aprobacion-errores destino-nota">{mp4.motivos[0]}</p>}
+    </>
   );
 }
 
@@ -189,34 +205,38 @@ export function ElegirReel({ runId, estado, poster, inicial, onArmar, onVolver }
         elegido={borrador.estilo}
         fotos={aLaVista}
         onElegir={(estilo) => setBorrador((b) => ({ ...b, estilo }))}
-      />
-      <FotosDelReel runId={runId} nombre={nombre} deLaPieza={deLaPieza} huecos={huecos} eleccion={eleccion} onCambiar={cambiarFotos} ocupado={preparando} />
-      {preparando && eleccion.origen === "pdf" && (
-        <p role="status" className="panel-video-ayuda">Buscamos las mejores fotos de tu PDF. Si tiene muchas páginas, puede tardar más de un minuto.</p>
-      )}
-      {error && <p role="alert" className="panel-aprobacion-errores">{error}</p>}
-      <div className="reel-a-pedido-barra">
-        {onVolver && (
-          <button type="button" className="boton boton--secundaria" disabled={preparando} onClick={onVolver}>
-            ← Volver a mi Reel
-          </button>
+      >
+        <FotosDelReel runId={runId} nombre={nombre} deLaPieza={deLaPieza} huecos={huecos} eleccion={eleccion} onCambiar={cambiarFotos} ocupado={preparando} falta={falta !== null} />
+        {preparando && eleccion.origen === "pdf" && (
+          <p role="status" className="panel-video-ayuda">Buscamos las mejores fotos de tu PDF. Si tiene muchas páginas, puede tardar más de un minuto.</p>
         )}
-        <button type="button" className="boton-play" disabled={falta !== null || preparando} aria-busy={preparando} onClick={() => void armar()}>
-          <span aria-hidden="true">▶</span> {preparando ? "Preparando tus fotos…" : (falta ?? (onVolver ? "Armar otro Reel" : "Armar mi Reel"))}
-        </button>
-      </div>
-      <p className="disenos-reel-nota">Las letras y la música las cambias después, mirándolo.</p>
+        {error && <p role="alert" className="panel-aprobacion-errores">{error}</p>}
+        <div className="reel-a-pedido-barra">
+          {onVolver && (
+            <button type="button" className="boton boton--secundaria" disabled={preparando} onClick={onVolver}>
+              ← Volver a mi Reel
+            </button>
+          )}
+          <button type="button" className="boton-play" disabled={falta !== null || preparando} aria-busy={preparando} onClick={() => void armar()}>
+            <span aria-hidden="true">▶</span> {preparando ? "Preparando tus fotos…" : (falta ?? (onVolver ? "Armar otro Reel" : "Armar mi Reel"))}
+          </button>
+        </div>
+        <p className="disenos-reel-nota">Las letras y la música las cambias después, mirándolo.</p>
+      </DisenosReel>
     </section>
   );
 }
 
 /** RV3k · Las tarjetas del formulario más la de la pieza, que muestra su foto de verdad. Con «Del PDF» y «Mis fotos»
- * aparece la misma tira de siempre: se toca una escena y después la foto. Cambiar de tarjeta no borra lo elegido. */
-function FotosDelReel({ runId, nombre, deLaPieza, huecos, eleccion, onCambiar, ocupado }: {
+ * aparece la misma tira de siempre: se toca una escena y después la foto. Cambiar de tarjeta no borra lo elegido.
+ * DR2: cerrado es una línea que dice qué fotos lleva; «Cambiar» abre las opciones. Si falta algo, queda abierto. */
+function FotosDelReel({ runId, nombre, deLaPieza, huecos, eleccion, onCambiar, ocupado, falta }: {
   runId: string; nombre: "póster" | "carrusel"; deLaPieza: readonly { ref: string; src: string }[]; huecos: HuecoImagen[];
-  eleccion: EleccionFotos; onCambiar: (e: Partial<EleccionFotos>) => void; ocupado: boolean;
+  eleccion: EleccionFotos; onCambiar: (e: Partial<EleccionFotos>) => void; ocupado: boolean; falta: boolean;
 }) {
   const { origen, licencia } = eleccion;
+  const [cambiando, setCambiando] = useState(false);
+  const abierto = cambiando || falta;
   const [opciones, setOpciones] = useState<OpcionesFotos | null>(null);
   const [biblioteca, setBiblioteca] = useState<Foto[]>([]);
   const licenciaVacia = useRef(licencia === "");
@@ -235,6 +255,8 @@ function FotosDelReel({ runId, nombre, deLaPieza, huecos, eleccion, onCambiar, o
 
   const n = deLaPieza.length;
   const hayPdf = opciones?.pdf === true;
+  const primera = origen === "mias" ? Object.values(eleccion.porSlide)[0] : undefined;
+  const muestra = origen === "pieza" ? deLaPieza[0]?.src : primera && urlFoto(primera, 160);
   const tarjetas: { id: OrigenReel; icono: ReactNode; titulo: string; desc: string; apagada?: boolean }[] = [
     {
       id: "pieza",
@@ -248,8 +270,16 @@ function FotosDelReel({ runId, nombre, deLaPieza, huecos, eleccion, onCambiar, o
     { id: "ninguna", icono: <span className="pieza-simbolo">Aa</span>, titulo: "Sin fotos", desc: "Solo texto y diseño" },
   ];
   return (
-    <>
-      <p className="paso-titulo">Fotos</p>
+    <div className="fotos-reel">
+      <button type="button" className="fotos-reel-linea" aria-expanded={abierto} disabled={ocupado || falta} onClick={() => setCambiando(!abierto)}>
+        <span className="fotos-reel-muestra" aria-hidden="true">{muestra ? <img src={muestra} alt="" /> : origen === "pdf" ? "📄" : "Aa"}</span>
+        <span className="fotos-reel-texto">
+          <strong>Fotos</strong>
+          <span>{resumenFotos(eleccion, nombre, n)}</span>
+        </span>
+        <span className="fotos-reel-accion">{falta ? "" : abierto ? "Listo" : "Cambiar ›"}</span>
+      </button>
+      {abierto && <>
       <div className="origen-fotos origen-fotos--reel" role="radiogroup" aria-label="Fotos del Reel">
         {tarjetas.map(({ id, icono, titulo, desc, apagada = false }) => (
           <label key={id} className={["pieza", origen === id ? "pieza-elegida" : "", apagada ? "origen-apagado" : ""].join(" ")}>
@@ -280,6 +310,7 @@ function FotosDelReel({ runId, nombre, deLaPieza, huecos, eleccion, onCambiar, o
           ocupado={ocupado}
         />
       )}
-    </>
+      </>}
+    </div>
   );
 }

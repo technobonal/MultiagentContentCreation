@@ -14,7 +14,7 @@ import {
 import { nombreUnidad } from "./fase.ts";
 
 export function CorregirTexto({
-  aprobado, corregidos, slide, onVerSlide, onGuardar,
+  aprobado, corregidos, slide, onVerSlide, onGuardar, delReel,
 }: {
   /** El estado tal como se aprobó, sin correcciones: así se puede volver al texto original. */
   aprobado: Estado;
@@ -23,13 +23,18 @@ export function CorregirTexto({
   slide: number | null;
   onVerSlide: (slide: number) => void;
   onGuardar: (textos: readonly EdicionEnviada[]) => Promise<string | null>;
+  /** RV6 · Con el Reel a la vista: solo las frases que se leen en él, todas juntas y con el nombre de su escena. */
+  delReel?: { readonly campos: readonly { slide: number; campo: string; nombre: string }[]; readonly pieza: "póster" | "carrusel" };
 }) {
   const [borradores, setBorradores] = useState<Borradores>({});
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
 
   const actual = estadoConTextos(aprobado, { textos: corregidos });
-  const campos = camposEditables(actual);
+  const todos = camposEditables(actual);
+  const campos = delReel
+    ? delReel.campos.flatMap((d) => todos.filter((c) => c.slide === d.slide && c.campo === d.campo).map((c) => ({ ...c, nombre: d.nombre })))
+    : todos.map((c) => ({ ...c, nombre: nombreDeCampoVisible(c.campo) }));
   const slides = [...new Set(campos.map((c) => c.slide))];
   if (slides.length === 0) return null;
   const elegido = slide !== null && slides.includes(slide) ? slide : slides[0]!;
@@ -49,7 +54,7 @@ export function CorregirTexto({
     );
     setGuardando(false);
     if (error === null) setBorradores({});
-    setAviso(error === null ? { ok: true, texto: "Listo: tu pieza y la descarga ya tienen el texto nuevo." } : { ok: false, texto: error });
+    setAviso(error === null ? { ok: true, texto: delReel ? `Listo: tu Reel y tu ${delReel.pieza} ya tienen el texto nuevo.` : "Listo: tu pieza y la descarga ya tienen el texto nuevo." } : { ok: false, texto: error });
   }
 
   return (
@@ -62,8 +67,12 @@ export function CorregirTexto({
       </summary>
       <div className="submenu-plantilla">
         <div className="submenu-fila">
-          <p className="submenu-ayuda">Cambia la frase y guarda: se aplica al instante. El diseño y las fotos no se tocan.</p>
-          {slides.length > 1 && (
+          <p className="submenu-ayuda">
+            {delReel
+              ? `Cambia la frase y guarda: el Reel arranca de nuevo con ella, y también cambia en tu ${delReel.pieza}.`
+              : "Cambia la frase y guarda: se aplica al instante. El diseño y las fotos no se tocan."}
+          </p>
+          {!delReel && slides.length > 1 && (
             <div className="segmentos" role="group" aria-label="Qué slide corregir">
               {slides.map((n) => (
                 <button
@@ -81,14 +90,14 @@ export function CorregirTexto({
             </div>
           )}
         </div>
-        {campos.filter((c) => c.slide === elegido).map((c) => {
+        {campos.filter((c) => delReel || c.slide === elegido).map((c) => {
           const clave = claveCampo(c.slide, c.campo);
           const original = aprobado.lienzo.textos[c.slide]?.[c.campo] ?? "";
           const texto = textoActual(borradores, c);
           return (
             <div key={clave}>
               <label className="panel-aprobacion-campo">
-                {nombreDeCampoVisible(c.campo)}
+                {c.nombre}
                 <textarea
                   rows={Math.max(1, Math.ceil(texto.length / 26))}
                   maxLength={400}

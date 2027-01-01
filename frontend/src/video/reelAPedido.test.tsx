@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import { crearEstadoInicial } from "../timeline/reducer.ts";
 import type { Estado } from "../timeline/types.ts";
-import { conPedido, conFotos, estilosQueCombinan, faltaDeFotos, fotosALaVista, fotosDeLaPieza, huecosDelReel, letraGuardada, paraGuardar, prepararFotos, type PedidoReel } from "./reelAPedido.ts";
-import { ElegirReel } from "./ReelAPedido.tsx";
+import { conPedido, conFotos, estilosQueCombinan, faltaDeFotos, fotosALaVista, fotosDeLaPieza, huecosDelReel, letraGuardada, paraGuardar, prepararFotos, resumenFotos, type PedidoReel } from "./reelAPedido.ts";
+import { DescargaDelReel, ElegirReel } from "./ReelAPedido.tsx";
 import { citaDeEscena } from "./reelEnVivo.ts";
 import { estiloInicial } from "./useEstudioVideo.ts";
 
@@ -80,10 +80,12 @@ describe("el Reel arranca como la pieza (RV3j)", () => {
     expect(html.indexOf("muestra--zine")).toBeLessThan(html.indexOf("muestra--tipografia_cinetica"));
   });
 
-  it("sin foto en la pieza, la tarjeta queda apagada y dice por qué", () => {
+  it("sin foto en la pieza, la línea de fotos lo dice y queda cerrada", () => {
     expect(fotosDeLaPieza(poster())).toEqual([]);
     const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} poster inicial={null} onArmar={() => undefined} />);
-    expect(html).toContain("Tu póster no tiene fotos");
+    expect(html).toContain("Sin fotos");
+    expect(html).toContain("Cambiar ›");
+    expect(html).not.toContain("Tu póster no tiene fotos"); // está en las opciones, que se abren con «Cambiar»
   });
 
   it("«Sin fotos» saca las imágenes del guion y deja el resto", () => {
@@ -91,6 +93,18 @@ describe("el Reel arranca como la pieza (RV3j)", () => {
     const guion = { escenas: [{ ...escena, imagen: { src: "x", alt: "y" } }] } as never;
     expect(conFotos(guion, {}).escenas).toEqual([escena]);
     expect(conFotos(guion, undefined)).toBe(guion); // las de la pieza: no se toca
+  });
+});
+
+describe("las fotos en una línea (DR2)", () => {
+  const con = (origen: string, porSlide = {}) => resumenFotos({ origen, porSlide } as never, "carrusel", 6);
+  it("resume lo elegido", () => {
+    expect(con("pieza")).toBe("Las del carrusel (6)");
+    expect(con("ninguna")).toBe("Sin fotos");
+    expect(con("pdf")).toContain("PDF");
+    expect(con("mias")).toBe("Elige las tuyas");
+    expect(con("mias", { 1: "a" })).toBe("1 tuya");
+    expect(con("mias", { 1: "a", 2: "b" })).toBe("2 tuyas");
   });
 });
 
@@ -174,5 +188,16 @@ describe("RV4: Carrusel + Reel, se elige antes de armarlo", () => {
     const h = html({ reel: "extra", reel_estilo: "zine" }, () => undefined);
     expect(h).toContain("Volver a mi Reel");
     expect(h).toContain("Armar otro Reel");
+  });
+});
+
+describe("DescargaDelReel", () => {
+  const ver = (mp4: object) => renderToStaticMarkup(<DescargaDelReel video={{ mp4, descargarMp4: () => undefined } as never} />);
+  it("ofrece el MP4 y, mientras se hace, muestra el avance y no deja pedirlo dos veces", () => {
+    expect(ver({ fase: "inactivo" })).toContain("⬇ Descargar");
+    const html = ver({ fase: "progreso", pct: 40 });
+    expect(html).toContain("width:40%");
+    expect(html).toContain("disabled");
+    expect(ver({ fase: "error", motivos: ["Sin lugar."] })).toContain("Sin lugar.");
   });
 });

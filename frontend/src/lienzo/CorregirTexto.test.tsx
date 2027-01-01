@@ -84,6 +84,17 @@ describe("CorregirTexto", () => {
     expect(contenedor!.querySelectorAll("textarea")[0]!.value).toBe("Un título larguísimo");
   });
 
+  it("con el Reel a la vista muestra solo sus frases, juntas y con el nombre de la escena", async () => {
+    contenedor = document.body.appendChild(document.createElement("div"));
+    raiz = createRoot(contenedor);
+    const delReel = { pieza: "carrusel" as const, campos: [{ slide: 1, campo: "titulo", nombre: "1 · Portada" }, { slide: 3, campo: "cuerpo", nombre: "2 · Dato" }] };
+    await act(async () =>
+      raiz!.render(<CorregirTexto aprobado={estado} corregidos={[]} slide={null} onVerSlide={() => {}} onGuardar={async () => null} delReel={delReel} />));
+    expect([...contenedor.querySelectorAll("label")].map((l) => l.textContent)).toEqual(["1 · PortadaVive cerca", "2 · DatoA 15 minutos desde el distrito."]);
+    expect(contenedor.querySelector(".segmentos")).toBeNull();
+    expect(contenedor.textContent).toContain("también cambia en tu carrusel");
+  });
+
   it("se puede volver al texto original, y un texto vacío no se guarda", async () => {
     const guardar = vi.fn(async () => null);
     await montar(guardar, [NUEVO]);

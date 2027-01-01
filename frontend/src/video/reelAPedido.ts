@@ -125,6 +125,15 @@ export function huecosDelReel(estado: Estado): HuecoImagen[] {
 
 export const tiraDe = (e: EleccionFotos): FotosPorSlide => (e.origen === "pdf" ? e.sobrePdf : e.porSlide);
 
+/** Qué fotos lleva, en una línea (`n`: las que tiene la pieza). */
+export function resumenFotos(e: EleccionFotos, nombre: "póster" | "carrusel", n: number): string {
+  if (e.origen === "pieza") return n > 1 ? `Las del ${nombre} (${n})` : `La del ${nombre}`;
+  if (e.origen === "ninguna") return "Sin fotos";
+  if (e.origen === "pdf") return "Del PDF, las elegimos por ti";
+  const mias = Object.keys(e.porSlide).length;
+  return mias === 0 ? "Elige las tuyas" : mias === 1 ? "1 tuya" : `${mias} tuyas`;
+}
+
 /** Lo que falta decidir sobre las fotos (null = nada). */
 export function faltaDeFotos(e: EleccionFotos): string | null {
   if (e.origen === "mias" && Object.keys(e.porSlide).length === 0) return "Elige al menos una foto";

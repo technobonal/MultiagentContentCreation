@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Guion } from "@video/guion";
 import { guardarAjuste, type AjustesRun, type ReelArmado } from "../lienzo/ajustesRun.ts";
 import { letraGuardada, type PedidoReel } from "./reelAPedido.ts";
+import { conTextosNuevos, type TextosPieza } from "./textosDelReel.ts";
 import { problemasDe, type EstudioVideo } from "./useEstudioVideo.ts";
 
 export const paraGuardarReel = (guion: Guion, pedido: PedidoReel): ReelArmado => ({
@@ -32,9 +33,10 @@ export const claveReel = ({ guion, pista, eleccion, fotos }: ReelArmado): string
 const ESPERA_MS = 300; // elegir la música o el estilo de a varios toques guarda una sola vez
 
 /** Devuelve por qué no se pudo guardar, o null. `sinTocar`: la persona todavía no empezó otro Reel en esta pestaña. */
-export function useReelGuardado({ runId, ajustes, video, pedido, sinTocar, alRecuperar }: {
+export function useReelGuardado({ runId, ajustes, textosPieza, video, pedido, sinTocar, alRecuperar }: {
   runId: string;
   ajustes: AjustesRun | null; // null mientras se leen
+  textosPieza: TextosPieza; // los de la pieza, con las correcciones puestas
   video: EstudioVideo;
   pedido: PedidoReel | null; // null = no hay un Reel armado
   sinTocar: boolean;
@@ -44,12 +46,15 @@ export function useReelGuardado({ runId, ajustes, video, pedido, sinTocar, alRec
   const clave = useRef<string | null>(null);
   const textos = ajustes && JSON.stringify(ajustes.textos ?? []);
   const textosAntes = useRef<string | null>(null);
+  const piezaAntes = useRef<TextosPieza>({});
 
   useEffect(() => {
     if (textos === null) return;
     const primera = textosAntes.current === null;
     const cambio = !primera && textosAntes.current !== textos;
     textosAntes.current = textos;
+    const antes = piezaAntes.current;
+    piezaAntes.current = textosPieza;
     if (primera && sinTocar) {
       const guardado = reelGuardado(ajustes);
       if (!guardado) return;
@@ -57,9 +62,12 @@ export function useReelGuardado({ runId, ajustes, video, pedido, sinTocar, alRec
       video.recuperar(guardado.guion);
       alRecuperar(guardado.pedido);
     } else if (cambio) {
-      // Se corrigió un texto: el guion del Director dice lo de antes. Queda el de la pieza, con el texto nuevo.
+      // Se corrigió un texto: el guion del Director sigue, con la frase nueva en su escena (RV6). Si así no entra, queda
+      // el automático de la pieza. El servidor olvidó el guardado al corregir: se vuelve a guardar.
       clave.current = null;
-      video.volverAlAutomatico();
+      const nuevo = video.delDirector && video.guion ? conTextosNuevos(video.guion, antes, textosPieza) : null;
+      if (nuevo && problemasDe(nuevo).length === 0) video.recuperar(nuevo);
+      else video.volverAlAutomatico();
     }
     // Solo cuando llegan los ajustes o cambian los textos.
   }, [textos]);

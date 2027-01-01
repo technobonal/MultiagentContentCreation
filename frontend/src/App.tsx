@@ -57,7 +57,8 @@ import { Estreno, mereceEstreno } from "./lienzo/Estreno.tsx";
 import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
 import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
 import { useEstudioVideo } from "./video/useEstudioVideo.ts";
-import { ReelAPedido } from "./video/ReelAPedido.tsx";
+import { DescargaDelReel, ReelAPedido } from "./video/ReelAPedido.tsx";
+import { camposDelReel } from "./video/textosDelReel.ts";
 import { useReelGuardado } from "./video/useReelGuardado.ts";
 import { LetrasDelReel } from "./generar/PasoVideo.tsx";
 import { GRABACION_EJEMPLO, TarjetaEjemplo } from "./generar/Ejemplo.tsx";
@@ -524,7 +525,7 @@ function PantallaServidor({
   const video = useEstudioVideo(estadoVideo, runId, pedidoReel?.fotos);
   // RV5: el Reel armado se guarda con la pieza; al abrirla de nuevo está como quedó.
   const errorAlGuardar = useReelGuardado({
-    runId, ajustes: retoques.ajustes, video, pedido: pedidoReel, sinTocar: etapaElegida === null && !reelSolo,
+    runId, ajustes: retoques.ajustes, textosPieza: estado.lienzo.textos, video, pedido: pedidoReel, sinTocar: etapaElegida === null && !reelSolo,
     alRecuperar: (pedido) => {
       setPedidoReel(pedido);
       setEtapaReel("estrenado");
@@ -642,6 +643,32 @@ function PantallaServidor({
       equipo={pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estudio" || (etapaReel === "armar" && video.director.fase !== "inactivo")) ? <EquipoVideo video={video} /> : undefined}
       ajusteReel={conLetrasReel ? (
         <>
+          {/* En el estudio la música ya está debajo del video. */}
+          {etapaReel === "estrenado" && pedidoReel && (
+            <>
+            <Suspense fallback={null}>
+              <MusicaDelReel
+                pista={video.pista}
+                sugerida={video.sugerida}
+                elegir={(id) => {
+                  video.elegirMusica(id);
+                  setPedidoReel({ ...pedidoReel, pista: id });
+                }}
+                alEscuchar={() => setPausaReel((n) => n + 1)}
+              />
+            </Suspense>
+            {video.guion && (
+              <CorregirTexto
+                aprobado={recibido}
+                corregidos={retoques.ajustes?.textos ?? []}
+                slide={null}
+                onVerSlide={() => undefined}
+                onGuardar={retoques.corregir}
+                delReel={{ campos: camposDelReel(video.guion, estado.lienzo.textos), pieza: esPoster(estado) ? "póster" : "carrusel" }}
+              />
+            )}
+            </>
+          )}
           <LetrasDelReel
             titulo="Letras del Reel"
             ayuda="Toca un efecto y lo ves al instante en el video. El MP4 se descarga así. Los textos no cambian."
@@ -658,20 +685,6 @@ function PantallaServidor({
               elegirLetraReel({ efecto, efectoEn });
             }}
           />
-          {/* En el estudio la música ya está debajo del video. */}
-          {etapaReel === "estrenado" && pedidoReel && (
-            <Suspense fallback={null}>
-              <MusicaDelReel
-                pista={video.pista}
-                sugerida={video.sugerida}
-                elegir={(id) => {
-                  video.elegirMusica(id);
-                  setPedidoReel({ ...pedidoReel, pista: id });
-                }}
-                alEscuchar={() => setPausaReel((n) => n + 1)}
-              />
-            </Suspense>
-          )}
           {retoques.error && <p role="alert" className="panel-aprobacion-errores">No pudimos guardar la letra: {retoques.error}</p>}
           {errorAlGuardar && <p role="alert" className="panel-aprobacion-errores">No pudimos guardar tu Reel: {errorAlGuardar} Descarga el MP4 para no perderlo.</p>}
         </>
@@ -686,6 +699,7 @@ function PantallaServidor({
             runId={runId}
             reelPedido={pidioReel}
             reelArmado={pedidoReel !== null}
+            reelALaVista={pieza === "video" && etapaReel === "estrenado" && pedidoReel ? <DescargaDelReel video={video} /> : undefined}
             alHacerReel={
               conVideo && !reelSolo && pieza !== "video"
                 ? () => {
