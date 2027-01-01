@@ -142,9 +142,10 @@ const Torre: React.FC<{ color: string; sombra?: boolean }> = ({ color, sombra })
 };
 
 // F1 · Foto en duotono: en blanco y negro con contraste y teñida de un color de la paleta (el póster no se rompe).
-const FotoDuotono: React.FC<{ imagen: Imagen; tinte: string }> = ({ imagen, tinte }) => (
+// Va en un círculo: la foto entera entra en `zona`.
+const FotoDuotono: React.FC<{ imagen: Imagen; tinte: string; diametro: number; zona: { x: number; y: number; ancho: number; alto: number }; siempreEntera?: boolean }> = ({ imagen, tinte, diametro, zona, siempreEntera }) => (
   <>
-    <Foto imagen={imagen} filtro="grayscale(1) contrast(1.25) brightness(1.05)" />
+    <Foto imagen={imagen} filtro="grayscale(1) contrast(1.25) brightness(1.05)" caja={{ ancho: diametro, alto: diametro }} zona={zona} centrada siempreEntera={siempreEntera} />
     <div style={{ position: "absolute", inset: 0, background: tinte, mixBlendMode: "multiply", opacity: 0.75 }} />
   </>
 );
@@ -169,7 +170,7 @@ const Portada: React.FC<{ escena: EscenaPortada | EscenaFrase; guion: Guion }> =
         }}
       >
         {escena.imagen ? (
-          <FotoDuotono imagen={escena.imagen} tinte={ROJO} />
+          <FotoDuotono imagen={escena.imagen} tinte={ROJO} diametro={960} zona={{ x: 60, y: 150, ancho: 840, alto: 660 }} />
         ) : (
           <>
             <div style={{ position: "absolute", inset: 0, transform: `translateX(${deslizSombra}px)` }}>
@@ -243,7 +244,8 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
           transform: `scale(${circulo})`,
         }}
       >
-        {escena.imagen && <FotoDuotono imagen={escena.imagen} tinte={ROJO} />}
+        {/* De este círculo solo se ve su parte de abajo a la izquierda. */}
+        {escena.imagen && <FotoDuotono imagen={escena.imagen} tinte={ROJO} diametro={900} zona={{ x: 90, y: 250, ancho: 500, alto: 400 }} siempreEntera />}
       </div>
       <Etiqueta texto={guion.marca} color={MARINO} />
       {efectoEn(guion, "cifra") ? (

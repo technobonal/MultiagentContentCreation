@@ -71,6 +71,14 @@ def test_prepara_las_que_existen_con_su_licencia(tmp_path):
     assert faltantes(imagenes, tmp_path) == ["no_esta.jpg"]
 
 
+def test_para_el_reel_la_foto_va_entera_y_solo_se_achica(tmp_path):
+    (tmp_path / "ancha.jpg").write_bytes(_imagen((3000, 1000)))
+    (tmp_path / "chica.jpg").write_bytes(_imagen((300, 400)))
+    fotos = preparar_fotos_propias([{"archivo": "ancha.jpg"}, {"archivo": "chica.jpg"}], HUECOS, tmp_path, lado_entera=1280)
+    tamanos = [Image.open(io.BytesIO(f.datos)).size for f in fotos.values()]
+    assert tamanos == [(1280, 427), (300, 400)]
+
+
 def test_sin_licencia_valida_usa_la_generica(tmp_path):
     (tmp_path / "x.png").write_bytes(_imagen((50, 50), "PNG"))
     fotos = preparar_fotos_propias([{"archivo": "x.png", "licencia": "a"}], HUECOS, tmp_path)

@@ -42,7 +42,7 @@ HUELLA = re.compile(r"[0-9a-f]{12}")
 # v2 (2026-12-14): CRF 20 + slow, ~40 % menos peso.
 # v3 (2026-12-21): estilos corregidos por el QA (textos cortados, decimales): los MP4 viejos no se reusan.
 # v4 (2026-12-21): miles como están escritos (12.500) y textos que se corrigen solos antes del MP4.
-VERSION_RENDER = "v4:"
+VERSION_RENDER = "v5:"
 
 _log = logging.getLogger(__name__)
 

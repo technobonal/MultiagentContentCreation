@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -71,6 +72,18 @@ def elegir_disposicion(hueco: Hueco, ancho: int, alto: int) -> Disposicion:
 
 def recortar(datos: bytes, ancho: int, alto: int) -> bytes:
     """JPEG del tamaño exacto del hueco: gira según EXIF, aplana la transparencia sobre blanco y recorta al centro."""
+    return _a_jpeg(datos, lambda i: ImageOps.fit(i, (ancho, alto), Image.Resampling.LANCZOS, centering=CENTRADO))
+
+
+def achicar(datos: bytes, lado: int) -> bytes:
+    """JPEG de la foto ENTERA, con su lado mayor de `lado` píxeles como mucho (nunca la agranda)."""
+    def entera(imagen: Image.Image) -> Image.Image:
+        imagen.thumbnail((lado, lado), Image.Resampling.LANCZOS)
+        return imagen
+    return _a_jpeg(datos, entera)
+
+
+def _a_jpeg(datos: bytes, ajustar: Callable[[Image.Image], Image.Image]) -> bytes:
     with Image.open(io.BytesIO(datos)) as original:
         imagen = ImageOps.exif_transpose(original)
         if imagen.mode in ("RGBA", "LA", "P"):
@@ -80,9 +93,8 @@ def recortar(datos: bytes, ancho: int, alto: int) -> bytes:
             imagen = fondo
         else:
             imagen = imagen.convert("RGB")
-        recorte = ImageOps.fit(imagen, (ancho, alto), Image.Resampling.LANCZOS, centering=CENTRADO)
         salida = io.BytesIO()
-        recorte.save(salida, "JPEG", quality=CALIDAD_JPEG, optimize=True)
+        ajustar(imagen).save(salida, "JPEG", quality=CALIDAD_JPEG, optimize=True)
         return salida.getvalue()
 
 
@@ -91,8 +103,9 @@ def faltantes(imagenes: list[dict], carpeta: Path) -> list[str]:
     return [i["archivo"] for i in imagenes if ruta_foto(carpeta, i["archivo"]) is None]
 
 
-def preparar_fotos_propias(imagenes: list[dict], huecos: list[Hueco], carpeta: Path) -> dict[str, FotoPropia]:
-    """{campo: FotoPropia} listas para colocar. Una foto que ya no existe o no se puede abrir se salta."""
+def preparar_fotos_propias(imagenes: list[dict], huecos: list[Hueco], carpeta: Path, lado_entera: int | None = None) -> dict[str, FotoPropia]:
+    """{campo: FotoPropia} listas para colocar. Una foto que ya no existe o no se puede abrir se salta. Con `lado_entera`
+    no se recorta, solo se achica (el Reel la acomoda en cada diseño)."""
     salida: dict[str, FotoPropia] = {}
     for hueco, imagen in asignar_huecos(imagenes, huecos):
         encontrada = ruta_foto(carpeta, imagen["archivo"])
@@ -104,7 +117,7 @@ def preparar_fotos_propias(imagenes: list[dict], huecos: list[Hueco], carpeta: P
         disposicion = elegir_disposicion(hueco, ancho, alto)
         licencia = (imagen.get("licencia") or "").strip()
         salida[hueco.campo] = FotoPropia(
-            datos=recortar(datos, disposicion.ancho, disposicion.alto),
+            datos=achicar(datos, lado_entera) if lado_entera else recortar(datos, disposicion.ancho, disposicion.alto),
             mime="image/jpeg",
             texto_alternativo=f"Foto propia: {Path(imagen['archivo']).stem}",
             licencia=licencia if 2 <= len(licencia) <= 120 else LICENCIA_PROPIA,

@@ -31,7 +31,8 @@ from app.video.reel_auto import marca_reel, pedido_video, publicacion_de
 
 log = logging.getLogger(__name__)
 
-# c5-8f · Las fotos del Reel se recortan a 9:16 (720×1280 alcanza para el video y pesa poco en el render).
+# c5-8f · Las fotos del PDF se recortan a 9:16 (720×1280 alcanza para el video y pesa poco en el render). Las de la
+# persona van enteras, con ese mismo lado mayor (pedido de Frank, 2027-01-01).
 ANCHO_FOTO_REEL, ALTO_FOTO_REEL = 720, 1280
 
 
@@ -43,7 +44,7 @@ def fotos_del_reel(ejecucion: Ejecucion) -> dict[int, Any]:
     huecos = [Hueco(n, f"foto_{n}", ANCHO_FOTO_REEL, ALTO_FOTO_REEL) for n in range(1, MAX_FOTOS_REEL + 1)]
     try:
         carpeta = carpeta_fotos(carpeta_fuentes_de(ejecucion.dueno))
-        fotos = preparar_fotos_propias(imagenes, huecos, carpeta)
+        fotos = preparar_fotos_propias(imagenes, huecos, carpeta, lado_entera=ALTO_FOTO_REEL)
     except Exception as exc:  # noqa: BLE001 - una foto que no se puede abrir no impide el Reel
         log.warning("No se pudieron preparar las fotos del Reel (%s): %s", type(exc).__name__, exc)
         return {}

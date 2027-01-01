@@ -80,7 +80,10 @@ const Fondo: React.FC<{ imagen?: Imagen; cy?: number }> = ({ imagen, cy = 900 })
     {imagen && (
       <>
         <AbsoluteFill style={{ clipPath: "polygon(0 0, 100% 0, 100% 31%, 0 39%)" }}>
-          <Foto imagen={imagen} filtro="grayscale(1) contrast(1.3)" />
+          {/* La viñeta es un trozo de la pantalla: la foto entera va en la parte que no corta la diagonal. */}
+          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "39%", overflow: "hidden" }}>
+            <Foto imagen={imagen} filtro="grayscale(1) contrast(1.3)" siempreEntera centrada zona={{ x: 0, y: 0, ancho: ANCHO, alto: Math.round(ALTO * 0.31) }} />
+          </div>
           <AbsoluteFill style={{ background: "rgba(232,32,42,0.3)" }} />
           <AbsoluteFill style={trama("rgba(17,17,17,0.3)", 10, 1.8)} />
         </AbsoluteFill>

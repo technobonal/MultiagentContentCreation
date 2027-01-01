@@ -116,7 +116,7 @@ export function conFotos(guion: Guion, fotos: FotosReel | undefined): Guion {
 export function fotosALaVista(e: EleccionFotos, anterior: PedidoReel | null, ruta: (archivo: string) => string): FotosReel | undefined {
   if (e.origen === "pieza") return undefined;
   if (e.origen === "ninguna") return {};
-  if (anterior?.fotos && mismaEleccion(anterior.eleccion, e)) return anterior.fotos;
+  if (anterior?.fotos && mismaEleccion(anterior.eleccion, e) && fotosAlDia(anterior.fotos, e)) return anterior.fotos;
   return Object.fromEntries(Object.entries(tiraDe(e)).map(([n, archivo]) => [n, { src: ruta(archivo), alt: "" }]));
 }
 
@@ -147,6 +147,10 @@ export function faltaDeFotos(e: EleccionFotos): string | null {
 export const mismaEleccion = (a: EleccionFotos | undefined, b: EleccionFotos): boolean =>
   a !== undefined && a.origen === b.origen && (a.origen !== "pdf" || a.licencia === b.licencia) &&
   JSON.stringify(tiraDe(a)) === JSON.stringify(tiraDe(b));
+
+/** ¿Las fotos tuyas ya están enteras? Las de Reels armados antes venían recortadas: se preparan otra vez. */
+export const fotosAlDia = (fotos: FotosReel, e: EleccionFotos): boolean =>
+  Object.keys(tiraDe(e)).every((n) => fotos[Number(n)]?.src.includes("/reel-entera-"));
 
 export interface OpcionesFotos {
   pdf: boolean; // la fuente es un PDF y sigue guardado

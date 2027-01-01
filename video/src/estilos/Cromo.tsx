@@ -11,7 +11,7 @@
 //   · Cierre: la marca en cromo, el CTA y la atribución. Sin textos fijos de un idioma.
 import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Foto } from "../comun/Foto";
+import { encajar, Foto, useProporcion } from "../comun/Foto";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
@@ -191,15 +191,19 @@ const Aqua: React.FC<{ children: React.ReactNode; tamano: number; escala?: numbe
 );
 
 /** Foto en una ventana de borde cromado, con un velo magenta→cian (sin modos de mezcla). */
-const FotoCromo: React.FC<{ imagen: Imagen }> = ({ imagen }) => (
+const FotoCromo: React.FC<{ imagen: Imagen }> = ({ imagen }) => {
+  const t = encajar(useProporcion(imagen.src), 876, 596); // la ventana toma la forma de la foto
+  const [ancho, alto] = [t.ancho + 24, t.alto + 24];
+  return (
   // Quieta a propósito: moverla obliga a redibujar la foto en cada cuadro (regla de rapidez).
-    <div style={{ position: "absolute", left: 90, top: 170, width: 900, height: 620, padding: 12, borderRadius: 48, background: CROMO, boxShadow: `14px 18px 0 ${MAGENTA}` }}>
+    <div style={{ position: "absolute", left: 540 - ancho / 2, top: 480 - alto / 2, width: ancho, height: alto, padding: 12, borderRadius: 48, background: CROMO, boxShadow: `14px 18px 0 ${MAGENTA}` }}>
       <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 38, overflow: "hidden", background: NOCHE }}>
-        <Foto imagen={imagen} filtro="saturate(1.25) contrast(1.08)" />
+        <Foto imagen={imagen} filtro="saturate(1.25) contrast(1.08)" caja={t} />
         <AbsoluteFill style={{ background: `linear-gradient(160deg, rgba(255,43,214,0.28), rgba(43,240,255,0.18))` }} />
       </div>
     </div>
-);
+  );
+};
 
 /** El contenido centrado en vertical en el espacio libre. */
 const Centro: React.FC<{ arriba: number; abajo?: number; gap?: number; children: React.ReactNode }> = ({ arriba, abajo = 400, gap = 40, children }) => (

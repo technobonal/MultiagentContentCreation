@@ -10,7 +10,7 @@
 // efecto en vez del estirado; va fuera del glitch (sus copias repetirían el efecto y las hebras del Peluche).
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Foto } from "../comun/Foto";
+import { encajar, Foto, useProporcion } from "../comun/Foto";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { INTER, MONO } from "../comun/fuentes";
 import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
@@ -32,16 +32,19 @@ const limitar = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const
 const RETICULA = `repeating-linear-gradient(0deg, rgba(242,242,238,0.07) 0 2px, transparent 2px 90px),
   repeating-linear-gradient(90deg, rgba(242,242,238,0.07) 0 2px, transparent 2px 90px), ${NEGRO}`;
 
-const Fondo: React.FC<{ imagen?: Imagen }> = ({ imagen }) => (
+const Fondo: React.FC<{ imagen?: Imagen; ancho?: number /* con el número gigante al lado, menos */ }> = ({ imagen, ancho = 800 }) => {
+  const t = encajar(useProporcion(imagen?.src), ancho, 690); // el recuadro toma la forma de la foto
+  return (
   <AbsoluteFill style={{ background: RETICULA, overflow: "hidden" }}>
     {imagen && (
       // La foto en un recuadro duro a la derecha, en gris y alto contraste, con un marco lima (sin velo: es un objeto).
-      <div style={{ position: "absolute", top: 230, right: 0, width: 560, height: 700, borderLeft: `10px solid ${LIMA}`, borderBottom: `10px solid ${LIMA}`, overflow: "hidden" }}>
-        <Foto imagen={imagen} filtro="grayscale(1) contrast(1.4)" />
+      <div style={{ position: "absolute", top: 230, right: 0, width: t.ancho + 10, height: t.alto + 10, borderLeft: `10px solid ${LIMA}`, borderBottom: `10px solid ${LIMA}`, overflow: "hidden" }}>
+        <Foto imagen={imagen} filtro="grayscale(1) contrast(1.4)" caja={t} />
       </div>
     )}
   </AbsoluteFill>
-);
+  );
+};
 
 /** Etiqueta de código: «[ PORTADA ]», «// DATO»… en mono, lima. */
 const Etiqueta: React.FC<{ texto: string; top: number; izq?: number }> = ({ texto, top, izq = SEGURA.izq }) => (
@@ -218,7 +221,7 @@ const Dato: React.FC<{ escena: EscenaDato; guion: Guion }> = ({ escena, guion })
   const cifra = efectoEn(guion, "cifra");
   return (
     <AbsoluteFill>
-      <Fondo imagen={escena.imagen} />
+      <Fondo imagen={escena.imagen} ancho={560} />
       <Cinta texto={guion.marca} top={110} />
       <Glitch en={llega}>
         <Etiqueta texto="// dato" top={300} />

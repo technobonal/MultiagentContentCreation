@@ -117,7 +117,7 @@ function VideoDelReel({ src }: { src: string }) {
   return (
     <>
       <video
-        ref={video} className="escenario-reel-video" src={src} controls={empezo} loop playsInline preload="auto"
+        ref={video} className="escenario-reel-video" src={src} controls={empezo} playsInline preload="auto"
         onLoadedMetadata={(e) => void (e.currentTarget.currentTime = Math.min(1.5, e.currentTarget.duration / 2))}
         onPlay={() => setEmpezo(true)}
       />

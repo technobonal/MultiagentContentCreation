@@ -12,7 +12,7 @@
 //   · Cierre: la marca escrita grande con estrellitas, el CTA y la atribución en una etiqueta. Sin textos fijos.
 import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Foto } from "../comun/Foto";
+import { encajar, Foto, useProporcion } from "../comun/Foto";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { MONO, PINCEL } from "../comun/fuentes";
 import { contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
@@ -205,10 +205,12 @@ function contornoRecto(ancho: number, alto: number): Trazo {
 const FotoDibujada: React.FC<{ imagen: Imagen }> = ({ imagen }) => {
   const juego = useHervor();
   const marcos = useMemo(() => [0, 1, 2].map((v) => trazoSuave(contornoRecto(452, 312), `marco-${v}`, 8)), []);
+  const t = encajar(useProporcion(imagen.src), 828, 568); // el marco toma la forma de la foto
+  const [ancho, alto] = [t.ancho + 32, t.alto + 32];
   return (
-    <div style={{ position: "absolute", left: 110, top: 190, width: 860, height: 600, padding: 16, background: BLANCO, transform: "rotate(-2deg)", boxShadow: `12px 14px 0 ${TINTA}` }}>
+    <div style={{ position: "absolute", left: 540 - ancho / 2, top: 490 - alto / 2, width: ancho, height: alto, padding: 16, background: BLANCO, transform: "rotate(-2deg)", boxShadow: `12px 14px 0 ${TINTA}` }}>
       <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}>
-        <Foto imagen={imagen} filtro="saturate(1.2)" />
+        <Foto imagen={imagen} filtro="saturate(1.2)" caja={t} />
       </div>
       <svg aria-hidden="true" viewBox="0 0 452 312" preserveAspectRatio="none" style={{ position: "absolute", inset: -10, width: "calc(100% + 20px)", height: "calc(100% + 20px)", overflow: "visible" }}>
         <path d={marcos[juego]} fill="none" stroke={TINTA} strokeWidth={6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />

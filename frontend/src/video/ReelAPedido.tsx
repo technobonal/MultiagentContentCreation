@@ -22,7 +22,7 @@ import { DisenosReel } from "./DisenosReel.tsx";
 import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { enCurso, textoBoton } from "./mp4.ts";
 import {
-  conFotos, estilosQueCombinan, faltaDeFotos, fotosALaVista, fotosDeLaPieza, huecosDelReel, mismaEleccion, pedirOpcionesFotos, prepararFotos, resumenFotos, tiraDe,
+  conFotos, estilosQueCombinan, faltaDeFotos, fotosAlDia, fotosALaVista, fotosDeLaPieza, huecosDelReel, mismaEleccion, pedirOpcionesFotos, prepararFotos, resumenFotos, tiraDe,
   type EleccionFotos, type EtapaReel, type NombrePieza, type OpcionesFotos, type OrigenReel, type PedidoReel,
 } from "./reelAPedido.ts";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
@@ -201,7 +201,7 @@ export function ElegirReel({ runId, estado, nombre, inicial, onArmar, onVolver }
     if (eleccion.origen === "pieza") return onArmar(pedido);
     if (eleccion.origen === "ninguna") return onArmar({ ...pedido, fotos: {} });
     // Solo cambió el estilo, la letra o la música: las fotos ya están listas (las de un PDF grande tardan).
-    if (inicial?.fotos && mismaEleccion(inicial.eleccion, eleccion)) return onArmar({ ...pedido, fotos: inicial.fotos });
+    if (inicial?.fotos && mismaEleccion(inicial.eleccion, eleccion) && fotosAlDia(inicial.fotos, eleccion)) return onArmar({ ...pedido, fotos: inicial.fotos });
     setError(null);
     setPreparando(true);
     const r = await prepararFotos(runId, eleccion, huecos.length);

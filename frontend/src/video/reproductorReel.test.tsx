@@ -8,16 +8,16 @@ import { ReproductorReel } from "./ReproductorReel.tsx";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const { props, llamadas, oyentes } = vi.hoisted(() => ({
-  props: [] as Record<string, unknown>[], llamadas: [] as string[], oyentes: new Set<() => void>(),
+  props: [] as Record<string, unknown>[], llamadas: [] as string[], oyentes: new Map<string, () => void>(),
 }));
 vi.mock("@remotion/player", () => ({
   Player: ({ ref, ...p }: { ref: Ref<unknown> }) => {
     props.push(p);
     useImperativeHandle(ref, () => ({
-      addEventListener: (_: string, f: () => void) => oyentes.add(f),
-      removeEventListener: (_: string, f: () => void) => oyentes.delete(f),
+      addEventListener: (que: string, f: () => void) => oyentes.set(que, f),
+      removeEventListener: (que: string) => oyentes.delete(que),
       seekTo: (n: number) => llamadas.push(`ir ${n}`),
-      play: () => { llamadas.push("play"); oyentes.forEach((f) => f()); },
+      play: () => { llamadas.push("play"); oyentes.get("play")?.(); },
     }), []);
     return null;
   },
@@ -37,5 +37,10 @@ it("muestra la portada con ▶, y al tocarlo va desde el principio con sus contr
   expect(llamadas).toEqual(["ir 0", "play"]);
   expect(caja.querySelector("button")).toBeNull();
   expect(props.at(-1)).toMatchObject({ controls: true });
+  // Al terminar no vuelve a empezar: queda en la portada, con su ▶.
+  expect(props.at(-1)!.loop).toBeUndefined();
+  await act(async () => oyentes.get("ended")!());
+  expect(llamadas).toEqual(["ir 0", "play", "ir 45"]);
+  expect(caja.querySelector("button")).not.toBeNull();
   await act(async () => raiz.unmount());
 });

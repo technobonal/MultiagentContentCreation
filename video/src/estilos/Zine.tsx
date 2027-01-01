@@ -12,7 +12,7 @@
 //   · Cierre: la marca en letras de rescate, el CTA en tiras y el sello con la marca. Sin textos fijos de un idioma.
 import React, { useMemo } from "react";
 import { AbsoluteFill, interpolate, random, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Foto } from "../comun/Foto";
+import { encajar, Foto, useProporcion } from "../comun/Foto";
 import { TituloConEfecto, tamanoConEfecto } from "../comun/TituloConEfecto";
 import { BEBAS, INTER, MONO } from "../comun/fuentes";
 import { marcaCorta, contarHasta, largoNumero, partirPalabras, tamanoQueEntra } from "../comun/texto";
@@ -264,15 +264,17 @@ const Sello: React.FC<{ marca: string; en: number; x: number; y: number; tamano?
 /** Foto fotocopiada: recorte rotado con borde roto, en gris y alto contraste, trama de puntos y dos cintas. */
 const FotoPegada: React.FC<{ imagen: Imagen }> = ({ imagen }) => {
   const clip = useMemo(() => roto("foto", 3), []);
+  const t = encajar(useProporcion(imagen.src), 900, 640); // el recorte toma la forma de la foto, y las cintas lo siguen
+  const [izq, arriba] = [530 - t.ancho / 2, 490 - t.alto / 2];
   return (
     <>
-      <div style={{ position: "absolute", left: 80, top: 170, width: 900, height: 640, transform: "rotate(-3deg)", clipPath: clip, overflow: "hidden", background: NEGRO }}>
-        <Foto imagen={imagen} filtro="grayscale(1) contrast(1.6) brightness(1.05)" />
+      <div style={{ position: "absolute", left: izq, top: arriba, width: t.ancho, height: t.alto, transform: "rotate(-3deg)", clipPath: clip, overflow: "hidden", background: NEGRO }}>
+        <Foto imagen={imagen} filtro="grayscale(1) contrast(1.6) brightness(1.05)" caja={t} />
         <AbsoluteFill style={{ backgroundImage: "radial-gradient(circle, rgba(0,0,0,0.35) 1.4px, transparent 1.8px)", backgroundSize: "7px 7px" }} />
         <AbsoluteFill style={{ background: "rgba(255,45,45,0.18)" }} />
       </div>
-      <Cinta x={40} y={150} ancho={230} giro={-28} />
-      <Cinta x={820} y={760} ancho={230} giro={-22} />
+      <Cinta x={izq - 40} y={arriba - 20} ancho={230} giro={-28} />
+      <Cinta x={izq + t.ancho - 160} y={arriba + t.alto - 50} ancho={230} giro={-22} />
     </>
   );
 };

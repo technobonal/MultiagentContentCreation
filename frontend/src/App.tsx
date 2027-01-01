@@ -61,7 +61,7 @@ import { camposDelReel } from "./video/textosDelReel.ts";
 import { reelDeFabrica, reelGuardado, useReelGuardado } from "./video/useReelGuardado.ts";
 import { LetrasDelReel } from "./generar/PasoVideo.tsx";
 import { GRABACION_EJEMPLO, TarjetaEjemplo } from "./generar/Ejemplo.tsx";
-import { conLetraReel, conPedido, letraGuardada, paraGuardar, type EtapaReel, type LetraReel, type NombrePieza, type PedidoReel } from "./video/reelAPedido.ts";
+import { conLetraReel, conPedido, fotosAlDia, huecosDelReel, letraGuardada, paraGuardar, prepararFotos, type EtapaReel, type LetraReel, type NombrePieza, type PedidoReel } from "./video/reelAPedido.ts";
 
 import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
@@ -528,6 +528,10 @@ function PantallaServidor({
     alRecuperar: (pedido) => {
       setPedidoReel(pedido);
       setEtapaReel("estrenado");
+      // Los Reels armados antes llevaban tus fotos recortadas: se cambian por las enteras, sin pedirle otro guion al Director.
+      const { eleccion, fotos } = pedido;
+      if (eleccion?.origen !== "mias" || !fotos || fotosAlDia(fotos, eleccion)) return;
+      void prepararFotos(runId, eleccion, huecosDelReel(estado).length).then((r) => r.ok && setPedidoReel((p) => p && { ...p, fotos: r.datos }));
     },
   });
   const [pausaReel, setPausaReel] = useState(0);

@@ -23,6 +23,7 @@ from app.runs.registro import Ejecucion
 log = logging.getLogger(__name__)
 
 PREFIJO = "reel-"
+ENTERA = f"{PREFIJO}entera-"  # las de la persona, sin recortar: la pantalla rehace las guardadas antes (`fotosAlDia`)
 ORIGENES = ("pdf", "mias")
 MAX_ESCENAS_CON_FOTO = 6  # la portada y hasta 5 de desarrollo (guionDesdeEstado.ts); el cierre nunca lleva
 
@@ -61,12 +62,12 @@ async def preparar(
     ejecucion: Ejecucion, cuerpo: dict, carpeta: Path, del_pdf: Callable[..., Awaitable[dict]] = preparar_fotos,
     en_uso: frozenset[str] | set[str] = frozenset(),
 ) -> dict[int, dict[str, str]]:
-    """{escena: {src, alt}} con las fotos ya recortadas y guardadas en el run. Las propias mandan en su escena y, con
+    """{escena: {src, alt}} con las fotos ya listas y guardadas en el run. Las propias mandan en su escena y, con
     «Del PDF», el PDF llena las otras. Un pedido nuevo reemplaza las fotos del anterior,
     menos las `en_uso` (RV5: las del Reel guardado, que sigue a la vista hasta que se arme el nuevo)."""
     imagenes = [{"archivo": p["archivo"], "slide": p["escena"]} for p in cuerpo.get("propias", [])]
     huecos = [Hueco(n, f"foto_{n}", ANCHO_FOTO_REEL, ALTO_FOTO_REEL) for n in range(1, cuerpo["escenas"] + 1)]
-    propias = await asyncio.to_thread(preparar_fotos_propias, imagenes, huecos, carpeta_fotos(carpeta)) if imagenes else {}
+    propias = await asyncio.to_thread(preparar_fotos_propias, imagenes, huecos, carpeta_fotos(carpeta), ALTO_FOTO_REEL) if imagenes else {}
     fotos: dict[str, Any] = {}
     licencia = LICENCIA_PROPIA
     if cuerpo["origen"] == "pdf":
@@ -80,7 +81,7 @@ async def preparar(
     salida: dict[int, dict[str, str]] = {}
     nuevas = {}
     for campo, foto in fotos.items():
-        referencia = f"{PREFIJO}{hashlib.sha256(foto.datos).hexdigest()[:16]}"
+        referencia = f"{ENTERA if campo in propias else PREFIJO}{hashlib.sha256(foto.datos).hexdigest()[:16]}"
         nuevas[referencia] = foto
         salida[int(campo.split("_")[1])] = {
             "src": f"/api/runs/{ejecucion.run_id}/imagenes/{referencia}", "alt": foto.texto_alternativo[:200],
