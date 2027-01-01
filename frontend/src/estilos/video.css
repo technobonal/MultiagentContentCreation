@@ -462,10 +462,11 @@
   .reel-en-vivo,
   .reel-a-pedido { --ancho-reel: min(100%, 420px); }
 }
-/* De borde a borde del video (pedido de Frank); los 4 px de más son el lugar del brillo de la elegida. */
+/* Nunca más anchas que el video; los 4 px de más son el lugar del brillo de la elegida. */
 .tira-armado[data-tocable] {
   box-sizing: border-box;
-  justify-content: space-between;
+  justify-content: center; /* pocas escenas: juntas y al centro del video (pedido de Frank) */
+  gap: clamp(4px, 5% - 7.5px, 12px);
   width: calc(var(--ancho-reel) + 8px);
   max-width: calc(100% + 8px);
   margin-inline: -4px;
@@ -473,14 +474,17 @@
 }
 .tira-armado[data-tocable] .escena-armada {
   flex: 1 1 0;
-  min-width: 50px;
-  max-width: 110px;
+  min-width: 0; /* en una pantalla baja el video es angosto: se achican, ninguna queda cortada */
+  max-width: 64px; /* con pocas escenas (póster) no crecen: del mismo tamaño que en un carrusel (pedido de Frank) */
   container-type: inline-size;
 }
 /* Miniatura angosta: el número arriba y el nombre abajo, en todas igual. */
 @container (max-width: 76px) {
   .escena-punto { display: none; }
   .escena-tipo { display: block; }
+}
+@container (max-width: 42px) {
+  .escena-tipo { display: none; } /* no entra el nombre: queda el número */
 }
 .escena-boton {
   display: grid;

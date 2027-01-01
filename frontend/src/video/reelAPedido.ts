@@ -27,6 +27,9 @@ export interface EleccionFotos {
 /** Lo que se elige acá: lo del formulario y, además, las fotos. `fotos` ausente = las de la pieza; {} = ninguna. */
 export type PedidoReel = PedidoVideo & { eleccion?: EleccionFotos; fotos?: FotosReel };
 
+/** Cómo se llama la pieza de la que sale el Reel («Reel» = la persona pidió solo el Reel, RV8). */
+export type NombrePieza = "póster" | "carrusel" | "Reel";
+
 /** Elegir → armar a la vista → estrenado. */
 export type EtapaReel = "elegir" | "armar" | "estrenado";
 
@@ -126,7 +129,7 @@ export function huecosDelReel(estado: Estado): HuecoImagen[] {
 export const tiraDe = (e: EleccionFotos): FotosPorSlide => (e.origen === "pdf" ? e.sobrePdf : e.porSlide);
 
 /** Qué fotos lleva, en una línea (`n`: las que tiene la pieza). */
-export function resumenFotos(e: EleccionFotos, nombre: "póster" | "carrusel", n: number): string {
+export function resumenFotos(e: EleccionFotos, nombre: NombrePieza, n: number): string {
   if (e.origen === "pieza") return n > 1 ? `Las del ${nombre} (${n})` : `La del ${nombre}`;
   if (e.origen === "ninguna") return "Sin fotos";
   if (e.origen === "pdf") return "Del PDF, las elegimos por ti";

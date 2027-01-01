@@ -7,6 +7,7 @@
  * RV4 (2027-01-01, pedido de Frank en run_b87af99e): «Carrusel + Reel» y «Póster + Reel» usan este mismo camino, con lo
  * elegido en el formulario ya marcado (antes el Reel aparecía hecho). Si el Director no puede, se arma con los textos de
  * la pieza, sin él.
+ * RV8: «Reel» solo usa esta misma pantalla; abre en «estrenado», con el Reel que la persona aprobó ya puesto.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { pedirFotos, type Foto } from "../generar/api.ts";
@@ -22,7 +23,7 @@ import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { enCurso, textoBoton } from "./mp4.ts";
 import {
   conFotos, estilosQueCombinan, faltaDeFotos, fotosALaVista, fotosDeLaPieza, huecosDelReel, mismaEleccion, pedirOpcionesFotos, prepararFotos, resumenFotos, tiraDe,
-  type EleccionFotos, type EtapaReel, type OpcionesFotos, type OrigenReel, type PedidoReel,
+  type EleccionFotos, type EtapaReel, type NombrePieza, type OpcionesFotos, type OrigenReel, type PedidoReel,
 } from "./reelAPedido.ts";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
 import { textoVence } from "./vencimiento.ts";
@@ -34,16 +35,18 @@ interface Props {
   runId: string;
   estado: Estado; // con el pedido ya puesto (`conPedido`)
   video: EstudioVideo;
-  poster: boolean;
+  nombre: NombrePieza;
   pedido: PedidoReel | null;
   etapa: EtapaReel;
   irA: (etapa: EtapaReel) => void;
   onArmar: (pedido: PedidoReel) => void;
   pausa: number; // ver `ReelEnVivo`
   musica: ReactNode; // la ficha «Música del Reel», debajo de las miniaturas (pedido de Frank)
+  conRepeticion?: boolean; // «Ver cómo se armó» (RV2): con «Reel» solo, que puede abrirse sin haberlo visto armarse
 }
 
-export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, onArmar, pausa, musica }: Props) {
+export function ReelAPedido({ runId, estado, video, nombre, pedido, etapa, irA, onArmar, pausa, musica, conRepeticion = false }: Props) {
+  const [repitiendo, setRepitiendo] = useState(false);
   const alEstrenar = useCallback((estrenado: boolean) => {
     if (estrenado) irA("estrenado");
   }, [irA]);
@@ -55,6 +58,9 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
     anterior.current = etapa;
     if (conArriba) document.querySelector(".reel-a-pedido")?.scrollIntoView({ block: "start" });
   }, [conArriba, etapa]);
+  useEffect(() => {
+    if (repitiendo) document.querySelector(".reel-a-pedido")?.scrollIntoView({ block: "start" });
+  }, [repitiendo]);
   // DR1: de dónde despega la vista grande al empezar a armar (se mide antes de que la pantalla cambie).
   const despegue = useRef<Despegue | null>(null);
   const armar = (nuevo: PedidoReel) => {
@@ -68,7 +74,7 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
     // Con un Reel ya armado, se puede volver a él sin cambiar nada (pedido de Frank en run_41653ab0).
     const hayReel = pedido !== null && video.guion !== null && video.problemas.length === 0 && !trabajando;
     return (
-      <ElegirReel runId={runId} estado={estado} poster={poster} inicial={pedido} onArmar={armar} onVolver={hayReel ? () => irA("estrenado") : undefined} />
+      <ElegirReel runId={runId} estado={estado} nombre={nombre} inicial={pedido} onArmar={armar} onVolver={hayReel ? () => irA("estrenado") : undefined} />
     );
   }
 
@@ -91,6 +97,20 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
       </div>
     );
   }
+  if (repitiendo) {
+    return (
+      <div className="reel-a-pedido">
+        <Suspense fallback={<p className="panel-video-ayuda">Preparando la repetición…</p>}>
+          <ReelEnVivo estado={estado} guion={video.guion} />
+        </Suspense>
+        <div className="escenario-reel-acciones acciones-reel">
+          <button type="button" className="accion-reel" onClick={() => setRepitiendo(false)}>
+            <span aria-hidden="true">←</span> Volver a mi Reel
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="reel-a-pedido">
       <Suspense fallback={<p className="panel-video-ayuda">Preparando tu Reel…</p>}>
@@ -104,6 +124,11 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
           <button type="button" className="accion-reel" onClick={() => irA("elegir")}>
             <span aria-hidden="true">❖</span> Elegir otro estilo
           </button>
+          {conRepeticion && (
+            <button type="button" className="accion-reel" onClick={() => setRepitiendo(true)}>
+              <span aria-hidden="true">▶</span> Ver cómo se armó
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -111,16 +136,19 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
 }
 
 /** La descarga del Reel armado: la primera fila de «Descargar para publicar», con las demás (pedido de Frank, 2027-01-01). */
-export function DescargaDelReel({ video }: { video: Pick<EstudioVideo, "mp4" | "descargarMp4"> }) {
+export function DescargaDelReel({ video, espera }: {
+  video: Pick<EstudioVideo, "mp4" | "descargarMp4">;
+  espera?: string; // por qué todavía no se puede bajar (con «Reel» solo, la fila está siempre)
+}) {
   const { mp4 } = video;
   const haciendo = enCurso(mp4);
   return (
     <>
-      <button type="button" className="destino destino--reel" aria-busy={haciendo} disabled={haciendo} onClick={video.descargarMp4} aria-label="Descargar el Reel (MP4)" aria-describedby="destino-reel">
+      <button type="button" className="destino destino--reel" aria-busy={haciendo} disabled={haciendo || espera !== undefined} onClick={video.descargarMp4} aria-label="Descargar el Reel (MP4)" aria-describedby="destino-reel">
         <span className="destino-icono"><IconoReel /></span>
         <span className="destino-texto">
           <span className="destino-nombre">Reel</span>
-          <span className="destino-detalle" id="destino-reel">{haciendo ? textoBoton(mp4) : "Video · MP4\n1080×1920 px"}</span>
+          <span className="destino-detalle" id="destino-reel">{haciendo ? textoBoton(mp4) : espera ?? "Video · MP4\n1080×1920 px"}</span>
           {haciendo && (
             <span className="destino-progreso" aria-hidden="true"><span style={{ width: `${mp4.fase === "progreso" ? mp4.pct : 0}%` }} /></span>
           )}
@@ -144,11 +172,10 @@ export function DescargaDelReel({ video }: { video: Pick<EstudioVideo, "mp4" | "
 
 type Borrador = PedidoReel & { eleccion: EleccionFotos };
 
-export function ElegirReel({ runId, estado, poster, inicial, onArmar, onVolver }: {
-  runId: string; estado: Estado; poster: boolean; inicial: PedidoReel | null; onArmar: (pedido: PedidoReel) => void;
+export function ElegirReel({ runId, estado, nombre, inicial, onArmar, onVolver }: {
+  runId: string; estado: Estado; nombre: NombrePieza; inicial: PedidoReel | null; onArmar: (pedido: PedidoReel) => void;
   onVolver?: () => void; // solo si ya hay un Reel armado
 }) {
-  const nombre = poster ? "póster" : "carrusel";
   const deLaPieza = useMemo(() => fotosDeLaPieza(estado), [estado]);
   const huecos = useMemo(() => huecosDelReel(estado), [estado]);
   const combinan = useMemo(() => estilosQueCombinan(estado.plantilla?.plantilla_id), [estado.plantilla?.plantilla_id]);
@@ -221,7 +248,7 @@ export function ElegirReel({ runId, estado, poster, inicial, onArmar, onVolver }
  * aparece la misma tira de siempre: se toca una escena y después la foto. Cambiar de tarjeta no borra lo elegido.
  * DR2: cerrado es una línea que dice qué fotos lleva; «Cambiar» abre las opciones. Si falta algo, queda abierto. */
 function FotosDelReel({ runId, nombre, deLaPieza, huecos, eleccion, onCambiar, ocupado, falta }: {
-  runId: string; nombre: "póster" | "carrusel"; deLaPieza: readonly { ref: string; src: string }[]; huecos: HuecoImagen[];
+  runId: string; nombre: NombrePieza; deLaPieza: readonly { ref: string; src: string }[]; huecos: HuecoImagen[];
   eleccion: EleccionFotos; onCambiar: (e: Partial<EleccionFotos>) => void; ocupado: boolean; falta: boolean;
 }) {
   const { origen, licencia } = eleccion;

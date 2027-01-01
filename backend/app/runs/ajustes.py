@@ -74,6 +74,18 @@ def validar_letra_reel(letra: Any, eventos: Sequence[Mapping[str, Any]]) -> dict
     return dict(letra)
 
 
+# RV8 · Una escena del Reel se lee de un vistazo; el cierre, con el margen de `largo_permitido`, da los 80 del contrato del guion.
+LARGO_ESCENA = {"titulo": 90, "cuerpo": 140, "cta": 77}
+
+
+def ficha_de_reel(eventos: Sequence[Mapping[str, Any]]) -> dict:
+    """Los campos que se corrigen en un «Reel» solo: uno por escena (no tiene plantilla de la cual sacar los límites)."""
+    return {"slides": [
+        {"numero": slide, "campos": [{"nombre": campo, "tipo": "texto", "origen_valor": "llm", "longitud_max": LARGO_ESCENA[campo]}]}
+        for slide, campo in textos_vigentes(eventos) if campo in LARGO_ESCENA
+    ]}
+
+
 def validar_textos(
     crudos: Any, eventos: Sequence[Mapping[str, Any]], ficha: Mapping[str, Any], previos: Sequence[Mapping[str, Any]] = (),
 ) -> list[dict]:

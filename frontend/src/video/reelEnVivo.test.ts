@@ -155,6 +155,17 @@ describe("RV2 · el sello de cada escena", () => {
     expect(citaDeEscena(conLedger, 1)).toBeNull();
   });
 
+  it("si el Director lo arma en otro orden, el sello sigue a su frase (RV8)", () => {
+    const v = verif(2, "respaldada", "Dura 15 minutos.");
+    const e = estado({
+      ledger: { a1: { ...v, actual: { ...v.actual, afirmacion: "El Daily dura 15 minutos" } } },
+      lienzo: { fondos: {}, imagenes: {}, textos: { 2: { cuerpo: "El Daily dura 15 minutos" }, 3: { cuerpo: "La Review es corta" } } },
+    } as unknown as Partial<Estado>);
+    expect(citaDeEscena(e, 2, "El Daily dura 15 minutos")).toBe("Dura 15 minutos.");
+    expect(citaDeEscena(e, 3, "El Daily dura 15 minutos")).toBe("Dura 15 minutos.");
+    expect(citaDeEscena(e, 2, "La Review es corta")).toBeNull();
+  });
+
   it("recorta las citas largas", () => {
     expect(citaDeEscena(conLedger, 4)!.length).toBeLessThanOrEqual(70);
     expect(citaDeEscena(conLedger, 4)!.endsWith("…")).toBe(true);

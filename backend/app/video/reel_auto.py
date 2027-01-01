@@ -233,10 +233,7 @@ def es_reel_principal(entrada: dict | None) -> bool:
 
 
 async def anotar_hecho(ejecucion: Any, guion: dict, nombre: str, cuando: str | None) -> None:
-    """RV4 · El último MP4 que armó la persona queda como el Reel de la pieza: al volver sigue en la descarga. Con «Reel»
-    solo no: ahí el de la descarga es el que aprobó."""
-    if es_reel_principal(getattr(ejecucion, "entrada", None)):
-        return
+    """RV4 · El último MP4 que armó la persona queda como el Reel de la pieza (RV8: también con «Reel» solo)."""
     firma = firma_reel(textos_finales(ejecucion), pedido_video(getattr(ejecucion, "entrada", None)))
     await anotar_reel(ejecucion.run_id, nombre, firma, (guion.get("musica") or {}).get("pista"), cuando)
     olvidar_reel(ejecucion.run_id)
@@ -352,6 +349,11 @@ def _guion_final(ejecucion: Any, musica: str | None, textos: dict | None = None)
     guion = guion_del_reel(ejecucion, textos if textos is not None else textos_finales(ejecucion))
     guion = con_efecto(guion, ejecucion) if guion is not None else None
     return {**guion, "musica": {"pista": musica}} if guion is not None and musica else guion
+
+
+def guion_aprobado(ejecucion: Any) -> dict | None:
+    """RV8 · El guion que se renderiza al aprobar un «Reel» solo, o None si el servidor se reinició y ya no está."""
+    return _guion_final(ejecucion, ((pedido_video(ejecucion.entrada) or {}).get("musica") or {}).get("pista"))
 
 
 def lanzar_previa(

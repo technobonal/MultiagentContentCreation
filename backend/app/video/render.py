@@ -56,9 +56,18 @@ def _causa(error: str) -> str:
     return next((l for l in reversed(lineas) if not l.startswith("Node.js")), "")
 
 
+def _sin_punto_cero(v: Any) -> Any:
+    """4.0 y 4 son el mismo número: el navegador devuelve «4» y la huella tiene que dar igual."""
+    if isinstance(v, dict):
+        return {k: _sin_punto_cero(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_sin_punto_cero(x) for x in v]
+    return int(v) if isinstance(v, float) and v.is_integer() else v
+
+
 def nombre_mp4(run_id: str, guion: dict) -> str:
     """Nombre del MP4 de este guion: el mismo guion (antes de preparar las fotos) da el mismo archivo."""
-    firma = VERSION_RENDER + json.dumps(guion, sort_keys=True, ensure_ascii=False)
+    firma = VERSION_RENDER + json.dumps(_sin_punto_cero(guion), sort_keys=True, ensure_ascii=False)
     return NOMBRE_MP4.format(run=run_id, huella=hashlib.sha256(firma.encode()).hexdigest()[:12])
 
 

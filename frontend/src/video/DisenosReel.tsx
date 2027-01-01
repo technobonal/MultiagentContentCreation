@@ -11,7 +11,7 @@ import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { Estilo, Guion } from "@video/guion";
 import type { Estado } from "../timeline/types.ts";
 import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
-import { conFotos, type FotosReel } from "./reelAPedido.ts";
+import { conFotos, type FotosReel, type NombrePieza } from "./reelAPedido.ts";
 
 const VistaDiseno = lazy(() => import("./VistaDiseno.tsx"));
 
@@ -29,7 +29,7 @@ function Vista({ estilo, guion, quieto }: { estilo: Estilo; guion: Guion | null 
 
 export function DisenosReel({ estado, nombre, combinan, elegido, fotos, onElegir, children }: {
   estado: Estado;
-  nombre: "póster" | "carrusel";
+  nombre: NombrePieza;
   combinan: readonly Estilo[];
   elegido: Estilo;
   fotos: FotosReel | undefined; // las de la elección actual (sin definir = las de la pieza)

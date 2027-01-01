@@ -10,6 +10,7 @@ import { ultimoEvento } from "../lienzo/fase.ts";
 import type { AccionEnMesa } from "./director.ts";
 import { finDeEscritura } from "./laser.ts";
 import { conFirma, conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
+import { conMusica, pistaElegida } from "./musica.ts";
 
 const ESTILO_POR_DEFECTO: Estilo = "tipografia_cinetica";
 
@@ -24,6 +25,12 @@ export function reelArmandose(estado: Estado): Guion {
   if (guion) return conLetra(guion, estado); // la letra elegida, igual que en el MP4
   const fuente = estado.run?.fuente.atribucion;
   return conFirma({ estilo, formato: "reel_9x16", marca: "Fidalia", atribucion: fuente ? `Fuente: ${fuente}` : "", escenas: [] }, estado);
+}
+
+/** RV8 · El Reel aprobado, listo para dejarlo puesto: el mismo que se vio, con su música (la pedida o la del diseño). */
+export function reelAprobado(estado: Estado): Guion {
+  const reel = reelArmandose(estado);
+  return conMusica(reel, pistaElegida(estado.run?.reel_pista, reel.estilo));
 }
 
 /** ¿Ya está entero para verlo y aprobarlo? (el equipo terminó y pidió la aprobación). */
@@ -117,11 +124,13 @@ export const tituloDelSello = (estado: Estado): string =>
 const plano = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /**
- * ¿La afirmación verificada es de esta escena? Con «Reel» solo, slide = escena. RV3i: en el Reel de un póster o un
+ * ¿La afirmación verificada es de esta escena? Con «Reel» solo, slide = escena (RV8: mientras esa escena diga lo de su slide;
+ * el Director puede armarlo de nuevo en otro orden). RV3i: en el Reel de un póster o un
  * carrusel no coinciden (el póster entero es el slide 1), así que decide el texto; sin parecido, no hay sello.
  */
 function esDeLaEscena(estado: Estado, afirmacion: { slide: number | null; afirmacion: string }, n: number, escena: string | undefined): boolean {
-  if (escena === undefined || estado.run?.reel === "principal") return afirmacion.slide === n;
+  const enSuLugar = () => Object.values(estado.lienzo.textos[n] ?? {}).some((t) => plano(t ?? "") === plano(escena ?? ""));
+  if (escena === undefined || (estado.run?.reel === "principal" && enSuLugar())) return afirmacion.slide === n;
   const [a, e] = [plano(afirmacion.afirmacion), plano(escena)];
   return a !== "" && e !== "" && (` ${a} `.includes(` ${e} `) || ` ${e} `.includes(` ${a} `));
 }

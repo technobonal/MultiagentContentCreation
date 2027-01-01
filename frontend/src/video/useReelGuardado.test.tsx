@@ -3,10 +3,12 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Guion } from "@video/guion";
+import { crearEstadoInicial } from "../timeline/reducer.ts";
+import type { Estado } from "../timeline/types.ts";
 import type { AjustesRun } from "../lienzo/ajustesRun.ts";
 import type { PedidoReel } from "./reelAPedido.ts";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
-import { claveReel, paraGuardarReel, reelGuardado, useReelGuardado } from "./useReelGuardado.ts";
+import { claveReel, paraGuardarReel, reelDeFabrica, reelGuardado, useReelGuardado } from "./useReelGuardado.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -39,6 +41,22 @@ describe("el Reel guardado con la pieza", () => {
   });
 });
 
+describe("reelDeFabrica (RV8)", () => {
+  const textos = { 1: { titulo: "Eventos de Scrum" }, 2: { cuerpo: "El Daily dura 15 minutos." }, 3: { cuerpo: "La Review mira el producto." }, 4: { cta: "Guárdalo" } };
+  const run = { idioma_salida: "es", fuente: { atribucion: "Guía" }, reel: "principal", reel_estilo: "zine", reel_pista: "drama", reel_efecto: "neon" };
+  const aprobado = { ...crearEstadoInicial(), run, lienzo: { fondos: {}, imagenes: {}, textos } } as unknown as Estado;
+  it("es el Reel que se aprobó, con el estilo, la música y la letra que se pidieron", () => {
+    const r = reelDeFabrica(aprobado, {})!;
+    expect(r.pedido).toEqual({ estilo: "zine", pista: "drama", efecto: "neon" });
+    expect(r.guion.musica).toEqual({ pista: "drama" });
+    expect(r.guion.escenas.map((e) => e.texto)).toEqual(["Eventos de Scrum", "El Daily dura 15 minutos.", "La Review mira el producto.", "Guárdalo"]);
+  });
+  it("manda la letra que se cambió después, y sin textos no hay nada que mostrar", () => {
+    expect(reelDeFabrica(aprobado, { reel: { efecto: "lava" } })!.pedido.efecto).toBe("lava");
+    expect(reelDeFabrica({ ...aprobado, lienzo: { fondos: {}, imagenes: {}, textos: {} } } as unknown as Estado, {})).toBeNull();
+  });
+});
+
 describe("useReelGuardado", () => {
   const recuperar = vi.fn(), volverAlAutomatico = vi.fn(), alRecuperar = vi.fn();
   const llamar = vi.fn(async (_u: string, _i?: RequestInit) => new Response("{}"));
@@ -46,7 +64,7 @@ describe("useReelGuardado", () => {
   let raiz = createRoot(caja);
   const estudio = (guion: Guion | null, fase = "listo") =>
     ({ guion, delDirector: guion !== null, problemas: [], director: { fase }, recuperar, volverAlAutomatico }) as unknown as EstudioVideo;
-  function Prueba(p: { ajustes: AjustesRun | null; video: EstudioVideo; pedido: PedidoReel | null; sinTocar?: boolean; titulo?: string }) {
+  function Prueba(p: { ajustes: AjustesRun | null; video: EstudioVideo; pedido: PedidoReel | null; sinTocar?: boolean; titulo?: string; deFabrica?: { guion: Guion; pedido: PedidoReel } | null }) {
     return <p>{useReelGuardado({ runId: "run_1", sinTocar: false, alRecuperar, textosPieza: { 1: { titulo: p.titulo ?? "Eventos de Scrum" } }, ...p })}</p>;
   }
   const mostrar = (p: Parameters<typeof Prueba>[0]) => act(async () => raiz.render(<Prueba {...p} />));
@@ -72,6 +90,19 @@ describe("useReelGuardado", () => {
     await mostrar({ ajustes: GUARDADO, video: estudio(GUION), pedido: PEDIDO });
     await pasar();
     expect(llamar).not.toHaveBeenCalled();
+  });
+
+  it("sin uno guardado muestra el de fábrica, sin guardar nada; si hay guardado, manda ese", async () => {
+    const deFabrica = { guion: { ...GUION, atribucion: "Fuente: otra" } as Guion, pedido: PEDIDO };
+    await mostrar({ ajustes: {}, video: estudio(null, "inactivo"), pedido: null, sinTocar: true, deFabrica });
+    expect(recuperar).toHaveBeenCalledWith(deFabrica.guion);
+    await mostrar({ ajustes: {}, video: estudio(deFabrica.guion), pedido: PEDIDO, deFabrica });
+    await pasar();
+    expect(llamar).not.toHaveBeenCalled();
+    act(() => raiz.unmount());
+    raiz = createRoot(caja);
+    await mostrar({ ajustes: GUARDADO, video: estudio(null, "inactivo"), pedido: null, sinTocar: true, deFabrica });
+    expect(recuperar).toHaveBeenLastCalledWith(GUION);
   });
 
   it("se guarda recién cuando el Director termina, y una sola vez", async () => {

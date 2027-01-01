@@ -160,7 +160,7 @@ export function PanelDescarga({
       <h2 id="titulo-descarga">Descargar para publicar</h2>
       <p className="panel-descarga-ayuda">
         {reelSolo
-          ? "Tu Reel se hace solo: descárgalo y súbelo a Instagram, TikTok o YouTube Shorts."
+          ? "Descarga tu Reel y súbelo a Instagram, TikTok o YouTube Shorts."
           : poster
           ? "Elige qué vas a hacer con el póster: publicarlo, compartirlo o imprimirlo."
           : "Elige dónde lo vas a subir: el archivo sale con el formato que pide esa red."}

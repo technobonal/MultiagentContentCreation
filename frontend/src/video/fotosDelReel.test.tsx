@@ -18,7 +18,7 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
   caja = document.body.appendChild(document.createElement("div"));
   raiz = createRoot(caja);
-  await act(async () => raiz.render(<ElegirReel runId="run_1" estado={poster} poster inicial={null} onArmar={() => undefined} />));
+  await act(async () => raiz.render(<ElegirReel runId="run_1" estado={poster} nombre="póster" inicial={null} onArmar={() => undefined} />));
 });
 afterEach(async () => {
   await act(async () => raiz.unmount());

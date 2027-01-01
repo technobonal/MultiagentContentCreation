@@ -7,7 +7,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { Guion } from "@video/guion";
 import { guardarAjuste, type AjustesRun, type ReelArmado } from "../lienzo/ajustesRun.ts";
+import type { Estado } from "../timeline/types.ts";
 import { letraGuardada, type PedidoReel } from "./reelAPedido.ts";
+import { reelAprobado } from "./reelEnVivo.ts";
 import { conTextosNuevos, type TextosPieza } from "./textosDelReel.ts";
 import { problemasDe, type EstudioVideo } from "./useEstudioVideo.ts";
 
@@ -26,6 +28,15 @@ export function reelGuardado(ajustes: AjustesRun | null): { guion: Guion; pedido
   return { guion, pedido: { estilo: guion.estilo, pista, ...letraGuardada(ajustes), ...(eleccion ? { eleccion } : {}), ...(fotos ? { fotos } : {}) } };
 }
 
+/** RV8 · «Reel» solo sin uno guardado (piezas de antes, o el servidor se reinició): el que se aprobó. null si no se puede mostrar. */
+export function reelDeFabrica(estado: Estado, ajustes: AjustesRun | null): { guion: Guion; pedido: PedidoReel } | null {
+  const guion = reelAprobado(estado);
+  if (guion.escenas.length === 0 || problemasDe(guion).length > 0) return null;
+  const { reel_efecto: efecto, reel_efecto_en: efectoEn, reel_pista: pista } = estado.run ?? {};
+  const letra = letraGuardada(ajustes) ?? { ...(efecto ? { efecto } : {}), ...(efectoEn ? { efectoEn: [...efectoEn] } : {}) };
+  return { guion, pedido: { estilo: guion.estilo, pista: pista ?? null, ...letra } };
+}
+
 /** Lo que distingue a un Reel de otro: si no cambia, no se vuelve a guardar (abrir la pieza no escribe nada). */
 export const claveReel = ({ guion, pista, eleccion, fotos }: ReelArmado): string =>
   JSON.stringify([guion.estilo, guion.escenas, guion.musica?.pista ?? null, pista, eleccion ?? null, fotos ?? null]);
@@ -33,13 +44,14 @@ export const claveReel = ({ guion, pista, eleccion, fotos }: ReelArmado): string
 const ESPERA_MS = 300; // elegir la música o el estilo de a varios toques guarda una sola vez
 
 /** Devuelve por qué no se pudo guardar, o null. `sinTocar`: la persona todavía no empezó otro Reel en esta pestaña. */
-export function useReelGuardado({ runId, ajustes, textosPieza, video, pedido, sinTocar, alRecuperar }: {
+export function useReelGuardado({ runId, ajustes, textosPieza, video, pedido, sinTocar, deFabrica = null, alRecuperar }: {
   runId: string;
   ajustes: AjustesRun | null; // null mientras se leen
   textosPieza: TextosPieza; // los de la pieza, con las correcciones puestas
   video: EstudioVideo;
   pedido: PedidoReel | null; // null = no hay un Reel armado
   sinTocar: boolean;
+  deFabrica?: { guion: Guion; pedido: PedidoReel } | null; // el que se muestra si no hay uno guardado (RV8)
   alRecuperar: (pedido: PedidoReel) => void;
 }): string | null {
   const [error, setError] = useState<string | null>(null);
@@ -56,9 +68,9 @@ export function useReelGuardado({ runId, ajustes, textosPieza, video, pedido, si
     const antes = piezaAntes.current;
     piezaAntes.current = textosPieza;
     if (primera && sinTocar) {
-      const guardado = reelGuardado(ajustes);
+      const guardado = reelGuardado(ajustes) ?? deFabrica;
       if (!guardado) return;
-      clave.current = claveReel(ajustes!.reel_armado!);
+      clave.current = claveReel(paraGuardarReel(guardado.guion, guardado.pedido)); // mostrarlo no guarda nada
       video.recuperar(guardado.guion);
       alRecuperar(guardado.pedido);
     } else if (cambio) {

@@ -5,6 +5,7 @@ en `ajustes.reel_armado` (no es un evento: la pieza ya está cerrada) con lo nec
   {"guion": {...}, "pista": "<id>" | null, "eleccion"?: {origen, porSlide, sobrePdf, licencia}, "fotos"?: {"1": {src, alt}}}
 Pasa por la misma revisión que el MP4: solo textos aprobados y fotos de este run. La letra va aparte (`ajustes.reel`).
 Al corregir un texto de la pieza se olvida: diría lo de antes.
+RV8: con «Reel» solo ya viene uno armado (el que la persona aprobó, `dejar_armado`) y se cambia igual que los otros.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from app.render.exportar import motivo_no_exportable
 from app.runs.ajustes import AjusteInvalido, textos_finales
 from app.runs.fotos_reel_pedido import MAX_ESCENAS_CON_FOTO
 from app.video.guion import pistas_de_la_biblioteca
-from app.video.reel_auto import con_firma, es_reel_principal
+from app.video.reel_auto import con_firma, es_reel_principal, guion_aprobado
 from app.video.render import RenderError, preparar_guion, referencia_de_imagen
 
 CLAVE = "reel_armado"
@@ -38,8 +39,6 @@ def _eleccion(v: Any) -> bool:
 
 def validar_reel_armado(crudo: Any, ejecucion: Any) -> dict:
     """El Reel armado, limpio para guardar. 409 si la pieza no lo admite; 422 si no vale."""
-    if es_reel_principal(ejecucion.entrada):
-        raise AjusteInvalido(["El Reel de esta pieza lo hace el servidor."], 409)
     if motivo := motivo_no_exportable(ejecucion.eventos):
         raise AjusteInvalido([motivo], 409)
     if not isinstance(crudo, dict) or not {"guion"} <= set(crudo) <= {"guion", "pista", "eleccion", "fotos"}:
@@ -62,6 +61,16 @@ def validar_reel_armado(crudo: Any, ejecucion: Any) -> dict:
     except RenderError as exc:
         raise AjusteInvalido(exc.motivos) from exc
     return {"guion": guion, "pista": pista, **{k: crudo[k] for k in ("eleccion", "fotos") if crudo.get(k) is not None}}
+
+
+def dejar_armado(ejecucion: Any) -> bool:
+    """RV8 · «Reel» solo recién aprobado: su Reel queda puesto como si la persona lo hubiera armado. Es el mismo guion que
+    renderiza el servidor, así el MP4 ya hecho se baja al instante. False si no hay nada que poner."""
+    if (not es_reel_principal(ejecucion.entrada) or CLAVE in ejecucion.ajustes or motivo_no_exportable(ejecucion.eventos)
+            or (guion := guion_aprobado(ejecucion)) is None):
+        return False
+    ejecucion.ajustes = {**ejecucion.ajustes, CLAVE: {"guion": guion, "pista": (guion.get("musica") or {}).get("pista")}}
+    return True
 
 
 def fotos_en_uso(ejecucion: Any) -> set[str]:

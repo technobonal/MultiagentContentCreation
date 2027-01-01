@@ -73,7 +73,25 @@ def test_el_endpoint_guarda_sin_tocar_los_eventos_y_suelta_el_reel_viejo(registr
             r = await c.put(url, json={"textos": [_c("")]})
             assert r.status_code == 422 and r.json()["motivos"]
             assert ej.ajustes["textos"] == [_c("Desde el Mall")]
-            ej.entrada["video"] = {"estilo": "zine", "principal": True}
-            assert (await c.put(url, json={"textos": [_c("Hola")]})).status_code == 422
+
+    asyncio.run(escenario())
+
+
+def test_las_escenas_de_un_reel_solo_tambien_se_corrigen_con_su_propio_limite(registro):  # noqa: F811
+    def escena(slide, campo, texto):
+        return {"tipo": "escribir_texto", "slide": slide, "payload": {"campo": campo, "texto": texto}}
+
+    async def escenario():
+        ej = registro.crear(hacer_entrada(), SimpleNamespace(), "real")
+        ej.entrada["video"] = {"estilo": "zine", "principal": True}
+        ej.eventos = [escena(1, "titulo", "Scrum"), escena(2, "cuerpo", "Dura 15 min"), escena(3, "cta", "Guárdalo"),
+                      {"tipo": "run_finalizada", "slide": None, "payload": {"estado_final": "aprobada"}}]
+        url = f"/api/runs/{ej.run_id}/ajustes"
+        async with cliente_http() as c:
+            nuevo = {"slide": 2, "campo": "cuerpo", "texto": "El Daily dura 15 minutos"}
+            r = await c.put(url, json={"textos": [nuevo]})
+            assert (r.status_code, r.json()["textos"]) == (200, [nuevo])
+            for malo in ({"slide": 3, "campo": "cta", "texto": "x" * 81}, {"slide": 9, "campo": "cuerpo", "texto": "x"}):
+                assert (await c.put(url, json={"textos": [malo]})).status_code == 422
 
     asyncio.run(escenario())

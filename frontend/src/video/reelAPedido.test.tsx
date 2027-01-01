@@ -31,7 +31,7 @@ describe("conPedido (RV3i)", () => {
 
 describe("ElegirReel (RV3i)", () => {
   it("muestra los diez diseños, con el que combina ya a la vista y listo para armar", () => {
-    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} poster inicial={null} onArmar={() => undefined} />);
+    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} nombre="póster" inicial={null} onArmar={() => undefined} />);
     for (const f of CATALOGO_ESTILOS) expect(html).toContain(`estilo-reel-muestra--${f.id}`);
     expect(html.match(/diseno-reel--elegido/g)).toHaveLength(1);
     expect(html).not.toMatch(/boton-play" disabled=""/);
@@ -39,7 +39,7 @@ describe("ElegirReel (RV3i)", () => {
   });
 
   it("al volver, recuerda lo elegido", () => {
-    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} poster inicial={{ estilo: "zine", pista: null }} onArmar={() => undefined} />);
+    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} nombre="póster" inicial={{ estilo: "zine", pista: null }} onArmar={() => undefined} />);
     expect(html).toContain("Collage punk"); // la descripción, solo la del elegido
     expect(html).not.toContain("Manga de acción");
   });
@@ -72,7 +72,7 @@ describe("el Reel arranca como la pieza (RV3j)", () => {
   const conFoto = poster({ runId: "run_1", lienzo: { fondos: {}, textos: {}, imagenes }, plantilla: { plantilla_id: "poster_evento_collage_4x5", efecto: "neon" } });
 
   it("marca lo que combina y la foto del póster; la letra y la música quedan para después", () => {
-    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={conFoto} poster inicial={null} onArmar={() => undefined} />);
+    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={conFoto} nombre="póster" inicial={null} onArmar={() => undefined} />);
     expect(html).toContain("Combina con tu póster");
     expect(html).not.toContain("Letras con efecto");
     expect(html).toContain("Las letras y la música las cambias después");
@@ -82,7 +82,7 @@ describe("el Reel arranca como la pieza (RV3j)", () => {
 
   it("sin foto en la pieza, la línea de fotos lo dice y queda cerrada", () => {
     expect(fotosDeLaPieza(poster())).toEqual([]);
-    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} poster inicial={null} onArmar={() => undefined} />);
+    const html = renderToStaticMarkup(<ElegirReel runId="run_1" estado={poster()} nombre="póster" inicial={null} onArmar={() => undefined} />);
     expect(html).toContain("Sin fotos");
     expect(html).toContain("Cambiar ›");
     expect(html).not.toContain("Tu póster no tiene fotos"); // está en las opciones, que se abren con «Cambiar»
@@ -174,7 +174,7 @@ describe("la letra del Reel guardada con la pieza", () => {
 
 describe("RV4: Carrusel + Reel, se elige antes de armarlo", () => {
   const html = (run: object, onVolver?: () => void) => renderToStaticMarkup(
-    <ElegirReel runId="run_1" estado={{ ...poster(), run: { ...RUN, ...run } } as unknown as Estado} poster={false} inicial={null} onArmar={() => undefined} onVolver={onVolver} />);
+    <ElegirReel runId="run_1" estado={{ ...poster(), run: { ...RUN, ...run } } as unknown as Estado} nombre="carrusel" inicial={null} onArmar={() => undefined} onVolver={onVolver} />);
 
   it("viene marcado lo del formulario y ya se puede armar", () => {
     const h = html({ reel: "extra", reel_estilo: "zine" });
@@ -199,5 +199,10 @@ describe("DescargaDelReel", () => {
     expect(html).toContain("width:40%");
     expect(html).toContain("disabled");
     expect(ver({ fase: "error", motivos: ["Sin lugar."] })).toContain("Sin lugar.");
+  });
+  it("si el Reel todavía no está, lo dice y no se puede pedir (RV8)", () => {
+    const html = renderToStaticMarkup(<DescargaDelReel video={{ mp4: { fase: "inactivo" }, descargarMp4: () => undefined } as never} espera="Se está armando…" />);
+    expect(html).toContain("Se está armando…");
+    expect(html).toContain("disabled");
   });
 });

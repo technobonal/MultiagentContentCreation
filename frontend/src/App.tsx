@@ -52,17 +52,16 @@ import { useReproductor } from "./lienzo/useReproductor.ts";
 import { crearFuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
 import { AvisoVersion } from "./lienzo/AvisoVersion.tsx";
 import { ReporteImpresion } from "./lienzo/ReporteImpresion.tsx";
-import { EscenarioReel } from "./video/EscenarioReel.tsx";
 import { Estreno, mereceEstreno } from "./lienzo/Estreno.tsx";
 import { PanelDescarga } from "./lienzo/PanelDescarga.tsx";
-import { EquipoVideo, EscenarioVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
+import { EquipoVideo, SelectorPieza, videoDisponible, type Pieza } from "./video/PanelVideo.tsx";
 import { useEstudioVideo } from "./video/useEstudioVideo.ts";
 import { DescargaDelReel, ReelAPedido } from "./video/ReelAPedido.tsx";
 import { camposDelReel } from "./video/textosDelReel.ts";
-import { useReelGuardado } from "./video/useReelGuardado.ts";
+import { reelDeFabrica, reelGuardado, useReelGuardado } from "./video/useReelGuardado.ts";
 import { LetrasDelReel } from "./generar/PasoVideo.tsx";
 import { GRABACION_EJEMPLO, TarjetaEjemplo } from "./generar/Ejemplo.tsx";
-import { conLetraReel, conPedido, letraGuardada, paraGuardar, type EtapaReel, type LetraReel, type PedidoReel } from "./video/reelAPedido.ts";
+import { conLetraReel, conPedido, letraGuardada, paraGuardar, type EtapaReel, type LetraReel, type NombrePieza, type PedidoReel } from "./video/reelAPedido.ts";
 
 import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
@@ -495,17 +494,17 @@ function PantallaServidor({
   const [etapaElegida, setEtapaReel] = useState<EtapaReel | null>(null);
   const [pedidoReel, setPedidoReel] = useState<PedidoReel | null>(null);
   const reelAPedido = etapaElegida !== null;
-  const etapaReel: EtapaReel | null = etapaElegida ?? (pidioReel && !reelSolo ? "elegir" : null);
+  // RV8: «Reel» solo abre con el Reel aprobado ya puesto. Si no se puede mostrar, se elige otro; null = todavía se está leyendo.
+  const deFabrica = useMemo(() => (reelSolo && conVideo ? reelDeFabrica(estado, retoques.ajustes) : null), [reelSolo, conVideo, estado, retoques.ajustes]);
+  const sinReelPuesto = retoques.ajustes !== null && deFabrica === null && reelGuardado(retoques.ajustes) === null;
+  const etapaReel: EtapaReel | null = etapaElegida ?? (pidioReel && (!reelSolo || (conVideo && sinReelPuesto)) ? "elegir" : null);
+  const nombrePieza: NombrePieza = reelSolo ? "Reel" : esPoster(estado) ? "póster" : "carrusel";
   const conPestanas = conVideo && !reelSolo && (pidioReel || reelAPedido);
   const pieza: Pieza = conVideo ? (piezaElegida ?? (reelSolo ? "video" : "carrusel")) : "carrusel";
-  // «Armarlo con el Director» (solo si el Reel automático falló): el escenario pasa al estudio y el equipo muestra al Director (si no, su consigna
-  // «Tocá "Que el Director lo arme"» confundía: el Reel ya se hizo solo).
-  const [editarReel, setEditarReel] = useState(false);
   // RV1: con «Reel» solo, la aprobación aparece recién cuando el Reel terminó de armarse y se estrenó.
   const [reelEstrenado, setReelEstrenado] = useState(false);
   useEffect(() => setReelEstrenado(false), [runId]);
   const aprobacionEnEspera = reelSolo && !conVideo && estado.revision !== null && !reelEstrenado;
-  const verReel = pieza === "video" && reelSolo && !editarReel;
   // Las letras del Reel que se cambian mirándolo; con un Reel a pedido viven en su pedido (así «Elegir otro estilo» las recuerda).
   const [letraReel, setLetraReel] = useState<LetraReel | null>(null);
   useEffect(() => setLetraReel(null), [runId]);
@@ -520,12 +519,12 @@ function PantallaServidor({
     () => (pedidoReel ? conPedido(estado, pedidoReel) : conLetraReel(estado, letraDelReel)),
     [estado, pedidoReel, letraDelReel],
   );
-  // Al elegir, el formulario ya trae las letras; mientras se arma o si se mira el MP4 terminado, no hay qué cambiar.
-  const conLetrasReel = pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estrenado");
+  // Al elegir, el formulario ya trae las letras; mientras se arma, no hay qué cambiar.
+  const conLetrasReel = pieza === "video" && etapaReel === "estrenado";
   const video = useEstudioVideo(estadoVideo, runId, pedidoReel?.fotos);
   // RV5: el Reel armado se guarda con la pieza; al abrirla de nuevo está como quedó.
   const errorAlGuardar = useReelGuardado({
-    runId, ajustes: retoques.ajustes, textosPieza: estado.lienzo.textos, video, pedido: pedidoReel, sinTocar: etapaElegida === null && !reelSolo,
+    runId, ajustes: retoques.ajustes, textosPieza: estado.lienzo.textos, video, pedido: pedidoReel, sinTocar: etapaElegida === null, deFabrica,
     alRecuperar: (pedido) => {
       setPedidoReel(pedido);
       setEtapaReel("estrenado");
@@ -622,20 +621,8 @@ function PantallaServidor({
           <Suspense fallback={<p className="panel-video-ayuda">Preparando tu Reel…</p>}>
             <ReelEnVivo estado={estado} onEstreno={setReelEstrenado} />
           </Suspense>
-        ) : pieza !== "video" ? undefined : reelSolo ? (
-          <EscenarioReel
-            runId={runId}
-            estudio={<EscenarioVideo video={video} />}
-            editar={editarReel}
-            setEditar={setEditarReel}
-            repeticion={
-              <Suspense fallback={<p className="panel-video-ayuda">Preparando la repetición…</p>}>
-                <ReelEnVivo estado={estado} />
-              </Suspense>
-            }
-          />
-        ) : etapaReel !== null ? (
-          <ReelAPedido runId={runId} estado={estadoVideo} video={video} poster={esPoster(estado)} pedido={pedidoReel} etapa={etapaReel} irA={setEtapaReel} onArmar={armarReel} pausa={pausaReel}
+        ) : pieza !== "video" ? undefined : etapaReel !== null ? (
+          <ReelAPedido runId={runId} estado={estadoVideo} video={video} nombre={nombrePieza} conRepeticion={reelSolo} pedido={pedidoReel} etapa={etapaReel} irA={setEtapaReel} onArmar={armarReel} pausa={pausaReel}
             musica={pedidoReel && (
               <Suspense fallback={null}>
                 <MusicaDelReel
@@ -651,10 +638,10 @@ function PantallaServidor({
             )}
           />
         ) : (
-          <EscenarioVideo video={video} />
+          <p className="panel-video-ayuda" role="status">Preparando tu Reel…</p>
         )
       }
-      equipo={pieza === "video" && !verReel && (etapaReel === null || (etapaReel === "armar" && video.director.fase !== "inactivo")) ? <EquipoVideo video={video} /> : undefined}
+      equipo={pieza === "video" && etapaReel === "armar" && video.director.fase !== "inactivo" ? <EquipoVideo video={video} /> : undefined}
       ajusteReel={conLetrasReel ? (
         <>
           {etapaReel === "estrenado" && pedidoReel && video.guion && (
@@ -664,7 +651,7 @@ function PantallaServidor({
               slide={null}
               onVerSlide={() => undefined}
               onGuardar={retoques.corregir}
-              delReel={{ campos: camposDelReel(video.guion, estado.lienzo.textos), pieza: esPoster(estado) ? "póster" : "carrusel" }}
+              delReel={{ campos: camposDelReel(video.guion, estado.lienzo.textos), pieza: nombrePieza === "Reel" ? null : nombrePieza }}
             />
           )}
           <LetrasDelReel
@@ -697,7 +684,14 @@ function PantallaServidor({
             runId={runId}
             reelPedido={pidioReel}
             reelArmado={pedidoReel !== null}
-            reelALaVista={pieza === "video" && etapaReel === "estrenado" && pedidoReel ? <DescargaDelReel video={video} /> : undefined}
+            reelALaVista={
+              reelSolo ? (
+                <DescargaDelReel
+                  video={video}
+                  espera={etapaReel === "armar" ? "Se está armando…" : pedidoReel ? undefined : etapaReel === "elegir" ? "Primero elige el diseño" : "Preparando…"}
+                />
+              ) : pieza === "video" && etapaReel === "estrenado" && pedidoReel ? <DescargaDelReel video={video} /> : undefined
+            }
             alHacerReel={
               conVideo && !reelSolo && pieza !== "video"
                 ? () => {

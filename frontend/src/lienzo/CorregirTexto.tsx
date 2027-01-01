@@ -24,7 +24,7 @@ export function CorregirTexto({
   onVerSlide: (slide: number) => void;
   onGuardar: (textos: readonly EdicionEnviada[]) => Promise<string | null>;
   /** RV6 · Con el Reel a la vista: solo las frases que se leen en él, todas juntas y con el nombre de su escena. */
-  delReel?: { readonly campos: readonly { slide: number; campo: string; nombre: string }[]; readonly pieza: "póster" | "carrusel" };
+  delReel?: { readonly campos: readonly { slide: number; campo: string; nombre: string }[]; readonly pieza: "póster" | "carrusel" | null /* null = «Reel» solo: no hay otra pieza que cambie */ };
 }) {
   const [borradores, setBorradores] = useState<Borradores>({});
   const [guardando, setGuardando] = useState(false);
@@ -54,7 +54,7 @@ export function CorregirTexto({
     );
     setGuardando(false);
     if (error === null) setBorradores({});
-    setAviso(error === null ? { ok: true, texto: delReel ? `Listo: tu Reel y tu ${delReel.pieza} ya tienen el texto nuevo.` : "Listo: tu pieza y la descarga ya tienen el texto nuevo." } : { ok: false, texto: error });
+    setAviso(error === null ? { ok: true, texto: delReel ? (delReel.pieza ? `Listo: tu Reel y tu ${delReel.pieza} ya tienen el texto nuevo.` : "Listo: tu Reel ya tiene el texto nuevo.") : "Listo: tu pieza y la descarga ya tienen el texto nuevo." } : { ok: false, texto: error });
   }
 
   return (
@@ -69,7 +69,7 @@ export function CorregirTexto({
         <div className="submenu-fila">
           <p className="submenu-ayuda">
             {delReel
-              ? `Cambia la frase y guarda: el Reel queda con ella, y también cambia en tu ${delReel.pieza}.`
+              ? `Cambia la frase y guarda: el Reel queda con ella${delReel.pieza ? `, y también cambia en tu ${delReel.pieza}` : ""}.`
               : "Cambia la frase y guarda: se aplica al instante. El diseño y las fotos no se tocan."}
           </p>
           {!delReel && slides.length > 1 && (

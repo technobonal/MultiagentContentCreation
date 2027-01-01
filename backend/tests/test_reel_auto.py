@@ -434,11 +434,12 @@ def test_el_mp4_que_armo_la_persona_queda_en_la_descarga(video):
     assert asyncio.run(reel_auto.recuperar_reel(ej)) is None
 
 
-def test_con_reel_solo_bajar_otro_guion_no_cambia_el_aprobado():
+def test_con_reel_solo_tambien_queda_el_ultimo_que_bajo():
     ej = _ejecucion({"estilo": "poster_plano"})
-    estado, _ = _producir(ej, _Director(), _Render())
+    _producir(ej, _Director(), _Render())
+    (config.VIDEOS_DIR / "run_r" / "otro.mp4").write_bytes(b"mp4")
     asyncio.run(reel_auto.anotar_hecho(ej, _guion("zine"), "otro.mp4", None))
-    assert reel_auto.estado_reel("run_r") is estado
+    assert asyncio.run(reel_auto.recuperar_reel(ej)).url.endswith("otro.mp4")
 
 
 def test_run_iniciada_lleva_la_musica_elegida():

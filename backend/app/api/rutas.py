@@ -30,7 +30,7 @@ from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
 from app.almacen import crear_almacen
 from app.cuentas import carpeta_fuentes, puede_ver
-from app.runs.ajustes import AjusteInvalido, plantilla_del_run, validar_ajustes, validar_letra_reel, validar_textos
+from app.runs.ajustes import AjusteInvalido, ficha_de_reel, plantilla_del_run, validar_ajustes, validar_letra_reel, validar_textos
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.control_dibujo import ControlInvalido, es_repetido, validar_control
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
@@ -48,7 +48,7 @@ from app.runs.orquestador import ejecutar_run
 from app.runs.orquestador_real import ejecutar_run_real
 from app.runs.orquestador_reel import es_reel_solo
 from app.video.reel_auto import finalizar_con_reel, olvidar_reel
-from app.video.reel_guardado import CLAVE as REEL_ARMADO, validar_reel_armado
+from app.video.reel_guardado import CLAVE as REEL_ARMADO, dejar_armado, validar_reel_armado
 from app.runs.registro import EstadoRun, LimiteDeRuns, RegistroRuns, obtener_registro_runs
 from app.runs.relleno import ORIGEN_RELLENO
 from app.version import huella_actual, pagina_actual
@@ -398,6 +398,8 @@ async def ajustes_de_run(run_id: str, request: Request, registro: RegistroRuns =
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
+    if dejar_armado(ejecucion):  # RV8: «Reel» solo abre con el Reel aprobado ya puesto
+        ejecucion.avisar_cambio()
     return ejecucion.ajustes
 
 
@@ -417,9 +419,9 @@ async def cambiar_ajustes(run_id: str, request: Request, registro: RegistroRuns 
     try:
         if isinstance(cuerpo, dict) and set(cuerpo) == {"textos"}:
             if es_reel_solo(ejecucion.entrada):
-                return _rechazo(422, ["Los textos de un Reel no se corrigen desde aquí."])
-            # La ficha del propio run: con letra grande sus límites son más cortos que los del diseño.
-            ficha = getattr(ejecucion.resolucion, "ficha", None) or cargar_fichas().get(plantilla_del_run(ejecucion.eventos))
+                ficha = ficha_de_reel(ejecucion.eventos)
+            else:  # la ficha del propio run: con letra grande sus límites son más cortos que los del diseño
+                ficha = getattr(ejecucion.resolucion, "ficha", None) or cargar_fichas().get(plantilla_del_run(ejecucion.eventos))
             textos = validar_textos(cuerpo["textos"], ejecucion.eventos, ficha or {"slides": []}, ejecucion.ajustes.get("textos") or ())
             nuevos = {"textos": textos}
             if textos != (ejecucion.ajustes.get("textos") or []):

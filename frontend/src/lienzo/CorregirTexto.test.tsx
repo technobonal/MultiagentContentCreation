@@ -93,6 +93,11 @@ describe("CorregirTexto", () => {
     expect([...contenedor.querySelectorAll("label")].map((l) => l.textContent)).toEqual(["1 · PortadaVive cerca", "2 · DatoA 15 minutos desde el distrito."]);
     expect(contenedor.querySelector(".segmentos")).toBeNull();
     expect(contenedor.textContent).toContain("también cambia en tu carrusel");
+    // RV8: con «Reel» solo no hay otra pieza que nombrar.
+    await act(async () =>
+      raiz!.render(<CorregirTexto aprobado={estado} corregidos={[]} slide={null} onVerSlide={() => {}} onGuardar={async () => null} delReel={{ ...delReel, pieza: null }} />));
+    expect(contenedor.textContent).toContain("el Reel queda con ella.");
+    expect(contenedor.textContent).not.toContain("también cambia");
   });
 
   it("se puede volver al texto original, y un texto vacío no se guarda", async () => {

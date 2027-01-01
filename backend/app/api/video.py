@@ -239,10 +239,13 @@ async def _flujo_render(guion: dict, salida, url: str, anotar) -> AsyncIterator[
     async def trabajar() -> None:
         try:
             async with TURNO_RENDER:
-                cola.put_nowait({"tipo": "progreso", "pct": 0})
-                temporal = salida.with_suffix(".parcial.mp4")
-                avisos = await renderizar(guion, temporal, lambda pct: cola.put_nowait({"tipo": "progreso", "pct": pct}))
-                await publicar_mp4(temporal, salida, avisos)
+                if hecho := await ya_renderizado(salida.parent.name, salida.name):
+                    avisos = leer_avisos(hecho)  # RV8: lo terminó el servidor mientras esperaba el turno
+                else:
+                    cola.put_nowait({"tipo": "progreso", "pct": 0})
+                    temporal = salida.with_suffix(".parcial.mp4")
+                    avisos = await renderizar(guion, temporal, lambda pct: cola.put_nowait({"tipo": "progreso", "pct": pct}))
+                    await publicar_mp4(temporal, salida, avisos)
             cuando = await vence(salida.parent.name, salida.name)
             await anotar(cuando)
             cola.put_nowait({"tipo": "listo", "url": url, "avisos": avisos, "vence": cuando})
