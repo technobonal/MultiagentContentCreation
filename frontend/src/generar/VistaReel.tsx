@@ -3,13 +3,12 @@
  * (4 escenas) en el estilo y con la música elegidos. Cambia al instante al tocar otro estilo o pista.
  *
  * Mismo panel que la vista previa de la plantilla (`VistaPrevia.tsx`): en celular arranca plegado. Se carga aparte
- * (Remotion pesa): solo lo baja quien eligió Reel. Arranca sin sonido (los navegadores bloquean el audio sin un toque)
- * y, con «reducir movimiento», quieto en la primera escena: el ▶ queda a mano.
+ * (Remotion pesa): solo lo baja quien eligió Reel. Queda quieto en la portada hasta que la
+ * persona toca ▶.
  */
-import { Player } from "@remotion/player";
-import { ALTO, ANCHO, duracionTotal, FPS } from "@video/guion";
-import { Video } from "@video/Video";
+import { ALTO, ANCHO } from "@video/guion";
 import { useMemo, useState } from "react";
+import { ReproductorReel } from "../video/ReproductorReel.tsx";
 import type { EstiloVideo, Idioma, PedidoVideo } from "./api.ts";
 import { reelDeEjemplo } from "./reelDeEjemplo.ts";
 
@@ -24,9 +23,6 @@ interface Props {
 }
 
 const SIN_FOTOS: readonly (string | null)[] = [];
-
-const reducirMovimiento = () =>
-  typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function VistaReel({ estilo, pista, idioma, atribucion, fotos = SIN_FOTOS, efecto, efectoEn }: Props) {
   const [abiertaMovil, setAbiertaMovil] = useState(false);
@@ -52,22 +48,8 @@ export default function VistaReel({ estilo, pista, idioma, atribucion, fotos = S
           Vista previa · Reel 9:16
         </span>
         <div className="vista-previa-marco vista-previa-reel" style={{ aspectRatio: `${ANCHO} / ${ALTO}` }}>
-          <Player
-            // Otro estilo = otra composición: se remonta para arrancar desde la primera escena.
-            key={estilo}
-            component={Video}
-            inputProps={{ guion }}
-            compositionWidth={ANCHO}
-            compositionHeight={ALTO}
-            durationInFrames={duracionTotal(guion)}
-            fps={FPS}
-            controls
-            loop
-            autoPlay={!reducirMovimiento()}
-            initiallyMuted
-            acknowledgeRemotionLicense
-            style={{ width: "100%", height: "100%" }}
-          />
+          {/* Otro estilo = otra composición: se monta de nuevo, quieto en su portada. */}
+          <ReproductorReel key={estilo} guion={guion} />
         </div>
         <p className="vista-previa-pie">
           Reel · {guion.escenas.length} escenas · <em>texto de ejemplo</em>

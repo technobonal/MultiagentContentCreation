@@ -3,7 +3,7 @@
  * 2027-01-01).
  *
  * Design thinking: una sola decisión. Cada diseño se ve con el título y las fotos de la pieza (no un dibujo de muestra);
- * tocarlo lo pone en grande y en movimiento. El nombre y la descripción salen solo del elegido: diez a la vez cansaban.
+ * tocarlo lo pone en grande, con su ▶ para verlo en movimiento. El nombre y la descripción salen solo del elegido: diez a la vez cansaban.
  * La letra y la música no están acá: se cambian después, con el Reel armado al lado.
  */
 import { lazy, Suspense, useMemo, type ReactNode } from "react";
@@ -47,9 +47,9 @@ export function DisenosReel({ estado, nombre, combinan, elegido, fotos, onElegir
   const ficha = fichas.find((f) => f.id === elegido)!;
   return (
     <div className="disenos-reel">
-      {/* La clave lo arranca desde la portada al cambiar de diseño. */}
+      {/* La clave lo deja quieto en su portada al cambiar de diseño: se mueve al tocar ▶. */}
       <div className="disenos-reel-marco">
-        <div key={elegido} className="disenos-reel-vista" aria-hidden="true">
+        <div key={elegido} className="disenos-reel-vista">
           <Vista estilo={elegido} guion={guiones.get(elegido)} />
         </div>
         <p className="disenos-reel-pie">Así se verá tu Reel</p>

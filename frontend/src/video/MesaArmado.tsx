@@ -222,10 +222,10 @@ export function TiraArmado({
                 frameToDisplay={CUADRO_MINIATURA}
                 style={{ width: "100%", height: "100%" }}
               />
+              {verificadas?.has(i + 1) && <span className="escena-verificada" role="img" aria-label="verificada">✓</span>}
             </span>
             <span className="escena-armada-texto">
-              {i + 1} · {NOMBRE_TIPO[escena.tipo]}
-              {verificadas?.has(i + 1) && <span className="escena-verificada" aria-label="verificada"> ✓</span>}
+              {i + 1}<span className="escena-punto"> · </span><span className="escena-tipo">{NOMBRE_TIPO[escena.tipo]}</span>
             </span>
           </>
         );

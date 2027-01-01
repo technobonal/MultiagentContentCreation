@@ -20,7 +20,6 @@ import type { Despegue } from "./DirectorArmando.tsx";
 import { DisenosReel } from "./DisenosReel.tsx";
 import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { enCurso, textoBoton } from "./mp4.ts";
-import { EscenarioVideo } from "./PanelVideo.tsx";
 import {
   conFotos, estilosQueCombinan, faltaDeFotos, fotosALaVista, fotosDeLaPieza, huecosDelReel, mismaEleccion, pedirOpcionesFotos, prepararFotos, resumenFotos, tiraDe,
   type EleccionFotos, type EtapaReel, type OpcionesFotos, type OrigenReel, type PedidoReel,
@@ -41,9 +40,10 @@ interface Props {
   irA: (etapa: EtapaReel) => void;
   onArmar: (pedido: PedidoReel) => void;
   pausa: number; // ver `ReelEnVivo`
+  musica: ReactNode; // la ficha «Música del Reel», debajo de las miniaturas (pedido de Frank)
 }
 
-export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, onArmar, pausa }: Props) {
+export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, onArmar, pausa, musica }: Props) {
   const alEstrenar = useCallback((estrenado: boolean) => {
     if (estrenado) irA("estrenado");
   }, [irA]);
@@ -69,16 +69,6 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
     const hayReel = pedido !== null && video.guion !== null && video.problemas.length === 0 && !trabajando;
     return (
       <ElegirReel runId={runId} estado={estado} poster={poster} inicial={pedido} onArmar={armar} onVolver={hayReel ? () => irA("estrenado") : undefined} />
-    );
-  }
-  if (etapa === "estudio") {
-    return (
-      <>
-        <button type="button" className="boton boton--secundaria boton--chico escenario-reel-volver" disabled={trabajando} onClick={() => irA("estrenado")}>
-          ← Volver a mi Reel
-        </button>
-        <EscenarioVideo video={video} />
-      </>
     );
   }
 
@@ -107,12 +97,12 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
         <ReelEnVivo estado={estado} guion={video.guion} estrenado={etapa === "estrenado" || video.delDirector} onEstreno={alEstrenar} pausa={pausa} />
       </Suspense>
       {etapa === "estrenado" && (
-        <div className="escenario-reel-acciones">
-          <button type="button" className="boton boton--secundaria" onClick={() => irA("elegir")}>
-            Elegir otro estilo
-          </button>
-          <button type="button" className="boton boton--secundaria" onClick={() => irA("estudio")}>
-            ✎ Editarlo con el Director
+        <div className="retoques musica-del-reel">{musica}</div>
+      )}
+      {etapa === "estrenado" && (
+        <div className="escenario-reel-acciones acciones-reel">
+          <button type="button" className="accion-reel" onClick={() => irA("elegir")}>
+            <span aria-hidden="true">❖</span> Elegir otro estilo
           </button>
         </div>
       )}
@@ -144,7 +134,7 @@ export function DescargaDelReel({ video }: { video: Pick<EstudioVideo, "mp4" | "
           <p className="panel-video-ayuda" role="status">
             {`Listo: tu video ya se descargó. ${textoVence(mp4.vence)}`.trim()}
           </p>
-          <AvisosReel avisos={mp4.avisos} comoArreglarlo="Prueba con otro estilo o edítalo con el Director." />
+          <AvisosReel avisos={mp4.avisos} comoArreglarlo="Prueba con otro estilo o corrige el texto." />
         </div>
       )}
       {mp4.fase === "error" && <p role="alert" className="panel-aprobacion-errores destino-nota">{mp4.motivos[0]}</p>}

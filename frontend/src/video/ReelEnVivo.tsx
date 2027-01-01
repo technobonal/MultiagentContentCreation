@@ -12,16 +12,16 @@
  * RV3i: también arma el Reel pedido después desde un póster o un carrusel (`guion`, con su música); `estrenado` lo
  * muestra directo, sin repetir la construcción, al volver de otra pestaña.
  */
-import { Player, type PlayerRef } from "@remotion/player";
-import { ALTO, ANCHO, duracionTotal, FPS, type Guion } from "@video/guion";
+import type { PlayerRef } from "@remotion/player";
+import type { Guion } from "@video/guion";
 import { planDeVideo } from "@video/sonido/sincronia";
-import { Video } from "@video/Video";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { MesaArmado, TiraArmado } from "./MesaArmado.tsx";
 import {
   accionDelPaso, accionReel, citaDeEscena, escenaEnCuadro, escenasVerificadas, esperaHastaElPaso, pasoDeEscena, pasosDelReel, reelArmandose, reelHasta, reelParaAprobar, tituloDelSello,
 } from "./reelEnVivo.ts";
+import { ReproductorReel } from "./ReproductorReel.tsx";
 import { problemasDe } from "./useEstudioVideo.ts";
 
 interface Props {
@@ -78,20 +78,10 @@ export default function ReelEnVivo({ estado, onEstreno, guion, estrenado = false
       {estreno ? (
         <>
           <div className="reproductor-video estreno">
-            <Player
-              key={reel.musica?.pista ?? "sin-musica"} // otra música: arranca de nuevo con ella
-              ref={reproductor}
-              component={Video}
-              inputProps={{ guion: reel }}
-              compositionWidth={ANCHO}
-              compositionHeight={ALTO}
-              durationInFrames={duracionTotal(reel)}
-              fps={FPS}
-              controls
-              loop
-              autoPlay
-              acknowledgeRemotionLicense
-              style={{ width: "100%", height: "100%" }}
+            <ReproductorReel
+              key={reel.musica?.pista ?? "sin-musica"} // otra música: vuelve a la portada, listo para verlo con ella
+              reproductor={reproductor}
+              guion={reel}
             />
           </div>
           {/* Completo: sin el hueco que espera otra escena, y las escenas se iluminan una tras otra. */}

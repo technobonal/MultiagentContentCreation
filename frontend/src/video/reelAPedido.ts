@@ -27,8 +27,8 @@ export interface EleccionFotos {
 /** Lo que se elige acá: lo del formulario y, además, las fotos. `fotos` ausente = las de la pieza; {} = ninguna. */
 export type PedidoReel = PedidoVideo & { eleccion?: EleccionFotos; fotos?: FotosReel };
 
-/** Elegir → armar a la vista → estrenado; «estudio» es editarlo con el Director. */
-export type EtapaReel = "elegir" | "armar" | "estrenado" | "estudio";
+/** Elegir → armar a la vista → estrenado. */
+export type EtapaReel = "elegir" | "armar" | "estrenado";
 
 /** La letra elegida para el Reel (sin `efecto`, la de la pieza). */
 export type LetraReel = Pick<PedidoVideo, "efecto" | "efectoEn">;

@@ -30,7 +30,7 @@ describe("FilaReel", () => {
   });
 
   it("dice dónde armarlo con lo que hay en pantalla: el Director (Reel solo) o la pestaña «Video para Reels»", () => {
-    expect(dondeArmarlo({ estado: "error", principal: true })).toMatch(/Editarlo con el Director/);
+    expect(dondeArmarlo({ estado: "error", principal: true })).toMatch(/Armarlo con el Director/);
     expect(dondeArmarlo({ estado: "error", principal: false })).toMatch(/«Video para Reels»/);
   });
 

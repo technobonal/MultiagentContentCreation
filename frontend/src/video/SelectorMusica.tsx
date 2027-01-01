@@ -73,7 +73,7 @@ export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar, si
   }
 
   const alElegir = (id: string | null) => {
-    parar(); // la muestra no se mezcla con el video, que arranca con la nueva
+    parar(); // la muestra no se mezcla con el video, que queda con la nueva
     elegir(id);
   };
 

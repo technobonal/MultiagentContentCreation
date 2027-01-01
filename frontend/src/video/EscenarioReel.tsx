@@ -3,14 +3,14 @@
  * «si yo pido Reel me debe llevar directo al Reel»).
  *
  * Muestra el Reel que el servidor hace solo (c5-2): mientras se arma, el paso en palabras y su progreso en un marco
- * 9:16; cuando está, el MP4 reproduciéndose con «Descargar Reel». «Editarlo con el Director» abre el estudio de
- * siempre (estilos, música, Director). Si el Reel automático no existe, se muestra el estudio directamente.
+ * 9:16; cuando está, el MP4 con su ▶ y «Descargar Reel». Si el Reel automático no existe, se muestra el estudio directamente.
  * Pantalla de descarga (2026-12-15): si falló, el marco lo dice con su motivo y ofrece «↻ Reintentar» (acción
  * principal, hasta 3 veces) y «✎ Armarlo con el Director» (antes la persona caía al estudio sin saber por qué).
  * RV2: «▶ Ver cómo se armó» repite la construcción (escena por escena, con sus sellos) desde los eventos guardados.
  */
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AvisosReel } from "./AvisosReel.tsx";
+import { BotonPlay } from "./BotonPlay.tsx";
 import { textoVence } from "./vencimiento.ts";
 import { detalleReel, IconoReel, puedeReintentar, sinReel, textoReintento, useReelAuto, useReintentoReel } from "../lienzo/FilaReel.tsx";
 
@@ -62,7 +62,7 @@ export function EscenarioReel({
             {!puedeReintentar(reel) && <p className="escenario-reel-nota">Ya se reintentó varias veces: ármalo con el Director.</p>}
           </div>
         ) : listo ? (
-          <video className="escenario-reel-video" src={reel.url ?? undefined} controls autoPlay muted loop playsInline preload="auto" />
+          <VideoDelReel key={reel.url} src={reel.url!} />
         ) : (
           <div className="escenario-reel-armando" role="status" aria-busy="true">
             <span className="escenario-reel-icono">
@@ -76,7 +76,7 @@ export function EscenarioReel({
           </div>
         )}
       </div>
-      {listo && <AvisosReel avisos={reel.avisos} comoArreglarlo="Lo puedes cambiar con «✎ Editarlo con el Director»." />}
+      {listo && <AvisosReel avisos={reel.avisos} comoArreglarlo="Míralo entero antes de publicarlo." />}
       {listo && reel.vence && <p className="escenario-reel-nota escenario-reel-vence">{textoVence(reel.vence)}</p>}
       <div className="escenario-reel-acciones">
         {fallo && puedeReintentar(reel) && (
@@ -94,9 +94,12 @@ export function EscenarioReel({
             ▶ Ver cómo se armó
           </button>
         )}
-        <button type="button" className="boton boton--secundaria" onClick={() => setEditar(true)}>
-          {fallo ? "✎ Armarlo con el Director" : "✎ Editarlo con el Director"}
-        </button>
+        {/* Solo si falló: es la salida cuando ya no quedan reintentos (con el Reel hecho, Frank pidió quitar «Editarlo»). */}
+        {fallo && (
+          <button type="button" className="boton boton--secundaria" onClick={() => setEditar(true)}>
+            ✎ Armarlo con el Director
+          </button>
+        )}
       </div>
       {aviso && (
         <p className="revision-pista" role="alert">
@@ -104,5 +107,29 @@ export function EscenarioReel({
         </p>
       )}
     </section>
+  );
+}
+
+/** El MP4 terminado, quieto en la portada hasta que la persona toca ▶ (el primer cuadro está vacío: se muestra el segundo y medio). */
+function VideoDelReel({ src }: { src: string }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [empezo, setEmpezo] = useState(false);
+  return (
+    <>
+      <video
+        ref={video} className="escenario-reel-video" src={src} controls={empezo} loop playsInline preload="auto"
+        onLoadedMetadata={(e) => void (e.currentTarget.currentTime = Math.min(1.5, e.currentTarget.duration / 2))}
+        onPlay={() => setEmpezo(true)}
+      />
+      {!empezo && (
+        <BotonPlay
+          alTocar={() => {
+            if (!video.current) return;
+            video.current.currentTime = 0;
+            void video.current.play();
+          }}
+        />
+      )}
+    </>
   );
 }

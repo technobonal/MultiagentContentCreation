@@ -1,25 +1,21 @@
 /**
- * VistaDiseno.tsx — DR1 · Un diseño de Reel con los textos de la pieza: quieto (miniatura) o en movimiento (el elegido).
- * Se carga aparte (Remotion pesa). Solo se mueve uno a la vez: diez videos juntos traban la pantalla.
+ * VistaDiseno.tsx — DR1 · Un diseño de Reel con los textos de la pieza: quieto (miniatura) o con su ▶ (el elegido).
+ * Se carga aparte (Remotion pesa).
  */
-import { Player, Thumbnail } from "@remotion/player";
+import { Thumbnail } from "@remotion/player";
 import { ALTO, ANCHO, duracionTotal, FPS, type Guion } from "@video/guion";
 import { Video } from "@video/Video";
 import { memo } from "react";
-
-const CUADRO_PORTADA = 45; // el título ya entró y todavía no se va
-const ENTERO = { width: "100%", height: "100%" };
-
-const reducirMovimiento = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { CUADRO_PORTADA, ReproductorReel } from "./ReproductorReel.tsx";
 
 function VistaDiseno({ guion, quieto = false }: { guion: Guion; quieto?: boolean }) {
-  const comun = {
-    component: Video, inputProps: { guion }, compositionWidth: ANCHO, compositionHeight: ALTO,
-    durationInFrames: duracionTotal(guion), fps: FPS, style: ENTERO,
-  };
-  return quieto || reducirMovimiento()
-    ? <Thumbnail {...comun} frameToDisplay={CUADRO_PORTADA} />
-    : <Player {...comun} loop autoPlay acknowledgeRemotionLicense />;
+  if (!quieto) return <ReproductorReel guion={guion} controles={false} />;
+  return (
+    <Thumbnail
+      component={Video} inputProps={{ guion }} compositionWidth={ANCHO} compositionHeight={ALTO}
+      durationInFrames={duracionTotal(guion)} fps={FPS} frameToDisplay={CUADRO_PORTADA} style={{ width: "100%", height: "100%" }}
+    />
+  );
 }
 
 export default memo(VistaDiseno);

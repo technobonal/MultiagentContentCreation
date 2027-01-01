@@ -498,7 +498,7 @@ function PantallaServidor({
   const etapaReel: EtapaReel | null = etapaElegida ?? (pidioReel && !reelSolo ? "elegir" : null);
   const conPestanas = conVideo && !reelSolo && (pidioReel || reelAPedido);
   const pieza: Pieza = conVideo ? (piezaElegida ?? (reelSolo ? "video" : "carrusel")) : "carrusel";
-  // «Editarlo con el Director»: el escenario pasa al estudio y el equipo muestra al Director (si no, su consigna
+  // «Armarlo con el Director» (solo si el Reel automático falló): el escenario pasa al estudio y el equipo muestra al Director (si no, su consigna
   // «Tocá "Que el Director lo arme"» confundía: el Reel ya se hizo solo).
   const [editarReel, setEditarReel] = useState(false);
   // RV1: con «Reel» solo, la aprobación aparece recién cuando el Reel terminó de armarse y se estrenó.
@@ -521,7 +521,7 @@ function PantallaServidor({
     [estado, pedidoReel, letraDelReel],
   );
   // Al elegir, el formulario ya trae las letras; mientras se arma o si se mira el MP4 terminado, no hay qué cambiar.
-  const conLetrasReel = pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estrenado" || etapaReel === "estudio");
+  const conLetrasReel = pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estrenado");
   const video = useEstudioVideo(estadoVideo, runId, pedidoReel?.fotos);
   // RV5: el Reel armado se guarda con la pieza; al abrirla de nuevo está como quedó.
   const errorAlGuardar = useReelGuardado({
@@ -635,39 +635,37 @@ function PantallaServidor({
             }
           />
         ) : etapaReel !== null ? (
-          <ReelAPedido runId={runId} estado={estadoVideo} video={video} poster={esPoster(estado)} pedido={pedidoReel} etapa={etapaReel} irA={setEtapaReel} onArmar={armarReel} pausa={pausaReel} />
+          <ReelAPedido runId={runId} estado={estadoVideo} video={video} poster={esPoster(estado)} pedido={pedidoReel} etapa={etapaReel} irA={setEtapaReel} onArmar={armarReel} pausa={pausaReel}
+            musica={pedidoReel && (
+              <Suspense fallback={null}>
+                <MusicaDelReel
+                  pista={video.pista}
+                  sugerida={video.sugerida}
+                  elegir={(id) => {
+                    video.elegirMusica(id);
+                    setPedidoReel({ ...pedidoReel, pista: id });
+                  }}
+                  alEscuchar={() => setPausaReel((n) => n + 1)}
+                />
+              </Suspense>
+            )}
+          />
         ) : (
           <EscenarioVideo video={video} />
         )
       }
-      equipo={pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estudio" || (etapaReel === "armar" && video.director.fase !== "inactivo")) ? <EquipoVideo video={video} /> : undefined}
+      equipo={pieza === "video" && !verReel && (etapaReel === null || (etapaReel === "armar" && video.director.fase !== "inactivo")) ? <EquipoVideo video={video} /> : undefined}
       ajusteReel={conLetrasReel ? (
         <>
-          {/* En el estudio la música ya está debajo del video. */}
-          {etapaReel === "estrenado" && pedidoReel && (
-            <>
-            <Suspense fallback={null}>
-              <MusicaDelReel
-                pista={video.pista}
-                sugerida={video.sugerida}
-                elegir={(id) => {
-                  video.elegirMusica(id);
-                  setPedidoReel({ ...pedidoReel, pista: id });
-                }}
-                alEscuchar={() => setPausaReel((n) => n + 1)}
-              />
-            </Suspense>
-            {video.guion && (
-              <CorregirTexto
-                aprobado={recibido}
-                corregidos={retoques.ajustes?.textos ?? []}
-                slide={null}
-                onVerSlide={() => undefined}
-                onGuardar={retoques.corregir}
-                delReel={{ campos: camposDelReel(video.guion, estado.lienzo.textos), pieza: esPoster(estado) ? "póster" : "carrusel" }}
-              />
-            )}
-            </>
+          {etapaReel === "estrenado" && pedidoReel && video.guion && (
+            <CorregirTexto
+              aprobado={recibido}
+              corregidos={retoques.ajustes?.textos ?? []}
+              slide={null}
+              onVerSlide={() => undefined}
+              onGuardar={retoques.corregir}
+              delReel={{ campos: camposDelReel(video.guion, estado.lienzo.textos), pieza: esPoster(estado) ? "póster" : "carrusel" }}
+            />
           )}
           <LetrasDelReel
             titulo="Letras del Reel"

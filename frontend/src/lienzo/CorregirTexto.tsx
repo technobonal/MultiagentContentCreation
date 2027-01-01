@@ -69,7 +69,7 @@ export function CorregirTexto({
         <div className="submenu-fila">
           <p className="submenu-ayuda">
             {delReel
-              ? `Cambia la frase y guarda: el Reel arranca de nuevo con ella, y también cambia en tu ${delReel.pieza}.`
+              ? `Cambia la frase y guarda: el Reel queda con ella, y también cambia en tu ${delReel.pieza}.`
               : "Cambia la frase y guarda: se aplica al instante. El diseño y las fotos no se tocan."}
           </p>
           {!delReel && slides.length > 1 && (

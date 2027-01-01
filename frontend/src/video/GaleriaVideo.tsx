@@ -7,13 +7,14 @@
  * tarjeta con una miniatura REAL del video; las tarjetas son un grupo de radio (flechas, foco visible, blanco grande).
  * Lo que se ve es lo que va a salir: el reproductor usa las MISMAS escenas que el render del MP4 (video/src).
  */
-import { Player, Thumbnail, type PlayerRef } from "@remotion/player";
+import { Thumbnail, type PlayerRef } from "@remotion/player";
 import { useRef, type KeyboardEvent } from "react";
 import { ALTO, ANCHO, duracionTotal, FPS } from "@video/guion";
 import { Video } from "@video/Video";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
 import { AvisosReel } from "./AvisosReel.tsx";
+import { ReproductorReel } from "./ReproductorReel.tsx";
 import { enCurso, textoBoton } from "./mp4.ts";
 import { textoVence } from "./vencimiento.ts";
 import SelectorMusica from "./SelectorMusica.tsx";
@@ -84,21 +85,11 @@ export default function GaleriaVideo({ video }: { video: EstudioVideo }) {
       ) : (
         // VL2c: recién salido de la mesa (se monta de nuevo), el video del Director entra con su estreno de luz.
         <div className={delDirector ? "reproductor-video estreno" : "reproductor-video"}>
-          <Player
-            // Cambiar de estilo, de guion o de pista vuelve a empezar desde el principio (con el compás nuevo).
+          <ReproductorReel
+            // Cambiar de estilo, de guion o de pista vuelve a la portada (con el compás nuevo).
             key={`${estilo}-${delDirector ? "director" : "auto"}-${video.pista?.id ?? "sin-musica"}`}
-            ref={reproductor}
-            component={Video}
-            inputProps={{ guion }}
-            compositionWidth={ANCHO}
-            compositionHeight={ALTO}
-            durationInFrames={duracionTotal(guion)}
-            fps={FPS}
-            controls
-            loop
-            autoPlay
-            acknowledgeRemotionLicense
-            style={{ width: "100%", height: "100%" }}
+            reproductor={reproductor}
+            guion={guion}
           />
         </div>
       )}
