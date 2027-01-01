@@ -7,6 +7,7 @@
 import type { Estilo, Guion, Imagen } from "@video/guion";
 import { pedir, type PedidoVideo, type Respuesta } from "../generar/api.ts";
 import type { FotosPorSlide, HuecoImagen } from "../generar/tiraFotos.ts";
+import type { AjustesRun, LetraReelGuardada } from "../lienzo/ajustesRun.ts";
 import type { Estado } from "../timeline/types.ts";
 import { fotoDeSlide, guionDesdeEstado } from "./guionDesdeEstado.ts";
 
@@ -31,6 +32,16 @@ export type EtapaReel = "elegir" | "armar" | "estrenado" | "estudio";
 
 /** La letra elegida para el Reel (sin `efecto`, la de la pieza). */
 export type LetraReel = Pick<PedidoVideo, "efecto" | "efectoEn">;
+
+/** La letra guardada con la pieza, como la usa la pantalla, y al revés (null = no se eligió ninguna). */
+export const letraGuardada = (ajustes: AjustesRun | null): LetraReel | null =>
+  ajustes?.reel
+    ? { ...(ajustes.reel.efecto ? { efecto: ajustes.reel.efecto } : {}), ...(ajustes.reel.efecto_en ? { efectoEn: [...ajustes.reel.efecto_en] } : {}) }
+    : null;
+export const paraGuardar = ({ efecto, efectoEn }: LetraReel): LetraReelGuardada => ({
+  ...(efecto ? { efecto } : {}),
+  ...(efectoEn?.length ? { efecto_en: efectoEn } : {}),
+});
 
 /** El estado con esa letra en el Reel, como si se hubiera pedido en el formulario. */
 export function conLetraReel(estado: Estado, letra: LetraReel | null): Estado {

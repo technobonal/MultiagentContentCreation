@@ -105,6 +105,13 @@ def reglas_guion(guion: dict) -> list[str]:
     return errores
 
 
+def errores_de_letra(letra: dict) -> list[str]:
+    """Las claves de letra (`efecto`, `efecto_en`) sueltas, contra sus reglas en el contrato del guion."""
+    validador = obtener_validador_guion()
+    reglas = validador.schema["properties"]
+    return [f"{k}: {e.message}" for k, v in letra.items() for e in validador.evolve(schema=reglas[k]).iter_errors(v)]
+
+
 def validar_guion(guion: Any) -> list[str]:
     """Contrato (forma) y, si la forma está bien, las reglas cruzadas. Lista vacía = válido."""
     errores = [

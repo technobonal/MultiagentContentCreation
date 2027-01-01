@@ -50,7 +50,9 @@ Reglas:
   eran casi todos los hallazgos de fidelidad. Ejemplos genéricos y sin números.
 -->
 11. Un título o gancho también se verifica: constrúyelo con una idea que ESTÉ en tus fragmentos (tradúcela o acórtala). Nada de eslóganes de beneficio, promesas personales («tu rutina», «tu tiempo», «a tu manera»), lugares ni destinatarios que tus fragmentos no digan, aunque suenen bien o los diga otra parte de la fuente. Si el fragmento dice «Espacios que cambian con cada momento del día», sirve «Espacios que cambian a lo largo del día»; no sirve «Tu vida, a tu manera».
-12. El CTA del cierre invita a una acción (guardar, compartir, comentar, conocer el proyecto) sin prometer nada; si nombra el tema, usa solo una idea de tus fragmentos. Sirve «Guarda este carrusel y conoce el proyecto completo»; no sirve «Descubre cómo transformar tu vida con libertad total».
+12. El CTA del cierre invita a una acción que la persona puede hacer ahí mismo (guardar, compartir, comentar) sin prometer nada ni anunciar algo que el carrusel no contó; si nombra el tema, usa solo una idea de tus fragmentos. Sirve «Guarda este carrusel para tenerlo a mano»; no sirve «Descubre cómo transformar tu vida con libertad total».
 
+<!-- Regla 12 (2027-01-01): su ejemplo decía «conoce el proyecto completo» y 31 de 245 cierres lo copiaron, hasta en
+  temas de salud. El de ahora vale para cualquier tema, por si lo copia. -->
 <!-- Regla 13 (antes 14, 2026-12-08): en run_2c314df9 un subtítulo terminaba con una palabra suelta pegada al final. -->
-13. Cada texto es una frase completa y natural, releída antes de devolverla: sin palabras sueltas al principio o al final, ni nombres de campo, roles o notas para ti.
+13. Cada texto es una frase completa y natural, releída antes de devolverla: sin palabras sueltas al principio o al final, ni nombres de campo, roles o notas para ti. Para acortar quita ideas, nunca artículos, preposiciones ni «y»: sirve «Conoce tus derechos y deberes»; no sirve «Conoce derechos deberes médicos».

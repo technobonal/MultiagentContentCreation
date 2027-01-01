@@ -16,6 +16,7 @@ from typing import Any
 
 from app.render.exportar import ESTADOS_EXPORTABLES, estado_final
 from app.runs.aprobacion import textos_vigentes, validar_ediciones
+from app.video.guion import errores_de_letra
 
 SIN_EFECTO = "ninguno"
 
@@ -58,6 +59,19 @@ def validar_ajustes(cuerpo: Any, eventos: Sequence[Mapping[str, Any]], fichas: M
             raise AjusteInvalido([f"El diseño de este carrusel no tiene la paleta «{cuerpo['variante']}»."])
         limpio["variante"] = {"id": variante["id"], "reemplazos": dict(variante.get("reemplazos") or {})}
     return limpio
+
+
+def validar_letra_reel(letra: Any, eventos: Sequence[Mapping[str, Any]]) -> dict:
+    """La letra del Reel elegida mirándolo, `{"efecto"?, "efecto_en"?}`, tal como queda entera: sin `efecto` es la de la
+    pieza y sin `efecto_en` va en todos lados. Los valores son los del contrato del guion, iguales en todos los estilos."""
+    if estado_final(eventos) not in ESTADOS_EXPORTABLES:
+        raise AjusteInvalido(["Las letras del Reel se cambian cuando la pieza ya está aprobada."], 409)
+    if not isinstance(letra, dict) or not set(letra) <= {"efecto", "efecto_en"}:
+        raise AjusteInvalido(["«reel» solo lleva «efecto» y «efecto_en»."])
+    motivos = errores_de_letra({k: v for k, v in letra.items() if (k, v) != ("efecto", SIN_EFECTO)})
+    if motivos:
+        raise AjusteInvalido(motivos)
+    return dict(letra)
 
 
 def validar_textos(

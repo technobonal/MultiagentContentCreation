@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOGO_ESTILOS } from "@video/estilos/catalogo";
 import { crearEstadoInicial } from "../timeline/reducer.ts";
 import type { Estado } from "../timeline/types.ts";
-import { conPedido, conFotos, estilosQueCombinan, faltaDeFotos, fotosDeLaPieza, huecosDelReel, prepararFotos } from "./reelAPedido.ts";
+import { conPedido, conFotos, estilosQueCombinan, faltaDeFotos, fotosDeLaPieza, huecosDelReel, letraGuardada, paraGuardar, prepararFotos } from "./reelAPedido.ts";
 import { ElegirReel } from "./ReelAPedido.tsx";
 import { citaDeEscena } from "./reelEnVivo.ts";
 import { estiloInicial } from "./useEstudioVideo.ts";
@@ -128,5 +128,20 @@ describe("fotos del PDF o propias (RV3k)", () => {
     expect(enviado).toEqual({ origen: "pdf", escenas: 4, propias: [], licencia: "Cedidas" }); // las de «Mis fotos» no le ganan al PDF
     const rechaza = (async () => new Response(JSON.stringify({ motivos: ["No hay fotos"] }), { status: 422 })) as typeof fetch;
     expect(await prepararFotos("run_1", eleccion, 4, rechaza)).toEqual({ ok: false, error: "No hay fotos" });
+  });
+});
+
+describe("la letra del Reel guardada con la pieza", () => {
+  it("vuelve igual al recargar", () => {
+    const letra = { efecto: "lava", efectoEn: ["titulo"] } as const;
+    const reel = paraGuardar({ ...letra, efectoEn: [...letra.efectoEn] });
+    expect(reel).toEqual({ efecto: "lava", efecto_en: ["titulo"] });
+    expect(letraGuardada({ reel })).toEqual(letra);
+  });
+
+  it("sin elegir ninguna, manda la del pedido", () => {
+    expect(letraGuardada(null)).toBeNull();
+    expect(letraGuardada({ efecto: "neon" })).toBeNull();
+    expect(paraGuardar({ efecto: undefined, efectoEn: undefined })).toEqual({});
   });
 });

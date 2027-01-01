@@ -60,7 +60,7 @@ import { useEstudioVideo } from "./video/useEstudioVideo.ts";
 import { ReelAPedido } from "./video/ReelAPedido.tsx";
 import { LetrasDelReel } from "./generar/PasoVideo.tsx";
 import { GRABACION_EJEMPLO, TarjetaEjemplo } from "./generar/Ejemplo.tsx";
-import { conLetraReel, conPedido, type EtapaReel, type LetraReel, type PedidoReel } from "./video/reelAPedido.ts";
+import { conLetraReel, conPedido, letraGuardada, paraGuardar, type EtapaReel, type LetraReel, type PedidoReel } from "./video/reelAPedido.ts";
 
 import { revisarVersion } from "./lib/version.ts";
 import type { EstadoConexion, FuenteEnVivo } from "./timeline/fuenteEnVivo.ts";
@@ -494,15 +494,23 @@ function PantallaServidor({
   // Las letras del Reel que se cambian mirándolo; con un Reel a pedido viven en su pedido (así «Elegir otro estilo» las recuerda).
   const [letraReel, setLetraReel] = useState<LetraReel | null>(null);
   useEffect(() => setLetraReel(null), [runId]);
+  // Se guarda con la pieza: al recargar (o en otra computadora) vuelve la que se eligió.
+  const letraDelReel = useMemo(() => letraReel ?? letraGuardada(retoques.ajustes), [letraReel, retoques.ajustes]);
+  const elegirLetraReel = (letra: LetraReel) => {
+    setLetraReel(letra);
+    const nueva = paraGuardar(letra);
+    if (JSON.stringify(nueva) !== JSON.stringify(retoques.ajustes?.reel ?? {})) void retoques.cambiar({ reel: nueva });
+  };
   const estadoVideo = useMemo(
-    () => (pedidoReel ? conPedido(estado, pedidoReel) : conLetraReel(estado, letraReel)),
-    [estado, pedidoReel, letraReel],
+    () => (pedidoReel ? conPedido(estado, pedidoReel) : conLetraReel(estado, letraDelReel)),
+    [estado, pedidoReel, letraDelReel],
   );
   // Al elegir, el formulario ya trae las letras; mientras se arma o si se mira el MP4 terminado, no hay qué cambiar.
   const conLetrasReel = pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estrenado" || etapaReel === "estudio");
   const video = useEstudioVideo(estadoVideo, runId, pedidoReel?.fotos);
   const armarReel = (pedido: PedidoReel) => {
     setPedidoReel(pedido);
+    elegirLetraReel(pedido);
     video.elegirEstilo(pedido.estilo);
     video.elegirMusica(pedido.pista ?? undefined);
     video.volverAlAutomatico(); // un guion anterior del Director no reemplaza lo que se acaba de elegir
@@ -629,10 +637,11 @@ function PantallaServidor({
               }}
               onCambiar={({ efecto, efectoEn }) => {
                 if (pedidoReel) setPedidoReel({ ...pedidoReel, efecto, efectoEn });
-                else setLetraReel({ efecto, efectoEn });
+                elegirLetraReel({ efecto, efectoEn });
               }}
             />
           )}
+          {conLetrasReel && retoques.error && <p role="alert" className="panel-aprobacion-errores">No pudimos guardar la letra: {retoques.error}</p>}
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
           <PanelDescarga
             // Al corregir un texto, el Reel automático se rehace: la fila tiene que volver a preguntar cómo va.

@@ -12,13 +12,13 @@
  * VL2c: cuando llega el guion, el cierre: el Director festeja, la tira se ilumina y luego entra el reproductor.
  */
 import { Player, Thumbnail, type PlayerRef } from "@remotion/player";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { ALTO, ANCHO, duracionTotal, FPS, type Escena, type Guion } from "@video/guion";
 import { Video } from "@video/Video";
 import { Avatar } from "../lienzo/avatares.tsx";
 import { GESTO, NOMBRE_ROL, type AccionEnMesa } from "./director.ts";
-import { LaserDirector } from "./LaserDirector.tsx";
-import { FOTO_DESDE_MS, FOTO_DURA_MS, FOTO_FIN_MS, finDeEscritura, rolDePalabra } from "./laser.ts";
+import { LaserDirector, palabrasDelVideo } from "./LaserDirector.tsx";
+import { FOTO_DESDE_MS, FOTO_DURA_MS, FOTO_FIN_MS, finDeEscritura, pisaAlguna, rolDePalabra } from "./laser.ts";
 import { pistaPorId } from "@video/sonido/biblioteca";
 import { nombreAnimo, segundosPorGolpe } from "./musica.ts";
 
@@ -104,10 +104,7 @@ export function MesaArmado({
       )}
       {sello && ultima && (
         // Primero se escribe y después se sella: antes, el Director y su globo tapaban la cita mientras escribían.
-        <p key={`sello-${clave}`} className="sello-escena" style={{ animationDelay: `${finDeEscritura(hayFoto)}ms` }}>
-          <span className="sello-escena-marca">✓ {tituloSello}</span>
-          <q>{sello}</q>
-        </p>
+        <SelloEscena key={`sello-${clave}`} mesaRef={mesa} titulo={tituloSello} cita={sello} desdeMs={finDeEscritura(hayFoto)} />
       )}
       {musica && <TarjetaMusica pista={musica} />}
       {accion && n > 0 && !musica && (
@@ -143,6 +140,30 @@ export function MesaArmado({
             : "El Director está pensando el guion…"}
       </p>
     </div>
+  );
+}
+
+/**
+ * RV2 · El sello de la escena. Si con la cita taparía un renglón (una fecha larga en Garabato llega casi hasta abajo),
+ * queda solo «✓ Verificado en la fuente». Se mide cuando las palabras ya están en su lugar, justo antes de mostrarlo.
+ */
+function SelloEscena({ mesaRef, titulo, cita, desdeMs }: { mesaRef: RefObject<HTMLDivElement | null>; titulo: string; cita: string; desdeMs: number }) {
+  const sello = useRef<HTMLParagraphElement>(null);
+  const [compacto, setCompacto] = useState(false);
+  useEffect(() => {
+    const caja = (r: DOMRect) => ({ x: r.left, y: r.top, ancho: r.width, alto: r.height });
+    const t = setTimeout(() => {
+      if (!sello.current || !mesaRef.current) return;
+      const palabras = palabrasDelVideo(mesaRef.current).map((p) => caja(p.medir.getBoundingClientRect()));
+      setCompacto(pisaAlguna(caja(sello.current.getBoundingClientRect()), palabras));
+    }, desdeMs - 50);
+    return () => clearTimeout(t);
+  }, [mesaRef, desdeMs]);
+  return (
+    <p ref={sello} className="sello-escena" data-compacto={compacto || undefined} style={{ animationDelay: `${desdeMs}ms` }}>
+      <span className="sello-escena-marca">✓ {titulo}</span>
+      {!compacto && <q>{cita}</q>}
+    </p>
   );
 }
 

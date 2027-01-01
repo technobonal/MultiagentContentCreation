@@ -122,7 +122,7 @@ class RedactorFalso:
 
 def corrector(redactor):
     """CorrectorCarrusel con el redactor falso."""
-    return CorrectorCarrusel("cliente", {}, "resolucion", "fuente", redactar=redactor)
+    return CorrectorCarrusel("cliente", {}, SimpleNamespace(ficha={"slides": []}), "fuente", redactar=redactor)
 
 
 def test_redactor_reescribe_solo_su_slide_y_no_muta_el_estado():

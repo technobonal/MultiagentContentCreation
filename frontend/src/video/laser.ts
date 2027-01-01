@@ -136,6 +136,10 @@ export function avanceSintetico(i: number, n: number, ms: number, hayFoto = fals
   return Math.min(1, Math.max(0, (ms - desde - i * paso) / paso));
 }
 
+/** ¿La caja pisa alguna de las otras? (el sello, sobre las palabras ya escritas) */
+export const pisaAlguna = (caja: Caja, otras: readonly Caja[]): boolean =>
+  otras.some((o) => caja.x < o.x + o.ancho && o.x < caja.x + caja.ancho && caja.y < o.y + o.alto && o.y < caja.y + caja.alto);
+
 /** Ms desde que entra la escena hasta que el láser terminó de escribirla: recién ahí aparece el sello. */
 export const finDeEscritura = (hayFoto: boolean): number =>
   hayFoto ? FOTO_FIN_MS + SINTETICO_CON_FOTO_MS : SINTETICO_DESDE_MS + SINTETICO_TOTAL_MS;

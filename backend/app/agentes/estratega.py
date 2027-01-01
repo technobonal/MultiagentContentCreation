@@ -12,7 +12,7 @@ El código, no el modelo, comprueba que el brief sea coherente (slides completos
 existentes, longitudes) antes de aceptarlo.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.agentes.cliente_llm import ClienteLLM
@@ -61,6 +61,18 @@ class Brief:
             "tipo_mensaje": ficha["tipo_mensaje"],
             "roles": [s["rol"] for s in ficha["slides"]],
         }
+
+
+def brief_con_cierre(brief: Brief, cierre: int | None) -> Brief:
+    """El cierre se escribe y se verifica con los fragmentos de los slides que lo preceden (el principal de cada uno, sin
+    la portada si hay otros): así retoma lo contado. El estratega le daba uno propio y ahí asomaba un tema que nadie contó."""
+    if cierre is None:
+        return brief
+    previos = [n for n in sorted(brief.fragmentos_por_slide) if n < cierre and brief.fragmentos_por_slide[n]]
+    contados = dict.fromkeys(brief.fragmentos_por_slide[n][0] for n in (previos[1:] or previos))
+    if not contados:
+        return brief
+    return replace(brief, fragmentos_por_slide={**brief.fragmentos_por_slide, cierre: tuple(contados)[:MAX_FRAGMENTOS_POR_SLIDE]})
 
 
 def _una_linea(texto: str) -> str:

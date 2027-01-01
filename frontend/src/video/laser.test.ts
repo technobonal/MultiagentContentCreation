@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  acercar, avanceEscrito, avanceSintetico, conoDelHaz, franjasDeRenglon, mascaraEscrita, sueloDelTexto, FOTO_FIN_MS, objetivoLaser, palabraEnCurso, puntoPiloto, rolDePalabra, veloDeFoto, xEscaneo,
+  acercar, avanceEscrito, avanceSintetico, conoDelHaz, franjasDeRenglon, mascaraEscrita, sueloDelTexto, FOTO_FIN_MS, objetivoLaser, palabraEnCurso, pisaAlguna, puntoPiloto, rolDePalabra, veloDeFoto, xEscaneo,
 } from "./laser.ts";
 
 describe("palabraEnCurso", () => {
@@ -102,4 +102,11 @@ it("la máscara deja ver solo las palabras que el láser ya escribió", () => {
   expect(m.image.split("), ").length).toBe(2);
   expect(m.position).toBe("0.0px 10.0px, 60.0px 10.0px");
   expect(m.size).toBe("50.0px 20.0px, 12.5px 20.0px");
+});
+
+it("el sello pisa un renglón solo si se superponen", () => {
+  const sello = { x: 20, y: 400, ancho: 260, alto: 60 };
+  expect(pisaAlguna(sello, [{ x: 40, y: 380, ancho: 100, alto: 30 }])).toBe(true);
+  expect(pisaAlguna(sello, [{ x: 40, y: 360, ancho: 100, alto: 40 }])).toBe(false);
+  expect(pisaAlguna(sello, [])).toBe(false);
 });

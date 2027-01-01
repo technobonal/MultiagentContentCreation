@@ -385,3 +385,13 @@ def test_con_firma_pone_la_marca_de_run_iniciada(marca, nombre, firma):
 def test_sin_nombre_ni_usuario_firma_fidalia_y_no_vale_la_del_navegador(payload):
     ej = SimpleNamespace(run_id="run_a", eventos=[{"tipo": "run_iniciada", "payload": payload}])
     assert reel_auto.con_firma({"marca": "Fidalia", "firma": {"usuario": "otro"}}, ej) == {"marca": "Fidalia"}
+
+
+def test_la_letra_elegida_mirando_el_reel_manda_sobre_la_pedida():
+    ej = SimpleNamespace(entrada={"video": {"estilo": "zine", "efecto": "lava", "efecto_en": ["cifra"]}}, eventos=[_plantilla("neon")],
+                         ajustes={"reel": {"efecto": "peluche"}})
+    assert reel_auto.con_efecto({"estilo": "zine"}, ej) == {"estilo": "zine", "efecto": "peluche"}
+    ej.ajustes = {"reel": {"efecto_en": ["titulo"]}}  # «como la pieza», solo en el título
+    assert reel_auto.con_efecto({"estilo": "zine"}, ej) == {"estilo": "zine", "efecto": "neon", "efecto_en": ["titulo"]}
+    ej.ajustes = {"reel": {"efecto": "ninguno"}}
+    assert reel_auto.con_efecto({"estilo": "zine"}, ej) == {"estilo": "zine"}

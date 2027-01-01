@@ -47,7 +47,7 @@ interface PalabraEnMesa {
  * Las palabras que está escribiendo el video. Las que el estilo marca con `data-palabra`; si no marca ninguna (los
  * títulos con efecto y algunas frases), cada palabra del texto visible del reproductor, medida con un Range.
  */
-function palabrasDelVideo(mesa: HTMLElement): PalabraEnMesa[] {
+export function palabrasDelVideo(mesa: HTMLElement): PalabraEnMesa[] {
   const marcadas = Array.from(mesa.querySelectorAll<HTMLElement>(".mesa-player [data-palabra]"));
   if (marcadas.length > 0) {
     // Zine marca letra por letra: la palabra es el grupo que las contiene.

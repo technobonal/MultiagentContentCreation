@@ -51,6 +51,7 @@ from app.agentes.director_arte import componer_slide as _componer_slide
 from app.agentes.director_poster import dirigir_poster as _dirigir_poster
 from app.agentes.director_reel import dirigir_reel as _dirigir_reel
 from app.video.reel_auto import marca_reel
+from app.agentes.estratega import brief_con_cierre
 from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
 from app.agentes.fotos_propias import preparar_fotos_propias
@@ -60,7 +61,7 @@ from app.cuentas import carpeta_fuentes_de, visible_para
 from app.agentes.foto_de_fuente import preparar_fotos as _preparar_fotos
 from app.agentes.foto_de_fuente import reasignar_por_tema as _reasignar_fotos
 from app.agentes.critico_visual import criticar_fotos_real as _criticar_fotos, preferidas_de
-from app.agentes.redactor import TextoSlide, bloque_evitar
+from app.agentes.redactor import TextoSlide, bloque_cierre, bloque_evitar, slide_de_cierre
 from app.agentes.redactor import redactar_lote as _redactar_lote
 from app.agentes.redactor import redactar_slide as _redactar_slide
 from app.agentes.revisor_codigo import con_ids as _con_ids
@@ -728,6 +729,8 @@ async def _correr(
         brief = await agentes.generar_brief(
             cliente, entrada, resolucion, fuente, lecciones=lecciones["estratega"] + guia_estratega(moldes_posibles))
     await ejecucion.emitir(agente="estratega", tipo="brief_emitido", payload=brief.payload_evento(resolucion))
+    brief_fotos = brief  # la foto del cierre sale de las páginas que eligió el estratega, no de las de los otros slides
+    brief = brief_con_cierre(brief, slide_de_cierre(resolucion.ficha))
     ejecucion.material = material_de(brief)  # para seguir re-verificando si el servidor se reinicia
     # Los mismos fragmentos que usará el revisor, por si la persona pide una segunda opinión al final.
     ejecucion.material_asesor = {
@@ -753,7 +756,7 @@ async def _correr(
     ficha_del_run = resolucion.ficha
     with medidor.etapa("fotos"):
         propias = await asyncio.to_thread(_fotos_propias, ejecucion)  # SD1f-5: primero las de la persona; las del PDF llenan lo que queda
-        fotos = await _preparar_fotos(ejecucion, fuente, agentes, brief, frozenset(propias))
+        fotos = await _preparar_fotos(ejecucion, fuente, agentes, brief_fotos, frozenset(propias))
     if any(getattr(f, "disposicion", "base") != "base" for f in [*fotos.values(), *propias.values()]):
         resolucion = replace(resolucion, ficha=ficha_con_disposiciones(
             ficha_del_run, huecos_de_ficha(ficha_del_run), {**fotos, **propias}))
@@ -764,10 +767,11 @@ async def _correr(
     for slide in resolucion.ficha["slides"]:
         numero = slide["numero"]
         # Cada slide es su propia etapa: así se ve cuál redacción tarda más o reintenta.
+        guia = lecciones["redactor"] + bloque_cierre(resolucion.ficha, {n: t.campos for n, t in textos.items()}, (numero,))
         with medidor.etapa(f"redactor_slide_{numero}"):
             texto, motivo = None, None
             try:
-                texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero, lecciones=lecciones["redactor"])
+                texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero, lecciones=guia)
             except AgenteError as exc:
                 if numero not in moldes:  # sin molde no hay otra forma de escribirlo: el run se corta, como siempre
                     raise
@@ -783,7 +787,7 @@ async def _correr(
                                        causa=evento_plantilla["seq"], payload=corregida)
                 resolucion = replace(resolucion, ficha=_con_slide_original(resolucion.ficha, ficha_plantilla, numero))
                 ejecucion.resolucion = resolucion
-                texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero, lecciones=lecciones["redactor"])
+                texto = await agentes.redactar(cliente, entrada, resolucion, fuente, brief, numero, lecciones=guia)
         textos[numero] = texto
         await _emitir_textos_propuestos(ejecucion, texto)
 

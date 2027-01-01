@@ -30,7 +30,7 @@ Para que el prefijo se reutilice, el orquestador debe llamar a los slides en SEC
 
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -192,6 +192,54 @@ def recortar_a_limite(texto: str, maximo: int) -> str:
     return texto[: maximo - 1].rstrip() + "…"
 
 
+# Palabras que unen una frase en español y portugués. Un título de cuatro palabras o más sin ninguna (y sin signos) quedó
+# cortado: «Conoce derechos responsabilidades médicas». Medido en 350 títulos de 230 runs: marca 4, todos mal escritos.
+_CONECTORES = frozenset(
+    "a al ante bajo con contra de del desde durante e el en entre es hacia hasta la las lo los mas más me mi mis ni no o "
+    "os para pero por porque que qué se sea según si sí sin sobre son su sus te tu tus tú u un una unas uno unos y ya como "
+    "cómo cuando cuándo donde dónde cada tras hay está están ser fue quien quién cual cuál muy todo toda todos todas este "
+    "esta estos estas ese esa eso ao aos à às da das do dos na nas nos em com ou as um uma uns umas seu sua seus suas você "
+    "não mais pelo pela pelos pelas é são quem qual até sem sob".split())
+_PALABRAS_TITULO = re.compile(r"[^\W\d_]+")
+_SIGNOS_TITULO = re.compile(r"[:,;.\-–—?!¿¡&+/|]")
+
+
+def titulo_cortado(titulo: str, idioma: str) -> bool:
+    """True si al título le faltan las palabras que unen la frase. Solo en los idiomas cuyas palabras conocemos."""
+    palabras = _PALABRAS_TITULO.findall(titulo.lower())
+    return (idioma[:2] in ("es", "pt") and len(palabras) >= 4 and not _SIGNOS_TITULO.search(titulo)
+            and _CONECTORES.isdisjoint(palabras))
+
+
+def motivos_titulo(dato: Any, idioma: str) -> list[str]:
+    """El motivo de reintento de un título cortado (vacía = está bien, o la respuesta ya falla por otra cosa)."""
+    campos = dato.get("campos") if isinstance(dato, dict) else None
+    titulo = campos.get("titulo") if isinstance(campos, dict) else None
+    if not isinstance(titulo, str) or not titulo_cortado(titulo, idioma):
+        return []
+    return [f"al título «{titulo}» le faltan palabras (artículos, preposiciones o «y»); escríbelo como una frase natural, con menos ideas si no entra"]
+
+
+def slide_de_cierre(ficha: dict) -> int | None:
+    """El slide que cierra el carrusel: el que lleva el CTA, si hay otros antes. None en una pieza de un solo slide."""
+    numeros = [s["numero"] for s in ficha["slides"] if any(n == "cta" for n, _ in campos_del_redactor(s))]
+    return numeros[0] if numeros and any(s["numero"] < numeros[0] for s in ficha["slides"]) else None
+
+
+def bloque_cierre(ficha: dict, contados: Mapping[int, Mapping[str, str]], slides: Collection[int]) -> str:
+    """Para la parte VARIABLE del mensaje (como las lecciones): lo que el carrusel ya contó, si entre `slides` está el
+    cierre. Ese slide solo tiene título e invitación, así que un tema nuevo ahí queda prometido y sin contar."""
+    cierre = slide_de_cierre(ficha)
+    if cierre is None or cierre not in slides:
+        return ""
+    titulos = [" ".join(filter(None, (c.get("numero"), c.get("titulo")))) for n, c in sorted(contados.items()) if n < cierre]
+    lista = "; ".join(f"«{t}»" for t in titulos if t)
+    if not lista:
+        return ""
+    return (f"\nEl slide {cierre} cierra el carrusel, que ya contó: {lista}. Su título retoma esa idea con otras palabras, sin "
+            "abrir un tema nuevo, y su CTA invita solo a lo que se contó.")
+
+
 def validar_redaccion(
     dato: Any,
     campos: list[tuple[str, int]],
@@ -337,7 +385,8 @@ async def redactar_slide(
     dato, resp = await _pedir_redaccion(
         cliente,
         mensajes,
-        lambda d: validar_redaccion(d, campos, fragmentos, exigir_citas=False, exigir_longitud=True),
+        lambda d: validar_redaccion(d, campos, fragmentos, exigir_citas=False, exigir_longitud=True)
+        or motivos_titulo(d, entrada["fuente"]["idioma_salida"]),
         lambda d: validar_redaccion(d, campos, fragmentos, exigir_citas=False, exigir_longitud=False),
     )
     return _texto_slide(numero, campos, fragmentos, dato, resp)
@@ -498,7 +547,8 @@ async def redactar_lote(
     resultado: dict[int, TextoSlide] = {}
     for slide, campos, fragmentos, _ in slides:
         parte = por_numero[slide["numero"]]
-        motivos = validar_redaccion(parte, campos, fragmentos, exigir_citas=False, exigir_longitud=True)
+        motivos = (validar_redaccion(parte, campos, fragmentos, exigir_citas=False, exigir_longitud=True)
+                   or motivos_titulo(parte, entrada["fuente"]["idioma_salida"]))
         if motivos:
             log.info("Redactor en lote: el slide %s vuelve al camino individual: %s", slide["numero"], "; ".join(motivos)[:200])
             continue

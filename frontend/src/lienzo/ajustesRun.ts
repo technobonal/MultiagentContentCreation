@@ -27,9 +27,15 @@ export interface AjustesRun {
   readonly variante?: VarianteAjuste;
   /** Textos corregidos después de aprobar (todos los vigentes). */
   readonly textos?: readonly EdicionEnviada[];
+  /** La letra del Reel elegida mirándolo (sin `efecto`, la de la pieza). */
+  readonly reel?: LetraReelGuardada;
+}
+export interface LetraReelGuardada {
+  readonly efecto?: EfectoAjuste;
+  readonly efecto_en?: readonly ("titulo" | "cifra" | "cierre")[];
 }
 /** Lo que se pide cambiar (el servidor recibe solo el id de la paleta). */
-export type CambioAjuste = { readonly efecto: EfectoAjuste } | { readonly variante: VarianteAjuste };
+export type CambioAjuste = { readonly efecto: EfectoAjuste } | { readonly variante: VarianteAjuste } | { readonly reel: LetraReelGuardada };
 
 /** La elección del run con los ajustes encima («ninguno» = sin efecto). Misma referencia si no hay ajustes. */
 export function conAjustes(eleccion: EleccionPlantilla, ajustes: AjustesRun | null): EleccionPlantilla {
@@ -106,7 +112,7 @@ export async function leerAjustes(runId: string, llamar: typeof fetch = fetch): 
 export async function guardarAjuste(
   runId: string, cambio: CambioAjuste | { readonly textos: readonly EdicionEnviada[] }, llamar: typeof fetch = fetch,
 ): Promise<{ ok: true; ajustes: AjustesRun } | { ok: false; error: string }> {
-  const cuerpo = "textos" in cambio ? cambio : "efecto" in cambio ? { efecto: cambio.efecto } : { variante: cambio.variante.id };
+  const cuerpo = "textos" in cambio || "reel" in cambio ? cambio : "efecto" in cambio ? { efecto: cambio.efecto } : { variante: cambio.variante.id };
   try {
     const r = await llamar(url(runId), {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),

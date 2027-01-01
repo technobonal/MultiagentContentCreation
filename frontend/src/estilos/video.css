@@ -939,6 +939,13 @@
   pointer-events: none;
   animation: sello-entra 0.4s ease-out both; /* el retraso lo pone MesaArmado: cuando termina la escritura */
 }
+.sello-escena[data-compacto] { /* sin la cita: cabe entre el último renglón y el Director */
+  bottom: 12.7%; /* los 72 px de siempre en la mesa grande; en una chica baja con ella */
+  width: max-content;
+  max-width: 86%;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
 .sello-escena-marca { font-weight: 700; color: #22d3ee; }
 .sello-escena q { font-style: italic; opacity: 0.9; }
 .escena-verificada { color: #22d3ee; font-weight: 700; }

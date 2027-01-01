@@ -147,12 +147,16 @@ def con_efecto(guion: dict, ejecucion: Any) -> dict:
     """El guion con el efecto del Reel y dónde va (sin las claves si va sin efecto), TL3 el tamaño de la pieza y E4-3 la firma."""
     entrada = getattr(ejecucion, "entrada", None)
     efecto = efecto_reel(entrada, ejecucion.eventos)
+    elegida = (getattr(ejecucion, "ajustes", None) or {}).get("reel")  # la que eligió mirando el Reel: manda sobre el pedido
+    if elegida is not None:
+        efecto = elegida.get("efecto") or _plantilla(ejecucion.eventos).get("efecto")
+        efecto = None if efecto == "ninguno" else efecto
     limpio = con_firma({k: v for k, v in guion.items() if k not in ("efecto", "efecto_en", "tamano_letra")}, ejecucion)
     if tamano := _plantilla(ejecucion.eventos).get("tamano_letra"):
         limpio["tamano_letra"] = tamano
     if not efecto:
         return limpio
-    lugares = (pedido_video(entrada) or {}).get("efecto_en")  # dónde lo quiere la persona; sin pedido, en todos
+    lugares = (elegida if elegida is not None else pedido_video(entrada) or {}).get("efecto_en")  # dónde lo quiere la persona; sin pedido, en todos
     return {**limpio, "efecto": efecto, **({"efecto_en": list(lugares)} if lugares else {})}
 
 

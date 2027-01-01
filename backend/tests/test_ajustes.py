@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.runs import persistencia
-from app.runs.ajustes import AjusteInvalido, validar_ajustes
+from app.runs.ajustes import AjusteInvalido, validar_ajustes, validar_letra_reel
 from app.runs.registro import _desde_guardado
 from tests.test_rutas import ajustes, cliente_http, registro  # noqa: F401
 from tests.test_rutas_aprobacion import hacer_entrada
@@ -73,5 +73,39 @@ def test_el_endpoint_cambia_las_letras_y_las_devuelve(registro):  # noqa: F811
             ej.eventos = _eventos("rechazada")
             assert (await c.put(f"/api/runs/{ej.run_id}/ajustes", json={"efecto": "ninguno"})).status_code == 409
             assert (await c.get("/api/runs/no_existe/ajustes")).status_code == 404
+
+    asyncio.run(escenario())
+
+
+@pytest.mark.parametrize("letra", [{"efecto": "peluche", "efecto_en": ["titulo"]}, {"efecto": "ninguno"}, {"efecto_en": ["cifra"]}, {}])
+def test_la_letra_del_reel_se_guarda_entera(letra):
+    assert validar_letra_reel(letra, _eventos()) == letra
+
+
+@pytest.mark.parametrize("letra", [{"efecto": "no_existe"}, {"efecto": None}, {"efecto_en": []}, {"efecto_en": ["pie"]},
+                                   {"efecto_en": "titulo"}, {"efecto_en": ["cifra", "cifra"]}, {"estilo": "zine"}, [], None])
+def test_una_letra_del_reel_que_no_existe_se_rechaza(letra):
+    with pytest.raises(AjusteInvalido) as e:
+        validar_letra_reel(letra, _eventos())
+    assert e.value.codigo == 422
+
+
+def test_la_letra_del_reel_no_se_guarda_sin_aprobar():
+    with pytest.raises(AjusteInvalido) as e:
+        validar_letra_reel({"efecto": "neon"}, _eventos("rechazada"))
+    assert e.value.codigo == 409
+
+
+def test_el_endpoint_guarda_la_letra_del_reel_sin_tocar_la_de_la_pieza(registro):  # noqa: F811
+    async def escenario():
+        ej = registro.crear(hacer_entrada(), SimpleNamespace(), "real")
+        ej.eventos = _eventos()
+        async with cliente_http() as c:
+            ruta = f"/api/runs/{ej.run_id}/ajustes"
+            await c.put(ruta, json={"efecto": "ninguno"})
+            await c.put(ruta, json={"reel": {"efecto": "lava"}})
+            r = await c.put(ruta, json={"reel": {"efecto_en": ["titulo"]}})
+            assert (r.status_code, r.json()) == (200, {"efecto": "ninguno", "reel": {"efecto_en": ["titulo"]}})
+            assert (await c.put(ruta, json={"reel": {"efecto": "x"}})).status_code == 422
 
     asyncio.run(escenario())

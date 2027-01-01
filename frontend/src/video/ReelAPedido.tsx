@@ -114,7 +114,8 @@ export function ElegirReel({ runId, estado, poster, inicial, onArmar }: {
   const [borrador, setBorrador] = useState<Borrador>(() => ({
     estilo: null,
     pista: null,
-    ...inicial,
+    // Sin un pedido anterior (se recargó la página), la letra es la que quedó guardada con la pieza.
+    ...(inicial ?? { efecto: estado.run?.reel_efecto, efectoEn: estado.run?.reel_efecto_en && [...estado.run.reel_efecto_en] }),
     eleccion: inicial?.eleccion ?? { origen: deLaPieza.length > 0 ? "pieza" : "ninguna", porSlide: {}, sobrePdf: {}, licencia: "" },
   }));
   const [preparando, setPreparando] = useState(false);

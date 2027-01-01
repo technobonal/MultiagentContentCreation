@@ -30,7 +30,7 @@ from app.agentes.critico_revision import cliente_revision, revisar_slides
 from app.agentes import lecciones as lecc
 from app.almacen import crear_almacen
 from app.cuentas import carpeta_fuentes, puede_ver
-from app.runs.ajustes import AjusteInvalido, plantilla_del_run, validar_ajustes, validar_textos
+from app.runs.ajustes import AjusteInvalido, plantilla_del_run, validar_ajustes, validar_letra_reel, validar_textos
 from app.runs.aprobacion import DecisionInvalida, textos_vigentes, validar_decision
 from app.runs.control_dibujo import ControlInvalido, es_repetido, validar_control
 from app.runs.aprendizaje import agregar, filtrar, opciones_de_filtro
@@ -393,7 +393,7 @@ async def recibir_control_dibujo(run_id: str, request: Request, registro: Regist
 
 @router.get("/runs/{run_id}/ajustes")
 async def ajustes_de_run(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
-    """Retoques de la pieza ya terminada (`efecto`, `variante`, `textos`); {} si no tiene."""
+    """Retoques de la pieza ya terminada (`efecto`, `variante`, `textos`, `reel`); {} si no tiene."""
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
@@ -403,7 +403,7 @@ async def ajustes_de_run(run_id: str, request: Request, registro: RegistroRuns =
 @router.put("/runs/{run_id}/ajustes")
 async def cambiar_ajustes(run_id: str, request: Request, registro: RegistroRuns = Depends(obtener_registro_runs)):
     """Retoca una pieza aprobada sin regenerarla (`runs/ajustes.py`): efecto de las letras, paleta o, en un pedido
-    aparte, `{"textos": [{"slide", "campo", "texto"}]}`. Lo respetan el lienzo, la descarga y el Reel. 404 sin run;
+    aparte, `{"textos": [{"slide", "campo", "texto"}]}` o la letra del Reel, `{"reel": {"efecto", "efecto_en"}}`. Lo respetan el lienzo, la descarga y el Reel. 404 sin run;
     409 si no terminó aprobada; 422 si el pedido no vale."""
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
@@ -422,6 +422,8 @@ async def cambiar_ajustes(run_id: str, request: Request, registro: RegistroRuns 
             nuevos = {"textos": textos}
             if textos != (ejecucion.ajustes.get("textos") or []):
                 olvidar_reel(run_id)  # el Reel ya hecho dice lo de antes: se rehace con el texto corregido
+        elif isinstance(cuerpo, dict) and set(cuerpo) == {"reel"}:
+            nuevos = {"reel": validar_letra_reel(cuerpo["reel"], ejecucion.eventos)}
         else:
             nuevos = validar_ajustes(cuerpo, ejecucion.eventos, cargar_fichas())
         ejecucion.ajustes = {**ejecucion.ajustes, **nuevos}

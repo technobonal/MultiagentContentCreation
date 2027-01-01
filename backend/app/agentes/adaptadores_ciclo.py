@@ -27,7 +27,7 @@ from app.agentes.estratega import Brief
 from app.agentes.cliente_llm import LLMError
 from app.agentes.red_seguridad import arreglar_slide
 from app.agentes.revisor_codigo import comprobar_sin_traducir, crear_hallazgo, detectar_idioma, texto_roto
-from app.agentes.redactor import PedidoLote, TextoSlide, campos_del_redactor, redactar_lote, redactar_slide
+from app.agentes.redactor import PedidoLote, TextoSlide, bloque_cierre, campos_del_redactor, redactar_lote, redactar_slide
 from app.agentes.revisor_fidelidad import Afirmacion, aviso_idioma
 
 log = logging.getLogger(__name__)
@@ -241,7 +241,8 @@ class CorrectorCarrusel:
                 continue
             try:
                 hechos = await self._redactar_lote(
-                    self.cliente, self.entrada, self.resolucion, self.fuente, estado.brief, tanda, lecciones=self._lecciones,
+                    self.cliente, self.entrada, self.resolucion, self.fuente, estado.brief, tanda,
+                    lecciones=self._guia(estado, {p.numero for p in tanda}),
                 )
             except (AgenteError, LLMError) as exc:
                 log.warning("Corrección en lote de los slides %s falló; se corrigen de a uno: %s", [p.numero for p in tanda], exc)
@@ -249,6 +250,10 @@ class CorrectorCarrusel:
             for p in tanda:
                 if p.numero in hechos:
                     self._anticipados[(p.numero, p.correcciones)] = hechos[p.numero]
+
+    def _guia(self, estado: EstadoCarrusel, slides: set[int]) -> str:
+        """Las lecciones y, si se reescribe el cierre, lo que ya contó el carrusel (con los textos de ahora)."""
+        return self._lecciones + bloque_cierre(self.resolucion.ficha, {n: t.campos for n, t in estado.textos.items()}, slides)
 
     def _correcciones_slide(self, slide: int, hallazgos: list[HallazgoAbierto]) -> tuple[str, ...]:
         """Correcciones del revisor más, si las hay, las frases ya rechazadas en rondas anteriores del slide."""
@@ -317,7 +322,7 @@ class CorrectorCarrusel:
         try:
             nuevo = await self._redactar(
                 self.cliente, self.entrada, self.resolucion, self.fuente, estado.brief, slide,
-                correcciones=correcciones, lecciones=self._lecciones,
+                correcciones=correcciones, lecciones=self._guia(estado, {slide}),
             )
         except (AgenteError, LLMError) as exc:  # salida inválida, truncada o sin cupo: salta a la red
             log.warning("El redactor no pudo reescribir el slide %s (%s): entra la red de seguridad", slide, exc)
