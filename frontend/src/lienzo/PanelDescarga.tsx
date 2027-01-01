@@ -134,8 +134,8 @@ export async function descargar(
 }
 
 export function PanelDescarga({
-  estado, runId, alHacerReel,
-}: { estado: Estado; runId: string; /** Sin Reel pedido: ofrece hacerlo después (venta cruzada, secundaria). */ alHacerReel?: () => void }) {
+  estado, runId, alHacerReel, reelPedido = false,
+}: { estado: Estado; runId: string; /** Lleva a elegir y armar el Reel. */ alHacerReel?: () => void; /** Lo pidió en el formulario: le falta armarlo. */ reelPedido?: boolean }) {
   const [bajando, setBajando] = useState<string | null>(null);
   const [listo, setListo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -195,8 +195,8 @@ export function PanelDescarga({
           <button type="button" className="destino destino-extra" onClick={alHacerReel}>
             <span className="destino-icono" aria-hidden="true">＋</span>
             <span className="destino-texto">
-              <span className="destino-nombre">Hacer un Reel con {poster ? "este póster" : "este carrusel"}</span>
-              <span className="destino-detalle">Con los mismos textos, en segundos</span>
+              <span className="destino-nombre">{reelPedido ? "Armar tu Reel" : `Hacer un Reel con ${poster ? "este póster" : "este carrusel"}`}</span>
+              <span className="destino-detalle">{reelPedido ? "Elige el diseño y mira al Director armarlo" : "Con los mismos textos, en segundos"}</span>
             </span>
           </button>
         )}

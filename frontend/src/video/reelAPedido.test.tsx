@@ -145,3 +145,22 @@ describe("la letra del Reel guardada con la pieza", () => {
     expect(paraGuardar({ efecto: undefined, efectoEn: undefined })).toEqual({});
   });
 });
+
+describe("RV4: Carrusel + Reel, se elige antes de armarlo", () => {
+  const html = (run: object, onVolver?: () => void) => renderToStaticMarkup(
+    <ElegirReel runId="run_1" estado={{ ...poster(), run: { ...RUN, ...run } } as unknown as Estado} poster={false} inicial={null} onArmar={() => undefined} onVolver={onVolver} />);
+
+  it("viene marcado lo del formulario y ya se puede armar", () => {
+    const h = html({ reel: "extra", reel_estilo: "zine" });
+    expect(h).toContain("Ya marcamos lo que elegiste al crear la pieza");
+    expect(h.match(/estilo-reel-elegido/g)).toHaveLength(1);
+    expect(h).toContain("Armar mi Reel");
+    expect(h).not.toContain("Volver a mi Reel"); // todavía no hay ninguno
+  });
+
+  it("con un Reel ya armado deja volver a él", () => {
+    const h = html({ reel: "extra", reel_estilo: "zine" }, () => undefined);
+    expect(h).toContain("Volver a mi Reel");
+    expect(h).toContain("Armar otro Reel");
+  });
+});

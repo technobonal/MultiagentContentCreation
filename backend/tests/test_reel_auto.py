@@ -40,7 +40,8 @@ def _guion(estilo="tipografia_cinetica"):
 
 
 def _ejecucion(video=None, estado="aprobada", run_id="run_r"):
-    entrada = {"pieza": "carrusel"} | ({"video": video} if video else {})
+    # «Reel» solo por defecto: el único que el servidor hace por su cuenta (RV4).
+    entrada = {"pieza": "carrusel"} | ({"video": {"principal": True} | video} if video else {})
     return SimpleNamespace(run_id=run_id, entrada=entrada, eventos=_eventos(estado), obtener_imagen=lambda ref: None)
 
 
@@ -213,7 +214,7 @@ def test_ruta_estado_del_reel():
         assert c.get("/api/runs/sin/video/auto").json() == {"estado": "ninguno"}
         r = c.get("/api/runs/con/video/auto").json()
         assert r["estado"] == "guion" and r["estilo"] == "poster_plano" and len(registro.lanzadas) == 1
-        assert r["principal"] is False
+        assert r["principal"] is True
         c.get("/api/runs/con/video/auto")
         assert len(registro.lanzadas) == 1  # consultar no lo relanza
         assert c.get("/api/runs/nada/video/auto").status_code == 404
@@ -395,3 +396,50 @@ def test_la_letra_elegida_mirando_el_reel_manda_sobre_la_pedida():
     assert reel_auto.con_efecto({"estilo": "zine"}, ej) == {"estilo": "zine", "efecto": "neon", "efecto_en": ["titulo"]}
     ej.ajustes = {"reel": {"efecto": "ninguno"}}
     assert reel_auto.con_efecto({"estilo": "zine"}, ej) == {"estilo": "zine"}
+
+
+# ---------------------------------------------------------------- RV4 · con una pieza, el Reel lo arma la persona
+
+
+def test_con_carrusel_mas_reel_no_se_hace_solo():
+    lanzadas = []
+    ej = _ejecucion({"estilo": "poster_plano", "principal": False})
+    assert reel_auto.lanzar_reel(ej, object(), lanzadas.append) is None and lanzadas == []
+    try:
+        c, registro = _cliente({"run_r": ej})
+        assert c.get("/api/runs/run_r/video/auto").json() == {"estado": "ninguno"} and registro.lanzadas == []
+        assert c.post("/api/runs/run_r/video/auto/reintentar").status_code == 409
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize("video", [None, {"estilo": "poster_plano", "principal": False}])
+def test_el_mp4_que_armo_la_persona_queda_en_la_descarga(video):
+    ej = _ejecucion(video)
+    guion = _guion("zine") | {"musica": {"pista": PISTA}}
+    nombre = nombre_mp4("run_r", guion)
+    assert asyncio.run(reel_auto.recuperar_reel(ej)) is None
+    (config.VIDEOS_DIR / "run_r").mkdir(parents=True)
+    (config.VIDEOS_DIR / "run_r" / nombre).write_bytes(b"mp4")
+    asyncio.run(reel_auto.anotar_hecho(ej, guion, nombre, None))
+    hecho = asyncio.run(reel_auto.recuperar_reel(ej))
+    assert (hecho.estado, hecho.url, hecho.musica) == ("listo", f"/api/runs/run_r/video/mp4/{nombre}", PISTA)
+    # Otro MP4 reemplaza al anterior; con un texto corregido ya no sirve ninguno.
+    otro = nombre_mp4("run_r", _guion("cromo"))
+    (config.VIDEOS_DIR / "run_r" / otro).write_bytes(b"mp4")
+    asyncio.run(reel_auto.anotar_hecho(ej, _guion("cromo"), otro, None))
+    assert asyncio.run(reel_auto.recuperar_reel(ej)).url.endswith(otro)
+    reel_auto.olvidar_reel("run_r")
+    ej.ajustes = {"textos": [{"slide": 1, "campo": "titulo", "texto": "Otro"}]}
+    assert asyncio.run(reel_auto.recuperar_reel(ej)) is None
+
+
+def test_con_reel_solo_bajar_otro_guion_no_cambia_el_aprobado():
+    ej = _ejecucion({"estilo": "poster_plano"})
+    estado, _ = _producir(ej, _Director(), _Render())
+    asyncio.run(reel_auto.anotar_hecho(ej, _guion("zine"), "otro.mp4", None))
+    assert reel_auto.estado_reel("run_r") is estado
+
+
+def test_run_iniciada_lleva_la_musica_elegida():
+    assert reel_auto.marca_reel({"video": {"estilo": "zine", "musica": {"pista": PISTA}}})["reel_pista"] == PISTA

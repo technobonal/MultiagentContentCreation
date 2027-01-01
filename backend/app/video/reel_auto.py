@@ -1,5 +1,8 @@
 """PO1-c5 (c5-2) · El Reel que la persona pidió en el formulario se hace solo cuando aprueba la pieza.
 
+RV4 (2027-01-01, pedido de Frank en run_b87af99e): solo con «Reel» solo. Con «Carrusel + Reel» o «Póster + Reel» lo arma la
+persona en su pestaña; acá solo queda anotado el MP4 que hizo (`anotar_hecho`, `recuperar_reel`).
+
 Si la entrada trae `video {estilo, musica?}` y el run termina aprobado, el Director creativo arma el guion con ese
 estilo y el MP4 se renderiza en segundo plano, sin pasar por la pestaña Video:
   guion → render (pct) → listo (url) | error (motivos)
@@ -103,7 +106,9 @@ def marca_reel(entrada: dict | None) -> dict:
         return {}
     # R2: la letra pedida viaja también, para que el Reel en vivo y la pestaña de video se vean como el MP4.
     letra = {f"reel_{k}": pedido[k] for k in ("efecto", "efecto_en") if k in pedido}
-    return {"reel": "principal" if pedido.get("principal") else "extra", "reel_estilo": pedido["estilo"], **letra}
+    pista = (pedido.get("musica") or {}).get("pista")  # RV4: la música elegida, para armarlo después con ella
+    return {"reel": "principal" if pedido.get("principal") else "extra", "reel_estilo": pedido["estilo"], **letra,
+            **({"reel_pista": pista} if pista else {})}
 
 
 def publicacion_de(entrada: dict | None) -> str | None:
@@ -204,6 +209,8 @@ def lanzar_reel(
         if previa:  # rechazado: el render previo ya no sirve
             previa.tarea.cancel()
         return _reels.get(run_id)
+    if not pedido.get("principal"):  # RV4: con una pieza, el Reel lo arma la persona (elige el diseño y lo ve armarse)
+        return _reels.get(run_id)
     if run_id in _reels:
         if _reels[run_id].estado == "listo" and ya_vencio(_reels[run_id].vence):
             _reels[run_id].vencer()
@@ -218,6 +225,44 @@ def lanzar_reel(
     estado = _reels[run_id] = EstadoReel(estilo=pedido["estilo"], musica=musica)
     lanzar(producir_reel(ejecucion, cliente, estado, **dependencias))
     return estado
+
+
+def es_reel_principal(entrada: dict | None) -> bool:
+    """«Reel» solo: el único que el servidor hace por su cuenta."""
+    return bool((pedido_video(entrada) or {}).get("principal"))
+
+
+async def anotar_hecho(ejecucion: Any, guion: dict, nombre: str, cuando: str | None) -> None:
+    """RV4 · El último MP4 que armó la persona queda como el Reel de la pieza: al volver sigue en la descarga. Con «Reel»
+    solo no: ahí el de la descarga es el que aprobó."""
+    if es_reel_principal(getattr(ejecucion, "entrada", None)):
+        return
+    firma = firma_reel(textos_finales(ejecucion), pedido_video(getattr(ejecucion, "entrada", None)))
+    await anotar_reel(ejecucion.run_id, nombre, firma, (guion.get("musica") or {}).get("pista"), cuando)
+    olvidar_reel(ejecucion.run_id)
+
+
+async def recuperar_reel(ejecucion: Any) -> EstadoReel | None:
+    """RV4 · El Reel que la persona ya armó de esta pieza, si sus textos no cambiaron y el video sigue guardado."""
+    run_id = ejecucion.run_id
+    if motivo_no_exportable(ejecucion.eventos):
+        return None
+    actual = _reels.get(run_id)
+    if actual is not None and not ya_vencio(actual.vence):
+        return actual
+    _reels.pop(run_id, None)
+    pedido = pedido_video(getattr(ejecucion, "entrada", None))
+    try:
+        anotado = await reel_anotado(run_id, firma_reel(textos_finales(ejecucion), pedido))
+        if anotado is None or ya_vencio(anotado["vence"]) or (mp4 := await buscar_mp4(run_id, anotado["nombre"])) is None:
+            return None
+    except AlmacenError as exc:
+        log.warning("No se pudo buscar el Reel de %s: %s", run_id, exc)
+        return None
+    _reels[run_id] = EstadoReel(
+        estilo=(pedido or {}).get("estilo", ""), estado="listo", pct=100, url=url_mp4(run_id, anotado["nombre"]),
+        musica=anotado["musica"], avisos=leer_avisos(mp4), vence=anotado["vence"])
+    return _reels[run_id]
 
 
 def reintentar_reel(

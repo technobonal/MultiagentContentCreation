@@ -111,6 +111,7 @@ function Pantalla({
   escenario,
   equipo,
   retoques,
+  ajusteReel,
   estreno = false,
   onCerrarEstreno,
 }: {
@@ -134,6 +135,8 @@ function Pantalla({
   equipo?: ReactNode;
   // Los retoques de la pieza aprobada (letras, paleta y textos). Viven arriba: la descarga y el Reel también los usan.
   retoques?: ReturnType<typeof useAjustesRun>;
+  // Las letras del Reel: mismo lugar que las del carrusel (pedido de Frank: aparecían del otro lado).
+  ajusteReel?: ReactNode;
   // E2: la persona acaba de aprobar esta pieza.
   estreno?: boolean;
   onCerrarEstreno?: () => void;
@@ -188,6 +191,7 @@ function Pantalla({
   // La columna se queda ancha también en la pestaña del Reel: al cambiar de pieza nada se corre.
   const conRetoques = aprobado && ajustes !== null && retoques !== undefined && !reelSolo;
   const retocar = conRetoques && !escenario;
+  const ancha = conRetoques || Boolean(ajusteReel);
   useLayoutEffect(() => {
     const el = raiz.current;
     if (!el) return;
@@ -204,7 +208,7 @@ function Pantalla({
       // Y el ancho: el lienzo (4:5) nunca invade la tarjeta de la izquierda ni los agentes.
       // Se mide con innerWidth (igual que el 100vw del CSS): no cambia cuando aparece la barra de scroll,
       // así el lienzo no entra en un vaivén crecer → barra → achicar → sin barra (titileo).
-      const porAncho = Math.floor((window.innerWidth - (conRetoques ? RESERVA_CON_RETOQUES : RESERVA_LATERALES)) / 0.8);
+      const porAncho = Math.floor((window.innerWidth - (ancha ? RESERVA_CON_RETOQUES : RESERVA_LATERALES)) / 0.8);
       const alto = `${Math.min(porAlto, porAncho)}px`;
       if (el.style.getPropertyValue("--alto-lienzo") !== alto) el.style.setProperty("--alto-lienzo", alto);
     };
@@ -217,14 +221,14 @@ function Pantalla({
       window.removeEventListener("resize", calcular);
       observador.disconnect();
     };
-  }, [conRetoques]);
+  }, [ancha]);
 
   return (
     // T3 «estudio»: izquierda «Revisión» (el slide tocado y la aprobación), centro «Carrusel» (lienzo, miniaturas y
     // controles, siempre juntos y sin scroll), derecha «Equipo» (los agentes en vertical, en el orden del proceso).
     // En pantallas angostas se apilan: carrusel, equipo, revisión.
     <div ref={raiz} className="pantalla pantalla-estudio" data-pieza={poster ? "poster" : reelSolo ? "reel" : undefined}
-      data-retocar={conRetoques ? "" : undefined}
+      data-retocar={ancha ? "" : undefined}
       data-fase={vista.estado.final ? "final" : vista.estado.revision ? "decidir" : undefined}>
       {arriba && <div className="estudio-arriba">{arriba}</div>}
       <div className="columna-revision">
@@ -380,6 +384,12 @@ function Pantalla({
           )}
         </section>
       )}
+      {ajusteReel && (
+        <section className="retoques" aria-label="Ajusta tu Reel">
+          <h2 className="retoques-titulo">Ajusta tu Reel</h2>
+          {ajusteReel}
+        </section>
+      )}
       </div>
     </div>
   );
@@ -478,9 +488,11 @@ function PantallaServidor({
   // el formulario). Queda «＋ Hacer un Reel con este…» en la descarga: al tocarlo aparecen las pestañas y se abre el Reel.
   const pidioReel = estado.run?.reel !== undefined;
   // RV3i: al tocarlo, primero se elige (estilo, música, letras) y después el Reel se arma a la vista. null = no se pidió.
-  const [etapaReel, setEtapaReel] = useState<EtapaReel | null>(null);
+  // RV4: con «Carrusel + Reel» también se elige primero (su pestaña ya está a la vista, con lo del formulario marcado).
+  const [etapaElegida, setEtapaReel] = useState<EtapaReel | null>(null);
   const [pedidoReel, setPedidoReel] = useState<PedidoReel | null>(null);
-  const reelAPedido = etapaReel !== null;
+  const reelAPedido = etapaElegida !== null;
+  const etapaReel: EtapaReel | null = etapaElegida ?? (pidioReel && !reelSolo ? "elegir" : null);
   const conPestanas = conVideo && !reelSolo && (pidioReel || reelAPedido);
   const pieza: Pieza = conVideo ? (piezaElegida ?? (reelSolo ? "video" : "carrusel")) : "carrusel";
   // «Editarlo con el Director»: el escenario pasa al estudio y el equipo muestra al Director (si no, su consigna
@@ -511,9 +523,7 @@ function PantallaServidor({
   const armarReel = (pedido: PedidoReel) => {
     setPedidoReel(pedido);
     elegirLetraReel(pedido);
-    video.elegirEstilo(pedido.estilo);
-    video.elegirMusica(pedido.pista ?? undefined);
-    video.volverAlAutomatico(); // un guion anterior del Director no reemplaza lo que se acaba de elegir
+    video.armarCon(pedido.estilo, pedido.pista);
     setEtapaReel("armar");
   };
   // Un evento que no cumple los contratos de ESTA pestaña puede ser solo una pestaña vieja: se pregunta la versión y,
@@ -618,38 +628,40 @@ function PantallaServidor({
           <EscenarioVideo video={video} />
         )
       }
-      equipo={pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estudio") ? <EquipoVideo video={video} /> : undefined}
+      equipo={pieza === "video" && !verReel && (etapaReel === null || etapaReel === "estudio" || (etapaReel === "armar" && video.director.fase !== "inactivo")) ? <EquipoVideo video={video} /> : undefined}
+      ajusteReel={conLetrasReel ? (
+        <>
+          <LetrasDelReel
+            titulo="Letras del Reel"
+            ayuda="Toca un efecto y lo ves al instante en el video. El MP4 se descarga así. Los textos no cambian."
+            abierta={false}
+            principal={reelSolo}
+            pieza={{ nombre: esPoster(estado) ? "póster" : "carrusel", efecto: estado.plantilla?.efecto }}
+            video={{
+              estilo: video.estilo,
+              pista: null,
+              efecto: estadoVideo.run?.reel_efecto ?? (reelSolo ? estado.plantilla?.efecto : undefined),
+              efectoEn: estadoVideo.run?.reel_efecto_en ? [...estadoVideo.run.reel_efecto_en] : undefined,
+            }}
+            onCambiar={({ efecto, efectoEn }) => {
+              if (pedidoReel) setPedidoReel({ ...pedidoReel, efecto, efectoEn });
+              elegirLetraReel({ efecto, efectoEn });
+            }}
+          />
+          {retoques.error && <p role="alert" className="panel-aprobacion-errores">No pudimos guardar la letra: {retoques.error}</p>}
+        </>
+      ) : undefined}
       lateral={
         <>
-          {/* Arriba de todo, al lado del video: más abajo se elegía sin ver el cambio. */}
-          {conLetrasReel && (
-            <LetrasDelReel
-              titulo="Letras del Reel"
-              ayuda="Toca un efecto y lo ves al instante en el video. El MP4 se descarga así. Los textos no cambian."
-              abierta={false}
-              principal={reelSolo}
-              pieza={{ nombre: esPoster(estado) ? "póster" : "carrusel", efecto: estado.plantilla?.efecto }}
-              video={{
-                estilo: video.estilo,
-                pista: null,
-                efecto: estadoVideo.run?.reel_efecto ?? (reelSolo ? estado.plantilla?.efecto : undefined),
-                efectoEn: estadoVideo.run?.reel_efecto_en ? [...estadoVideo.run.reel_efecto_en] : undefined,
-              }}
-              onCambiar={({ efecto, efectoEn }) => {
-                if (pedidoReel) setPedidoReel({ ...pedidoReel, efecto, efectoEn });
-                elegirLetraReel({ efecto, efectoEn });
-              }}
-            />
-          )}
-          {conLetrasReel && retoques.error && <p role="alert" className="panel-aprobacion-errores">No pudimos guardar la letra: {retoques.error}</p>}
           {/* P1: con el carrusel aprobado, lo primero es poder bajarlo. */}
           <PanelDescarga
-            // Al corregir un texto, el Reel automático se rehace: la fila tiene que volver a preguntar cómo va.
-            key={JSON.stringify(retoques.ajustes?.textos ?? [])}
+            // Al corregir un texto el Reel hecho ya no sirve, y al bajar uno nuevo queda ese: la fila vuelve a preguntar.
+            key={JSON.stringify([retoques.ajustes?.textos ?? [], video.mp4.fase === "listo"])}
             estado={estado}
             runId={runId}
+            reelPedido={pidioReel}
             alHacerReel={
-              conVideo && !reelSolo && !pidioReel && !reelAPedido
+              conVideo && !reelSolo && !reelAPedido && pieza !== "video"
                 ? () => {
                     setEtapaReel("elegir");
                     setPieza("video");

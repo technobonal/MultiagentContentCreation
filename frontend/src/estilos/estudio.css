@@ -1103,6 +1103,11 @@
     flex: none;
     min-height: 44px;
   }
+
+  /* Al elegir el Reel, abajo van «Volver a mi Reel» y «Armar»: esta barra los tapaba. */
+  .pantalla-estudio:has(.reel-a-pedido-barra) .acceso-fijo {
+    display: none;
+  }
 }
 
 /* «Ajusta tu pieza», debajo de los agentes: con la pieza aprobada la columna se ensancha para poder escribir y los

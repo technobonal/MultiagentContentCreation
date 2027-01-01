@@ -185,7 +185,7 @@ def _ejecucion(estado="aprobada"):
         {"tipo": "escribir_texto", "slide": 2, "payload": {"campo": "cuerpo", "texto": "El Daily dura 15 minutos."}},
         {"tipo": "run_finalizada", "slide": None, "payload": {"estado_final": estado}},
     ]
-    return SimpleNamespace(eventos=eventos, obtener_imagen=_imagen)
+    return SimpleNamespace(run_id="run_x", entrada={}, eventos=eventos, obtener_imagen=_imagen)
 
 
 def test_rutas_renderizan_una_vez_y_entregan_el_archivo(tmp_path, monkeypatch):

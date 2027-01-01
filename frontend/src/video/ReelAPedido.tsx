@@ -2,8 +2,11 @@
  * ReelAPedido.tsx — RV3i · «＋ Hacer un Reel con este póster / carrusel» (pedido de Frank: antes aparecía un Reel
  * ya hecho, en un estilo que nadie había elegido).
  *
- * Tres momentos, uno por pantalla: elegir (el mismo paso del formulario, sin nada marcado), verlo armarse escena por
- * escena y, al estrenarse, descargarlo, cambiar el estilo o editarlo con el Director.
+ * Tres momentos, uno por pantalla: elegir (el mismo paso del formulario, sin nada marcado), ver al Director armarlo
+ * escena por escena y, al estrenarse, descargarlo, cambiar el estilo o editarlo con él.
+ * RV4 (2027-01-01, pedido de Frank en run_b87af99e): «Carrusel + Reel» y «Póster + Reel» usan este mismo camino, con lo
+ * elegido en el formulario ya marcado (antes el Reel aparecía hecho). Si el Director no puede, se arma con los textos de
+ * la pieza, sin él.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { pedirFotos, type EstiloVideo, type Foto } from "../generar/api.ts";
@@ -22,6 +25,7 @@ import type { EstudioVideo } from "./useEstudioVideo.ts";
 import { textoVence } from "./vencimiento.ts";
 
 const ReelEnVivo = lazy(() => import("./ReelEnVivo.tsx"));
+const DirectorArmando = lazy(() => import("./DirectorArmando.tsx"));
 
 interface Props {
   runId: string;
@@ -39,13 +43,21 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
     if (estrenado) irA("estrenado");
   }, [irA]);
   // Elegir y armar empiezan arriba: el botón que trae hasta acá queda lejos (abajo de todo, o en la descarga).
-  const conArriba = etapa === "elegir" || etapa === "armar";
+  // Al volver de elegir, también: el Reel está arriba.
+  const anterior = useRef(etapa);
+  const conArriba = etapa === "elegir" || etapa === "armar" || anterior.current === "elegir";
   useEffect(() => {
+    anterior.current = etapa;
     if (conArriba) document.querySelector(".reel-a-pedido")?.scrollIntoView({ block: "start" });
   }, [conArriba, etapa]);
-  if (etapa === "elegir") return <ElegirReel runId={runId} estado={estado} poster={poster} inicial={pedido} onArmar={onArmar} />;
-
   const trabajando = video.director.fase === "trabajando";
+  if (etapa === "elegir") {
+    // Con un Reel ya armado, se puede volver a él sin cambiar nada (pedido de Frank en run_41653ab0).
+    const hayReel = pedido !== null && video.guion !== null && video.problemas.length === 0 && !trabajando;
+    return (
+      <ElegirReel runId={runId} estado={estado} poster={poster} inicial={pedido} onArmar={onArmar} onVolver={hayReel ? () => irA("estrenado") : undefined} />
+    );
+  }
   if (etapa === "estudio") {
     return (
       <>
@@ -54,6 +66,16 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
         </button>
         <EscenarioVideo video={video} />
       </>
+    );
+  }
+
+  if (etapa === "armar" && trabajando) {
+    return (
+      <div className="reel-a-pedido">
+        <Suspense fallback={<p className="panel-video-ayuda">Preparando tu Reel…</p>}>
+          <DirectorArmando estado={estado} video={video} />
+        </Suspense>
+      </div>
     );
   }
 
@@ -69,7 +91,7 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
   return (
     <div className="reel-a-pedido">
       <Suspense fallback={<p className="panel-video-ayuda">Preparando tu Reel…</p>}>
-        <ReelEnVivo estado={estado} guion={video.guion} estrenado={etapa === "estrenado"} onEstreno={alEstrenar} />
+        <ReelEnVivo estado={estado} guion={video.guion} estrenado={etapa === "estrenado" || video.delDirector} onEstreno={alEstrenar} />
       </Suspense>
       {etapa === "estrenado" && (
         <>
@@ -105,15 +127,16 @@ export function ReelAPedido({ runId, estado, video, poster, pedido, etapa, irA, 
 type Borrador = BorradorVideo & { eleccion: EleccionFotos };
 const conEstilo = (b: Borrador): b is Borrador & { estilo: EstiloVideo } => b.estilo !== null;
 
-export function ElegirReel({ runId, estado, poster, inicial, onArmar }: {
+export function ElegirReel({ runId, estado, poster, inicial, onArmar, onVolver }: {
   runId: string; estado: Estado; poster: boolean; inicial: PedidoReel | null; onArmar: (pedido: PedidoReel) => void;
+  onVolver?: () => void; // solo si ya hay un Reel armado
 }) {
   const nombre = poster ? "póster" : "carrusel";
   const deLaPieza = useMemo(() => fotosDeLaPieza(estado), [estado]);
   const huecos = useMemo(() => huecosDelReel(estado), [estado]);
   const [borrador, setBorrador] = useState<Borrador>(() => ({
-    estilo: null,
-    pista: null,
+    estilo: estado.run?.reel_estilo ?? null,
+    pista: estado.run?.reel_pista ?? null,
     // Sin un pedido anterior (se recargó la página), la letra es la que quedó guardada con la pieza.
     ...(inicial ?? { efecto: estado.run?.reel_efecto, efectoEn: estado.run?.reel_efecto_en && [...estado.run.reel_efecto_en] }),
     eleccion: inicial?.eleccion ?? { origen: deLaPieza.length > 0 ? "pieza" : "ninguna", porSlide: {}, sobrePdf: {}, licencia: "" },
@@ -146,7 +169,7 @@ export function ElegirReel({ runId, estado, poster, inicial, onArmar }: {
     <section className="reel-a-pedido" aria-label="Elegir cómo será tu Reel">
       <PasoVideo<EstiloVideo | null>
         titulo="¿Cómo quieres tu Reel?"
-        ayuda={`Toca un estilo y listo: lo demás ya viene como tu ${nombre}, y lo puedes cambiar. Los textos son los ya verificados.`}
+        ayuda={`${estado.run?.reel_estilo ? "Ya marcamos lo que elegiste al crear la pieza: déjalo así o toca otro estilo. Lo" : "Toca un estilo y listo: lo"} demás ya viene como tu ${nombre}, y lo puedes cambiar. Los textos son los ya verificados.`}
         video={borrador}
         principal={false}
         todos
@@ -164,9 +187,16 @@ export function ElegirReel({ runId, estado, poster, inicial, onArmar }: {
         <p role="status" className="panel-video-ayuda">Buscamos las mejores fotos de tu PDF. Si tiene muchas páginas, puede tardar más de un minuto.</p>
       )}
       {error && <p role="alert" className="panel-aprobacion-errores">{error}</p>}
-      <button type="button" className="boton-play" disabled={falta !== null || preparando} aria-busy={preparando} onClick={() => void armar()}>
-        <span aria-hidden="true">▶</span> {preparando ? "Preparando tus fotos…" : (falta ?? "Armar mi Reel")}
-      </button>
+      <div className="reel-a-pedido-barra">
+        {onVolver && (
+          <button type="button" className="boton boton--secundaria" disabled={preparando} onClick={onVolver}>
+            ← Volver a mi Reel
+          </button>
+        )}
+        <button type="button" className="boton-play" disabled={falta !== null || preparando} aria-busy={preparando} onClick={() => void armar()}>
+          <span aria-hidden="true">▶</span> {preparando ? "Preparando tus fotos…" : (falta ?? (onVolver ? "Armar otro Reel" : "Armar mi Reel"))}
+        </button>
+      </div>
     </section>
   );
 }

@@ -120,6 +120,8 @@ export interface PayloadRunIniciada {
   readonly reel?: "principal" | "extra";
   /** PO1-c5 (c5-6a): el estilo de video pedido (con «Reel» solo, el Reel se arma en vivo con este estilo). */
   readonly reel_estilo?: "poster_plano" | "tipografia_cinetica" | "efectos_texto" | "shonen" | "acido" | "subtitulos" | "cristal" | "zine" | "cromo" | "garabato";
+  /** RV4: la música elegida en el formulario; ausente = la elige el Director. */
+  readonly reel_pista?: string;
   /** R2: letra con efecto pedida para el Reel; ausente = la de la pieza. */
   readonly reel_efecto?: EfectoTexto | "ninguno";
   readonly reel_efecto_en?: readonly ("titulo" | "cifra" | "cierre")[];

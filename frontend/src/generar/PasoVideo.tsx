@@ -199,7 +199,7 @@ export function PasoVideo<E extends EstiloVideo | null>({
         <p className="paso-ayuda">
           {ayuda ?? (principal
             ? "El Director del Reel lo escribe desde tu documento en segundos, con cada dato verificado. Lo miras, lo apruebas y se descarga."
-            : "Cuando apruebes la pieza, el Director arma el Reel solo, con sus textos ya verificados.")}
+            : "Elige cómo empieza. Cuando apruebes la pieza, lo confirmas o lo cambias y ves al Director armarlo.")}
         </p>
         {children}
 

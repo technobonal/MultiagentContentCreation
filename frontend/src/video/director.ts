@@ -181,6 +181,15 @@ export function conRitmo(
     }));
 }
 
+/** Con una música elegida por la persona, la del Director se reemplaza por esa (en la mesa y en el guion). */
+export function conPista(entregar: (m: MensajeDirector) => unknown, pista: string | null): (m: MensajeDirector) => void {
+  return (m) => {
+    if (pista && m.tipo === "musica") entregar({ ...m, pista });
+    else if (pista && m.tipo === "guion") entregar({ ...m, guion: { ...m.guion, musica: { pista } } });
+    else entregar(m);
+  };
+}
+
 /** Pide el guion y entrega cada línea NDJSON apenas llega. Cualquier falla termina en un mensaje `error`. */
 export function pedirGuionDirector(
   runId: string,

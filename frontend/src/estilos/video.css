@@ -964,10 +964,22 @@
   gap: var(--esp-4);
   min-width: 0;
 }
-.reel-a-pedido > .boton-play {
-  position: sticky; /* con los diez estilos a la vista, el botón no se pierde abajo */
+.reel-a-pedido-barra {
+  position: sticky; /* con los diez estilos a la vista, los botones no se pierden abajo */
   bottom: var(--esp-3);
   z-index: 2;
+  display: flex;
+  gap: var(--esp-3);
+}
+.reel-a-pedido-barra > .boton-play {
+  flex: 1;
+  min-width: 0;
+}
+.reel-a-pedido-barra > .boton--secundaria {
+  flex: none;
+  min-height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #15203c, #141e34); /* tapa lo que pasa por detrás al bajar */
 }
 .reel-a-pedido > .boton-play:disabled {
   opacity: 1; /* tapa las tarjetas que pasan por debajo */

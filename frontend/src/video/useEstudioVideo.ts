@@ -13,7 +13,7 @@ import { conLetra, guionDesdeEstado } from "./guionDesdeEstado.ts";
 import { conFotos, type FotosReel } from "./reelAPedido.ts";
 import { reglasGuion } from "./reglasGuion.ts";
 import { useDescargaMp4, type EstadoRender } from "./mp4.ts";
-import { conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector, type EstadoDirector } from "./director.ts";
+import { conPista, conRitmo, DIRECTOR_INICIAL, pedirGuionDirector, reducirDirector, type EstadoDirector } from "./director.ts";
 import type { Pista } from "@video/sonido/biblioteca";
 import { conMusica, pistaElegida, SUGERIDA, type EleccionMusica } from "./musica.ts";
 
@@ -29,6 +29,8 @@ export interface EstudioVideo {
   readonly problemas: readonly string[];
   readonly director: EstadoDirector;
   readonly pedirAlDirector: () => void;
+  /** RV4: fija el diseño y la música, y el Director lo arma a la vista (sin `pista`, la elige él). */
+  readonly armarCon: (estilo: Estilo, pista: string | null) => void;
   readonly volverAlAutomatico: () => void;
   /** RM1-e: render del guion que se ve, en el servidor. */
   readonly mp4: EstadoRender;
@@ -109,6 +111,13 @@ export function useEstudioVideo(estado: Estado, runId: string | null, fotos?: Fo
     pedirAlDirector: () => {
       if (!runId || director.fase === "trabajando") return;
       void pedirGuionDirector(runId, estilo, conRitmo(despachar));
+    },
+    armarCon: (nuevo, pistaPedida) => {
+      elegirEstilo(nuevo);
+      elegirMusica(pistaPedida ?? undefined);
+      if (!runId || director.fase === "trabajando") return;
+      despachar({ tipo: "inicio", roles: [] }); // la mesa aparece ya, sin esperar la primera señal del servidor
+      void pedirGuionDirector(runId, nuevo, conPista(conRitmo(despachar), pistaPedida));
     },
     volverAlAutomatico: () => despachar({ tipo: "reiniciar" }),
     mp4,

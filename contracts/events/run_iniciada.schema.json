@@ -47,7 +47,7 @@
           "description": "RM1-d4 · Qué se arma. Sin el campo, un carrusel (los runs anteriores no lo traen). PO1-c5 (c5-8a): «reel» = Reel solo, lo escribe el Director del Reel (un agente, sin carrusel); num_slides es su número de escenas."
         },
         "reel": {
-          "$comment": "PO1-c5 · La persona pidió un Reel con esta pieza (al aprobarla se hace solo). La interfaz lo usa para nombrar lo que se arma: con «principal», la pieza es el guion del Reel.",
+          "$comment": "PO1-c5 · La persona pidió un Reel con esta pieza (con «principal» se hace solo al aprobarla; con «extra» lo arma la persona en su pestaña). La interfaz lo usa para nombrar lo que se arma: con «principal», la pieza es el guion del Reel.",
           "type": "string",
           "enum": [
             "principal",
@@ -58,6 +58,12 @@
         "reel_estilo": {
           "$comment": "PO1-c5 (c5-6a) · El estilo de video que eligió la persona: con «Reel» solo, la interfaz arma el Reel en vivo con ese estilo mientras los agentes escriben.",
           "$ref": "https://multiagent.local/contracts/video/guion.schema.json#/properties/estilo"
+        },
+        "reel_pista": {
+          "$comment": "RV4 · La música elegida en el formulario para el Reel, para armarlo después con ella. Sin el campo, la elige el Director.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
         },
         "reel_efecto": {
           "$comment": "R2 · La letra con efecto pedida para el Reel ('ninguno' = sin efecto). Sin el campo, el Reel usa la de la pieza (plantilla_elegida.efecto). Con ella, el Reel en vivo y la pestaña de video muestran lo mismo que el MP4.",

@@ -34,7 +34,10 @@ from app.runs.contexto_real import ContextoReal
 from app.runs.metricas import leer_metricas
 from app.runs.mis_carruseles import listar as listar_carruseles
 from app.runs.registro import RegistroRuns, obtener_registro_runs
-from app.video.reel_auto import SinReintentos, con_firma, lanzar_reel, pedido_video, publicacion_de, reintentar_reel, reintentos_restantes
+from app.video.reel_auto import (
+    SinReintentos, anotar_hecho, con_firma, es_reel_principal, lanzar_reel, publicacion_de, recuperar_reel, reintentar_reel,
+    reintentos_restantes,
+)
 from app.video.archivo import buscar_mp4, por_vencer, publicar_mp4, vence, ya_renderizado
 from app.video.render import (
     HUELLA, NOMBRE_MP4, TURNO_RENDER, RenderError, leer_avisos, nombre_mp4, preparar_guion, renderizar, ruta_mp4, url_mp4,
@@ -216,18 +219,20 @@ async def renderizar_mp4(
     nombre = nombre_mp4(run_id, pedido)
     url = url_mp4(run_id, nombre)
     if hecho := await ya_renderizado(run_id, nombre):
-        return StreamingResponse(iter([_linea({"tipo": "listo", "url": url, "avisos": leer_avisos(hecho), "vence": await vence(run_id, nombre)})]), media_type="application/x-ndjson")
+        cuando = await vence(run_id, nombre)
+        await anotar_hecho(ejecucion, pedido, nombre, cuando)
+        return StreamingResponse(iter([_linea({"tipo": "listo", "url": url, "avisos": leer_avisos(hecho), "vence": cuando})]), media_type="application/x-ndjson")
     if _renders.get(run_id, 0) >= config.VIDEO_RENDER_MAX:
         return _rechazo(409, [f"Ya renderizaste {config.VIDEO_RENDER_MAX} videos de este carrusel."])
     _renders[run_id] = _renders.get(run_id, 0) + 1
     return StreamingResponse(
-        _flujo_render(guion, ruta_mp4(run_id, nombre), url),
+        _flujo_render(guion, ruta_mp4(run_id, nombre), url, partial(anotar_hecho, ejecucion, pedido, nombre)),
         media_type="application/x-ndjson",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
 
 
-async def _flujo_render(guion: dict, salida, url: str) -> AsyncIterator[bytes]:
+async def _flujo_render(guion: dict, salida, url: str, anotar) -> AsyncIterator[bytes]:
     cola: asyncio.Queue[dict] = asyncio.Queue()
 
     async def trabajar() -> None:
@@ -237,7 +242,9 @@ async def _flujo_render(guion: dict, salida, url: str) -> AsyncIterator[bytes]:
                 temporal = salida.with_suffix(".parcial.mp4")
                 avisos = await renderizar(guion, temporal, lambda pct: cola.put_nowait({"tipo": "progreso", "pct": pct}))
                 await publicar_mp4(temporal, salida, avisos)
-            cola.put_nowait({"tipo": "listo", "url": url, "avisos": avisos, "vence": await vence(salida.parent.name, salida.name)})
+            cuando = await vence(salida.parent.name, salida.name)
+            await anotar(cuando)
+            cola.put_nowait({"tipo": "listo", "url": url, "avisos": avisos, "vence": cuando})
         except RenderError as exc:
             cola.put_nowait({"tipo": "error", "motivos": exc.motivos})
         except Exception:  # noqa: BLE001 - un error inesperado no puede dejar la conexión colgada
@@ -288,25 +295,25 @@ async def estado_reel_auto(
     registro: RegistroRuns = Depends(obtener_registro_runs),
     contexto: ContextoReal | None = Depends(obtener_contexto),
 ):
-    """PO1-c5 · Cómo va el Reel pedido en el formulario: `ninguno` | `guion` | `render` (pct) | `listo` (url) | `error`.
+    """PO1-c5 · Cómo va el Reel de esta pieza (solo «Reel» solo se hace por su cuenta): `ninguno` | `guion` | `render` (pct) | `listo` (url) | `error`.
 
     Si el run está aprobado y el Reel no está en memoria (reinicio), esta consulta lo vuelve a lanzar.
     """
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
-    if pedido_video(ejecucion.entrada) is None:
-        return {"estado": "ninguno"}
+    if not es_reel_principal(ejecucion.entrada):  # RV4: no se hace solo; se muestra el que la persona ya armó
+        hecho = await recuperar_reel(ejecucion)
+        return hecho.como_dict() | {"principal": False} if hecho else {"estado": "ninguno"}
     return _respuesta_reel(ejecucion, lanzar_reel(ejecucion, contexto.cliente if contexto else None,
                                                   partial(registro.lanzar, ejecucion=ejecucion)))
 
 
 def _respuesta_reel(ejecucion, estado) -> dict:
-    principal = bool(pedido_video(ejecucion.entrada).get("principal"))  # «Reel» solo: la interfaz lo pone primero
     if estado is None:
         motivo = motivo_no_exportable(ejecucion.eventos) or "El Reel automático necesita el modo real."
-        return {"estado": "ninguno", "principal": principal, "motivos": [motivo]}
-    return estado.como_dict() | {"principal": principal, "reintentos": reintentos_restantes(ejecucion.run_id)}
+        return {"estado": "ninguno", "principal": True, "motivos": [motivo]}
+    return estado.como_dict() | {"principal": True, "reintentos": reintentos_restantes(ejecucion.run_id)}
 
 
 @router_video.post("/runs/{run_id}/video/auto/reintentar")
@@ -321,8 +328,8 @@ async def reintentar_reel_auto(
     ejecucion = _del_usuario(await registro.obtener_o_cargar(run_id), request)
     if ejecucion is None:
         raise HTTPException(status_code=404, detail=f"No existe la ejecución {run_id}")
-    if pedido_video(ejecucion.entrada) is None:
-        return _rechazo(409, ["Este trabajo no pidió un Reel."])
+    if not es_reel_principal(ejecucion.entrada):
+        return _rechazo(409, ["El Reel de esta pieza se arma en la pestaña «Video para Reels»."])
     try:
         estado = reintentar_reel(ejecucion, contexto.cliente if contexto else None,
                                                   partial(registro.lanzar, ejecucion=ejecucion))
