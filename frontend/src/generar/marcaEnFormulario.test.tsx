@@ -93,3 +93,27 @@ it("UF2: el póster no arranca con un tipo puesto; al elegirlo toma el diseño d
   await tocar("tipo-poster", "evento");
   expect(marcado("diseno-poster")).toBe("poster_evento_oscuro");
 });
+
+it("UF4: pasos del 1 al 5 en orden en las cinco entregas, lo opcional en «Personalizar» y el Reel de una pieza se elige después", async () => {
+  const poster = (diseno: string, huecos: unknown[]) => ({ ...ficha(`poster_evento_${diseno}`), formato: "poster_4x5", tipo_mensaje: "evento", etiquetas: [diseno], huecos });
+  localStorage.setItem("nuevo-carrusel", JSON.stringify({ fuente: "guia.txt", atribucion: "Ana", enlace: "mal" }));
+  const caja = await abrir(null, [poster("oscuro", []), poster("kira", [{ slide: 1 }])]);
+  const entregas = [...caja.querySelectorAll<HTMLInputElement>('input[name="entrega"]')];
+  expect(entregas).toHaveLength(5);
+  for (const [i, e] of entregas.entries()) {
+    await act(async () => e.click());
+    expect([...caja.querySelectorAll(".paso-numero")].map((n) => n.textContent)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(caja.querySelectorAll(".personalizar")).toHaveLength(1);
+    expect(caja.querySelector<HTMLDetailsElement>(".personalizar")!.open).toBe(false);
+    expect(caja.querySelectorAll('input[name="estilo-reel"]').length > 0).toBe(i === 1); // solo «Reel» solo
+    expect(caja.querySelector(".nota-reel") !== null).toBe(i === 2 || i === 4);
+  }
+  // Póster con un diseño sin foto: el paso 3 sigue ahí y nombra el que la lleva.
+  await act(async () => caja.querySelector<HTMLInputElement>('input[name="tipo-poster"]')!.click());
+  await act(async () => caja.querySelector<HTMLInputElement>('input[name="diseno-poster"][value="poster_evento_oscuro"]')!.click());
+  expect(caja.querySelector(".paso-fotos")?.textContent).toContain("Este diseño va sin foto. Si quieres una, elige en el paso 5:");
+  // Un enlace mal escrito está adentro de «Personalizar»: el ▶ lo abre y llega.
+  HTMLElement.prototype.scrollIntoView = () => {};
+  await act(async () => caja.querySelector<HTMLButtonElement>(".boton-play")!.click());
+  expect(caja.querySelector<HTMLDetailsElement>(".personalizar")!.open).toBe(true);
+});

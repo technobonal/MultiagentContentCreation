@@ -2,6 +2,8 @@
 export function irAlPaso(selector: string): void {
   const paso = document.querySelector<HTMLElement>(selector);
   if (!paso) return;
+  // UF4 · Lo que falta puede estar dentro de «Personalizar»: se abre para llegar.
+  for (let d = paso.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
   const quieto = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   paso.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" });
   paso.classList.remove("paso-falta");

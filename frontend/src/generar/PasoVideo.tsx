@@ -1,8 +1,8 @@
 /**
- * PasoVideo.tsx — PO1-c5 · El Reel se pide en el formulario, junto con la pieza.
+ * PasoVideo.tsx — PO1-c5 · «Reel» solo: su estilo, su música y sus letras, en el formulario.
  *
- * Design thinking: la persona decide ANTES qué quiere recibir; no tiene que descubrir la pestaña «Video para Reels»
- * después de aprobar. Dos decisiones, nada más:
+ * UF4: con una pieza (Carrusel + Reel, Póster + Reel) el Reel se elige una sola vez, al aprobarla (`ElegirReel`).
+ * A la vista queda el estilo; la música y las letras van en «Personalizar».
  *   · Estilo: tarjetas destacadas (radios nativos: teclado, foco visible y lector de pantalla gratis) y, con más
  *     estilos, la galería con filtros por tono (E1, `GaleriaEstilos`).
  *   · Música: «La elige el Director» (recomendado, lo normal) o «La elijo yo», que abre el mismo selector de la
@@ -19,7 +19,8 @@ import type { EfectoTexto } from "../timeline/types.ts";
 import type { EstiloVideo, PedidoVideo } from "./api.ts";
 import { GaleriaEstilos } from "./GaleriaEstilos.tsx";
 import type { Publicacion } from "./publicacion.ts";
-import { EFECTOS, LetrasConEfecto } from "./SlidesEspeciales.tsx";
+import { Personalizar } from "./Personalizar.tsx";
+import { EFECTOS, LetrasConEfecto, efectoEnPalabras } from "./SlidesEspeciales.tsx";
 
 /** R2 · Las partes del Reel que pueden llevar el efecto, como mini pantallas con su texto de muestra. */
 const LUGARES: readonly { id: LugarEfecto; nombre: string; desc: string; muestra: string }[] = [
@@ -100,11 +101,9 @@ const SelectorMusica = lazy(() => import("../video/SelectorMusica.tsx"));
 interface Props {
   numero: number;
   video: PedidoVideo;
-  principal: boolean; // «Reel» solo: el MP4 es la entrega principal
   onCambiar: (video: PedidoVideo) => void;
   publicacion?: Publicacion | undefined; // R3: recomienda los estilos que le van
-  /** c5-8e: en la columna derecha (Reel solo), con la vista previa arriba (`children`). */
-  columna?: boolean;
+  /** c5-8e: la vista previa, arriba de los estilos. */
   children?: ReactNode;
 }
 
@@ -141,8 +140,9 @@ export function LetrasDelReel({ video, principal, pieza, titulo, ayuda, onCambia
   );
 }
 
-export function PasoVideo({ numero, video, principal, onCambiar, publicacion, columna = false, children }: Props) {
+export function PasoVideo({ numero, video, onCambiar, publicacion, children }: Props) {
   const elijoYo = video.pista !== null;
+  const pista = pistaPorId(video.pista ?? undefined);
   const musica = (
     <>
       <div className="segmentos musica-reel" role="radiogroup" aria-label="Música del video">
@@ -174,21 +174,24 @@ export function PasoVideo({ numero, video, principal, onCambiar, publicacion, co
     </>
   );
   return (
-    <fieldset className={columna ? "paso paso-video paso-video--columna" : "paso paso-video"}>
+    <fieldset className="paso paso-video paso-video--columna">
       <span className="paso-numero" aria-hidden="true">{numero}</span>
       <div className="paso-cuerpo">
-        <legend className="paso-titulo">{principal ? "Estilo y música" : "Video para Reels"}</legend>
+        <legend className="paso-titulo">Estilo del Reel</legend>
         <p className="paso-ayuda">
-          {principal
-            ? "El Director del Reel lo escribe desde tu documento en segundos, con cada dato verificado. Lo miras, lo apruebas y se descarga."
-            : "Elige cómo empieza. Cuando apruebes la pieza, lo confirmas o lo cambias y ves al Director armarlo."}
+          El Director del Reel lo escribe desde tu documento en segundos, con cada dato verificado.
         </p>
         {children}
 
         <GaleriaEstilos elegido={video.estilo ?? ""} publicacion={publicacion} onElegir={(id) => onCambiar({ ...video, estilo: id as EstiloVideo })} />
 
-        {musica}
-        <LetrasDelReel video={video} principal={principal} onCambiar={onCambiar} />
+        <Personalizar incluye="Música y letras con efecto" resumen={`${pista ? `música «${pista.titulo}»` : "música del Director"} · ${efectoEnPalabras(video.efecto ?? "ninguno")}`}>
+          <div className="personalizar-musica">
+            <p className="mas-opciones-rotulo">Música</p>
+            {musica}
+          </div>
+          <LetrasDelReel video={video} principal onCambiar={onCambiar} />
+        </Personalizar>
       </div>
     </fieldset>
   );

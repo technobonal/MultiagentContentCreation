@@ -55,6 +55,10 @@ const OPCIONES_MASCOTA = [
 /** Lo que se ve con la tarjeta plegada: el nombre del efecto elegido. */
 export const resumenEfecto = (efecto: Pedido["efecto"] = "auto") => EFECTOS.find((e) => e.id === efecto)?.nombre ?? "Automático";
 
+/** Para una frase: «efecto peluche», «sin efecto». */
+export const efectoEnPalabras = (efecto: Pedido["efecto"]) =>
+  efecto === "ninguno" ? "sin efecto" : `efecto ${resumenEfecto(efecto).toLocaleLowerCase()}`;
+
 export function SlidesEspeciales({
   tamanoLetra = "mediana",
   cifra = true,
@@ -76,10 +80,10 @@ export function SlidesEspeciales({
   return (
     <>
     {/* TL1 (pedido de Frank): en vez de «Slides extra», lo que cualquiera entiende: de qué tamaño van las letras. */}
-    <details className="mas-opciones" open>
+    <details className="mas-opciones">
       <summary>
         <span className="mas-opciones-titulo">
-          Tamaño de letra <span className="paso-opcional">(opcional)</span>
+          Tamaño de letra
         </span>
         <span className="mas-opciones-resumen">{resumenTamano(tamanoLetra, cifra)}</span>
       </summary>
@@ -129,7 +133,7 @@ export function SlidesEspeciales({
     <details className="mas-opciones">
       <summary>
         <span className="mas-opciones-titulo">
-          Mascota <span className="paso-opcional">(opcional)</span>
+          Mascota
         </span>
         <span className="mas-opciones-resumen">{mascota ? "Con Kira" : "Sin mascota"}</span>
       </summary>
@@ -189,7 +193,7 @@ export function LetrasConEfecto({
     <details className="mas-opciones">
       <summary>
         <span className="mas-opciones-titulo">
-          {titulo ?? <>Letras con efecto <span className="paso-opcional">(opcional)</span></>}
+          {titulo ?? "Letras con efecto"}
         </span>
         <span className="mas-opciones-resumen">{opciones.find((e) => e.id === efecto)?.nombre ?? resumenEfecto(efecto)}</span>
       </summary>

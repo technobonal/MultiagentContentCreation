@@ -9,9 +9,12 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ENTREGAS, camposDeEntrega, cifraGigante, dondeVaElCredito, esReelSolo, descripcionCorta, entregaDe, rotuloGenerar, tituloEntrega, enlaceValido, esCarrusel, esPdf, elegirOrigen, conFotosVigentes, fotosVigentes, origenDeFotos, esPosterPlantilla, estiloPoster, disenoDeCarrusel, ordenDiseno, faltas, iniciarRun, nombrePlantilla, pedirFotos, pedirFuentes, pedirPlantillas,
   subirFuente,
+  nombreCorto,
   resumenPedido,
+  tieneSubmenu,
 } from "./api.ts";
 import type { Entrega, Foto, Fuente, Idioma, Pedido, Pieza, Plantilla } from "./api.ts";
+import { Personalizar } from "./Personalizar.tsx";
 import { PasoVideo } from "./PasoVideo.tsx";
 import { FotosDelCarrusel } from "./FotosDelCarrusel.tsx";
 import { OrigenFotos } from "./OrigenFotos.tsx";
@@ -19,7 +22,7 @@ import { HUECOS_POR_DEFECTO, HUECOS_REEL, depurar, tocarFoto, urlsPorHueco } fro
 import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import type { Molde } from "../timeline/types.ts";
-import { LetrasConEfecto, SlidesEspeciales, efectosDe } from "./SlidesEspeciales.tsx";
+import { LetrasConEfecto, SlidesEspeciales, efectoEnPalabras, efectosDe, resumenTamano } from "./SlidesEspeciales.tsx";
 import { PUBLICACIONES, avisoDiseno, recomendada } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { SubmenuPlantilla } from "./SubmenuPlantilla.tsx";
@@ -241,6 +244,8 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
     cambiar({ poster: { plantilla: otro.id, formato: otro.formato ?? "poster_4x5", objetivo: otro.tipo_mensaje ?? "" } });
   }, [pedido.poster, posters]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const conFoto = posters.filter((p) => p.tipo_mensaje === posterElegido?.tipo_mensaje && (p.huecos?.length ?? 0) > 0);
+
   const falta = faltas(pedido, huecos.length > 0);
   // UX2 · Sin ningún documento todavía, los demás pasos no se pueden usar: aparecen cuando sube el primero.
   const primeraVez = fuentes !== null && fuentes.length === 0;
@@ -347,35 +352,33 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
       </fieldset>
       )}
 
-      {/* 2 y 3 del póster: su tipo (cada uno es una plantilla) y el enlace que se vuelve QR. */}
+      {/* 2 del póster: su tipo, que decide qué datos se verifican contra el documento. */}
       {esPoster && (
-        <PasosPoster
-          posters={posters}
-          elegido={posterElegido}
-          pedido={pedido}
-          onCambiar={cambiar}
-          onTipo={elegirTipo}
-          fotos={urlsFotos}
-        />
+      <fieldset className="paso paso-publicacion">
+        <span className="paso-numero" aria-hidden="true">2</span>
+        <div className="paso-cuerpo">
+          <legend className="paso-titulo">Tipo de póster</legend>
+          <div className="tipos-poster">
+            {[...new Set(posters.map((p) => p.tipo_mensaje ?? ""))].map((tipo) => {
+              const o = OBJETIVOS_POSTER[tipo] ?? { nombre: tipo, desc: "" };
+              const activo = posterElegido?.tipo_mensaje === tipo;
+              return (
+                <label key={tipo} className={activo ? "tipo-poster elegida" : "tipo-poster"}>
+                  <input type="radio" name="tipo-poster" value={tipo} checked={activo} onChange={() => elegirTipo(tipo)} />
+                  <span className="tipo-poster-nombre">{o.nombre}</span>
+                  <span className="tipo-poster-desc">{o.desc}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </fieldset>
       )}
 
-      {/* 3 del Reel solo (c5-8e): estilo y música en la columna derecha, con la vista previa arriba: se toca un
-          estilo y se ve el cambio al lado, sin bajar. */}
-      {reelSolo && pedido.video && (
-        <PasoVideo numero={3} video={pedido.video} principal columna publicacion={pedido.publicacion} onCambiar={(video) => cambiar({ video })}>
-          <Suspense fallback={<p className="vista-previa-aviso">Cargando la vista previa…</p>}>
-            <VistaReel estilo={pedido.video.estilo} pista={pedido.video.pista} idioma={pedido.idioma}
-              atribucion={pedido.atribucion} fotos={urlsFotos} efecto={pedido.video.efecto} efectoEn={pedido.video.efectoEn} />
-          </Suspense>
-        </PasoVideo>
-      )}
-
-
-      {/* 3. Fotos del carrusel (SD1f-6): qué foto va en cada slide, a la vista. PF1: en el póster, solo si el diseño
-          tiene hueco de foto (paso 4, después del enlace). */}
-      {(!esPoster || huecos.length > 0) && (
+      {/* 3. Fotos del carrusel (SD1f-6): qué foto va en cada slide, a la vista. UF4: el paso está siempre, también en
+          el póster con un diseño sin foto (lo dice y nombra los que llevan): así los números no cambian. */}
       <div className="paso paso-fotos" role="group" aria-labelledby="titulo-fotos">
-        <span className="paso-numero" aria-hidden="true">{esPoster || reelSolo ? 4 : 3}</span>
+        <span className="paso-numero" aria-hidden="true">3</span>
         <div className="paso-cuerpo">
           <p id="titulo-fotos" className="paso-titulo">
             {reelSolo ? (
@@ -386,6 +389,11 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
               "Fotos del carrusel"
             )}
           </p>
+          {huecos.length === 0 ? (
+            <p className="paso-ayuda">
+              Este diseño va sin foto.{conFoto.length > 0 && ` Si quieres una, elige en el paso 5: ${conFoto.map(estiloPoster).join(", ")}.`}
+            </p>
+          ) : (
           <OrigenFotos
             fuente={pedido.fuente}
             origen={origen}
@@ -408,13 +416,13 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
               ocupado={ocupado === "iniciando"}
             />
           </OrigenFotos>
+          )}
         </div>
       </div>
-      )}
 
-      {/* 4. Idioma (5 en el póster con foto) */}
+      {/* 4. Idioma */}
       <fieldset className="paso paso-idioma">
-        <span className="paso-numero" aria-hidden="true">{reelSolo ? 5 : esPoster && huecos.length > 0 ? 5 : 4}</span>
+        <span className="paso-numero" aria-hidden="true">4</span>
         <div className="paso-cuerpo">
           <legend className="paso-titulo">{reelSolo ? "Idioma del Reel" : esPoster ? "Idioma del póster" : "Idioma del carrusel"}</legend>
           <div className="segmentos">
@@ -497,33 +505,49 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
             aviso={avisoDiseno(plantillas.find((p) => p.id === pedido.plantilla), pedido.publicacion, plantillas)}
             onUsar={(id) => cambiar({ plantilla: id, variante: "auto", composicion: "auto" })}
           />
-          <SubmenuPlantilla
-            plantilla={plantillas.find((p) => p.id === pedido.plantilla)}
-            variante={pedido.variante}
-            composicion={pedido.composicion}
-            onCambiar={cambiar}
-          />
-          <SlidesEspeciales
-            tamanoLetra={pedido.tamanoLetra}
-            cifra={cifraGigante(pedido)}
-            efecto={pedido.efecto}
-            mascota={pedido.mascota !== false}
-            onCambiar={cambiar}
-            onVer={(molde) => setVer((v) => ({ molde, vez: (v?.vez ?? 0) + 1 }))}
-          />
+          <Personalizar
+            incluye={`${tieneSubmenu(plantilla) ? "Colores, t" : "T"}amaño de letra, letras con efecto y mascota`}
+            resumen={resumenEstilo(pedido, plantilla)}
+          >
+            <SubmenuPlantilla
+              plantilla={plantillas.find((p) => p.id === pedido.plantilla)}
+              variante={pedido.variante}
+              composicion={pedido.composicion}
+              onCambiar={cambiar}
+            />
+            <SlidesEspeciales
+              tamanoLetra={pedido.tamanoLetra}
+              cifra={cifraGigante(pedido)}
+              efecto={pedido.efecto}
+              mascota={pedido.mascota !== false}
+              onCambiar={cambiar}
+              onVer={(molde) => setVer((v) => ({ molde, vez: (v?.vez ?? 0) + 1 }))}
+            />
+          </Personalizar>
         </div>
       </fieldset>
       )}
 
-      {/* 5 o 6. Video (PO1-c5): solo con Reel. Se arma solo cuando apruebes la pieza. */}
-      {conReel && !reelSolo && pedido.video && (
-        <PasoVideo
-          publicacion={esPoster ? undefined : pedido.publicacion}
-          numero={esPoster ? (huecos.length > 0 ? 5 : 4) + 1 : 6}
-          video={pedido.video}
-          principal={entrega === "reel"}
-          onCambiar={(video) => cambiar({ video })}
-        />
+      {/* 5 del póster: diseño con su vista previa; el enlace del QR y las letras, en «Personalizar». */}
+      {esPoster && <DisenoPoster posters={posters} elegido={posterElegido} pedido={pedido} onCambiar={cambiar} fotos={urlsFotos} />}
+
+      {/* 5 del Reel solo (c5-8e): estilo y música en la columna derecha, con la vista previa arriba: se toca un
+          estilo y se ve el cambio al lado, sin bajar. */}
+      {reelSolo && pedido.video && (
+        <PasoVideo numero={5} video={pedido.video} publicacion={pedido.publicacion} onCambiar={(video) => cambiar({ video })}>
+          <Suspense fallback={<p className="vista-previa-aviso">Cargando la vista previa…</p>}>
+            <VistaReel estilo={pedido.video.estilo} pista={pedido.video.pista} idioma={pedido.idioma}
+              atribucion={pedido.atribucion} fotos={urlsFotos} efecto={pedido.video.efecto} efectoEn={pedido.video.efectoEn} />
+          </Suspense>
+        </PasoVideo>
+      )}
+
+      {/* UF4 · El Reel de una pieza se elige UNA sola vez: al aprobarla, con sus textos ya verificados (`ElegirReel`). */}
+      {conReel && !reelSolo && (
+        <p className="nota-reel">
+          <span aria-hidden="true">▶</span>
+          <span><strong>Tu Reel lo armas después.</strong> Cuando apruebes el {esPoster ? "póster" : "carrusel"}, eliges su estilo, música, letras y fotos.</span>
+        </p>
       )}
 
       <div className="accion-principal">
@@ -565,118 +589,91 @@ const conPoster = (p: Plantilla, efecto: Pedido["efecto"]): Partial<Pedido> => (
   ...(efectosDe(p).some((e) => e.id === (efecto ?? "auto")) ? {} : { efecto: "auto" as const }),
 });
 
+/** Lo que tiene puesto «Personalizar» en el carrusel: «Neón · Mediana + cifra gigante · Automático · Con Kira». */
+const resumenEstilo = (p: Pedido, plantilla: Plantilla | undefined) => {
+  const color = plantilla?.variantes?.find((v) => v.id === p.variante);
+  return [color && nombreCorto(color.nombre), `letra ${resumenTamano(p.tamanoLetra, cifraGigante(p)).toLocaleLowerCase()}`,
+    efectoEnPalabras(p.efecto), p.mascota === false ? "sin mascota" : "con Kira"].filter(Boolean).join(" · ");
+};
+
 /**
- * PO1-c3 · Pasos del póster: el tipo (tarjetas con la plantilla real, una por objetivo) y el enlace opcional del QR.
- * El tipo decide qué datos se verifican contra la fuente (en un evento: fecha, hora y lugar).
+ * Paso 5 del póster: los diseños del tipo elegido en mosaico, como en el carrusel, con su vista previa arriba. Los
+ * datos que se verifican son los mismos en todos.
  */
-function PasosPoster({
-  posters, elegido, pedido, onCambiar, onTipo, fotos,
-}: {
+function DisenoPoster({ posters, elegido, pedido, onCambiar, fotos }: {
   posters: Plantilla[];
   elegido: Plantilla | undefined;
   pedido: Pedido;
   onCambiar: (p: Partial<Pedido>) => void;
-  onTipo: (tipo: string) => void;
   fotos: (string | null)[];
 }) {
+  const fijoSiCabe = useFijoSiCabe<HTMLDivElement>();
   const enlaceMal = !enlaceValido(pedido.enlace);
-  const elegir = (p: Plantilla) => onCambiar(conPoster(p, pedido.efecto));
-  // PO1-d2: una tarjeta por TIPO (objetivo); su muestra es el estilo elegido si es de ese tipo, o el primero.
-  const tipos = [...new Set(posters.map((p) => p.tipo_mensaje ?? ""))];
-  const muestraDe = (tipo: string) =>
-    elegido?.tipo_mensaje === tipo ? elegido : posters.find((p) => p.tipo_mensaje === tipo);
   const estilos = elegido ? posters.filter((p) => p.tipo_mensaje === elegido.tipo_mensaje) : [];
+  const conEfectos = Boolean(elegido?.efectos?.length);
+  const resumen = [
+    pedido.enlace?.trim() ? "con código QR" : "sin enlace",
+    conEfectos && efectoEnPalabras(pedido.efecto),
+  ].filter(Boolean).join(" · ");
   return (
-    <>
-      <fieldset className="paso paso-plantilla">
-        <span className="paso-numero" aria-hidden="true">2</span>
-        <div className="paso-cuerpo">
-          <legend className="paso-titulo">Tipo de póster</legend>
-          <VistaPrevia plantilla={elegido} sinElegir="Elige el tipo de póster y lo ves aquí." variante="auto" composicion="auto" idioma={pedido.idioma}
-            atribucion={pedido.atribucion} licencia={pedido.licencia} efecto={pedido.efecto ?? "auto"} fotos={fotos} />
-          <div className="plantillas">
-            {tipos.map((tipo) => {
-              const p = muestraDe(tipo);
-              if (!p) return null;
-              const o = OBJETIVOS_POSTER[tipo] ?? { nombre: p.id, desc: p.descripcion };
-              const activo = elegido?.tipo_mensaje === tipo;
-              return (
-                <label key={tipo} className={activo ? "plantilla plantilla-elegida" : "plantilla"}>
-                  <input type="radio" name="tipo-poster" value={tipo} checked={activo}
-                    onChange={() => onTipo(tipo)} />
-                  <span className="plantilla-muestra plantilla-muestra-poster" aria-hidden="true">
-                    <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
-                  </span>
-                  <span className="plantilla-nombre">{o.nombre}</span>
-                  <span className="plantilla-desc" title={p.descripcion}>{o.desc}</span>
-                </label>
-              );
-            })}
+    <fieldset className="paso paso-plantilla">
+      <span className="paso-numero" aria-hidden="true">5</span>
+      <div className="paso-cuerpo" ref={fijoSiCabe}>
+        <legend className="paso-titulo">Diseño</legend>
+        <p className="paso-ayuda">{elegido ? "Toca un diseño y míralo arriba." : "Primero elige el tipo de póster en el paso 2: aquí salen sus diseños."}</p>
+        <VistaPrevia plantilla={elegido} sinElegir="Aquí ves tu póster." variante="auto" composicion="auto" idioma={pedido.idioma}
+          atribucion={pedido.atribucion} licencia={pedido.licencia} efecto={pedido.efecto ?? "auto"} fotos={fotos} />
+        {estilos.length > 1 && (
+          <div className="plantillas plantillas-mosaico" role="radiogroup" aria-label="Diseño del póster">
+            {estilos.map((p) => (
+              <label key={p.id} className={elegido?.id === p.id ? "plantilla plantilla-elegida" : "plantilla"}
+                title={descripcionCorta(p.descripcion)}>
+                <input type="radio" name="diseno-poster" value={p.id} checked={elegido?.id === p.id}
+                  onChange={() => onCambiar(conPoster(p, pedido.efecto))} />
+                <span className="plantilla-muestra plantilla-muestra-poster" aria-hidden="true">
+                  <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
+                </span>
+                <span className="plantilla-nombre">{estiloPoster(p)}</span>
+                <span className="solo-lector">: {descripcionCorta(p.descripcion)}</span>
+              </label>
+            ))}
           </div>
-          {/* Diseño: mosaico con los estilos del tipo elegido, como el del carrusel (pedido de Frank, 2026-12-24); la
-              vista previa de arriba muestra el elegido. Los datos que se verifican son los mismos en todos. */}
-          {estilos.length > 1 && (
-            <div className="estilos-poster" role="radiogroup" aria-labelledby="titulo-diseno-poster">
-              <span id="titulo-diseno-poster" className="estilos-poster-titulo">Diseño</span>
-              <div className="plantillas plantillas-mosaico">
-                {estilos.map((p) => (
-                  <label key={p.id} className={elegido?.id === p.id ? "plantilla plantilla-elegida" : "plantilla"}
-                    title={descripcionCorta(p.descripcion)}>
-                    <input type="radio" name="diseno-poster" value={p.id} checked={elegido?.id === p.id}
-                      onChange={() => elegir(p)} />
-                    <span className="plantilla-muestra plantilla-muestra-poster" aria-hidden="true">
-                      <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
-                    </span>
-                    <span className="plantilla-nombre">{estiloPoster(p)}</span>
-                    <span className="solo-lector">: {descripcionCorta(p.descripcion)}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-          {elegido && estilos.length > 1 && <p className="paso-ayuda">{elegido.descripcion}</p>}
-          {elegido?.efectos?.length ? (
+        )}
+        <Personalizar incluye={conEfectos ? "Enlace con código QR y letras con efecto" : "Enlace con código QR"} resumen={resumen}>
+          <div className="paso-enlace">
+            <label htmlFor="nuevo-enlace" className="mas-opciones-rotulo">Enlace con código QR</label>
+            <input
+              id="nuevo-enlace"
+              className="campo-enlace"
+              type="url"
+              inputMode="url"
+              placeholder="https://…"
+              value={pedido.enlace ?? ""}
+              aria-invalid={enlaceMal}
+              aria-describedby="nuevo-enlace-ayuda"
+              onChange={(e) => onCambiar({ enlace: e.currentTarget.value })}
+            />
+            <p id="nuevo-enlace-ayuda" className={enlaceMal ? "paso-ayuda paso-ayuda-error" : "paso-ayuda"}>
+              {enlaceMal
+                ? "Tiene que empezar con https://"
+                : pedido.poster?.objetivo === "evento"
+                  ? "La inscripción: se convierte en un código QR en el póster."
+                  : "Se convierte en un código QR en el póster."}
+            </p>
+          </div>
+          {conEfectos && (
             <LetrasConEfecto
               efecto={pedido.efecto}
               opciones={efectosDe(elegido)}
               ayuda="El efecto va en el título del póster. Los textos chicos quedan normales para que se lean bien."
               onCambiar={onCambiar}
             />
-          ) : null}
-        </div>
-      </fieldset>
-
-      <div className="paso paso-enlace">
-        <span className="paso-numero" aria-hidden="true">3</span>
-        <div className="paso-cuerpo">
-          <label htmlFor="nuevo-enlace" className="paso-titulo">
-            Enlace <span className="paso-opcional">(opcional)</span>
-          </label>
-          <input
-            id="nuevo-enlace"
-            className="campo-enlace"
-            type="url"
-            inputMode="url"
-            placeholder="https://…"
-            value={pedido.enlace ?? ""}
-            aria-invalid={enlaceMal}
-            aria-describedby="nuevo-enlace-ayuda"
-            onChange={(e) => onCambiar({ enlace: e.currentTarget.value })}
-          />
-          <p id="nuevo-enlace-ayuda" className={enlaceMal ? "paso-ayuda paso-ayuda-error" : "paso-ayuda"}>
-            {enlaceMal
-              ? "Tiene que empezar con https://"
-              : pedido.poster?.objetivo === "evento"
-                ? "La inscripción: se convierte en un código QR en el póster."
-                : "Se convierte en un código QR en el póster."}
-          </p>
-        </div>
+          )}
+        </Personalizar>
       </div>
-    </>
+    </fieldset>
   );
 }
-
-/** «Celeste y azul» → «Celeste», «Aurora (magenta a cian)» → «Aurora»: el nombre completo queda en el tooltip. */
 
 /** El diseño elegido no le va al tipo de publicación: se avisa con una salida de un toque, nunca se bloquea. */
 function AvisoDiseno({
