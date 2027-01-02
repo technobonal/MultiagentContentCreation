@@ -70,3 +70,21 @@ export function IconoImpresora({ tamano = 24 }: { tamano?: number }) {
     </svg>
   );
 }
+
+export function IconoTiktok({ tamano = 24 }: { tamano?: number }) {
+  return (
+    <svg width={tamano} height={tamano} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect width="24" height="24" rx="6" fill="#000" />
+      <path d="M13.2 5v9.3a2.4 2.4 0 1 1-2.4-2.4M13.2 5c.3 2.3 1.7 3.7 4 3.9" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function IconoYoutube({ tamano = 24 }: { tamano?: number }) {
+  return (
+    <svg width={tamano} height={tamano} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect x="1" y="4" width="22" height="16" rx="5" fill="#f00" />
+      <path d="M10 8.5v7l6-3.5z" fill="#fff" />
+    </svg>
+  );
+}

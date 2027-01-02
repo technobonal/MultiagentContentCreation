@@ -14,10 +14,10 @@ import { unirCampos } from "./moldes.ts";
 import { esPoster, piezaVisible } from "./fase.ts";
 import { licenciaPublica } from "./licencia.ts";
 
-export type Red = "instagram" | "linkedin";
+export type Red = "instagram" | "linkedin" | "tiktok" | "youtube";
 
 export interface TextoPublicar {
-  readonly titulo: string | null; // solo LinkedIn (título del documento)
+  readonly titulo: string | null; // LinkedIn (título del documento) y YouTube Shorts (título del video)
   readonly descripcion: string;
 }
 
@@ -28,7 +28,7 @@ const FRASES: Record<Idioma, { deslizar: string; mirar: string; fuente: string }
 
 // Topes de cada red (2026): Instagram, 2.200 caracteres de descripción; LinkedIn, 3.000 y el título del documento,
 // que se ve entero hasta unos 100.
-const TOPE_DESCRIPCION: Record<Red, number> = { instagram: 2200, linkedin: 3000 };
+const TOPE_DESCRIPCION: Record<Red, number> = { instagram: 2200, linkedin: 3000, tiktok: 2200, youtube: 5000 };
 const TOPE_TITULO = 100;
 
 function recortar(texto: string, tope: number): string {
@@ -77,7 +77,7 @@ function textoReel(estado: Estado, red: Red, mirar: string, credito: string): Te
     .filter((t, i, todos) => t !== "" && t !== gancho && todos.indexOf(t) === i);
   const cta = cierre !== undefined ? limpio(textos[cierre]?.cta) : "";
   const bloques = [gancho, puntos.map((p) => `→ ${p}`).join("\n"), [cta, mirar].filter(Boolean).join("\n"), credito].filter(Boolean);
-  return { titulo: null, descripcion: recortar(bloques.join("\n\n"), TOPE_DESCRIPCION[red]) };
+  return { titulo: red === "youtube" && gancho ? recortar(gancho, TOPE_TITULO) : null, descripcion: recortar(bloques.join("\n\n"), TOPE_DESCRIPCION[red]) };
 }
 
 /** `firma` (E4): «Sigue a @marca…», de `cuenta/marcaPropia.ts`; va antes de la fuente. Sin marca guardada, no hay. */

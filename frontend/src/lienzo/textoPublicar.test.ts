@@ -109,9 +109,9 @@ describe("textoParaPublicar", () => {
         },
       },
     } as unknown as Estado;
-    for (const red of ["instagram", "linkedin"] as const) {
+    for (const red of ["instagram", "tiktok", "youtube"] as const) {
       const t = textoParaPublicar(reel, red);
-      expect(t.titulo).toBeNull();
+      expect(t.titulo).toBe(red === "youtube" ? "No controlás todo, pero sí tu vida" : null); // UF5: Shorts pide título
       expect(t.descripcion).toBe(
         "No controlás todo, pero sí tu vida\n\n→ 12 modos para ajustar tu ritmo.\n→ Un hogar debe darte espacio para tu ritmo\n\n" +
           "Guarda para tu próximo paso\n▶ Míralo hasta el final.\n\nFuente: CTRL Brochure.",

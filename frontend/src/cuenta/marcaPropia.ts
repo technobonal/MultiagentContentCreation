@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react";
 import { disenoDeCarrusel, type Pedido, type Plantilla } from "../generar/api.ts";
 import { efectosDe } from "../generar/SlidesEspeciales.tsx";
 import type { Idioma, TamanoLetra } from "../timeline/types.ts";
+import type { Red } from "../lienzo/textoPublicar.ts";
 
 export interface Marca {
   nombre: string;
@@ -86,7 +87,7 @@ export function esMiMarca(p: Pedido, m: Marca, posters: readonly Plantilla[]): b
 }
 
 /** La firma del texto para publicar. En LinkedIn el usuario de Instagram no enlaza a nadie: va el nombre. */
-export function firmaDe(m: MarcaLeida, red: "instagram" | "linkedin", idioma: Idioma): string {
+export function firmaDe(m: MarcaLeida, red: Red, idioma: Idioma): string {
   if (!tieneMarca(m)) return "";
   const quien = red === "instagram" && m.usuario ? `@${m.usuario}` : m.nombre;
   if (!quien) return "";

@@ -41,7 +41,7 @@ interface Props {
 
 export function VistaPrevia({ plantilla, sinElegir = "Elegimos el diseño según tu documento. Toca uno para verlo aquí.", variante, composicion, idioma, atribucion, licencia, efecto = "ninguno", mascota = true, tamanoLetra = "mediana", ver, fotos = SIN_FOTOS }: Props) {
   const [pagina, setPagina] = useState(1);
-  const [abiertaMovil, setAbiertaMovil] = useState(false);
+  const [abiertaMovil, setAbiertaMovil] = useState(true); // UF5: a la vista también en el celular; se puede plegar
   const reemplazos = plantilla?.variantes?.find((v) => v.id === variante)?.reemplazos;
   const forma = composicion === "auto" ? COMPOSICION_POR_DEFECTO : composicion;
   // Sin plantilla elegida se carga igual la de por defecto (el hook la necesita), pero no se muestra.
@@ -109,7 +109,7 @@ export function VistaPrevia({ plantilla, sinElegir = "Elegimos el diseño según
         <span className="vista-previa-titulo" aria-hidden="true">
           Vista previa
         </span>
-        <div className="vista-previa-marco" style={{ aspectRatio: proporcion }}>
+        <div className={plantilla ? "vista-previa-marco" : "vista-previa-marco vista-previa-sin-elegir"} style={{ aspectRatio: proporcion }}>
           {!plantilla ? (
             <p className="vista-previa-aviso">
               <span aria-hidden="true">✦</span>

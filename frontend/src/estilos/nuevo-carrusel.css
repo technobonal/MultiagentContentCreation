@@ -550,7 +550,7 @@
   justify-content: space-between;
   gap: var(--esp-1) var(--esp-3);
   min-height: 44px;
-  padding: 0 var(--esp-4);
+  padding: var(--esp-2) var(--esp-4); /* con dos líneas (celular) no queda apretado */
   border: 1px solid var(--bloque-borde);
   border-radius: 12px;
   background: var(--bloque-fondo);
@@ -1287,6 +1287,13 @@
 
   .vista-previa-marco {
     width: min(100%, 240px);
+  }
+
+  /* Sin diseño elegido solo hay un aviso: no ocupa el alto de un póster entero. */
+  .vista-previa-marco.vista-previa-sin-elegir {
+    width: 100%;
+    min-height: 88px;
+    aspect-ratio: auto !important;
   }
 }
 

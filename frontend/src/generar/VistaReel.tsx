@@ -2,7 +2,7 @@
  * VistaReel.tsx — PO1-c5 (c5-7a) · Vista previa del Reel en el formulario: un marco 9:16 con un Reel de ejemplo
  * (4 escenas) en el estilo y con la música elegidos. Cambia al instante al tocar otro estilo o pista.
  *
- * Mismo panel que la vista previa de la plantilla (`VistaPrevia.tsx`): en celular arranca plegado. Se carga aparte
+ * Mismo panel que la vista previa de la plantilla (`VistaPrevia.tsx`): en celular se puede plegar. Se carga aparte
  * (Remotion pesa): solo lo baja quien eligió Reel. Queda quieto en la portada hasta que la
  * persona toca ▶.
  */
@@ -25,7 +25,7 @@ interface Props {
 const SIN_FOTOS: readonly (string | null)[] = [];
 
 export default function VistaReel({ estilo, pista, idioma, atribucion, fotos = SIN_FOTOS, efecto, efectoEn }: Props) {
-  const [abiertaMovil, setAbiertaMovil] = useState(false);
+  const [abiertaMovil, setAbiertaMovil] = useState(true); // UF5: a la vista también en el celular; se puede plegar
   const guion = useMemo(
     () => reelDeEjemplo(estilo, idioma, pista, atribucion, fotos, efecto, efectoEn),
     [estilo, idioma, pista, atribucion, fotos, efecto, efectoEn],

@@ -18,8 +18,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Estado } from "../timeline/types.ts";
 import { esPoster, piezaVisible } from "./fase.ts";
 import { FilaReel } from "./FilaReel.tsx";
-import { IconoDocumento, IconoImagen, IconoImpresora, IconoInstagram, IconoLinkedin } from "./IconosPlataforma.tsx";
-import { textoParaPublicar } from "./textoPublicar.ts";
+import { IconoDocumento, IconoImagen, IconoImpresora, IconoInstagram, IconoLinkedin, IconoTiktok, IconoYoutube } from "./IconosPlataforma.tsx";
+import { textoParaPublicar, type Red } from "./textoPublicar.ts";
 import { verCuenta } from "../cuenta/cuentaApi.ts";
 import { fijarMarca, firmaDe, marcaActual, useMarca } from "../cuenta/marcaPropia.ts";
 
@@ -29,7 +29,7 @@ export function esExportable(estadoFinal: string | undefined): boolean {
   return estadoFinal !== undefined && EXPORTABLES.has(estadoFinal);
 }
 
-export type Plataforma = "instagram" | "linkedin";
+export type Plataforma = Red;
 type Formato = "zip" | "pdf" | "png" | "pdf_a4";
 type Llamar = (url: string) => Promise<Response>;
 
@@ -47,6 +47,13 @@ interface Destino {
 export const REDES: readonly { readonly id: Plataforma; readonly nombre: string; readonly icono: ReactNode }[] = [
   { id: "instagram", nombre: "Instagram", icono: <IconoInstagram /> },
   { id: "linkedin", nombre: "LinkedIn", icono: <IconoLinkedin /> },
+];
+
+/** UF5 · Un Reel se sube a redes de video, no a LinkedIn como documento. */
+export const REDES_REEL: typeof REDES = [
+  { id: "instagram", nombre: "Instagram", icono: <IconoInstagram /> },
+  { id: "tiktok", nombre: "TikTok", icono: <IconoTiktok /> },
+  { id: "youtube", nombre: "Shorts", icono: <IconoYoutube /> },
 ];
 
 export const DESTINOS: readonly Destino[] = [
@@ -256,7 +263,7 @@ function TextoParaPublicar({ estado, pieza }: { estado: Estado; pieza: string })
       <div className="texto-publicar-cabeza">
         <h3>Texto para publicar</h3>
         <div className="segmentado" role="tablist" aria-label="Red">
-          {REDES.map((d) => (
+          {(piezaVisible(estado) === "reel" ? REDES_REEL : REDES).map((d) => (
             <button
               key={d.id}
               type="button"
@@ -274,7 +281,7 @@ function TextoParaPublicar({ estado, pieza }: { estado: Estado; pieza: string })
       {texto.titulo && (
         <div className="texto-publicar-campo">
           <div className="texto-publicar-fila">
-            <span className="texto-publicar-etiqueta">Título del documento</span>
+            <span className="texto-publicar-etiqueta">{red === "youtube" ? "Título del video" : "Título del documento"}</span>
             <BotonCopiar texto={texto.titulo} etiqueta="el título" />
           </div>
           <p className="texto-publicar-valor">{texto.titulo}</p>

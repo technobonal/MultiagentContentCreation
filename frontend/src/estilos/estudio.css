@@ -685,9 +685,27 @@
    para ver quién trabaja sin bajar. Avatar arriba y nombre y estado centrados debajo (la ficha vertical de escritorio
    ocupaba una pantalla entera). Va al final del archivo para ganarle a las reglas de la columna vertical. */
 @media (max-width: 1099px) {
+  /* UF5: fichas de un tercio (caben «Terminado» y «Verificando…» enteros); se reparten el ancho de su fila. */
   .columna-equipo .mesa {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--esp-15);
+  }
+
+  .columna-equipo .mesa > .agente {
+    flex: 1 1 30%;
+  }
+
+  /* El Director trae su lista de tareas o sus notas: ocupa la fila entera. */
+  .columna-equipo .mesa > .agente:has(.roles-director, .roles-notas) {
+    flex-basis: 100%;
+    flex-direction: row;
+    padding: var(--esp-3);
+  }
+
+  .columna-equipo .agente:has(.roles-director, .roles-notas) .agente-texto {
+    align-items: stretch;
+    text-align: left;
   }
 
   .columna-equipo .agente {
@@ -1253,8 +1271,17 @@
   }
 
   .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) .mesa {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-flow: row wrap;
+  }
+
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) .mesa > .agente {
+    flex: 1 1 40%;
+  }
+
+  /* UF5: «Ver sus 6 notas» se cortaba en media columna. */
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) .mesa > .agente:has(.roles-notas) {
+    flex-basis: 100%;
   }
 
   .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) .agente {
@@ -1270,14 +1297,20 @@
   }
 }
 
-/* En una sola columna, los retoques van justo debajo del carrusel (la descarga tiene su barra fija). */
+/* En una sola columna (UF5): la pieza, sus retoques, la descarga y recién después el equipo. La columna del equipo se
+   abre (`contents`) para que sus partes entren en ese orden; antes la descarga quedaba a casi tres pantallas. */
 @media (max-width: 1099px) {
   .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) {
-    order: 2;
+    display: contents;
   }
 
-  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) .retoques {
-    order: -1;
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques)::before,
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) > * {
+    order: 4;
+  }
+
+  .pantalla-estudio[data-retocar] .columna-equipo:has(.retoques) > .retoques {
+    order: 2;
     margin-top: 0;
   }
 
