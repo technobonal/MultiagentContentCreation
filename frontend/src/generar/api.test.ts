@@ -240,7 +240,7 @@ describe("póster", () => {
 
   it("pide un enlace https y el tipo de póster", () => {
     expect(faltantes({ ...POSTER, enlace: "http://ejemplo.org" }).join()).toMatch(/https/);
-    expect(faltantes({ ...POSTER, poster: undefined }).join()).toMatch(/tipo de póster/);
+    expect(faltantes({ ...POSTER, poster: undefined }).join()).toMatch(/qué quieres publicar/);
     expect(faltantes({ ...POSTER, atribucion: "" }).join()).toMatch(/pie del póster/);
   });
 });

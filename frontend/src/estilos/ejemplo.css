@@ -3,7 +3,8 @@
   display: flex;
   align-items: center;
   gap: var(--esp-3);
-  padding: var(--esp-3) var(--esp-4);
+  padding: var(--esp-2) var(--esp-4);
+  border: 1px solid rgb(76 125 255 / 0.3);
   border-radius: 12px;
   background: linear-gradient(90deg, #15203c, #141e34);
   color: var(--texto);
@@ -32,8 +33,17 @@
   font-size: var(--letra-detalle);
 }
 
-.ver-ejemplo-grande {
-  padding-block: var(--esp-5);
+/* El título del formulario a la izquierda y el ejemplo a la derecha; en el celular, debajo y a todo el ancho. */
+.nuevo-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+@media (max-width: 620px) {
+  .nuevo-cabecera .ver-ejemplo { flex: 1 1 100%; }
 }
 
 .tarjeta-ejemplo {

@@ -432,7 +432,7 @@ export function faltas(p: Pedido, conFotos = true): Falta[] {
     f.push({ texto: `Escribe quién es el autor del documento (va en ${dondeVaElCredito(p)}).`, paso: ".de-esta-fuente" });
   if (p.licencia.trim().length < 2) f.push({ texto: "Escribe la licencia del documento.", paso: ".de-esta-fuente" });
   if (p.pieza === "poster") {
-    if (!p.poster) f.push({ texto: "Elige el tipo de póster.", paso: ".paso-publicacion" });
+    if (!p.poster) f.push({ texto: "Elige qué quieres publicar.", paso: ".paso-publicacion" });
     if (!enlaceValido(p.enlace)) f.push({ texto: "El enlace tiene que empezar con https:// (o déjalo vacío).", paso: ".paso-enlace" });
   }
   if (!conFotos) return f;

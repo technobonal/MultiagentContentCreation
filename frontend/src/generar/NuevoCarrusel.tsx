@@ -23,7 +23,7 @@ import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import type { Molde } from "../timeline/types.ts";
 import { LetrasConEfecto, SlidesEspeciales, efectoEnPalabras, efectosDe, resumenTamano } from "./SlidesEspeciales.tsx";
-import { PUBLICACIONES, avisoDiseno, recomendada } from "./publicacion.ts";
+import { PUBLICACIONES, avisoDiseno, recomendada, recomendadoEnPoster } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { SubmenuPlantilla } from "./SubmenuPlantilla.tsx";
 import { FilaMarca } from "./FilaMarca.tsx";
@@ -45,10 +45,10 @@ const VistaReel = lazy(() => import("./VistaReel.tsx"));
 const DE_MARCA: readonly (keyof Pedido)[] = ["idioma", "plantilla", "variante", "composicion", "tamanoLetra", "efecto", "poster"];
 
 // PO1-c3 · Cómo se presenta cada objetivo del póster (la plantilla del catálogo dice su objetivo en `tipo_mensaje`).
-const OBJETIVOS_POSTER: Record<string, { nombre: string; desc: string }> = {
-  evento: { nombre: "Evento", desc: "Tu documento tiene que decir cuándo y dónde es" },
-  promocion: { nombre: "Promoción", desc: "Una oferta clara y cómo conseguirla" },
-  mensaje_central: { nombre: "Mensaje central", desc: "Una idea fuerza o un dato clave, con foto" },
+const OBJETIVOS_POSTER: Record<string, { nombre: string; desc: string; icono: string }> = {
+  evento: { nombre: "Evento", desc: "Tu documento tiene que decir cuándo y dónde es", icono: "▦" },
+  promocion: { nombre: "Promoción", desc: "Una oferta clara y cómo conseguirla", icono: "◆" },
+  mensaje_central: { nombre: "Mensaje central", desc: "Una idea fuerza o un dato clave, con foto", icono: "✦" },
 };
 const ORDEN_OBJETIVOS = Object.keys(OBJETIVOS_POSTER);
 
@@ -212,11 +212,12 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
     // Pasar de carrusel a póster (o al revés) sin haber tocado el estilo: la otra pieza también sale con su marca.
     return tieneMarca(marca) && !tocado && posters.length > 0 ? { ...q, ...estiloDeMarca(q, marca, posters) } : q;
   };
-  /** El tipo no es parte del estilo: conserva el diseño que ya tenía o, la primera vez, toma el de su marca. */
+  /** El tipo no es parte del estilo: conserva el diseño que eligió la persona; si no eligió, el de su marca o el recomendado. */
   const elegirTipo = (tipo: string) => setPedido((p) => {
     const delTipo = posters.filter((x) => x.tipo_mensaje === tipo);
     const anterior = posters.find((x) => x.id === p.poster?.plantilla);
-    const nuevo = delTipo.find((x) => anterior && disenoDeCarrusel(x) === disenoDeCarrusel(anterior)) ?? delTipo[0];
+    const nuevo = (tocado ? delTipo.find((x) => anterior && disenoDeCarrusel(x) === disenoDeCarrusel(anterior)) : undefined)
+      ?? delTipo.find((x) => recomendadoEnPoster(tipo, disenoDeCarrusel(x))) ?? delTipo[0];
     if (!nuevo) return p;
     const q = { ...p, ...conPoster(nuevo, p.efecto) };
     return tieneMarca(marca) && !tocado ? { ...q, ...estiloDeMarca(q, marca, posters) } : q;
@@ -252,7 +253,11 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
 
   return (
     <section className={primeraVez ? "nuevo-carrusel nuevo-carrusel-vacio" : "nuevo-carrusel"} aria-labelledby="titulo-nuevo">
-      <h2 id="titulo-nuevo">{tituloEntrega(entrega)}</h2>
+      <div className="nuevo-cabecera">
+        <h2 id="titulo-nuevo">{tituloEntrega(entrega)}</h2>
+        {/* Al volver del ejemplo, lo que ya había elegido sigue ahí. */}
+        <VerEjemplo alSalir={() => guardarBorrador(pedido)} />
+      </div>
 
       {/* PO1-c5 · Qué se entrega: cinco tarjetas (radios nativos: teclado y lector de pantalla gratis). El Reel sale
           siempre de una pieza verificada: sus textos son el guion fiel del video. */}
@@ -300,8 +305,6 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
               });
             }}
           />
-          {/* Al volver del ejemplo, lo que ya había elegido sigue ahí. */}
-          <VerEjemplo primeraVez={primeraVez} alSalir={() => guardarBorrador(pedido)} />
           {/* El permiso de sus fotos vive en el paso «Fotos» (OrigenFotos), con la otra mitad de la decisión. */}
           {!primeraVez && (
           <div className="de-esta-fuente">
@@ -357,20 +360,25 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
       <fieldset className="paso paso-publicacion">
         <span className="paso-numero" aria-hidden="true">2</span>
         <div className="paso-cuerpo">
-          <legend className="paso-titulo">Tipo de póster</legend>
-          <div className="tipos-poster">
+          <legend className="paso-titulo">¿Qué quieres publicar?</legend>
+          <div className="publicacion-opciones">
             {[...new Set(posters.map((p) => p.tipo_mensaje ?? ""))].map((tipo) => {
-              const o = OBJETIVOS_POSTER[tipo] ?? { nombre: tipo, desc: "" };
+              const o = OBJETIVOS_POSTER[tipo] ?? { nombre: tipo, desc: "", icono: "✦" };
               const activo = posterElegido?.tipo_mensaje === tipo;
               return (
-                <label key={tipo} className={activo ? "tipo-poster elegida" : "tipo-poster"}>
+                <label key={tipo} className={activo ? "publicacion-opcion elegida" : "publicacion-opcion"} title={o.desc}>
                   <input type="radio" name="tipo-poster" value={tipo} checked={activo} onChange={() => elegirTipo(tipo)} />
-                  <span className="tipo-poster-nombre">{o.nombre}</span>
-                  <span className="tipo-poster-desc">{o.desc}</span>
+                  <span className="publicacion-icono" aria-hidden="true">{o.icono}</span>
+                  {o.nombre}
                 </label>
               );
             })}
           </div>
+          <p className="paso-ayuda" aria-live="polite">
+            {posterElegido
+              ? `${OBJETIVOS_POSTER[posterElegido.tipo_mensaje ?? ""]?.desc ?? ""}.`
+              : "Elige uno. Para «Evento», tu documento tiene que decir cuándo y dónde es."}
+          </p>
         </div>
       </fieldset>
       )}
@@ -620,7 +628,7 @@ function DisenoPoster({ posters, elegido, pedido, onCambiar, fotos }: {
       <span className="paso-numero" aria-hidden="true">5</span>
       <div className="paso-cuerpo" ref={fijoSiCabe}>
         <legend className="paso-titulo">Diseño</legend>
-        <p className="paso-ayuda">{elegido ? "Toca un diseño y míralo arriba." : "Primero elige el tipo de póster en el paso 2: aquí salen sus diseños."}</p>
+        <p className="paso-ayuda">{elegido ? "Los marcados «Recomendado» le van a lo que quieres publicar. Toca uno y míralo arriba." : "Primero elige qué quieres publicar en el paso 2: aquí salen sus diseños."}</p>
         <VistaPrevia plantilla={elegido} sinElegir="Aquí ves tu póster." variante="auto" composicion="auto" idioma={pedido.idioma}
           atribucion={pedido.atribucion} licencia={pedido.licencia} efecto={pedido.efecto ?? "auto"} fotos={fotos} />
         {estilos.length > 1 && (
@@ -634,6 +642,9 @@ function DisenoPoster({ posters, elegido, pedido, onCambiar, fotos }: {
                   <img src={`/plantillas/${p.id}/template.svg`} alt="" loading="lazy" />
                 </span>
                 <span className="plantilla-nombre">{estiloPoster(p)}</span>
+                {recomendadoEnPoster(p.tipo_mensaje, disenoDeCarrusel(p)) && (
+                  <span className="plantilla-recomendada" title="Recomendado para lo que quieres publicar">Recomendado</span>
+                )}
                 <span className="solo-lector">: {descripcionCorta(p.descripcion)}</span>
               </label>
             ))}

@@ -21,6 +21,18 @@ export const recomendada = (p: ConIdeal, publicacion: Publicacion | undefined): 
   publicacion !== undefined && (p.ideal_para ?? []).includes(publicacion);
 
 /**
+ * Póster · Diseños que le van a cada tipo (claves de `disenoDeCarrusel`). Evento: bloques donde fecha y lugar se
+ * encuentran de un vistazo. Promoción: los mismos que en el carrusel. Mensaje central: una sola frase protagonista.
+ */
+const DISENOS_POSTER: Record<string, readonly string[]> = {
+  evento: ["bento", "geometrica", "y2k"],
+  promocion: ["geometrica", "neobrutal", "y2k"],
+  mensaje_central: ["capsula", "collage", "oscuro"],
+};
+export const recomendadoEnPoster = (tipo: string | undefined, diseno: string | null): boolean =>
+  diseno !== null && (DISENOS_POSTER[tipo ?? ""] ?? []).includes(diseno);
+
+/**
  * Aviso cuando el diseño elegido no encaja con el tipo de publicación, con el primero recomendado para cambiar de un
  * toque. null: no hay nada que avisar («Automática», sin tipo, o el diseño ya encaja).
  */

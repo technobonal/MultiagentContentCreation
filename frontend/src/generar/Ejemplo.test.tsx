@@ -33,7 +33,7 @@ it("termina con los 5 slides escritos y la cifra del documento", () => {
 it("el acceso lleva a su dirección (que no es un run) y al final se puede crear o repetir", () => {
   const caja = document.createElement("div");
   const raiz = createRoot(caja);
-  act(() => raiz.render(<VerEjemplo primeraVez alSalir={() => {}} />));
+  act(() => raiz.render(<VerEjemplo alSalir={() => {}} />));
   expect(runDeHash(caja.querySelector("a")!.getAttribute("href")!)).toBe("");
   const crear = vi.fn();
   const repetir = vi.fn();

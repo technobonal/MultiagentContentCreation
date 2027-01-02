@@ -1059,7 +1059,7 @@
     gap: var(--esp-6) var(--esp-6);
   }
 
-  .nuevo-carrusel h2 {
+  .nuevo-cabecera {
     grid-area: titulo;
   }
 
@@ -2493,54 +2493,6 @@
   margin: 0;
   font-size: var(--letra-detalle);
   font-weight: 600;
-}
-
-/* UF4 · Tipo de póster: una fila por tipo, con lo que tu documento tiene que traer a la vista. */
-.tipos-poster {
-  display: grid;
-  gap: var(--esp-2);
-}
-
-.tipo-poster {
-  position: relative;
-  display: grid;
-  gap: 2px;
-  padding: var(--esp-3) var(--esp-4);
-  border: 1px solid var(--bloque-borde);
-  border-radius: 12px;
-  background: var(--bloque-fondo);
-  cursor: pointer;
-}
-
-.tipo-poster:hover {
-  border-color: rgb(139 92 246 / 0.6);
-}
-
-.tipo-poster input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.tipo-poster:has(input:focus-visible) {
-  outline: 2px solid var(--link);
-  outline-offset: 2px;
-}
-
-.tipo-poster.elegida {
-  border-color: transparent;
-  background:
-    linear-gradient(#0f1730, #0f1730) padding-box,
-    var(--acento-grad) border-box;
-}
-
-.tipo-poster-nombre {
-  font-weight: 600;
-}
-
-.tipo-poster-desc {
-  color: var(--texto-tenue);
-  font-size: var(--letra-detalle);
 }
 
 /* UF4 · «Carrusel + Reel» y «Póster + Reel»: dónde se elige el Reel. */

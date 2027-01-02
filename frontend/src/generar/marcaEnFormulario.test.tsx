@@ -7,6 +7,9 @@ import { NuevoCarrusel } from "./NuevoCarrusel.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+// La vista previa del Reel baja tipografías que acá no existen.
+vi.mock("./VistaReel.tsx", () => ({ default: () => null }));
+
 const KIRA = "ig_carrusel_pasos_kira_6slides";
 const OSCURO = "ig_carrusel_pasos_oscuro_6slides";
 const MARCA = { nombre: "Luna", usuario: "luna", plantilla: KIRA, variante: "auto", tamano_letra: "grande", efecto: "galaxia", idioma: "pt-BR" };
@@ -86,7 +89,7 @@ it("UF2: el póster no arranca con un tipo puesto; al elegirlo toma el diseño d
   const marcado = (nombre: string) => caja.querySelector<HTMLInputElement>(`input[name="${nombre}"]:checked`)?.value;
   const tocar = (nombre: string, valor: string) => act(async () => caja.querySelector<HTMLInputElement>(`input[name="${nombre}"][value="${valor}"]`)!.click());
   expect(marcado("tipo-poster")).toBeUndefined();
-  expect(caja.querySelector(".accion-nota")?.textContent).toBe("Elige el tipo de póster.");
+  expect(caja.querySelector(".accion-nota")?.textContent).toBe("Elige qué quieres publicar.");
   await tocar("tipo-poster", "mensaje_central");
   expect(marcado("diseno-poster")).toBe("poster_mensaje_central_kira");
   await tocar("diseno-poster", "poster_mensaje_central_oscuro");
@@ -116,4 +119,23 @@ it("UF4: pasos del 1 al 5 en orden en las cinco entregas, lo opcional en «Perso
   HTMLElement.prototype.scrollIntoView = () => {};
   await act(async () => caja.querySelector<HTMLButtonElement>(".boton-play")!.click());
   expect(caja.querySelector<HTMLDetailsElement>(".personalizar")!.open).toBe(true);
+});
+
+it("el póster marca los diseños recomendados para su tipo, arranca en uno de ellos y respeta el que elige la persona", async () => {
+  const poster = (tipo: string, diseno: string) => ({ ...ficha(`poster_${tipo}_${diseno}`), formato: "poster_4x5", tipo_mensaje: tipo, etiquetas: [diseno] });
+  const disenos = ["bento", "capsula", "geometrico", "manga", "oscuro"];
+  localStorage.setItem("nuevo-carrusel", JSON.stringify({ fuente: "guia.txt", pieza: "poster", atribucion: "Ana" }));
+  const caja = await abrir(null, ["evento", "promocion", "mensaje_central"].flatMap((t) => disenos.map((d) => poster(t, d))));
+  const tocar = (nombre: string, valor: string) => act(async () => caja.querySelector<HTMLInputElement>(`input[name="${nombre}"][value="${valor}"]`)!.click());
+  const marcado = () => caja.querySelector<HTMLInputElement>('input[name="diseno-poster"]:checked')?.value;
+  const recomendados = () => [...caja.querySelectorAll(".plantilla-recomendada")].map((e) => e.closest("label")!.querySelector("input")!.value);
+  await tocar("tipo-poster", "evento");
+  expect(recomendados()).toEqual(["poster_evento_bento", "poster_evento_geometrico"]);
+  expect(marcado()).toBe("poster_evento_bento");
+  await tocar("tipo-poster", "mensaje_central");
+  expect(recomendados()).toEqual(["poster_mensaje_central_capsula", "poster_mensaje_central_oscuro"]);
+  expect(marcado()).toBe("poster_mensaje_central_capsula");
+  await tocar("diseno-poster", "poster_mensaje_central_manga");
+  await tocar("tipo-poster", "promocion");
+  expect(marcado()).toBe("poster_promocion_manga");
 });

@@ -9,10 +9,10 @@ import { HASH_EJEMPLO } from "./navegacion.ts";
 
 export const GRABACION_EJEMPLO = "ejemplo_huerta";
 
-/** El acceso, junto a «Tu documento»: ahí es donde se frena quien todavía no tiene uno a mano. */
-export function VerEjemplo({ primeraVez, alSalir }: { primeraVez: boolean; alSalir: () => void }) {
+/** El acceso, arriba a la derecha del formulario (pedido de Frank): se ve apenas se entra, también sin documentos. */
+export function VerEjemplo({ alSalir }: { alSalir: () => void }) {
   return (
-    <a className={primeraVez ? "ver-ejemplo ver-ejemplo-grande" : "ver-ejemplo"} href={HASH_EJEMPLO} onClick={alSalir}>
+    <a className="ver-ejemplo" href={HASH_EJEMPLO} onClick={alSalir}>
       <span className="ver-ejemplo-icono" aria-hidden="true">▶</span>
       <span>
         <strong>Mira un ejemplo</strong>
