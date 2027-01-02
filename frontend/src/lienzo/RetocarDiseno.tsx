@@ -1,5 +1,5 @@
 /**
- * RetocarDiseno.tsx — Con el carrusel ya aprobado, cambiar sus colores (las paletas del diseño) o el efecto de las
+ * RetocarDiseno.tsx — Con el carrusel o el póster ya aprobado, cambiar sus colores (las paletas del diseño) o el efecto de las
  * letras grandes, sin volver a generarlo.
  *
  * Las opciones salen de la ficha del diseño del run (sus paletas, pensadas para que se lea bien, y sus efectos, más
@@ -13,8 +13,9 @@ import type { CambioAjuste, EfectoAjuste } from "./ajustesRun.ts";
 const nombreCorto = (nombre: string) => nombre.replace(/\s*\(.*\)$/, "");
 
 export function RetocarDiseno({
-  plantillaId, efecto, variante, error, onCambiar,
+  pieza, plantillaId, efecto, variante, error, onCambiar,
 }: {
+  pieza: "carrusel" | "póster";
   plantillaId: string;
   efecto: EfectoAjuste;
   variante: string | null;
@@ -45,10 +46,10 @@ export function RetocarDiseno({
       {paletas.length > 1 && (
         <details className="mas-opciones retocar-diseno">
           <summary>
-            <span className="mas-opciones-titulo">Colores del carrusel</span>
+            <span className="mas-opciones-titulo">Colores del {pieza}</span>
             <span className="mas-opciones-resumen">{nombreCorto(paletas.find((p) => p.id === paletaActual)?.nombre ?? "")}</span>
           </summary>
-          <div className="submenu-plantilla" role="group" aria-label="Colores del carrusel">
+          <div className="submenu-plantilla" role="group" aria-label={`Colores del ${pieza}`}>
             <div className="submenu-fila">
               <p className="submenu-ayuda">Las paletas de este diseño, todas pensadas para que se lea bien. Cambia al instante y se descarga así.</p>
               <div className="segmentos">
@@ -78,12 +79,12 @@ export function RetocarDiseno({
       {efectos.length > 0 && (
         <details className="mas-opciones retocar-diseno">
           <summary>
-            <span className="mas-opciones-titulo">Letras del carrusel</span>
+            <span className="mas-opciones-titulo">Letras del {pieza}</span>
             <span className="mas-opciones-resumen">{efectos.find((o) => o.id === efecto)?.nombre ?? "Sin efecto"}</span>
           </summary>
           <div className="submenu-plantilla" role="group" aria-label="Efecto de las letras">
             <div className="submenu-fila">
-              <p className="submenu-ayuda">¿No te gusta cómo se ven los títulos? Elige otro efecto: cambia al instante y se descarga así. Los textos y las citas no cambian.</p>
+              <p className="submenu-ayuda">{pieza === "póster" ? "¿No te gusta cómo se ve el título?" : "¿No te gusta cómo se ven los títulos?"} Elige otro efecto: cambia al instante y se descarga así. Los textos y las citas no cambian.</p>
               <div className="segmentos">
                 {efectos.map((o) => (
                   <label key={o.id} className={efecto === o.id ? "segmento segmento-activo" : "segmento"}>

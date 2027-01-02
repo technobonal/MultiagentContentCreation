@@ -116,6 +116,8 @@ export interface PayloadRunIniciada {
   /** RM1-d4: ausente = carrusel. */
   /** c5-8a: «reel» = Reel solo, escrito por el Director del Reel (cada escena viaja en `slide`). */
   readonly pieza?: "carrusel" | "poster" | "reel";
+  /** Lo que la persona quiso publicar; ausente = no eligió, o es un póster (su tipo lo dice la plantilla). */
+  readonly publicacion?: "tutorial" | "tips" | "promocion" | "marca" | "noticia" | "educativo" | "infantil";
   /** PO1-c5: pidió Reel; «principal» = Reel solo (la pieza es su guion). Ausente = sin Reel. */
   readonly reel?: "principal" | "extra";
   /** PO1-c5 (c5-6a): el estilo de video pedido (con «Reel» solo, el Reel se arma en vivo con este estilo). */

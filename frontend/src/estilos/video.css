@@ -338,9 +338,43 @@
     linear-gradient(var(--superficie), var(--superficie)) padding-box,
     linear-gradient(100deg, #ff4d9d, #8b5cf6, #4c7dff, #22d3ee) border-box;
 }
-.pista-musica-elegir {
+/* En su tarjeta va entera: sin una segunda barra para desplazarse. */
+.lista-musica.entera {
+  max-height: none;
+}
+.pista-musica-textos {
   display: grid;
   gap: 2px;
+  min-width: 0;
+}
+.pista-musica-puesta {
+  flex: none;
+  color: var(--estado-ok);
+  font-size: var(--letra-chica);
+  font-weight: 700;
+}
+/* Qué canción quedó y la salida: siempre al pie de la tarjeta. */
+.musica-lista {
+  display: grid;
+  gap: var(--esp-2);
+}
+.musica-lista p {
+  margin: 0;
+  color: var(--texto);
+}
+.musica-lista p > span {
+  color: var(--estado-ok);
+  font-weight: 700;
+}
+.musica-lista .boton {
+  width: 100%;
+  min-height: 44px;
+}
+.pista-musica-elegir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
   min-height: 44px;
   padding: var(--esp-1) var(--esp-2);
   border: 0;

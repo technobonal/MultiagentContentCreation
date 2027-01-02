@@ -444,3 +444,18 @@ def test_con_reel_solo_tambien_queda_el_ultimo_que_bajo():
 
 def test_run_iniciada_lleva_la_musica_elegida():
     assert reel_auto.marca_reel({"video": {"estilo": "zine", "musica": {"pista": PISTA}}})["reel_pista"] == PISTA
+
+
+def test_run_iniciada_dice_que_se_quiso_publicar():
+    """Carrusel y Reel llevan el tipo elegido (la pantalla muestra «Carrusel · Promoción»); sin elegir, el campo no va."""
+    from types import SimpleNamespace
+
+    from app.runs import orquestador_real, orquestador_reel
+
+    fuente = {"idioma_salida": "es", "tipo": "documento", "atribucion": "A", "licencia": "L"}
+    for armar in (orquestador_real._payload_run_iniciada, orquestador_reel.payload_run_iniciada):
+        for destino, esperado in (({"red": "instagram", "publicacion": "promocion"}, "promocion"), ({"red": "instagram"}, None)):
+            ejecucion = SimpleNamespace(run_id="run_1", marca={}, resolucion=SimpleNamespace(num_slides=6),
+                                        entrada={"fuente": fuente, "destino": destino})
+            payload = armar(ejecucion)
+            assert payload.get("publicacion") == esperado and ("publicacion" in payload) == (esperado is not None)

@@ -22,7 +22,8 @@ Basado en el verificador del spike v3b, con estas decisiones:
   un hallazgo que nadie corrige solo, así que el run lo tiene que mirar una persona.
 - Fallback solo dentro de la cadena propia del revisor (`config.GROQ_FALLBACK_REVISOR`, tanda 10B): ambos
   modelos son gpt-oss, de otra familia que el redactor (qwen), así que la independencia se mantiene y,
-  cuando un modelo no tiene cupo de tokens, el otro responde en vez de esperar. El revisor nunca cae al
+  cuando un modelo no tiene cupo de tokens, el otro responde en vez de esperar. Si ninguno tiene cupo y la espera
+  es larga, contestan los mismos gpt-oss en Cloudflare (respaldo_cloudflare.py). El revisor nunca cae al
   modelo del redactor. El cliente decide el modelo según el rol «revisor_a».
 
 Entrada:  el `Brief`, la fuente cargada y los `TextoSlide` del redactor.

@@ -271,8 +271,32 @@ function leerRenglones(div: HTMLElement, escalaPantalla: number): { texto: strin
 
 const cache = new Map<string, Lamina>();
 
-/** Calcula (o saca de la caché) la lámina de hebras de un div ya ajustado. */
-export function laminaDe(div: HTMLElement, pelaje: keyof typeof PELAJES = "magenta"): Lamina | null {
+/**
+ * Cuántas veces el tamaño de la letra se dibuja, según qué tan chica se ve (`escala` = px de pantalla por px del diseño).
+ * A tamaño real (la descarga y el MP4), siempre al doble: con hebras de menos de un píxel el pelo se ve granulado. Una
+ * muestra chica igual queda dibujada a más del doble de lo que ocupa: las diez miniaturas del Reel a tamaño completo
+ * congelaban la página más de 3 s la primera vez (2027-01-01).
+ */
+export const detalleDe = (escala: number): number => (escala < 0.2 ? 0.5 : escala < 0.45 ? 1 : 2);
+
+let cola: Promise<void> = Promise.resolve();
+/** Una lámina por vez, soltando la página entre una y otra: así un toque entra aunque falten varias. */
+export function enTurno(dibujar: () => void): Promise<void> {
+  cola = cola.then(() => new Promise<void>((seguir) => setTimeout(() => {
+    try {
+      dibujar();
+    } finally {
+      seguir();
+    }
+  }, 0)));
+  return cola;
+}
+
+/**
+ * Calcula (o saca de la caché) la lámina de hebras de un div ya ajustado. `escala`: a qué tamaño se ve el diseño, si lo
+ * medido en pantalla no sirve (en el Reel el título puede estar a mitad de un zoom).
+ */
+export function laminaDe(div: HTMLElement, pelaje: keyof typeof PELAJES = "magenta", escala?: number): Lamina | null {
   const escalaPantalla = div.getBoundingClientRect().width / (div.offsetWidth || 1);
   if (!Number.isFinite(escalaPantalla) || escalaPantalla <= 0) return null;
   const estilo = getComputedStyle(div);
@@ -282,8 +306,7 @@ export function laminaDe(div: HTMLElement, pelaje: keyof typeof PELAJES = "magen
   if (renglones.length === 0 || !tamCss) return null;
   const mayus = estilo.textTransform === "uppercase";
   const textos = renglones.map((r) => (mayus ? r.texto.toLocaleUpperCase() : r.texto));
-  // Siempre al doble: con hebras de menos de un píxel el pelo se ve granulado; al bajar de tamaño queda suave.
-  const res = 2;
+  const res = detalleDe((escala ?? escalaPantalla) * Math.max(1, globalThis.devicePixelRatio || 1));
   const clave = `${textos.join("\n")}|${tamCss}|${espacioCss}|${div.offsetWidth}|${res}|${pelaje}`;
   const guardada = cache.get(clave);
   if (guardada) return guardada;

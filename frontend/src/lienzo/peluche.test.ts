@@ -76,3 +76,24 @@ describe("pelaje según el fondo", () => {
     expect(pelajePara("rgb(34, 211, 238)")).not.toBe("cian");
   });
 });
+
+describe("el detalle según el tamaño en que se ve", () => {
+  it("a tamaño real (descarga y MP4) va al doble; una miniatura, a una fracción", async () => {
+    const { detalleDe } = await import("./peluche.ts");
+    expect(detalleDe(1)).toBe(2);
+    expect(detalleDe(0.5)).toBe(2);
+    expect(detalleDe(0.28)).toBe(1);
+    expect(detalleDe(0.06)).toBe(0.5);
+    // Nunca menos del doble de lo que ocupa en pantalla.
+    for (let e = 0.02; e <= 1; e += 0.01) expect(detalleDe(e) / e).toBeGreaterThan(1.99);
+  });
+
+  it("dibuja de a una, en orden", async () => {
+    const { enTurno } = await import("./peluche.ts");
+    const pasos: string[] = [];
+    void enTurno(() => void pasos.push("a"));
+    void enTurno(() => { pasos.push("b"); });
+    await enTurno(() => void pasos.push("c"));
+    expect(pasos).toEqual(["a", "b", "c"]);
+  });
+});

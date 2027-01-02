@@ -8,7 +8,7 @@
 
 import type { LugarEfecto } from "@video/guion";
 import type { EfectoTexto, Molde, TamanoLetra } from "../timeline/types.ts";
-import type { Publicacion } from "./publicacion.ts";
+import { rotuloPieza, type Publicacion } from "./publicacion.ts";
 import { imagenesDe } from "./tiraFotos.ts";
 import type { FotosPorSlide, HuecoImagen } from "./tiraFotos.ts";
 
@@ -476,7 +476,7 @@ export const nombreCorto = (nombre: string) => nombre.split(/\s|\(/)[0] || nombr
 export function resumenPedido(p: Pedido, plantilla?: Plantilla): string {
   if (esReelSolo(p)) return "Reel · video 9:16";
   const partes: string[] = [];
-  if (p.pieza === "poster") partes.push("Póster", "1 página");
+  if (p.pieza === "poster") partes.push(rotuloPieza("Póster", { plantilla: p.poster?.plantilla }), "1 página");
   else {
     partes.push(plantilla ? nombrePlantilla(plantilla.id) : "Diseño automático");
     const v = plantilla?.variantes?.find((x) => x.id === p.variante);

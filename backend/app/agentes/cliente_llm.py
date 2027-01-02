@@ -419,6 +419,8 @@ class ClienteGroq:
         sdk: Any = None,
         reloj: Callable[[], float] = time.monotonic,
         dormir: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        respaldo_externo: Callable[..., Awaitable[Any]] | None = None,
+        respaldo_externo_tras_seg: float | None = None,
     ):
         """Arma el cliente. `sdk`, `reloj` y `dormir` se inyectan en las pruebas (sin red ni esperas reales)."""
         clave = api_key if api_key is not None else config.GROQ_API_KEY
@@ -520,6 +522,12 @@ class ClienteGroq:
 
         # Reintentos internos del SDK desactivados: los reintentos son solo los de este cliente.
         self.sdk = sdk if sdk is not None else groq.AsyncGroq(api_key=clave, max_retries=0, timeout=self.timeout_seg)
+        # Respaldo del revisor fuera de Groq (respaldo_cloudflare.py): None = no hay. Lo inyecta contexto_real.
+        self.respaldo_externo = respaldo_externo
+        self.respaldo_externo_tras_seg = (
+            respaldo_externo_tras_seg if respaldo_externo_tras_seg is not None else config.REVISOR_RESPALDO_TRAS_SEG
+        )
+        self._externo_desde = float("-inf")  # tras una falla no se le pregunta hasta este momento
         self.llamadas: deque[dict] = deque(maxlen=200)  # registro de diagnóstico (como el CALL_LOG del spike)
         # Modelos que rechazaron el modo JSON y aceptaron la misma petición sin él (ver docstring del módulo).
         self._sin_json: set[str] = set()
@@ -672,6 +680,42 @@ class ClienteGroq:
             por_unidad = salida_real / unidades if unidades > 1 else salida_real  # muestra por unidad (A1)
             self._salida_real.setdefault(rol, deque(maxlen=self.calibracion_muestras)).append(por_unidad)
 
+    async def _pedir_afuera(
+        self, rol: str, mensajes: list[dict[str, str]], temperatura: float, json_mode: bool, max_tokens: int,
+        *, t_inicio: float, espera_cupo: float, intentos_red: int, motivo: str,
+    ) -> RespuestaLLM | None:
+        """Pregunta al respaldo externo del revisor; None si no hay, está en pausa o no dio una respuesta útil."""
+        if self.respaldo_externo is None or rol not in ROLES_SIN_FALLBACK or self.reloj() < self._externo_desde:
+            return None
+        t0 = self.reloj()
+        try:
+            r = await self.respaldo_externo(mensajes, max_tokens=max_tokens, temperatura=temperatura, json_mode=json_mode)
+        except Exception as e:  # noqa: BLE001 - es un extra: si falla se sigue esperando a Groq, como antes
+            log.warning("LLM rol=%s: el respaldo externo falló (%s)", rol, type(e).__name__)
+            r = None
+        seg = round(self.reloj() - t0, 2)
+        if r is None:
+            self._externo_desde = self.reloj() + config.REVISOR_RESPALDO_PAUSA_SEG
+            return None
+        pedido = self.modelos[rol]
+        self._m_respaldo += 1
+        _al_run("respaldo", 1)
+        self._m_tokens += r.tokens or 0
+        _al_run("tokens", r.tokens or 0)
+        self._contar_modelo(r.modelo, "ok", seg)
+        total = round(self.reloj() - t_inicio, 2)
+        self._registrar(rol=rol, pedido=pedido, modelo=r.modelo, fallback=True, json_mode=json_mode,
+                        finish_reason=r.finish_reason, seg=seg, error=None, seg_total=total,
+                        espera_cupo_seg=round(espera_cupo, 2), intentos_red=intentos_red, tokens=r.tokens,
+                        motivo_salto=motivo)
+        log.info("LLM rol=%s modelo=%s (respaldo externo) seg=%.1f total=%.1f cupo=%.1f tokens=%s salto=%s",
+                 rol, r.modelo, seg, total, espera_cupo, r.tokens, motivo)
+        return RespuestaLLM(
+            texto=r.texto, modelo=r.modelo, pedido=pedido, fallback=True, finish_reason=r.finish_reason, uso=None,
+            seg=seg, espera_cupo_seg=round(espera_cupo, 2), intentos_red=intentos_red, seg_total=total,
+            motivo_salto=motivo,
+        )
+
     async def completar(
         self,
         rol: str,
@@ -745,6 +789,11 @@ class ClienteGroq:
             candidatos = [m for m in viables if intentos[m] < self.max_intentos]
             # Sin candidatos: todos los modelos agotaron sus intentos.
             if not candidatos:
+                externa = await self._pedir_afuera(
+                    rol, mensajes, temperatura, json_mode, salida_max, t_inicio=t_inicio, espera_cupo=espera_cupo,
+                    intentos_red=intentos_red, motivo="falla_tecnica")
+                if externa is not None:
+                    return externa
                 detalle = f" Último error: {type(ultimo_error).__name__}." if ultimo_error else ""
                 raise LLMError("agotado", "Ningún modelo pudo responder por fallas técnicas." + detalle) from ultimo_error
 
@@ -759,6 +808,15 @@ class ClienteGroq:
             # Ninguno tiene cupo ahora: se espera al que antes lo tenga, dentro del tope.
             if not con_cupo:
                 espera = min(self.limitador.espera_necesaria(m, estimado) for m in candidatos)
+                # Espera larga del revisor: antes de dormir, el mismo modelo fuera de Groq (run_f82cb40e: 98 s).
+                if espera > self.respaldo_externo_tras_seg:
+                    externa = await self._pedir_afuera(
+                        rol, mensajes, temperatura, json_mode, salida_max, t_inicio=t_inicio, espera_cupo=espera_cupo,
+                        intentos_red=intentos_red, motivo="cupo")
+                    if externa is not None:
+                        return externa
+                    # Lo que tardó en fallar también liberó cupo: se recalcula la espera.
+                    espera = max(0.0, min(self.limitador.espera_necesaria(m, estimado) for m in candidatos))
                 if self.reloj() + espera > limite_total:
                     raise LLMError("sin_cupo", "No hubo cupo de tokens a tiempo; reintenta en un minuto.")
                 log.info(

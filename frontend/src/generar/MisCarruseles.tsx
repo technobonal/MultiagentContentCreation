@@ -15,6 +15,7 @@ import { estadoCarrusel, nombreFuente, ordenar, pedirMisCarruseles, textoRespald
 import type { Carrusel } from "./misCarruseles.ts";
 import { avisarEnPestana } from "../lib/avisoEnPestana.ts";
 import { AccionesPieza, type Momento } from "./AccionesPieza.tsx";
+import { rotuloPieza } from "./publicacion.ts";
 import { buscar, filtrosDe, NOMBRE_FILTRO, type Filtro } from "./buscarPiezas.ts";
 import { fotoDePortada, pedirPortada, type PiezaHecha, type Portada } from "./portada.ts";
 import { PortadaPieza } from "./PortadaPieza.tsx";
@@ -199,7 +200,10 @@ function Tarjeta({ pieza: c, portada, onCercana, onAbrir }: PropsTarjeta) {
           {estado.texto}
         </span>
         <span className="carrusel-detalle">
-          {portada && <span className="pieza-tipo">{PIEZAS[portada.pieza]}</span>}
+          {portada && <span className="pieza-tipo">{rotuloPieza(PIEZAS[portada.pieza], {
+            publicacion: portada.publicacion,
+            plantilla: portada.eventos.flatMap((e) => (e.tipo === "plantilla_elegida" ? [e.payload.plantilla_id] : [])).at(-1),
+          })}</span>}
           {portada && " · "}
           {c.fecha ? fechaCorta(c.fecha) : "—"}
         </span>

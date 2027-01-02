@@ -53,7 +53,7 @@ describe("FilaReel · Reintentar", () => {
   it("sin intentos no ofrece el botón y si el servidor lo rechaza muestra el motivo", async () => {
     await montar(vi.fn(async () => respuesta({ estado: "error", motivos: ["x"], reintentos: 0 })));
     expect(contenedor!.querySelector("button")).toBeNull();
-    expect(contenedor!.textContent).toContain("Ármalo en la pestaña «Video para Reels».");
+    expect(contenedor!.textContent).toContain("Ármalo en la pestaña «Reel».");
     act(() => raiz?.unmount());
     contenedor?.remove();
 

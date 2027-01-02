@@ -116,6 +116,7 @@ def es_reel_solo(entrada: dict | None) -> bool:
 def payload_run_iniciada(ejecucion: Ejecucion) -> dict:
     """run_iniciada del Reel: multiplataforma; num_slides es el tope de escenas (las reales llegan con sus textos)."""
     fuente = ejecucion.entrada["fuente"]
+    publicacion = publicacion_de(ejecucion.entrada)
     return {
         "entrada_ref": ejecucion.run_id,
         "plataforma": "multiplataforma",
@@ -124,6 +125,7 @@ def payload_run_iniciada(ejecucion: Ejecucion) -> dict:
         "num_slides": MAX_ESCENAS,
         "verificacion": "verificada",
         "fuente": {"tipo": fuente["tipo"], "atribucion": fuente["atribucion"], "licencia": fuente["licencia"]},
+        **({"publicacion": publicacion} if publicacion else {}),
         **marca_reel(ejecucion.entrada),  # reel = principal y el estilo pedido
         **({"marca": ejecucion.marca} if ejecucion.marca else {}),
     }

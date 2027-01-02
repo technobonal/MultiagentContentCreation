@@ -385,6 +385,20 @@ CRITICO_ELEGIR_TIMEOUT_SEG = float(os.environ.get("CRITICO_ELEGIR_TIMEOUT_SEG", 
 # F4 tanda 3: revisiones del carrusel armado que la persona puede pedir por run (cada una, una llamada por slide con foto).
 CRITICO_REVISION_MAX = int(os.environ.get("CRITICO_REVISION_MAX", "2"))
 CRITICO_MAX_FOTOS = int(os.environ.get("CRITICO_MAX_FOTOS", "8"))  # fotos que describe (una llamada cada una)
+# Respaldo del revisor (2027-01-01, decisión de Frank): si los dos gpt-oss de Groq están sin cupo y la espera pasa de
+# REVISOR_RESPALDO_TRAS_SEG, el pedido va a los mismos modelos en Cloudflare. Medido con el material de run_f82cb40e:
+# el 20b contesta en 2 a 5 s y coincide en 9 de 10 veredictos; el 120b tarda de 4 a 32 s y queda segundo; Llama 3.3
+# 70B no respeta el formato del revisor. REVISOR_RESPALDO=0 lo apaga (vuelve a esperar el cupo de Groq).
+REVISOR_RESPALDO = _booleano(os.environ.get("REVISOR_RESPALDO", ""), True)
+REVISOR_RESPALDO_MODELOS = tuple(
+    m.strip() for m in os.environ.get(
+        "REVISOR_RESPALDO_MODELOS", "@cf/openai/gpt-oss-20b,@cf/openai/gpt-oss-120b"
+    ).split(",") if m.strip()
+)
+REVISOR_RESPALDO_TIMEOUT_SEG = float(os.environ.get("REVISOR_RESPALDO_TIMEOUT_SEG", "15"))  # por modelo
+REVISOR_RESPALDO_TRAS_SEG = float(os.environ.get("REVISOR_RESPALDO_TRAS_SEG", "4"))
+# Si Cloudflare no contesta, no se le vuelve a preguntar por este rato: no sumar su demora a la espera de Groq.
+REVISOR_RESPALDO_PAUSA_SEG = float(os.environ.get("REVISOR_RESPALDO_PAUSA_SEG", "120"))
 ASESOR_MAX_CONSULTAS = int(os.environ.get("ASESOR_MAX_CONSULTAS", "3"))  # por run
 VIDEO_DIRECTOR_MAX = int(os.environ.get("VIDEO_DIRECTOR_MAX", "3"))  # RM1-d2: guiones del Director por run
 # RM1-e: videos renderizados (fuera de Git) y tope de renders por run. Uno a la vez en todo el servidor: usa mucha CPU.

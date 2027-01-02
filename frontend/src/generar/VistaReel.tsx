@@ -20,11 +20,12 @@ interface Props {
   fotos?: readonly (string | null)[]; // c5-8f: tus fotos (portada, escena 2 y 3) también en la muestra
   efecto?: PedidoVideo["efecto"]; // R2: la letra del título
   efectoEn?: PedidoVideo["efectoEn"]; // R2: dónde va
+  tipo?: string | undefined; // qué se publica («Promoción»)
 }
 
 const SIN_FOTOS: readonly (string | null)[] = [];
 
-export default function VistaReel({ estilo, pista, idioma, atribucion, fotos = SIN_FOTOS, efecto, efectoEn }: Props) {
+export default function VistaReel({ estilo, pista, idioma, atribucion, fotos = SIN_FOTOS, efecto, efectoEn, tipo }: Props) {
   const [abiertaMovil, setAbiertaMovil] = useState(true); // UF5: a la vista también en el celular; se puede plegar
   const guion = useMemo(
     () => reelDeEjemplo(estilo, idioma, pista, atribucion, fotos, efecto, efectoEn),
@@ -45,7 +46,7 @@ export default function VistaReel({ estilo, pista, idioma, atribucion, fotos = S
       </button>
       <div className="vista-previa-cuerpo">
         <span className="vista-previa-titulo" aria-hidden="true">
-          Vista previa · Reel 9:16
+          {tipo ? `Vista previa · ${tipo}` : "Vista previa · Reel 9:16"}
         </span>
         <div className="vista-previa-marco vista-previa-reel" style={{ aspectRatio: `${ANCHO} / ${ALTO}` }}>
           {/* Otro estilo = otra composición: se monta de nuevo, quieto en su portada. */}

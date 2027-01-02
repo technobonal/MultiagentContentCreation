@@ -8,6 +8,7 @@ import { App } from "./App.tsx";
 import { VistaExportar } from "./lienzo/VistaExportar.tsx";
 import { Puerta } from "./cuenta/Puerta.tsx";
 import { esCatalogo, runDeExportar } from "./generar/navegacion.ts";
+import { activarMostrarAlAbrir } from "./lib/mostrarAlAbrir.ts";
 
 // DS3: el catálogo se carga aparte; la app no lo descarga si nadie lo abre.
 const Catalogo = lazy(() => import("./catalogo/Catalogo.tsx"));
@@ -33,6 +34,9 @@ function Raiz() {
   }
   return <Puerta>{(sesion) => <App sesion={sesion} />}</Puerta>;
 }
+
+// Toda ficha plegable muestra lo que abre, sin que haya que bajar a buscarlo.
+activarMostrarAlAbrir();
 
 createRoot(raiz).render(
   <StrictMode>

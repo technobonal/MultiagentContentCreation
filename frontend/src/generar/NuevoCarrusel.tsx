@@ -23,7 +23,7 @@ import { revisarVersion } from "../lib/version.ts";
 import { notaCupo, verCuenta } from "../cuenta/cuentaApi.ts";
 import type { Molde } from "../timeline/types.ts";
 import { LetrasConEfecto, SlidesEspeciales, efectoEnPalabras, efectosDe, resumenTamano } from "./SlidesEspeciales.tsx";
-import { PUBLICACIONES, avisoDiseno, recomendada, recomendadoEnPoster } from "./publicacion.ts";
+import { NOMBRE_TIPO_POSTER, PUBLICACIONES, avisoDiseno, nombrePublicacion, recomendada, recomendadoEnPoster } from "./publicacion.ts";
 import { VistaPrevia } from "./VistaPrevia.tsx";
 import { SubmenuPlantilla } from "./SubmenuPlantilla.tsx";
 import { FilaMarca } from "./FilaMarca.tsx";
@@ -46,9 +46,9 @@ const DE_MARCA: readonly (keyof Pedido)[] = ["idioma", "plantilla", "variante", 
 
 // PO1-c3 · Cómo se presenta cada objetivo del póster (la plantilla del catálogo dice su objetivo en `tipo_mensaje`).
 const OBJETIVOS_POSTER: Record<string, { nombre: string; desc: string; icono: string }> = {
-  evento: { nombre: "Evento", desc: "Tu documento tiene que decir cuándo y dónde es", icono: "▦" },
-  promocion: { nombre: "Promoción", desc: "Una oferta clara y cómo conseguirla", icono: "◆" },
-  mensaje_central: { nombre: "Mensaje central", desc: "Una idea fuerza o un dato clave, con foto", icono: "✦" },
+  evento: { nombre: NOMBRE_TIPO_POSTER.evento!, desc: "Tu documento tiene que decir cuándo y dónde es", icono: "▦" },
+  promocion: { nombre: NOMBRE_TIPO_POSTER.promocion!, desc: "Una oferta clara y cómo conseguirla", icono: "◆" },
+  mensaje_central: { nombre: NOMBRE_TIPO_POSTER.mensaje_central!, desc: "Una idea fuerza o un dato clave, con foto", icono: "✦" },
 };
 const ORDEN_OBJETIVOS = Object.keys(OBJETIVOS_POSTER);
 
@@ -463,6 +463,7 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
           </p>
           <VistaPrevia
             plantilla={plantilla}
+            tipo={nombrePublicacion(pedido.publicacion)}
             variante={pedido.variante}
             composicion={pedido.composicion}
             idioma={pedido.idioma}
@@ -544,7 +545,7 @@ export function NuevoCarrusel({ onIniciado, enCurso, propuesta }: Props) {
       {reelSolo && pedido.video && (
         <PasoVideo numero={5} video={pedido.video} publicacion={pedido.publicacion} onCambiar={(video) => cambiar({ video })}>
           <Suspense fallback={<p className="vista-previa-aviso">Cargando la vista previa…</p>}>
-            <VistaReel estilo={pedido.video.estilo} pista={pedido.video.pista} idioma={pedido.idioma}
+            <VistaReel tipo={nombrePublicacion(pedido.publicacion)} estilo={pedido.video.estilo} pista={pedido.video.pista} idioma={pedido.idioma}
               atribucion={pedido.atribucion} fotos={urlsFotos} efecto={pedido.video.efecto} efectoEn={pedido.video.efectoEn} />
           </Suspense>
         </PasoVideo>
@@ -629,7 +630,7 @@ function DisenoPoster({ posters, elegido, pedido, onCambiar, fotos }: {
       <div className="paso-cuerpo" ref={fijoSiCabe}>
         <legend className="paso-titulo">Diseño</legend>
         <p className="paso-ayuda">{elegido ? "Los marcados «Recomendado» le van a lo que quieres publicar. Toca uno y míralo arriba." : "Primero elige qué quieres publicar en el paso 2: aquí salen sus diseños."}</p>
-        <VistaPrevia plantilla={elegido} sinElegir="Aquí ves tu póster." variante="auto" composicion="auto" idioma={pedido.idioma}
+        <VistaPrevia plantilla={elegido} tipo={NOMBRE_TIPO_POSTER[elegido?.tipo_mensaje ?? ""]} sinElegir="Aquí ves tu póster." variante="auto" composicion="auto" idioma={pedido.idioma}
           atribucion={pedido.atribucion} licencia={pedido.licencia} efecto={pedido.efecto ?? "auto"} fotos={fotos} />
         {estilos.length > 1 && (
           <div className="plantillas plantillas-mosaico" role="radiogroup" aria-label="Diseño del póster">

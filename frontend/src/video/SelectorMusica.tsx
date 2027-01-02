@@ -91,7 +91,9 @@ export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar, si
           className="pista-musica-elegir"
           onClick={() => alElegir(id)}
         >
-          {contenido}
+          <span className="pista-musica-textos">{contenido}</span>
+          {/* El lector de pantalla ya lo dice con aria-checked. */}
+          {marcada && <span className="pista-musica-puesta" aria-hidden="true">✓ Elegida</span>}
         </button>
         {p && (
           <button
@@ -164,7 +166,7 @@ export default function SelectorMusica({ pista, sugerida, elegir, alEscuchar, si
               </button>
             ))}
           </div>
-          <ul className="lista-musica" role="radiogroup" aria-label="Pista" onKeyDown={alTeclear}>
+          <ul className={siempreAbierto ? "lista-musica entera" : "lista-musica"} role="radiogroup" aria-label="Pista" onKeyDown={alTeclear}>
             {fila(null, <span className="pista-musica-nombre">Sin música</span>)}
             {pistas.map((p) =>
               fila(

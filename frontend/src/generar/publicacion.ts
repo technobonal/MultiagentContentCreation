@@ -14,6 +14,23 @@ export const PUBLICACIONES: readonly { id: Publicacion; nombre: string; ejemplo:
   { id: "infantil", nombre: "Infantil", ejemplo: "Contenido para chicos, simple y divertido", icono: "★" },
 ];
 
+export const nombrePublicacion = (id: string | null | undefined): string | undefined => PUBLICACIONES.find((p) => p.id === id)?.nombre;
+
+/** El tipo de un póster en palabras (su plantilla dice cuál es en `tipo_mensaje`). */
+export const NOMBRE_TIPO_POSTER: Readonly<Record<string, string>> = { evento: "Evento", promocion: "Promoción", mensaje_central: "Mensaje central" };
+
+/**
+ * «Póster · Promoción», «Carrusel · Tips y datos»: qué pieza es y para qué (pedido de Frank, 2027-01-01). El tipo de un
+ * póster sale del nombre de su plantilla, así también lo dicen los que ya estaban hechos. Sin tipo, solo la pieza.
+ */
+export function rotuloPieza(pieza: string, { publicacion, plantilla }: { publicacion?: string | null | undefined; plantilla?: string | null | undefined }): string {
+  const clave = /^poster_(evento|promo|mensaje|foto)/.exec(plantilla ?? "")?.[1];
+  const tipo = clave
+    ? NOMBRE_TIPO_POSTER[{ evento: "evento", promo: "promocion" }[clave] ?? "mensaje_central"]
+    : nombrePublicacion(publicacion);
+  return tipo ? `${pieza} · ${tipo}` : pieza;
+}
+
 type ConIdeal = { id: string; ideal_para?: readonly string[] };
 
 /** ¿Se recomienda este diseño para el tipo elegido? Sin tipo elegido no se recomienda nada. */

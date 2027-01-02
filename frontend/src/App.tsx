@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { NuevoCarrusel } from "./generar/NuevoCarrusel.tsx";
 import { AbriendoPieza } from "./generar/AbriendoPieza.tsx";
 import { portadaVista } from "./generar/portada.ts";
+import { useRotulo } from "./generar/useRotulo.ts";
 import { MisCarruseles } from "./generar/MisCarruseles.tsx";
 import { AccionesPieza, type Momento } from "./generar/AccionesPieza.tsx";
 import { irAlPaso } from "./generar/irAlPaso.ts";
@@ -192,6 +193,7 @@ function Pantalla({
   // T3: el lienzo usa exactamente el alto que queda en la ventana (sin scroll), descontando miniaturas y controles.
   const raiz = useRef<HTMLDivElement>(null);
   const poster = esPoster(vista.estado);
+  const rotulo = useRotulo(runId, vista.estado);
   // PO1-c5: con «Reel» solo no hay miniaturas ni slides que tocar: solo el Reel.
   const reelSolo = vista.estado.run?.reel === "principal";
   // La columna se queda ancha también en la pestaña del Reel: al cambiar de pieza nada se corre.
@@ -250,7 +252,7 @@ function Pantalla({
           <p className="revision-pista">Toca una miniatura para revisar ese slide.</p>
         )}
       </div>
-      <div className="columna-carrusel">
+      <div className="columna-carrusel" data-rotulo={rotulo}>
       {selector}
       {escenario}
       {!escenario && errorSvg && <p role="alert">No se pudo cargar el diseño: {errorSvg}</p>}
@@ -379,8 +381,9 @@ function Pantalla({
             onVerSlide={setManual}
             onGuardar={retoques.corregir}
           />
-          {!poster && vista.estado.plantilla && (
+          {vista.estado.plantilla && (
             <RetocarDiseno
+              pieza={poster ? "póster" : "carrusel"}
               plantillaId={vista.estado.plantilla.plantilla_id}
               efecto={ajustes?.efecto ?? vista.estado.plantilla.efecto ?? "ninguno"}
               variante={ajustes?.variante?.id ?? vista.estado.plantilla.variante?.id ?? null}
@@ -504,6 +507,7 @@ function PantallaServidor({
   const deFabrica = useMemo(() => (reelSolo && conVideo ? reelDeFabrica(estado, retoques.ajustes) : null), [reelSolo, conVideo, estado, retoques.ajustes]);
   const sinReelPuesto = retoques.ajustes !== null && deFabrica === null && reelGuardado(retoques.ajustes) === null;
   const etapaReel: EtapaReel | null = etapaElegida ?? (pidioReel && (!reelSolo || (conVideo && sinReelPuesto)) ? "elegir" : null);
+  const rotulo = useRotulo(runId, recibido);
   const nombrePieza: NombrePieza = reelSolo ? "Reel" : esPoster(estado) ? "póster" : "carrusel";
   const conPestanas = conVideo && !reelSolo && (pidioReel || reelAPedido);
   const pieza: Pieza = conVideo ? (piezaElegida ?? (reelSolo ? "video" : "carrusel")) : "carrusel";
@@ -632,7 +636,7 @@ function PantallaServidor({
           <AvisoFila estado={estado} runId={runId} />
         </>
       }
-      selector={conPestanas ? <SelectorPieza pieza={pieza} alElegir={setPieza} poster={esPoster(estado)} reel={reelSolo} /> : undefined}
+      selector={conPestanas ? <SelectorPieza pieza={pieza} alElegir={setPieza} rotulo={rotulo} reel={reelSolo} /> : undefined}
       escenario={
         reelSolo && !conVideo ? (
           // c5-6a: mientras se escribe y hasta aprobarlo, el Reel armándose en vivo (no el carrusel por dentro).
@@ -689,7 +693,7 @@ function PantallaServidor({
             }}
           />
           {retoques.error && <p role="alert" className="panel-aprobacion-errores">No pudimos guardar la letra: {retoques.error}</p>}
-          {errorAlGuardar && <p role="alert" className="panel-aprobacion-errores">No pudimos guardar tu Reel: {errorAlGuardar} Descarga el MP4 para no perderlo.</p>}
+          {errorAlGuardar && <p role="alert" className="panel-aprobacion-errores">{errorAlGuardar}</p>}
         </>
       ) : undefined}
       lateral={

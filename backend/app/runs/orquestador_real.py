@@ -51,7 +51,7 @@ from app.agentes.director_arte import componer_carrusel as _componer_carrusel
 from app.agentes.director_arte import componer_slide as _componer_slide
 from app.agentes.director_poster import dirigir_poster as _dirigir_poster
 from app.agentes.director_reel import dirigir_reel as _dirigir_reel
-from app.video.reel_auto import marca_reel
+from app.video.reel_auto import marca_reel, publicacion_de
 from app.agentes.estratega import brief_con_cierre
 from app.agentes.estratega import generar_brief as _generar_brief
 from app.agentes.foto_de_fuente import huecos_de_ficha
@@ -285,6 +285,7 @@ def _payload_run_iniciada(ejecucion: Ejecucion) -> dict:
     """Payload de run_iniciada: resumen de la entrada y datos de atribución de la fuente."""
     entrada = ejecucion.entrada
     fuente = entrada["fuente"]
+    publicacion = publicacion_de(entrada)
     return {
         "entrada_ref": ejecucion.run_id,  # la entrada vive en memoria: su identificador es el run_id
         "plataforma": entrada["destino"]["red"],
@@ -292,6 +293,7 @@ def _payload_run_iniciada(ejecucion: Ejecucion) -> dict:
         "num_slides": ejecucion.resolucion.num_slides,
         "verificacion": "verificada",  # la fuente se cargó, se indexó y tiene huella sha256
         "fuente": {"tipo": fuente["tipo"], "atribucion": fuente["atribucion"], "licencia": fuente["licencia"]},
+        **({"publicacion": publicacion} if publicacion else {}),
         **marca_reel(entrada),  # PO1-c5: la interfaz nombra la pieza («Reel aprobado», «Aprobar y hacer el Reel»)
         **({"marca": ejecucion.marca} if ejecucion.marca else {}),
     }

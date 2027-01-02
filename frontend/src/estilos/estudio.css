@@ -62,8 +62,9 @@
   content: "Revisión";
 }
 
+/* Qué pieza es y su tipo: «Póster · Promoción» (rotuloPieza). */
 .columna-carrusel::before {
-  content: "Carrusel";
+  content: attr(data-rotulo);
 }
 
 .columna-equipo::before {
@@ -71,15 +72,6 @@
 }
 
 /* PO1-c: el póster es una pieza de una página. */
-[data-pieza="poster"] .columna-carrusel::before {
-  content: "Póster";
-}
-
-/* PO1-c5 (c5-6a): con «Reel» solo la persona ve solo el Reel. */
-[data-pieza="reel"] .columna-carrusel::before {
-  content: "Reel";
-}
-
 /* PO1-c · Las seis especialidades del Director creativo (UX 2026-12-15): progreso «n de 6» + lista vertical tipo
    stepper; al terminar, una línea que se despliega con las notas. Paleta aurora: magenta = pensando, verde = hecho. */
 .roles-director {

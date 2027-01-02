@@ -29,9 +29,9 @@ describe("FilaReel", () => {
     expect(detalleReel({ estado: "error" })).toBe("No se pudo hacer el Reel.");
   });
 
-  it("dice dónde armarlo con lo que hay en pantalla: el Director (Reel solo) o la pestaña «Video para Reels»", () => {
+  it("dice dónde armarlo con lo que hay en pantalla: el Director (Reel solo) o la pestaña «Reel»", () => {
     expect(dondeArmarlo({ estado: "error", principal: true })).toMatch(/Armarlo con el Director/);
-    expect(dondeArmarlo({ estado: "error", principal: false })).toMatch(/«Video para Reels»/);
+    expect(dondeArmarlo({ estado: "error", principal: false })).toMatch(/«Reel»/);
   });
 
   it("ofrece «Reintentar» solo con un Reel en error y con intentos", () => {

@@ -25,6 +25,7 @@ const SIN_FOTOS: (string | null)[] = [];
 
 interface Props {
   plantilla: Plantilla | undefined; // undefined = «Automática» o, en el póster, tipo sin elegir
+  tipo?: string | undefined; // qué se publica («Promoción»): va junto a «Vista previa»
   sinElegir?: string; // qué decir mientras no hay plantilla
   variante: string;
   composicion: string;
@@ -39,7 +40,7 @@ interface Props {
   fotos?: (string | null)[]; // SD1f-6: URL de tu foto en cada hueco, en orden de la plantilla (null = sin foto tuya)
 }
 
-export function VistaPrevia({ plantilla, sinElegir = "Elegimos el diseño según tu documento. Toca uno para verlo aquí.", variante, composicion, idioma, atribucion, licencia, efecto = "ninguno", mascota = true, tamanoLetra = "mediana", ver, fotos = SIN_FOTOS }: Props) {
+export function VistaPrevia({ plantilla, tipo, sinElegir = "Elegimos el diseño según tu documento. Toca uno para verlo aquí.", variante, composicion, idioma, atribucion, licencia, efecto = "ninguno", mascota = true, tamanoLetra = "mediana", ver, fotos = SIN_FOTOS }: Props) {
   const [pagina, setPagina] = useState(1);
   const [abiertaMovil, setAbiertaMovil] = useState(true); // UF5: a la vista también en el celular; se puede plegar
   const reemplazos = plantilla?.variantes?.find((v) => v.id === variante)?.reemplazos;
@@ -107,7 +108,7 @@ export function VistaPrevia({ plantilla, sinElegir = "Elegimos el diseño según
       </button>
       <div className="vista-previa-cuerpo">
         <span className="vista-previa-titulo" aria-hidden="true">
-          Vista previa
+          {tipo ? `Vista previa · ${tipo}` : "Vista previa"}
         </span>
         <div className={plantilla ? "vista-previa-marco" : "vista-previa-marco vista-previa-sin-elegir"} style={{ aspectRatio: proporcion }}>
           {!plantilla ? (

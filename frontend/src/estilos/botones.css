@@ -246,3 +246,8 @@ input:focus-visible {
   padding: var(--esp-1) var(--esp-2);
   font-size: var(--letra-detalle);
 }
+
+/* Aire al bajar hasta una ficha recién abierta; abajo, el alto de las barras fijas (lib/mostrarAlAbrir.ts). */
+details {
+  scroll-margin: 16px 0 100px;
+}

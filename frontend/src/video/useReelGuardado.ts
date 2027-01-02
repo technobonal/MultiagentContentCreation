@@ -42,8 +42,13 @@ export const claveReel = ({ guion, pista, eleccion, fotos }: ReelArmado): string
   JSON.stringify([guion.estilo, guion.escenas, guion.musica?.pista ?? null, pista, eleccion ?? null, fotos ?? null]);
 
 const ESPERA_MS = 300; // elegir la música o el estilo de a varios toques guarda una sola vez
+// Sin conexión (un reinicio del servidor, internet que se corta) se reintenta hasta guardarlo: antes se probaba una sola
+// vez y el Reel se perdía al recargar (run_12b15598, 2027-01-01).
+const REINTENTO_MS = 3000;
+const REINTENTO_MAX_MS = 15000;
+export const AVISO_REINTENTO = "Se cortó la conexión. Tu Reel se guarda solo apenas vuelva: no cierres ni recargues esta página.";
 
-/** Devuelve por qué no se pudo guardar, o null. `sinTocar`: la persona todavía no empezó otro Reel en esta pestaña. */
+/** Devuelve qué decirle a la persona si todavía no se pudo guardar, o null. `sinTocar`: la persona todavía no empezó otro Reel en esta pestaña. */
 export function useReelGuardado({ runId, ajustes, textosPieza, video, pedido, sinTocar, deFabrica = null, alRecuperar }: {
   runId: string;
   ajustes: AjustesRun | null; // null mientras se leen
@@ -89,11 +94,23 @@ export function useReelGuardado({ runId, ajustes, textosPieza, video, pedido, si
   const nueva = armado && claveReel(armado);
   useEffect(() => {
     if (!armado || nueva === clave.current) return;
-    const t = setTimeout(() => {
+    let vigente = true; // false si el Reel volvió a cambiar: lo guarda el efecto siguiente
+    let t = setTimeout(() => {
       clave.current = nueva;
-      void guardarAjuste(runId, { reel_armado: armado }).then((r) => setError(r.ok ? null : r.error));
+      void guardar(REINTENTO_MS);
     }, ESPERA_MS);
-    return () => clearTimeout(t);
+    const guardar = async (espera: number): Promise<void> => {
+      const r = await guardarAjuste(runId, { reel_armado: armado });
+      if (!vigente) return;
+      if (r.ok) return setError(null);
+      if (!r.pasajero) return setError(`No pudimos guardar tu Reel: ${r.error} Descarga el MP4 para no perderlo.`);
+      setError(AVISO_REINTENTO);
+      t = setTimeout(() => void guardar(Math.min(espera * 2, REINTENTO_MAX_MS)), espera);
+    };
+    return () => {
+      vigente = false;
+      clearTimeout(t);
+    };
   }, [runId, nueva]);
   return error;
 }

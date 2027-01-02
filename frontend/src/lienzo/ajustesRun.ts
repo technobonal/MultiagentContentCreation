@@ -118,19 +118,20 @@ export async function leerAjustes(runId: string, llamar: typeof fetch = fetch): 
   return (await r.json()) as AjustesRun;
 }
 
-/** Guarda el cambio; devuelve los ajustes vigentes o el motivo del rechazo. */
+/** Guarda el cambio; devuelve los ajustes vigentes o el motivo del rechazo (`pasajero`: conviene reintentar). */
 export async function guardarAjuste(
   runId: string, cambio: CambioAjuste | { readonly textos: readonly EdicionEnviada[] } | { readonly reel_armado: ReelArmado }, llamar: typeof fetch = fetch,
-): Promise<{ ok: true; ajustes: AjustesRun } | { ok: false; error: string }> {
+): Promise<{ ok: true; ajustes: AjustesRun } | { ok: false; error: string; pasajero?: boolean }> {
   const cuerpo = "textos" in cambio || "reel" in cambio || "reel_armado" in cambio ? cambio : "efecto" in cambio ? { efecto: cambio.efecto } : { variante: cambio.variante.id };
   try {
     const r = await llamar(url(runId), {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo),
     });
     const datos = (await r.json().catch(() => ({}))) as AjustesRun & { motivos?: string[] };
-    return r.ok ? { ok: true, ajustes: datos } : { ok: false, error: datos.motivos?.join(" · ") ?? `Error ${r.status}` };
+    if (r.ok) return { ok: true, ajustes: datos };
+    return { ok: false, error: datos.motivos?.join(" · ") ?? `Error ${r.status}`, ...(r.status >= 500 ? { pasajero: true } : {}) };
   } catch {
-    return { ok: false, error: "No hay conexión con el servidor." };
+    return { ok: false, error: "No hay conexión con el servidor.", pasajero: true };
   }
 }
 

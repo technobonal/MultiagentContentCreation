@@ -17,6 +17,7 @@ from pathlib import Path
 
 from app import config
 from app.agentes.cliente_llm import ClienteGroq, ClienteLLM
+from app.agentes.respaldo_cloudflare import RespaldoCloudflare
 
 # Origen que llevan los eventos de una ejecución real (el relleno usa "grabado").
 ORIGEN_REAL = "real"
@@ -108,6 +109,9 @@ def construir_contexto(cliente: ClienteLLM | None = None, kit: dict | None = Non
     Sin `cliente` construye un `ClienteGroq` (lanza LLMError "sin_clave" si falta GROQ_API_KEY).
     Sin `kit` lo carga de config.KITS_DIR / f"{config.KIT_MARCA}.json" (lanza ContextoRealError si falla).
     """
-    cliente = cliente if cliente is not None else ClienteGroq()
+    if cliente is None:
+        respaldo = RespaldoCloudflare() if config.REVISOR_RESPALDO else None
+        # Sin claves de Cloudflare no hay respaldo: el revisor espera el cupo de Groq, como siempre.
+        cliente = ClienteGroq(respaldo_externo=respaldo if respaldo is not None and respaldo.disponible else None)
     kit = kit if kit is not None else cargar_kit()
     return ContextoReal(cliente=cliente, kit=kit)

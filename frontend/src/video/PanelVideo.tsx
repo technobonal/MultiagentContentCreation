@@ -18,7 +18,7 @@ const GaleriaVideo = lazy(() => import("./GaleriaVideo.tsx"));
 export type Pieza = "carrusel" | "video";
 const PIEZAS: readonly { id: Pieza; nombre: string }[] = [
   { id: "carrusel", nombre: "Carrusel" },
-  { id: "video", nombre: "Video para Reels" },
+  { id: "video", nombre: "Reel" },
 ];
 
 /** ¿Ya se puede hacer el video? Solo con el carrusel aprobado (las mismas reglas que la descarga). */
@@ -26,11 +26,11 @@ export function videoDisponible(estado: Estado): boolean {
   return esExportable(estado.final?.estado_final);
 }
 
-/** La primera pestaña dice qué pieza es: «Póster» (pedido de Frank: volver al póster desde el video) o, con «Reel»
+/** La primera pestaña dice qué pieza es y su tipo: «Póster · Promoción» (`rotulo`; pedido de Frank: volver al póster desde el video) o, con «Reel»
  * solo, «Guion del Reel» (PO1-c5). */
 export function SelectorPieza({
-  pieza, alElegir, poster = false, reel = false,
-}: { pieza: Pieza; alElegir: (p: Pieza) => void; poster?: boolean; reel?: boolean }) {
+  pieza, alElegir, rotulo, reel = false,
+}: { pieza: Pieza; alElegir: (p: Pieza) => void; rotulo: string; reel?: boolean }) {
   // Pestañas: las flechas cambian de pieza (patrón WAI-ARIA tabs con activación automática).
   function alTeclear(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -52,7 +52,7 @@ export function SelectorPieza({
           className="selector-pieza-opcion"
           onClick={() => alElegir(p.id)}
         >
-          {p.id !== "carrusel" ? p.nombre : poster ? "Póster" : reel ? "Guion del Reel" : p.nombre}
+          {p.id !== "carrusel" ? p.nombre : reel ? "Guion del Reel" : rotulo}
         </button>
       ))}
     </div>

@@ -8,7 +8,7 @@ import type { Estado } from "../timeline/types.ts";
 import type { AjustesRun } from "../lienzo/ajustesRun.ts";
 import type { PedidoReel } from "./reelAPedido.ts";
 import type { EstudioVideo } from "./useEstudioVideo.ts";
-import { claveReel, paraGuardarReel, reelDeFabrica, reelGuardado, useReelGuardado } from "./useReelGuardado.ts";
+import { AVISO_REINTENTO, claveReel, paraGuardarReel, reelDeFabrica, reelGuardado, useReelGuardado } from "./useReelGuardado.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -140,6 +140,33 @@ describe("useReelGuardado", () => {
     llamar.mockResolvedValueOnce(new Response(JSON.stringify({ motivos: ["Sin lugar."] }), { status: 422 }));
     await mostrar({ ajustes: {}, video: estudio(GUION), pedido: PEDIDO });
     await pasar();
-    expect(caja.textContent).toBe("Sin lugar.");
+    expect(caja.textContent).toBe("No pudimos guardar tu Reel: Sin lugar. Descarga el MP4 para no perderlo.");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(60000)));
+    expect(llamar).toHaveBeenCalledTimes(1); // un rechazo no se arregla insistiendo
+  });
+
+  it("si se corta la conexión, avisa y reintenta hasta guardarlo", async () => {
+    llamar.mockRejectedValueOnce(new TypeError("red")).mockResolvedValueOnce(new Response("", { status: 503 }));
+    await mostrar({ ajustes: {}, video: estudio(GUION), pedido: PEDIDO });
+    await pasar();
+    expect(caja.textContent).toBe(AVISO_REINTENTO);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(3000)));
+    expect(caja.textContent).toBe(AVISO_REINTENTO);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(6000)));
+    expect(caja.textContent).toBe("");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(60000)));
+    expect(llamar).toHaveBeenCalledTimes(3);
+  });
+
+  it("si mientras tanto cambia el Reel, se guarda solo el nuevo", async () => {
+    llamar.mockRejectedValueOnce(new TypeError("red"));
+    await mostrar({ ajustes: {}, video: estudio(GUION), pedido: PEDIDO });
+    await pasar();
+    const otro = { ...GUION, musica: { pista: "drama" } } as Guion;
+    await mostrar({ ajustes: {}, video: estudio(otro), pedido: PEDIDO });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(60000)));
+    expect(llamar).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(llamar.mock.calls[1]![1]!.body)).reel_armado.guion.musica).toEqual({ pista: "drama" });
+    expect(caja.textContent).toBe("");
   });
 });

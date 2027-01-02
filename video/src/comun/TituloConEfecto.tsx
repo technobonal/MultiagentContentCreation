@@ -3,9 +3,9 @@
 // del guion verificado; el efecto solo lo pinta. Entra entero con un rebote (las capas del efecto repiten el texto en
 // `data-texto`: un revelado palabra por palabra las desarmaría).
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { continueRender, delayRender, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { continueRender, delayRender, getRemotionEnvironment, spring, useCurrentFrame, useCurrentScale, useVideoConfig } from "remotion";
 import { CON_VOLUMEN, CSS_EFECTOS, FILTROS_3D, trozosMarcador } from "../../../frontend/src/lienzo/efectos";
-import { laminaDe, pelajePara, type Lamina } from "../../../frontend/src/lienzo/peluche";
+import { enTurno, laminaDe, pelajePara, type Lamina } from "../../../frontend/src/lienzo/peluche";
 import { LETRAS } from "../../../frontend/src/lienzo/tamanoLetra";
 import { FREDOKA } from "./fuentes";
 import { conTalla, topeDeTalla, type TextoDeEscena } from "./texto";
@@ -77,6 +77,9 @@ export function tamanoConEfecto(de: TextoDeEscena, efecto: EfectoReel, ancho: nu
 function useHebras(activo: boolean, texto: string, tamano: number, fondo: string | undefined) {
   const ref = useRef<HTMLDivElement | null>(null);
   const espera = useRef<number | null>(null);
+  // A qué tamaño se ve el video (1 en el MP4): una miniatura no necesita el pelo en tamaño real.
+  const escala = useRef(1);
+  escala.current = useCurrentScale({ dontThrowIfOutsideOfRemotion: true });
   // undefined = todavía no se intentó; null = no se pudo (queda el filtro de respaldo).
   const [lamina, setLamina] = useState<Lamina | null | undefined>(undefined);
   useLayoutEffect(() => {
@@ -92,13 +95,15 @@ function useHebras(activo: boolean, texto: string, tamano: number, fondo: string
         if (!vigente) return;
         let l: Lamina | null = null;
         try {
-          l = laminaDe(el, pelajePara(fondo));
+          l = laminaDe(el, pelajePara(fondo), escala.current);
         } catch {
           l = null;
         }
         setLamina(l);
       };
-      document.fonts.load(`700 100px "${FREDOKA}"`).then(listo, listo);
+      // En pantalla, de a una: diez miniaturas juntas trababan el primer toque. En el MP4, enseguida.
+      const dibujar = () => (getRemotionEnvironment().isRendering ? listo() : void enTurno(listo));
+      document.fonts.load(`700 100px "${FREDOKA}"`).then(dibujar, dibujar);
     };
     intentar();
     const obs = new ResizeObserver(intentar);

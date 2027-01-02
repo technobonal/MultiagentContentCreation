@@ -60,9 +60,9 @@ export function detalleReel(e: EstadoReel): string {
 }
 
 /** Dónde armar el Reel a mano, con lo que la persona TIENE en pantalla: con «Reel» solo no hay pestañas (está el
- * botón del Director); con Pieza + Reel, la pestaña se llama «Video para Reels». */
+ * botón del Director); con Pieza + Reel, la pestaña se llama «Reel». */
 export function dondeArmarlo(e: EstadoReel): string {
-  return e.principal ? "Ármalo con «✎ Armarlo con el Director»." : "Ármalo en la pestaña «Video para Reels».";
+  return e.principal ? "Ármalo con «✎ Armarlo con el Director»." : "Ármalo en la pestaña «Reel».";
 }
 
 /** ¿El Reel no está y se puede volver a hacer? (falló, o se borró al vencer) */
